@@ -1,0 +1,335 @@
+import { useState } from "react";
+import { Truck, Phone, Mail, Star, Plus, X, ChevronDown, ChevronUp, Package, AlertTriangle } from "lucide-react";
+import { useApp } from "../context/AppContext";
+import { useEffect } from "react";
+import { AccessDenied } from "../components/AccessDenied";
+
+type Supplier = {
+  id: number; name: string; contact: string; email: string; address: string; products: string[]; priceList: Record<string, number>; lastOrderDate: string; rating: number;
+};
+
+export function Suppliers() {
+  const [suppliers, setSuppliers] = useState<Supplier[]>([]);
+  const { lowStockItems, isAdmin } = useApp();
+  const [expanded, setExpanded] = useState<number | null>(null);
+  const [showModal, setShowModal] = useState(false);
+  const [showPO, setShowPO] = useState<Supplier | null>(null);
+  const [poItems, setPoItems] = useState<{ item: string; qty: number }[]>([{ item: "", qty: 0 }]);
+
+  const [form, setForm] = useState({
+    name: "", contact: "", email: "", address: "", products: "", lastOrderDate: "", rating: 4.0,
+  });
+
+  useEffect(() => {
+    fetch(`${import.meta.env.VITE_API_BASE || 'http://localhost:4000'}/api/suppliers`, { credentials: 'include' }).then((r) => r.json()).then((data) => setSuppliers(data)).catch(() => {});
+  }, []);
+
+  if (!isAdmin) return <AccessDenied pageName="Suppliers" />;
+
+  const addSupplier = () => {
+    const payload = {
+      name: form.name,
+      contact: form.contact,
+      email: form.email,
+      address: form.address,
+      products: form.products.split(",").map((s) => s.trim()),
+      priceList: {},
+      lastOrderDate: form.lastOrderDate,
+      rating: form.rating,
+    };
+    fetch(`${import.meta.env.VITE_API_BASE || 'http://localhost:4000'}/api/suppliers`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) })
+      .then((r) => r.json()).then((saved) => {
+        setSuppliers((prev) => [saved, ...prev]);
+        setShowModal(false);
+      }).catch(() => {
+        // fallback local
+        setSuppliers((prev) => [{ id: prev.length + 1, ...payload } as Supplier, ...prev]);
+        setShowModal(false);
+      });
+  };
+
+  // Find lowest price per product across suppliers
+  const allProducts: Record<string, { price: number; supplier: string }[]> = {};
+  suppliers.forEach((s) => {
+    Object.entries(s.priceList).forEach(([product, price]) => {
+      if (!allProducts[product]) allProducts[product] = [];
+      allProducts[product].push({ price, supplier: s.name });
+    });
+  });
+
+  return (
+    <div className="p-6 space-y-6">
+      {/* Header */}
+      <div className="flex items-center justify-between">
+        <div>
+          <h2 className="text-xl font-bold text-gray-800">Suppliers</h2>
+          <p className="text-sm text-gray-400">Manage your supplier relationships and pricing</p>
+        </div>
+        <button
+          onClick={() => setShowModal(true)}
+          className="flex items-center gap-2 bg-orange-500 hover:bg-orange-600 text-white px-4 py-2.5 rounded-xl text-sm font-medium transition-colors shadow-sm shadow-orange-200"
+        >
+          <Plus className="w-4 h-4" />
+          Add Supplier
+        </button>
+      </div>
+
+      {/* Low Stock Alert Banner */}
+      {lowStockItems.length > 0 && (
+        <div className="bg-amber-50 border border-amber-200 rounded-2xl p-4 flex items-start gap-3">
+          <AlertTriangle className="w-5 h-5 text-amber-500 flex-shrink-0 mt-0.5" />
+          <div className="flex-1">
+            <p className="text-sm font-semibold text-amber-800">
+              {lowStockItems.length} item{lowStockItems.length > 1 ? "s" : ""} need restocking — consider creating a purchase order
+            </p>
+            <div className="flex flex-wrap gap-2 mt-2">
+              {lowStockItems.map((item) => (
+                <span key={item.id} className="px-2 py-0.5 bg-white border border-amber-200 text-amber-700 rounded-full text-xs font-medium">
+                  {item.name} ({item.currentStock} left)
+                </span>
+              ))}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Stats */}
+      <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+        {[
+          { label: "Total Suppliers", value: suppliers.length, color: "text-orange-600", bg: "bg-orange-50" },
+          { label: "Active Partners", value: suppliers.length, color: "text-green-600", bg: "bg-green-50" },
+          { label: "Avg Rating", value: suppliers.length > 0 ? (suppliers.reduce((s, sup) => s + sup.rating, 0) / suppliers.length).toFixed(1) : "0.0", color: "text-yellow-600", bg: "bg-yellow-50" },
+          { label: "Products Sourced", value: [...new Set(suppliers.flatMap((s) => s.products))].length, color: "text-blue-600", bg: "bg-blue-50" },
+        ].map((s) => (
+          <div key={s.label} className={`${s.bg} rounded-2xl p-4`}>
+            <p className={`text-2xl font-bold ${s.color}`}>{s.value}</p>
+            <p className="text-sm text-gray-500 mt-0.5">{s.label}</p>
+          </div>
+        ))}
+      </div>
+
+      {/* Supplier Cards */}
+      <div className="space-y-3">
+        {suppliers.map((supplier) => (
+          <div key={supplier.id} className="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden">
+            <div className="p-5">
+              <div className="flex items-start justify-between gap-4">
+                <div className="flex items-center gap-3">
+                  <div className="w-12 h-12 bg-orange-50 rounded-xl flex items-center justify-center flex-shrink-0">
+                    <Truck className="w-6 h-6 text-orange-500" />
+                  </div>
+                  <div>
+                    <h3 className="font-semibold text-gray-800">{supplier.name}</h3>
+                    <div className="flex items-center gap-1 mt-0.5">
+                      {[...Array(5)].map((_, i) => (
+                        <Star
+                          key={i}
+                          className={`w-3 h-3 ${i < Math.floor(supplier.rating) ? "text-yellow-400 fill-yellow-400" : "text-gray-200 fill-gray-200"}`}
+                        />
+                      ))}
+                      <span className="text-xs text-gray-500 ml-1">{supplier.rating}</span>
+                    </div>
+                  </div>
+                </div>
+                <div className="flex items-center gap-2">
+                  <button
+                    onClick={() => setShowPO(supplier)}
+                    className="px-3 py-1.5 bg-orange-50 text-orange-600 hover:bg-orange-100 rounded-xl text-sm font-medium transition-colors"
+                  >
+                    Create PO
+                  </button>
+                  <button
+                    onClick={() => setExpanded(expanded === supplier.id ? null : supplier.id)}
+                    className="p-1.5 rounded-xl hover:bg-gray-100"
+                  >
+                    {expanded === supplier.id ? <ChevronUp className="w-4 h-4 text-gray-500" /> : <ChevronDown className="w-4 h-4 text-gray-500" />}
+                  </button>
+                </div>
+              </div>
+
+              <div className="mt-4 grid grid-cols-2 md:grid-cols-4 gap-3">
+                <div className="flex items-center gap-2 text-sm text-gray-500">
+                  <Phone className="w-3.5 h-3.5 text-gray-400" />
+                  <span>{supplier.contact}</span>
+                </div>
+                <div className="flex items-center gap-2 text-sm text-gray-500">
+                  <Mail className="w-3.5 h-3.5 text-gray-400" />
+                  <span className="truncate">{supplier.email}</span>
+                </div>
+                <div className="flex items-center gap-2 text-sm text-gray-500">
+                  <Package className="w-3.5 h-3.5 text-gray-400" />
+                  <span>{supplier.products.length} products</span>
+                </div>
+                <div className="text-sm text-gray-500">
+                  Last order: <span className="text-gray-700 font-medium">{supplier.lastOrderDate}</span>
+                </div>
+              </div>
+
+              <div className="mt-3 flex flex-wrap gap-1.5">
+                {supplier.products.map((p) => (
+                  <span key={p} className="px-2 py-0.5 bg-orange-50 text-orange-600 rounded-full text-xs font-medium">
+                    {p}
+                  </span>
+                ))}
+              </div>
+            </div>
+
+            {/* Expanded Price List */}
+            {expanded === supplier.id && Object.keys(supplier.priceList).length > 0 && (
+              <div className="border-t border-gray-100 bg-gray-50 p-4">
+                <h4 className="text-sm font-semibold text-gray-700 mb-3">Price List</h4>
+                <div className="grid grid-cols-2 gap-2">
+                  {Object.entries(supplier.priceList).map(([product, price]) => {
+                    const competitors = allProducts[product] || [];
+                    const isLowest = competitors.length > 1 && Math.min(...competitors.map((c) => c.price)) === price;
+                    return (
+                      <div key={product} className={`flex items-center justify-between rounded-xl px-3 py-2 ${isLowest ? "bg-green-50 border border-green-100" : "bg-white border border-gray-100"}`}>
+                        <span className="text-sm text-gray-600">{product}</span>
+                        <div className="flex items-center gap-2">
+                          <span className="text-sm font-semibold text-gray-800">₱{price}</span>
+                          {isLowest && <span className="text-xs bg-green-100 text-green-700 px-1.5 py-0.5 rounded-full font-medium">Best Price</span>}
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
+          </div>
+        ))}
+      </div>
+
+      {/* Price Comparison */}
+      <div className="bg-white rounded-2xl p-5 shadow-sm border border-gray-100">
+        <h3 className="font-semibold text-gray-800 mb-4">Price Comparison</h3>
+        <div className="overflow-x-auto">
+          <table className="w-full text-sm">
+            <thead>
+              <tr className="border-b border-gray-100">
+                <th className="text-left py-2 px-3 text-xs font-semibold text-gray-500 uppercase">Product</th>
+                {suppliers.map((s) => (
+                  <th key={s.id} className="text-left py-2 px-3 text-xs font-semibold text-gray-500 uppercase whitespace-nowrap">{s.name.split(" ")[0]}</th>
+                ))}
+              </tr>
+            </thead>
+            <tbody>
+              {Object.entries(allProducts).map(([product, prices]) => {
+                const minPrice = Math.min(...prices.map((p) => p.price));
+                return (
+                  <tr key={product} className="border-b border-gray-50 hover:bg-gray-50">
+                    <td className="py-2.5 px-3 text-gray-700 font-medium text-xs">{product}</td>
+                    {suppliers.map((s) => {
+                      const price = s.priceList[product];
+                      return (
+                        <td key={s.id} className="py-2.5 px-3">
+                          {price !== undefined ? (
+                            <span className={`font-medium ${price === minPrice ? "text-green-600" : "text-gray-600"}`}>
+                              ₱{price} {price === minPrice && <span className="text-xs">✓</span>}
+                            </span>
+                          ) : (
+                            <span className="text-gray-300">—</span>
+                          )}
+                        </td>
+                      );
+                    })}
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      {/* Add Supplier Modal */}
+      {showModal && (
+        <div className="fixed inset-0 bg-black/40 flex items-center justify-center z-50 p-4">
+          <div className="bg-white rounded-3xl p-6 w-full max-w-md shadow-2xl">
+            <div className="flex items-center justify-between mb-5">
+              <h3 className="font-bold text-gray-800">Add Supplier</h3>
+              <button onClick={() => setShowModal(false)} className="p-2 rounded-xl hover:bg-gray-100">
+                <X className="w-4 h-4 text-gray-500" />
+              </button>
+            </div>
+            <div className="space-y-3">
+              {[
+                { label: "Supplier Name", key: "name", type: "text" },
+                { label: "Contact Number", key: "contact", type: "text" },
+                { label: "Email", key: "email", type: "email" },
+                { label: "Address", key: "address", type: "text" },
+                { label: "Products (comma separated)", key: "products", type: "text" },
+                { label: "Last Order Date", key: "lastOrderDate", type: "date" },
+              ].map((f) => (
+                <div key={f.key}>
+                  <label className="text-sm font-medium text-gray-600 block mb-1">{f.label}</label>
+                  <input
+                    type={f.type}
+                    value={(form as Record<string, string | number>)[f.key] as string}
+                    onChange={(e) => setForm({ ...form, [f.key]: e.target.value })}
+                    className="w-full px-3 py-2.5 rounded-xl border border-gray-200 bg-gray-50 text-sm focus:outline-none focus:ring-2 focus:ring-orange-400"
+                  />
+                </div>
+              ))}
+            </div>
+            <div className="flex gap-3 mt-5">
+              <button onClick={() => setShowModal(false)} className="flex-1 py-2.5 rounded-xl border border-gray-200 text-sm font-medium text-gray-600 hover:bg-gray-50">Cancel</button>
+              <button onClick={addSupplier} className="flex-1 py-2.5 rounded-xl bg-orange-500 hover:bg-orange-600 text-white text-sm font-medium">Add Supplier</button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Purchase Order Modal */}
+      {showPO && (
+        <div className="fixed inset-0 bg-black/40 flex items-center justify-center z-50 p-4">
+          <div className="bg-white rounded-3xl p-6 w-full max-w-md shadow-2xl max-h-[90vh] overflow-y-auto">
+            <div className="flex items-center justify-between mb-5">
+              <h3 className="font-bold text-gray-800">Purchase Order — {showPO.name}</h3>
+              <button onClick={() => setShowPO(null)} className="p-2 rounded-xl hover:bg-gray-100">
+                <X className="w-4 h-4 text-gray-500" />
+              </button>
+            </div>
+            <div className="bg-orange-50 rounded-xl p-3 mb-4 text-sm text-orange-700">
+              <p className="font-medium">Supplier: {showPO.name}</p>
+              <p className="text-xs mt-0.5">{showPO.address} · {showPO.contact}</p>
+            </div>
+            <div className="space-y-2 mb-4">
+              {poItems.map((item, idx) => (
+                <div key={idx} className="flex gap-2">
+                  <select
+                    value={item.item}
+                    onChange={(e) => { const n = [...poItems]; n[idx].item = e.target.value; setPoItems(n); }}
+                    className="flex-1 px-3 py-2 rounded-xl border border-gray-200 bg-gray-50 text-sm focus:outline-none focus:ring-2 focus:ring-orange-400"
+                  >
+                    <option value="">Select product</option>
+                    {showPO.products.map((p) => <option key={p} value={p}>{p}</option>)}
+                  </select>
+                  <input
+                    type="number"
+                    placeholder="Qty"
+                    value={item.qty || ""}
+                    onChange={(e) => { const n = [...poItems]; n[idx].qty = Number(e.target.value); setPoItems(n); }}
+                    className="w-20 px-3 py-2 rounded-xl border border-gray-200 bg-gray-50 text-sm focus:outline-none focus:ring-2 focus:ring-orange-400"
+                  />
+                  {poItems.length > 1 && (
+                    <button onClick={() => setPoItems(poItems.filter((_, i) => i !== idx))} className="p-2 text-gray-400 hover:text-red-500">
+                      <X className="w-4 h-4" />
+                    </button>
+                  )}
+                </div>
+              ))}
+            </div>
+            <button onClick={() => setPoItems([...poItems, { item: "", qty: 0 }])} className="w-full py-2 rounded-xl border-2 border-dashed border-gray-200 text-sm text-gray-500 hover:border-orange-300 hover:text-orange-500 mb-4">
+              + Add Item
+            </button>
+            <div className="flex gap-3">
+              <button onClick={() => setShowPO(null)} className="flex-1 py-2.5 rounded-xl border border-gray-200 text-sm font-medium text-gray-600">Cancel</button>
+              <button onClick={() => { alert("Purchase Order submitted!"); setShowPO(null); }} className="flex-1 py-2.5 rounded-xl bg-orange-500 hover:bg-orange-600 text-white text-sm font-medium">
+                Submit PO
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}

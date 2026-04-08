@@ -1,0 +1,5 @@
+node_modules
+siomaicart.db
+.env
+npm-debug.log
+Dockerfile

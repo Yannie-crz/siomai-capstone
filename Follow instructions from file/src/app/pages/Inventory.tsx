@@ -1,0 +1,350 @@
+import { useState } from "react";
+import { Package, Plus, Edit2, AlertTriangle, Search, X, Check, RefreshCw, Eye } from "lucide-react";
+import { useApp } from "../context/AppContext";
+import type { InventoryItem } from "../context/AppContext";
+
+const categoryColors: Record<string, string> = {
+  siomai: "bg-orange-100 text-orange-700",
+  sauce: "bg-red-100 text-red-700",
+  "add-ons": "bg-yellow-100 text-yellow-700",
+  supplies: "bg-blue-100 text-blue-700",
+};
+
+const StatusBadge = ({ item }: { item: InventoryItem }) => {
+  if (item.currentStock === 0)
+    return <span className="px-2 py-0.5 rounded-full text-xs bg-red-100 text-red-700 font-medium">Out of Stock</span>;
+  if (item.currentStock <= item.reorderLevel)
+    return (
+      <span className="px-2 py-0.5 rounded-full text-xs bg-red-50 text-red-600 font-medium flex items-center gap-1 w-fit">
+        <AlertTriangle className="w-3 h-3" /> Low Stock
+      </span>
+    );
+  if (item.currentStock <= item.reorderLevel * 2)
+    return <span className="px-2 py-0.5 rounded-full text-xs bg-yellow-50 text-yellow-600 font-medium">Monitor</span>;
+  return <span className="px-2 py-0.5 rounded-full text-xs bg-green-50 text-green-600 font-medium">Good</span>;
+};
+
+export function Inventory() {
+  const { inventory, setInventory, lowStockItems, isAdmin, addInventory, updateInventory } = useApp();
+  const [search, setSearch] = useState("");
+  const [filterCategory, setFilterCategory] = useState("all");
+  const [editId, setEditId] = useState<number | null>(null);
+  const [editValues, setEditValues] = useState<Partial<InventoryItem>>({});
+  const [showAddModal, setShowAddModal] = useState(false);
+  const [newItem, setNewItem] = useState({
+    name: "", category: "siomai", beginningStock: 0,
+    currentStock: 0, reorderLevel: 0, unit: "pcs", price: 0,
+  });
+
+  const filtered = inventory.filter((i) => {
+    const matchSearch = i.name.toLowerCase().includes(search.toLowerCase());
+    const matchCat = filterCategory === "all" || i.category === filterCategory;
+    return matchSearch && matchCat;
+  });
+
+  const startEdit = (item: InventoryItem) => {
+    setEditId(item.id);
+    setEditValues({ currentStock: item.currentStock, reorderLevel: item.reorderLevel, price: item.price });
+  };
+
+  const saveEdit = (id: number) => {
+    (async () => {
+      await updateInventory(id, editValues);
+      setEditId(null);
+    })();
+  };
+
+  const restock = (item: InventoryItem) => {
+    const suggested = item.beginningStock - item.currentStock + item.reorderLevel;
+    (async () => {
+      await updateInventory(item.id, { currentStock: item.currentStock + suggested });
+    })();
+  };
+
+  const addItem = () => {
+    (async () => {
+      const saved = await addInventory(newItem);
+      if (saved) {
+        setShowAddModal(false);
+        setNewItem({ name: "", category: "siomai", beginningStock: 0, currentStock: 0, reorderLevel: 0, unit: "pcs", price: 0 });
+      }
+    })();
+  };
+
+  const getSuggestion = (item: InventoryItem) => {
+    if (item.currentStock > item.reorderLevel) return null;
+    const suggestedOrder = item.beginningStock - item.currentStock + item.reorderLevel;
+    return `Suggest reorder: +${suggestedOrder} ${item.unit}`;
+  };
+
+  return (
+    <div className="p-6 space-y-6">
+      {/* Header */}
+      <div className="flex items-center justify-between">
+        <div>
+          <h2 className="text-xl font-bold text-gray-800">Inventory</h2>
+          <p className="text-sm text-gray-400">
+            {isAdmin ? "Manage your stock levels and items" : "View current stock levels — contact admin to make changes"}
+          </p>
+        </div>
+        {isAdmin && (
+          <button
+            onClick={() => setShowAddModal(true)}
+            className="flex items-center gap-2 bg-orange-500 hover:bg-orange-600 text-white px-4 py-2.5 rounded-xl text-sm font-medium transition-colors shadow-sm shadow-orange-200"
+          >
+            <Plus className="w-4 h-4" />
+            Add New Item
+          </button>
+        )}
+        {!isAdmin && (
+          <div className="flex items-center gap-2 px-3 py-1.5 bg-blue-50 border border-blue-100 rounded-xl">
+            <Eye className="w-3.5 h-3.5 text-blue-500" />
+            <span className="text-xs text-blue-700 font-medium">View Only</span>
+          </div>
+        )}
+      </div>
+
+      {/* Stats Row */}
+      <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+        {[
+          { label: "Total Items", value: inventory.length, color: "text-orange-500", bg: "bg-orange-50" },
+          { label: "Low Stock", value: lowStockItems.length, color: "text-red-500", bg: "bg-red-50" },
+          { label: "Out of Stock", value: inventory.filter((i) => i.currentStock === 0).length, color: "text-gray-600", bg: "bg-gray-100" },
+          { label: "Good Stock", value: inventory.filter((i) => i.currentStock > i.reorderLevel).length, color: "text-green-600", bg: "bg-green-50" },
+        ].map((s) => (
+          <div key={s.label} className={`${s.bg} rounded-2xl p-4`}>
+            <p className={`text-2xl font-bold ${s.color}`}>{s.value}</p>
+            <p className="text-sm text-gray-500 mt-0.5">{s.label}</p>
+          </div>
+        ))}
+      </div>
+
+      {/* Filters */}
+      <div className="bg-white rounded-2xl p-4 shadow-sm border border-gray-100">
+        <div className="flex flex-col sm:flex-row gap-3">
+          <div className="relative flex-1">
+            <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" />
+            <input
+              type="text"
+              placeholder="Search items..."
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              className="w-full pl-9 pr-4 py-2 rounded-xl border border-gray-200 bg-gray-50 text-sm focus:outline-none focus:ring-2 focus:ring-orange-400"
+            />
+          </div>
+          <div className="flex flex-wrap gap-2">
+            {["all", "siomai", "sauce", "add-ons", "supplies"].map((cat) => (
+              <button
+                key={cat}
+                onClick={() => setFilterCategory(cat)}
+                className={`px-3 py-2 rounded-xl text-sm font-medium capitalize transition-colors ${
+                  filterCategory === cat ? "bg-orange-500 text-white" : "bg-gray-100 text-gray-600 hover:bg-gray-200"
+                }`}
+              >
+                {cat}
+              </button>
+            ))}
+          </div>
+        </div>
+      </div>
+
+      {/* Table */}
+      <div className="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden">
+        <div className="overflow-x-auto">
+          <table className="w-full">
+            <thead>
+              <tr className="border-b border-gray-100 bg-gray-50">
+                {["Item Name", "Category", "Beg. Stock", "Current Stock", "Reorder Level", "Unit Price", "Status", "Actions"].map((h) => (
+                  <th key={h} className="text-left px-4 py-3 text-xs font-semibold text-gray-500 uppercase tracking-wide whitespace-nowrap">
+                    {h}
+                  </th>
+                ))}
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-gray-50">
+              {filtered.map((item) => {
+                const isEditing = editId === item.id;
+                const suggestion = getSuggestion(item);
+                const currentItem = isEditing ? { ...item, ...editValues } as InventoryItem : item;
+                const pct = Math.min(100, Math.round((item.currentStock / item.beginningStock) * 100));
+
+                return (
+                  <tr key={item.id} className={`hover:bg-gray-50 transition-colors ${item.currentStock <= item.reorderLevel ? "bg-red-50/20" : ""}`}>
+                    <td className="px-4 py-3">
+                      <div className="flex items-center gap-2">
+                        <Package className="w-4 h-4 text-gray-400 flex-shrink-0" />
+                        <div>
+                          <p className="text-sm font-medium text-gray-800">{item.name}</p>
+                          {suggestion && (
+                            <p className="text-xs text-orange-500 mt-0.5">{suggestion}</p>
+                          )}
+                        </div>
+                      </div>
+                    </td>
+                    <td className="px-4 py-3">
+                      <span className={`px-2.5 py-1 rounded-full text-xs font-medium capitalize ${categoryColors[item.category] || "bg-gray-100 text-gray-600"}`}>
+                        {item.category}
+                      </span>
+                    </td>
+                    <td className="px-4 py-3 text-sm text-gray-600">{item.beginningStock}</td>
+                    <td className="px-4 py-3">
+                      {isEditing ? (
+                        <input
+                          type="number"
+                          value={editValues.currentStock}
+                          onChange={(e) => setEditValues({ ...editValues, currentStock: Number(e.target.value) })}
+                          className="w-20 px-2 py-1 rounded-lg border border-orange-300 text-sm focus:outline-none focus:ring-2 focus:ring-orange-400"
+                        />
+                      ) : (
+                        <div>
+                          <span className={`text-sm font-medium ${item.currentStock <= item.reorderLevel ? "text-red-600" : "text-gray-800"}`}>
+                            {item.currentStock}
+                          </span>
+                          <div className="mt-1 w-16 h-1.5 bg-gray-100 rounded-full overflow-hidden">
+                            <div
+                              className={`h-full rounded-full ${pct <= 25 ? "bg-red-400" : pct <= 50 ? "bg-yellow-400" : "bg-green-400"}`}
+                              style={{ width: `${pct}%` }}
+                            />
+                          </div>
+                        </div>
+                      )}
+                    </td>
+                    <td className="px-4 py-3">
+                      {isEditing ? (
+                        <input
+                          type="number"
+                          value={editValues.reorderLevel}
+                          onChange={(e) => setEditValues({ ...editValues, reorderLevel: Number(e.target.value) })}
+                          className="w-20 px-2 py-1 rounded-lg border border-orange-300 text-sm focus:outline-none focus:ring-2 focus:ring-orange-400"
+                        />
+                      ) : (
+                        <span className="text-sm text-gray-600">{item.reorderLevel}</span>
+                      )}
+                    </td>
+                    <td className="px-4 py-3">
+                      {isEditing ? (
+                        <input
+                          type="number"
+                          value={editValues.price}
+                          onChange={(e) => setEditValues({ ...editValues, price: Number(e.target.value) })}
+                          className="w-20 px-2 py-1 rounded-lg border border-orange-300 text-sm focus:outline-none focus:ring-2 focus:ring-orange-400"
+                        />
+                      ) : (
+                        <span className="text-sm text-gray-600">₱{item.price}/{item.unit}</span>
+                      )}
+                    </td>
+                    <td className="px-4 py-3">
+                      <StatusBadge item={currentItem} />
+                    </td>
+                    <td className="px-4 py-3">
+                      <div className="flex gap-1">
+                        {isAdmin ? (
+                          isEditing ? (
+                            <>
+                              <button onClick={() => saveEdit(item.id)} className="p-1.5 rounded-lg bg-green-100 text-green-600 hover:bg-green-200 transition-colors" title="Save">
+                                <Check className="w-4 h-4" />
+                              </button>
+                              <button onClick={() => setEditId(null)} className="p-1.5 rounded-lg bg-gray-100 text-gray-600 hover:bg-gray-200 transition-colors" title="Cancel">
+                                <X className="w-4 h-4" />
+                              </button>
+                            </>
+                          ) : (
+                            <>
+                              <button onClick={() => startEdit(item)} className="p-1.5 rounded-lg bg-orange-50 text-orange-500 hover:bg-orange-100 transition-colors" title="Edit">
+                                <Edit2 className="w-4 h-4" />
+                              </button>
+                              {item.currentStock <= item.reorderLevel && (
+                                <button onClick={() => restock(item)} className="p-1.5 rounded-lg bg-blue-50 text-blue-500 hover:bg-blue-100 transition-colors" title="Quick Restock">
+                                  <RefreshCw className="w-4 h-4" />
+                                </button>
+                              )}
+                            </>
+                          )
+                        ) : (
+                          <span className="text-xs text-gray-300 italic">Read only</span>
+                        )}
+                      </div>
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
+        <div className="px-4 py-3 border-t border-gray-100 bg-gray-50 flex items-center justify-between">
+          <p className="text-xs text-gray-400">Showing {filtered.length} of {inventory.length} items</p>
+          {lowStockItems.length > 0 && (
+            <span className="text-xs text-red-500 font-medium flex items-center gap-1">
+              <AlertTriangle className="w-3 h-3" />
+              {lowStockItems.length} items need restocking
+            </span>
+          )}
+        </div>
+      </div>
+
+      {/* Add Item Modal */}
+      {showAddModal && (
+        <div className="fixed inset-0 bg-black/40 flex items-center justify-center z-50 p-4">
+          <div className="bg-white rounded-3xl p-6 w-full max-w-md shadow-2xl max-h-[90vh] overflow-y-auto">
+            <div className="flex items-center justify-between mb-5">
+              <h3 className="font-bold text-gray-800">Add New Item</h3>
+              <button onClick={() => setShowAddModal(false)} className="p-2 rounded-xl hover:bg-gray-100">
+                <X className="w-4 h-4 text-gray-500" />
+              </button>
+            </div>
+            <div className="space-y-3">
+              {[
+                { label: "Item Name", key: "name", type: "text", placeholder: "e.g. Pork Siomai" },
+                { label: "Unit", key: "unit", type: "text", placeholder: "e.g. pcs, packs" },
+                { label: "Beginning Stock", key: "beginningStock", type: "number", placeholder: "0" },
+                { label: "Current Stock", key: "currentStock", type: "number", placeholder: "0" },
+                { label: "Reorder Level", key: "reorderLevel", type: "number", placeholder: "0" },
+                { label: "Unit Price (₱)", key: "price", type: "number", placeholder: "0" },
+              ].map((field) => (
+                <div key={field.key}>
+                  <label className="text-sm font-medium text-gray-600 block mb-1">{field.label}</label>
+                  <input
+                    type={field.type}
+                    placeholder={field.placeholder}
+                    value={(newItem as Record<string, string | number>)[field.key]}
+                    onChange={(e) => setNewItem({ ...newItem, [field.key]: field.type === "number" ? Number(e.target.value) : e.target.value })}
+                    className="w-full px-3 py-2.5 rounded-xl border border-gray-200 bg-gray-50 text-sm focus:outline-none focus:ring-2 focus:ring-orange-400"
+                  />
+                </div>
+              ))}
+              <div>
+                <label className="text-sm font-medium text-gray-600 block mb-2">Category</label>
+                <div className="flex flex-wrap gap-2">
+                  {["siomai", "sauce", "add-ons", "supplies"].map((c) => (
+                    <button
+                      key={c}
+                      type="button"
+                      onClick={() => setNewItem({ ...newItem, category: c })}
+                      className={`px-3 py-1.5 rounded-xl text-sm font-medium capitalize transition-colors ${
+                        newItem.category === c ? "bg-orange-500 text-white" : "bg-gray-100 text-gray-600 hover:bg-gray-200"
+                      }`}
+                    >
+                      {c}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            </div>
+            <div className="flex gap-3 mt-5">
+              <button onClick={() => setShowAddModal(false)} className="flex-1 py-2.5 rounded-xl border border-gray-200 text-sm font-medium text-gray-600 hover:bg-gray-50">
+                Cancel
+              </button>
+              <button
+                onClick={addItem}
+                disabled={!newItem.name}
+                className="flex-1 py-2.5 rounded-xl bg-orange-500 hover:bg-orange-600 disabled:opacity-50 text-white text-sm font-medium"
+              >
+                Add Item
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}

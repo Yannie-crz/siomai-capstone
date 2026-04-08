@@ -1,0 +1,128 @@
+-- Users table
+CREATE TABLE IF NOT EXISTS users (
+  id SERIAL PRIMARY KEY,
+  name TEXT,
+  email TEXT UNIQUE,
+  password TEXT,
+  role TEXT,
+  initials TEXT,
+  title TEXT,
+  created_at TIMESTAMPTZ DEFAULT NOW()
+);
+
+-- Locations table (current vendor location)
+CREATE TABLE IF NOT EXISTS locations (
+  id SERIAL PRIMARY KEY,
+  user_id INTEGER REFERENCES users(id),
+  lat DOUBLE PRECISION,
+  lng DOUBLE PRECISION,
+  location TEXT,
+  coordinates TEXT,
+  sales DOUBLE PRECISION DEFAULT 0,
+  status TEXT DEFAULT 'inactive',
+  updated_at TIMESTAMPTZ DEFAULT NOW()
+);
+
+-- Location history (movement path)
+CREATE TABLE IF NOT EXISTS location_history (
+  id SERIAL PRIMARY KEY,
+  user_id INTEGER REFERENCES users(id),
+  lat DOUBLE PRECISION,
+  lng DOUBLE PRECISION,
+  location TEXT,
+  coordinates TEXT,
+  sales DOUBLE PRECISION DEFAULT 0,
+  status TEXT DEFAULT 'inactive',
+  created_at TIMESTAMPTZ DEFAULT NOW()
+);
+
+-- Inventory table
+CREATE TABLE IF NOT EXISTS inventory (
+  id SERIAL PRIMARY KEY,
+  name TEXT,
+  category TEXT,
+  beginning_stock INTEGER,
+  current_stock INTEGER,
+  reorder_level INTEGER,
+  unit TEXT,
+  price DOUBLE PRECISION,
+  created_at TIMESTAMPTZ DEFAULT NOW()
+);
+
+-- Sales table
+CREATE TABLE IF NOT EXISTS sales (
+  id SERIAL PRIMARY KEY,
+  date TEXT,
+  product TEXT,
+  quantity INTEGER,
+  unit_price DOUBLE PRECISION,
+  total DOUBLE PRECISION,
+  payment_type TEXT,
+  user_id INTEGER REFERENCES users(id),
+  created_at TIMESTAMPTZ DEFAULT NOW()
+);
+
+-- Expenses table
+CREATE TABLE IF NOT EXISTS expenses (
+  id SERIAL PRIMARY KEY,
+  date TEXT,
+  category TEXT,
+  description TEXT,
+  amount DOUBLE PRECISION,
+  created_at TIMESTAMPTZ DEFAULT NOW()
+);
+
+-- Suppliers table
+CREATE TABLE IF NOT EXISTS suppliers (
+  id SERIAL PRIMARY KEY,
+  name TEXT,
+  contact TEXT,
+  email TEXT,
+  address TEXT,
+  products JSONB,
+  price_list JSONB,
+  last_order_date TEXT,
+  rating DOUBLE PRECISION,
+  created_at TIMESTAMPTZ DEFAULT NOW()
+);
+
+-- Seed default users
+INSERT INTO users (name, email, password, role, initials, title) VALUES
+  ('Alexander De Asis', 'alexander@bcdsiomai.com', 'admin123', 'admin', 'AD', 'Owner / Admin'),
+  ('Edrei Josh Cruz', 'edrei@bcdsiomai.com', 'vendor123', 'vendor', 'EJ', 'Cart Vendor')
+ON CONFLICT (email) DO NOTHING;
+
+-- Seed default inventory
+INSERT INTO inventory (name, category, beginning_stock, current_stock, reorder_level, unit, price) VALUES
+  ('Pork Siomai', 'siomai', 500, 450, 100, 'pcs', 8),
+  ('Shrimp Siomai', 'siomai', 300, 280, 50, 'pcs', 10),
+  ('Beef Siomai', 'siomai', 200, 180, 40, 'pcs', 10),
+  ('Special Siomai', 'siomai', 150, 120, 30, 'pcs', 12),
+  ('Soy Sauce', 'sauce', 50, 45, 10, 'bottles', 25),
+  ('Chili Garlic', 'sauce', 30, 28, 8, 'jars', 35),
+  ('Steamer Paper', 'supplies', 100, 85, 20, 'packs', 15)
+ON CONFLICT DO NOTHING;
+
+-- Enable Row Level Security (optional but recommended)
+ALTER TABLE users ENABLE ROW LEVEL SECURITY;
+ALTER TABLE locations ENABLE ROW LEVEL SECURITY;
+ALTER TABLE location_history ENABLE ROW LEVEL SECURITY;
+ALTER TABLE inventory ENABLE ROW LEVEL SECURITY;
+ALTER TABLE sales ENABLE ROW LEVEL SECURITY;
+ALTER TABLE expenses ENABLE ROW LEVEL SECURITY;
+ALTER TABLE suppliers ENABLE ROW LEVEL SECURITY;
+
+-- Policies for public access (adjust based on your auth needs)
+CREATE POLICY "Allow all for users" ON users FOR ALL USING (true);
+CREATE POLICY "Allow all for locations" ON locations FOR ALL USING (true);
+CREATE POLICY "Allow all for location_history" ON location_history FOR ALL USING (true);
+CREATE POLICY "Allow all for inventory" ON inventory FOR ALL USING (true);
+CREATE POLICY "Allow all for sales" ON sales FOR ALL USING (true);
+CREATE POLICY "Allow all for expenses" ON expenses FOR ALL USING (true);
+CREATE POLICY "Allow all for suppliers" ON suppliers FOR ALL USING (true);
+
+-- Enable realtime for tables (for live updates)
+ALTER PUBLICATION supabase_realtime ADD TABLE locations;
+ALTER PUBLICATION supabase_realtime ADD TABLE inventory;
+ALTER PUBLICATION supabase_realtime ADD TABLE sales;
+ALTER PUBLICATION supabase_realtime ADD TABLE expenses;

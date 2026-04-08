@@ -1,0 +1,1236 @@
+require('dotenv').config();
+const express = require("express");
+const http = require("http");
+const cors = require("cors");
+const cookieParser = require('cookie-parser');
+const { Server } = require("socket.io");
+const jwt = require("jsonwebtoken");
+const bcrypt = require('bcryptjs');
+const { createClient } = require('@supabase/supabase-js');
+
+const supabaseUrl = process.env.SUPABASE_URL;
+const supabaseKey = process.env.SUPABASE_ANON_KEY;
+
+// Quadrant utilities for spatial indexing
+const GRID_CONFIG = {
+  minLat: 14.3,
+  maxLat: 14.8,
+  minLng: 120.8,
+  maxLng: 121.3,
+  cellSize: 0.1, // ~11km
+};
+
+function getQuadrantKey(lat, lng) {
+  const row = Math.floor((lat - GRID_CONFIG.minLat) / GRID_CONFIG.cellSize);
+  const col = Math.floor((lng - GRID_CONFIG.minLng) / GRID_CONFIG.cellSize);
+  const clampedRow = Math.max(0, Math.min(row, 9));
+  const clampedCol = Math.max(0, Math.min(col, 9));
+  return `Q${clampedRow}${clampedCol}`;
+}
+
+if (!supabaseUrl || !supabaseKey) {
+  console.error('⚠️  Missing SUPABASE_URL or SUPABASE_ANON_KEY in .env file');
+  console.error('   Create a .env file with your Supabase credentials');
+  process.exit(1);
+}
+
+const supabase = createClient(supabaseUrl, supabaseKey);
+console.log('✅ Supabase client initialized');
+
+const JWT_SECRET = process.env.JWT_SECRET || "dev-secret-change-me";
+
+const app = express();
+app.use(cors({ origin: process.env.FRONTEND_ORIGIN || 'http://localhost:5173', credentials: true }));
+app.use(cookieParser());
+app.use(express.json());
+
+const server = http.createServer(app);
+const io = new Server(server, { cors: { origin: process.env.FRONTEND_ORIGIN || 'http://localhost:5173', credentials: true } });
+
+io.use((socket, next) => {
+  let token = socket.handshake.auth?.token;
+  if (!token && socket.handshake.headers?.cookie) {
+    const raw = socket.handshake.headers.cookie.split(';').map(s => s.trim());
+    const match = raw.find(s => s.startsWith('sc_token='));
+    if (match) token = match.split('=')[1];
+  }
+  if (!token) return next();
+  try {
+    const payload = jwt.verify(token, JWT_SECRET);
+    socket.user = payload;
+  } catch (e) { }
+  next();
+});
+
+io.on("connection", (socket) => {
+  console.log("socket connected", socket.id, socket.user ? `user:${socket.user.id}` : "anonymous");
+  socket.on("disconnect", () => console.log("socket disconnected", socket.id));
+});
+
+function requireAuth(req, res, next) {
+  let token = null;
+  const auth = req.headers.authorization;
+  if (auth && auth.split(' ')[0] === 'Bearer') token = auth.split(' ')[1];
+  if (!token && req.cookies?.sc_token) token = req.cookies.sc_token;
+  if (!token) return res.status(401).json({ error: 'Missing Authorization' });
+  try {
+    const payload = jwt.verify(token, JWT_SECRET);
+    req.user = payload;
+    next();
+  } catch (e) {
+    return res.status(401).json({ error: 'Invalid token' });
+  }
+}
+
+app.post("/api/login", async (req, res) => {
+  const { email, password } = req.body;
+  if (!email || !password) return res.status(400).json({ error: "Missing credentials" });
+  
+  try {
+    const { data: user, error } = await supabase
+      .from('users')
+      .select('id, name, email, role, initials, title, password')
+      .eq('email', email.trim().toLowerCase())
+      .single();
+    
+    if (error || !user) {
+      return res.status(401).json({ error: "Invalid credentials" });
+    }
+    
+    const stored = user.password || "";
+    // Support both bcrypt hashes and legacy plaintext passwords
+    let ok = false;
+    if (stored.startsWith('$2a$') || stored.startsWith('$2b$')) {
+      ok = bcrypt.compareSync(password, stored);
+    } else {
+      // Legacy plaintext comparison — auto-upgrade to bcrypt on successful match
+      ok = stored === password;
+      if (ok) {
+        const hashed = await bcrypt.hash(password, 10);
+        await supabase.from('users').update({ password: hashed }).eq('id', user.id);
+        console.log(`[login] auto-upgraded password to bcrypt for user=${user.email}`);
+      }
+    }
+    
+    if (!ok) return res.status(401).json({ error: "Invalid credentials" });
+    
+    const { password: _pw, ...safeUser } = user;
+    const token = jwt.sign({ id: safeUser.id, role: safeUser.role, name: safeUser.name }, JWT_SECRET, { expiresIn: '8h' });
+    res.cookie('sc_token', token, { httpOnly: true, sameSite: 'lax', secure: process.env.NODE_ENV === 'production', maxAge: 8 * 3600 * 1000 });
+    console.log(`[login] user=${email} id=${safeUser.id} role=${safeUser.role}`);
+    res.json({ user: safeUser, token });
+  } catch (err) {
+    console.error('[login] error:', err);
+    res.status(500).json({ error: 'Server error' });
+  }
+});
+
+app.post('/api/logout', (req, res) => {
+  res.clearCookie('sc_token');
+  res.json({ success: true });
+});
+
+app.get("/api/demo-credentials", async (req, res) => {
+  try {
+    const { data, error } = await supabase.from('users').select('id, name, email, role, initials, title');
+    if (error) throw error;
+    res.json(data || []);
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
+app.get("/api/users", async (req, res) => {
+  try {
+    const { data, error } = await supabase.from('users').select('id, name, email, role, initials, title');
+    if (error) throw error;
+    res.json(data || []);
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
+app.post("/api/users", requireAuth, async (req, res) => {
+  if (req.user.role !== 'admin') return res.status(403).json({ error: 'Admin only' });
+  
+  const { name, email, password, role } = req.body;
+  if (!name || !email || !password) return res.status(400).json({ error: 'Missing required fields' });
+  if (!['vendor', 'admin'].includes(role)) return res.status(400).json({ error: 'Invalid role' });
+  
+  try {
+    const initials = name.split(' ').filter(Boolean).map((n) => n[0]).join('').toUpperCase().slice(0, 2);
+    const hashedPassword = await bcrypt.hash(password, 10);
+    
+    const { data, error } = await supabase
+      .from('users')
+      .insert({
+        name,
+        email,
+        password: hashedPassword,
+        role: role || 'vendor',
+        initials,
+        title: role === 'admin' ? 'Administrator' : 'Vendor'
+      })
+      .select('id, name, email, role, initials, title')
+      .single();
+    
+    if (error) throw error;
+    io.emit('user:created', data);
+    res.json(data);
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
+app.put('/api/users/:id/profile', requireAuth, async (req, res) => {
+  const id = parseInt(req.params.id);
+  if (req.user.id !== id && req.user.role !== 'admin') {
+    return res.status(403).json({ error: 'Not authorized' });
+  }
+  const { name, email } = req.body;
+  try {
+    const updateFields = { name, email };
+    if (name) {
+      updateFields.initials = name.split(' ').filter(Boolean).map(n => n[0]).join('').toUpperCase().slice(0, 2);
+    }
+    const { data, error } = await supabase
+      .from('users')
+      .update(updateFields)
+      .eq('id', id)
+      .select('id, name, email, role, initials, title')
+      .single();
+    if (error) throw error;
+    res.json(data);
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
+app.put('/api/users/:id/password', requireAuth, async (req, res) => {
+  const id = parseInt(req.params.id);
+  if (req.user.id !== id) return res.status(403).json({ error: 'Not authorized' });
+  
+  const { currentPassword, newPassword } = req.body;
+  if (!currentPassword || !newPassword) return res.status(400).json({ error: 'Current and new password required' });
+  
+  try {
+    const { data: user, error: fetchErr } = await supabase
+      .from('users')
+      .select('password')
+      .eq('id', id)
+      .single();
+    if (fetchErr || !user) return res.status(404).json({ error: 'User not found' });
+    
+    const stored = user.password || "";
+    let ok = false;
+    if (stored.startsWith('$2a$') || stored.startsWith('$2b$')) {
+      ok = bcrypt.compareSync(currentPassword, stored);
+    } else {
+      ok = stored === currentPassword;
+    }
+    if (!ok) return res.status(401).json({ error: 'Current password is incorrect' });
+
+    const hashedNewPassword = await bcrypt.hash(newPassword, 10);
+    const { error: updateErr } = await supabase
+      .from('users')
+      .update({ password: hashedNewPassword })
+      .eq('id', id);
+    if (updateErr) throw updateErr;
+    
+    res.json({ success: true });
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
+app.get("/api/locations", requireAuth, async (req, res) => {
+  try {
+    let query = supabase.from('locations').select('*');
+    if (req.user.role !== 'admin') {
+      query = query.eq('user_id', req.user.id);
+    }
+    const { data, error } = await query;
+    if (error) throw error;
+    const mapped = (data || []).map(row => ({
+      id: row.id,
+      userId: row.user_id,
+      lat: row.lat,
+      lng: row.lng,
+      location: row.location,
+      coordinates: row.coordinates,
+      sales: row.sales,
+      status: row.status,
+      quadrantKey: row.quadrant_key,
+      updatedAt: row.updated_at
+    }));
+    res.json(mapped);
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
+app.post("/api/locations", requireAuth, async (req, res) => {
+  const { userId: bodyUserId, lat, lng, location, coordinates, sales, status } = req.body;
+  const userId = req.user.role === 'admin' ? bodyUserId || req.user.id : req.user.id;
+  if (!userId) return res.status(400).json({ error: "Missing userId" });
+  
+  console.log('[locations] POST request:', { userId, lat, lng, location, status });
+  
+  const now = new Date().toISOString();
+  
+  try {
+    const { data: existing } = await supabase
+      .from('locations')
+      .select('id')
+      .eq('user_id', userId)
+      .single();
+    
+    let result;
+    const quadrant_key = getQuadrantKey(lat, lng);
+    
+    if (existing) {
+      console.log('[locations] Updating existing location for user:', userId, 'status:', status);
+      const { data, error } = await supabase
+        .from('locations')
+        .update({
+          lat, lng, location, coordinates,
+          sales: sales || 0,
+          status: status || 'active',
+          quadrant_key,
+          updated_at: now
+        })
+        .eq('user_id', userId)
+        .select()
+        .single();
+      if (error) throw error;
+      result = data;
+    } else {
+      console.log('[locations] Creating new location for user:', userId, 'status:', status);
+      const { data, error } = await supabase
+        .from('locations')
+        .insert({
+          user_id: userId,
+          lat, lng, location, coordinates,
+          sales: sales || 0,
+          status: status || 'active',
+          quadrant_key,
+          updated_at: now
+        })
+        .select()
+        .single();
+      if (error) throw error;
+      result = data;
+    }
+    
+    await supabase.from('location_history').insert({
+      user_id: userId,
+      lat, lng, location, coordinates,
+      sales: sales || 0,
+      status: status || 'active',
+      quadrant_key,
+      created_at: now
+    });
+    
+    const mapped = {
+      id: result.id,
+      userId: result.user_id,
+      lat: result.lat,
+      lng: result.lng,
+      location: result.location,
+      coordinates: result.coordinates,
+      sales: result.sales,
+      status: result.status,
+      quadrantKey: result.quadrant_key,
+      updatedAt: result.updated_at
+    };
+    
+    console.log('[locations] Response:', { id: mapped.id, userId: mapped.userId, status: mapped.status });
+    
+    io.emit("location:update", mapped);
+    res.json(mapped);
+  } catch (err) {
+    console.error('[locations] error:', err);
+    res.status(500).json({ error: err.message });
+  }
+});
+
+app.get('/api/carts', requireAuth, async (req, res) => {
+  try {
+    // OPTIMIZED: Single query with JOINs instead of N+1 queries
+    // Optional bounding box filter for viewport-based queries
+    const { minLat, maxLat, minLng, maxLng, quadrant } = req.query;
+    
+    // Get all vendors with their current locations in ONE query
+    let locQuery = supabase
+      .from('locations')
+      .select(`
+        id, lat, lng, location, coordinates, sales, status, quadrant_key, updated_at,
+        users!inner(id, name, email, role)
+      `)
+      .eq('users.role', 'vendor');
+    
+    // Apply bounding box filter if provided
+    if (minLat && maxLat && minLng && maxLng) {
+      locQuery = locQuery
+        .gte('lat', parseFloat(minLat))
+        .lte('lat', parseFloat(maxLat))
+        .gte('lng', parseFloat(minLng))
+        .lte('lng', parseFloat(maxLng));
+    }
+    
+    // Apply quadrant filter if provided
+    if (quadrant) {
+      locQuery = locQuery.eq('quadrant_key', quadrant);
+    }
+    
+    const { data: locations, error: locErr } = await locQuery;
+    if (locErr) throw locErr;
+    
+    // Get all vendors (including those without locations)
+    const { data: allVendors, error: vErr } = await supabase
+      .from('users')
+      .select('id, name, email')
+      .eq('role', 'vendor');
+    if (vErr) throw vErr;
+    
+    // Get location history for all vendors in ONE query (grouped by user_id)
+    const vendorIds = (allVendors || []).map(v => v.id);
+    const { data: allHistory, error: hErr } = await supabase
+      .from('location_history')
+      .select('user_id, lat, lng, location, coordinates, quadrant_key, created_at')
+      .in('user_id', vendorIds)
+      .order('created_at', { ascending: true })
+      .limit(500); // Total limit across all vendors
+    if (hErr) throw hErr;
+    
+    // Group history by vendor
+    const historyByVendor = {};
+    for (const h of allHistory || []) {
+      if (!historyByVendor[h.user_id]) historyByVendor[h.user_id] = [];
+      historyByVendor[h.user_id].push({
+        lat: h.lat,
+        lng: h.lng,
+        location: h.location,
+        coordinates: h.coordinates,
+        quadrantKey: h.quadrant_key,
+        createdAt: h.created_at
+      });
+    }
+    
+    // Map locations by vendor
+    const locationByVendor = {};
+    for (const loc of locations || []) {
+      locationByVendor[loc.users.id] = {
+        lat: loc.lat,
+        lng: loc.lng,
+        location: loc.location,
+        coordinates: loc.coordinates,
+        sales: loc.sales,
+        status: loc.status,
+        quadrantKey: loc.quadrant_key,
+        updatedAt: loc.updated_at
+      };
+    }
+    
+    // Build results
+    const results = (allVendors || []).map(v => ({
+      vendorId: v.id,
+      vendorName: v.name,
+      email: v.email,
+      lastLocation: locationByVendor[v.id] || null,
+      path: historyByVendor[v.id] || []
+    }));
+    
+    res.json(results);
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
+app.get('/api/inventory', requireAuth, async (req, res) => {
+  try {
+    const { data, error } = await supabase.from('inventory').select('*');
+    if (error) throw error;
+    // Map to camelCase
+    const mapped = (data || []).map(row => ({
+      id: row.id,
+      name: row.name,
+      category: row.category,
+      beginningStock: row.beginning_stock,
+      currentStock: row.current_stock,
+      reorderLevel: row.reorder_level,
+      unit: row.unit,
+      price: row.price
+    }));
+    res.json(mapped);
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
+app.post('/api/inventory', requireAuth, async (req, res) => {
+  const { name, category, beginningStock, currentStock, reorderLevel, unit, price } = req.body;
+  try {
+    const { data, error } = await supabase
+      .from('inventory')
+      .insert({
+        name, category,
+        beginning_stock: beginningStock || 0,
+        current_stock: currentStock || 0,
+        reorder_level: reorderLevel || 0,
+        unit: unit || '',
+        price: price || 0
+      })
+      .select()
+      .single();
+    if (error) throw error;
+    const mapped = {
+      id: data.id, name: data.name, category: data.category,
+      beginningStock: data.beginning_stock, currentStock: data.current_stock,
+      reorderLevel: data.reorder_level, unit: data.unit, price: data.price
+    };
+    io.emit('inventory:created', mapped);
+    res.json(mapped);
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
+app.put('/api/inventory/:id', requireAuth, async (req, res) => {
+  const id = parseInt(req.params.id);
+  const { name, category, beginningStock, currentStock, reorderLevel, unit, price } = req.body;
+  try {
+    const { data, error } = await supabase
+      .from('inventory')
+      .update({
+        name, category,
+        beginning_stock: beginningStock,
+        current_stock: currentStock,
+        reorder_level: reorderLevel,
+        unit, price
+      })
+      .eq('id', id)
+      .select()
+      .single();
+    if (error) throw error;
+    const mapped = {
+      id: data.id, name: data.name, category: data.category,
+      beginningStock: data.beginning_stock, currentStock: data.current_stock,
+      reorderLevel: data.reorder_level, unit: data.unit, price: data.price
+    };
+    io.emit('inventory:updated', mapped);
+    res.json(mapped);
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
+app.put('/api/inventory/:id/price', requireAuth, async (req, res) => {
+  const id = parseInt(req.params.id);
+  const { price } = req.body;
+  if (typeof price !== 'number') return res.status(400).json({ error: 'Invalid price' });
+  if (req.user.role !== 'admin') return res.status(403).json({ error: 'Admin only' });
+  
+  try {
+    const { data, error } = await supabase
+      .from('inventory')
+      .update({ price })
+      .eq('id', id)
+      .select()
+      .single();
+    if (error) throw error;
+    const mapped = {
+      id: data.id, name: data.name, category: data.category,
+      beginningStock: data.beginning_stock, currentStock: data.current_stock,
+      reorderLevel: data.reorder_level, unit: data.unit, price: data.price
+    };
+    io.emit('inventory:updated', mapped);
+    res.json(mapped);
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
+app.delete('/api/inventory/:id', requireAuth, async (req, res) => {
+  if (req.user.role !== 'admin') return res.status(403).json({ error: 'Admin only' });
+  const id = parseInt(req.params.id);
+  try {
+    const { error } = await supabase.from('inventory').delete().eq('id', id);
+    if (error) throw error;
+    io.emit('inventory:deleted', { id });
+    res.json({ success: true });
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
+app.get('/api/sales', requireAuth, async (req, res) => {
+  try {
+    const { data, error } = await supabase.from('sales').select('*').order('id', { ascending: false });
+    if (error) throw error;
+    // Map to camelCase
+    const mapped = (data || []).map(row => ({
+      id: row.id,
+      date: row.date,
+      product: row.product,
+      quantity: row.quantity,
+      unitPrice: row.unit_price,
+      total: row.total,
+      paymentType: row.payment_type,
+      userId: row.user_id
+    }));
+    res.json(mapped);
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
+app.post('/api/sales', requireAuth, async (req, res) => {
+  const { date, product, quantity, unitPrice, total, paymentType, userId } = req.body;
+  try {
+    const { data, error } = await supabase
+      .from('sales')
+      .insert({
+        date: date || new Date().toISOString(),
+        product, quantity,
+        unit_price: unitPrice,
+        total,
+        payment_type: paymentType,
+        user_id: (req.user.role === 'admin' && userId) ? userId : req.user.id
+      })
+      .select()
+      .single();
+    if (error) throw error;
+    
+    // Decrement inventory
+    const { data: invItem } = await supabase
+      .from('inventory')
+      .select('current_stock')
+      .eq('name', product)
+      .single();
+    
+    if (invItem) {
+      await supabase
+        .from('inventory')
+        .update({ current_stock: invItem.current_stock - quantity })
+        .eq('name', product);
+    }
+    
+    const mapped = {
+      id: data.id, date: data.date, product: data.product,
+      quantity: data.quantity, unitPrice: data.unit_price,
+      total: data.total, paymentType: data.payment_type, userId: data.user_id
+    };
+    io.emit('sales:created', mapped);
+    
+    // Emit updated inventory
+    const { data: allInv } = await supabase.from('inventory').select('*');
+    const mappedInv = (allInv || []).map(row => ({
+      id: row.id, name: row.name, category: row.category,
+      beginningStock: row.beginning_stock, currentStock: row.current_stock,
+      reorderLevel: row.reorder_level, unit: row.unit, price: row.price
+    }));
+    io.emit('inventory:bulk', mappedInv);
+    
+    res.json(mapped);
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
+app.delete('/api/sales/:id', requireAuth, async (req, res) => {
+  if (req.user.role !== 'admin') return res.status(403).json({ error: 'Admin only' });
+  const id = parseInt(req.params.id);
+  try {
+    const { error } = await supabase.from('sales').delete().eq('id', id);
+    if (error) throw error;
+    io.emit('sales:deleted', { id });
+    res.json({ success: true });
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
+app.get('/api/expenses', requireAuth, async (req, res) => {
+  try {
+    const { data, error } = await supabase.from('expenses').select('*').order('id', { ascending: false });
+    if (error) throw error;
+    res.json(data || []);
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
+app.post('/api/expenses', requireAuth, async (req, res) => {
+  const { date, category, description, amount } = req.body;
+  try {
+    const { data, error } = await supabase
+      .from('expenses')
+      .insert({
+        date: date || new Date().toISOString(),
+        category, description, amount
+      })
+      .select()
+      .single();
+    if (error) throw error;
+    io.emit('expenses:created', data);
+    res.json(data);
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
+app.delete('/api/expenses/:id', requireAuth, async (req, res) => {
+  if (req.user.role !== 'admin') return res.status(403).json({ error: 'Admin only' });
+  const id = parseInt(req.params.id);
+  try {
+    const { error } = await supabase.from('expenses').delete().eq('id', id);
+    if (error) throw error;
+    io.emit('expenses:deleted', { id });
+    res.json({ success: true });
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
+app.get('/api/suppliers', requireAuth, async (req, res) => {
+  try {
+    const { data, error } = await supabase.from('suppliers').select('*');
+    if (error) throw error;
+    // products and priceList are already JSONB in Supabase
+    const mapped = (data || []).map(row => ({
+      id: row.id,
+      name: row.name,
+      contact: row.contact,
+      email: row.email,
+      address: row.address,
+      products: row.products || [],
+      priceList: row.price_list || {},
+      lastOrderDate: row.last_order_date,
+      rating: row.rating
+    }));
+    res.json(mapped);
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
+app.post('/api/suppliers', requireAuth, async (req, res) => {
+  const { name, contact, email, address, products, priceList, lastOrderDate, rating } = req.body;
+  try {
+    const { data, error } = await supabase
+      .from('suppliers')
+      .insert({
+        name, contact, email, address,
+        products: products || [],
+        price_list: priceList || {},
+        last_order_date: lastOrderDate || new Date().toISOString(),
+        rating: rating || 4.0
+      })
+      .select()
+      .single();
+    if (error) throw error;
+    const mapped = {
+      id: data.id, name: data.name, contact: data.contact, email: data.email,
+      address: data.address, products: data.products, priceList: data.price_list,
+      lastOrderDate: data.last_order_date, rating: data.rating
+    };
+    io.emit('suppliers:created', mapped);
+    res.json(mapped);
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
+app.put('/api/suppliers/:id', requireAuth, async (req, res) => {
+  const id = parseInt(req.params.id);
+  const { name, contact, email, address, products, priceList, lastOrderDate, rating } = req.body;
+  try {
+    const { data, error } = await supabase
+      .from('suppliers')
+      .update({
+        name, contact, email, address,
+        products: products || [],
+        price_list: priceList || {},
+        last_order_date: lastOrderDate,
+        rating
+      })
+      .eq('id', id)
+      .select()
+      .single();
+    if (error) throw error;
+    const mapped = {
+      id: data.id, name: data.name, contact: data.contact, email: data.email,
+      address: data.address, products: data.products, priceList: data.price_list,
+      lastOrderDate: data.last_order_date, rating: data.rating
+    };
+    io.emit('suppliers:updated', mapped);
+    res.json(mapped);
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
+app.delete('/api/suppliers/:id', requireAuth, async (req, res) => {
+  if (req.user.role !== 'admin') return res.status(403).json({ error: 'Admin only' });
+  const id = parseInt(req.params.id);
+  try {
+    const { error } = await supabase.from('suppliers').delete().eq('id', id);
+    if (error) throw error;
+    io.emit('suppliers:deleted', { id });
+    res.json({ success: true });
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
+// =====================================================
+// CART DISPATCH SYSTEM
+// Tracks inventory loaded on carts when leaving bodega
+// =====================================================
+
+// Get all dispatches (admin sees all, vendor sees own)
+app.get('/api/dispatches', requireAuth, async (req, res) => {
+  try {
+    const { status, date, vendorId } = req.query;
+    let query = supabase
+      .from('cart_dispatches')
+      .select(`
+        *,
+        vendor:users!cart_dispatches_vendor_id_fkey(id, name, email),
+        dispatcher:users!cart_dispatches_dispatched_by_fkey(id, name),
+        dispatch_items(*)
+      `)
+      .order('dispatch_date', { ascending: false });
+    
+    // Filter by role
+    if (req.user.role !== 'admin') {
+      query = query.eq('vendor_id', req.user.id);
+    } else if (vendorId) {
+      query = query.eq('vendor_id', parseInt(vendorId));
+    }
+    
+    if (status) query = query.eq('status', status);
+    if (date) query = query.eq('dispatch_date', date);
+    
+    const { data, error } = await query;
+    if (error) throw error;
+    
+    const mapped = (data || []).map(d => ({
+      id: d.id,
+      vendorId: d.vendor_id,
+      vendorName: d.vendor?.name,
+      vendorEmail: d.vendor?.email,
+      dispatchDate: d.dispatch_date,
+      dispatchTime: d.dispatch_time,
+      returnTime: d.return_time,
+      status: d.status,
+      notes: d.notes,
+      dispatchedBy: d.dispatcher?.name,
+      items: (d.dispatch_items || []).map(i => ({
+        id: i.id,
+        inventoryId: i.inventory_id,
+        itemName: i.item_name,
+        itemCategory: i.item_category,
+        quantityOut: i.quantity_out,
+        quantityReturned: i.quantity_returned,
+        quantitySold: i.quantity_sold,
+        unit: i.unit,
+        unitPrice: i.unit_price,
+        expectedRevenue: i.expected_revenue,
+        actualRevenue: i.actual_revenue,
+        discrepancy: i.discrepancy
+      })),
+      createdAt: d.created_at
+    }));
+    
+    res.json(mapped);
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
+// Get today's active dispatch for current vendor
+app.get('/api/dispatches/today', requireAuth, async (req, res) => {
+  try {
+    const today = new Date().toISOString().split('T')[0];
+    const vendorId = req.user.role === 'admin' ? req.query.vendorId : req.user.id;
+    
+    const { data, error } = await supabase
+      .from('cart_dispatches')
+      .select(`*, dispatch_items(*)`)
+      .eq('vendor_id', vendorId)
+      .eq('dispatch_date', today)
+      .single();
+    
+    if (error && error.code !== 'PGRST116') throw error; // PGRST116 = no rows
+    
+    if (!data) return res.json(null);
+    
+    res.json({
+      id: data.id,
+      vendorId: data.vendor_id,
+      dispatchDate: data.dispatch_date,
+      dispatchTime: data.dispatch_time,
+      returnTime: data.return_time,
+      status: data.status,
+      notes: data.notes,
+      items: (data.dispatch_items || []).map(i => ({
+        id: i.id,
+        inventoryId: i.inventory_id,
+        itemName: i.item_name,
+        itemCategory: i.item_category,
+        quantityOut: i.quantity_out,
+        quantityReturned: i.quantity_returned,
+        quantitySold: i.quantity_sold,
+        unit: i.unit,
+        unitPrice: i.unit_price,
+        expectedRevenue: i.expected_revenue
+      }))
+    });
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
+// Create new dispatch (admin only - when cart leaves bodega)
+app.post('/api/dispatches', requireAuth, async (req, res) => {
+  if (req.user.role !== 'admin') return res.status(403).json({ error: 'Admin only' });
+  
+  const { vendorId, items, notes } = req.body;
+  if (!vendorId || !items || !items.length) {
+    return res.status(400).json({ error: 'vendorId and items are required' });
+  }
+  
+  try {
+    // Create dispatch record
+    const { data: dispatch, error: dErr } = await supabase
+      .from('cart_dispatches')
+      .insert({
+        vendor_id: vendorId,
+        dispatched_by: req.user.id,
+        notes,
+        status: 'dispatched'
+      })
+      .select()
+      .single();
+    if (dErr) throw dErr;
+    
+    // Create dispatch items
+    const itemsToInsert = items.map(i => ({
+      dispatch_id: dispatch.id,
+      inventory_id: i.inventoryId || null,
+      item_name: i.itemName,
+      item_category: i.itemCategory,
+      quantity_out: i.quantityOut,
+      unit: i.unit,
+      unit_price: i.unitPrice || 0,
+      expected_revenue: (i.quantityOut || 0) * (i.unitPrice || 0)
+    }));
+    
+    const { data: insertedItems, error: iErr } = await supabase
+      .from('dispatch_items')
+      .insert(itemsToInsert)
+      .select();
+    if (iErr) throw iErr;
+    
+    // Deduct from inventory if inventory_id is provided
+    for (const item of items) {
+      if (item.inventoryId && item.quantityOut > 0) {
+        await supabase.rpc('decrement_stock', {
+          item_id: item.inventoryId,
+          amount: item.quantityOut
+        }).catch(() => {
+          // If RPC doesn't exist, fall back to manual update
+          return supabase
+            .from('inventory')
+            .update({ current_stock: supabase.raw(`current_stock - ${item.quantityOut}`) })
+            .eq('id', item.inventoryId);
+        });
+      }
+    }
+    
+    const result = {
+      id: dispatch.id,
+      vendorId: dispatch.vendor_id,
+      dispatchDate: dispatch.dispatch_date,
+      dispatchTime: dispatch.dispatch_time,
+      status: dispatch.status,
+      notes: dispatch.notes,
+      items: (insertedItems || []).map(i => ({
+        id: i.id,
+        itemName: i.item_name,
+        itemCategory: i.item_category,
+        quantityOut: i.quantity_out,
+        unit: i.unit,
+        unitPrice: i.unit_price,
+        expectedRevenue: i.expected_revenue
+      }))
+    };
+    
+    io.emit('dispatch:created', result);
+    res.json(result);
+  } catch (err) {
+    console.error('[dispatch] create error:', err);
+    res.status(500).json({ error: err.message });
+  }
+});
+
+// Record returns (vendor or admin - when cart returns to bodega)
+app.put('/api/dispatches/:id/return', requireAuth, async (req, res) => {
+  const dispatchId = parseInt(req.params.id);
+  const { items } = req.body; // Array of { itemId, quantityReturned }
+  
+  try {
+    // Get dispatch and verify ownership
+    const { data: dispatch, error: dErr } = await supabase
+      .from('cart_dispatches')
+      .select('*')
+      .eq('id', dispatchId)
+      .single();
+    if (dErr) throw dErr;
+    
+    if (req.user.role !== 'admin' && dispatch.vendor_id !== req.user.id) {
+      return res.status(403).json({ error: 'Not authorized' });
+    }
+    
+    // Update each item with return quantities
+    for (const item of items || []) {
+      const quantitySold = item.quantityOut - (item.quantityReturned || 0);
+      await supabase
+        .from('dispatch_items')
+        .update({
+          quantity_returned: item.quantityReturned || 0,
+          quantity_sold: quantitySold
+        })
+        .eq('id', item.itemId);
+      
+      // Return unsold items to inventory
+      if (item.inventoryId && item.quantityReturned > 0) {
+        const { data: inv } = await supabase
+          .from('inventory')
+          .select('current_stock')
+          .eq('id', item.inventoryId)
+          .single();
+        if (inv) {
+          await supabase
+            .from('inventory')
+            .update({ current_stock: inv.current_stock + item.quantityReturned })
+            .eq('id', item.inventoryId);
+        }
+      }
+    }
+    
+    // Update dispatch status
+    const { data: updated, error: uErr } = await supabase
+      .from('cart_dispatches')
+      .update({
+        status: 'returned',
+        return_time: new Date().toISOString()
+      })
+      .eq('id', dispatchId)
+      .select(`*, dispatch_items(*)`)
+      .single();
+    if (uErr) throw uErr;
+    
+    const result = {
+      id: updated.id,
+      vendorId: updated.vendor_id,
+      status: updated.status,
+      returnTime: updated.return_time,
+      items: (updated.dispatch_items || []).map(i => ({
+        id: i.id,
+        itemName: i.item_name,
+        quantityOut: i.quantity_out,
+        quantityReturned: i.quantity_returned,
+        quantitySold: i.quantity_sold,
+        unit: i.unit
+      }))
+    };
+    
+    io.emit('dispatch:returned', result);
+    res.json(result);
+  } catch (err) {
+    console.error('[dispatch] return error:', err);
+    res.status(500).json({ error: err.message });
+  }
+});
+
+// Reconcile dispatch with actual sales (admin only)
+app.put('/api/dispatches/:id/reconcile', requireAuth, async (req, res) => {
+  if (req.user.role !== 'admin') return res.status(403).json({ error: 'Admin only' });
+  
+  const dispatchId = parseInt(req.params.id);
+  
+  try {
+    // Get dispatch with items
+    const { data: dispatch, error: dErr } = await supabase
+      .from('cart_dispatches')
+      .select(`*, dispatch_items(*)`)
+      .eq('id', dispatchId)
+      .single();
+    if (dErr) throw dErr;
+    
+    // Get sales for this vendor on dispatch date
+    const { data: sales, error: sErr } = await supabase
+      .from('sales')
+      .select('*')
+      .eq('user_id', dispatch.vendor_id)
+      .eq('date', dispatch.dispatch_date);
+    if (sErr) throw sErr;
+    
+    // Match sales to dispatch items and calculate discrepancies
+    for (const item of dispatch.dispatch_items || []) {
+      const matchingSales = (sales || []).filter(s => 
+        s.product.toLowerCase() === item.item_name.toLowerCase()
+      );
+      const actualRevenue = matchingSales.reduce((sum, s) => sum + (s.total || 0), 0);
+      const discrepancy = item.expected_revenue - actualRevenue;
+      
+      await supabase
+        .from('dispatch_items')
+        .update({
+          actual_revenue: actualRevenue,
+          discrepancy: discrepancy
+        })
+        .eq('id', item.id);
+    }
+    
+    // Update dispatch status
+    const { data: updated, error: uErr } = await supabase
+      .from('cart_dispatches')
+      .update({ status: 'reconciled' })
+      .eq('id', dispatchId)
+      .select(`*, dispatch_items(*)`)
+      .single();
+    if (uErr) throw uErr;
+    
+    const result = {
+      id: updated.id,
+      vendorId: updated.vendor_id,
+      status: updated.status,
+      items: (updated.dispatch_items || []).map(i => ({
+        id: i.id,
+        itemName: i.item_name,
+        quantityOut: i.quantity_out,
+        quantityReturned: i.quantity_returned,
+        quantitySold: i.quantity_sold,
+        expectedRevenue: i.expected_revenue,
+        actualRevenue: i.actual_revenue,
+        discrepancy: i.discrepancy
+      }))
+    };
+    
+    io.emit('dispatch:reconciled', result);
+    res.json(result);
+  } catch (err) {
+    console.error('[dispatch] reconcile error:', err);
+    res.status(500).json({ error: err.message });
+  }
+});
+
+// Get locations within bounding box (for viewport optimization)
+app.get('/api/locations/nearby', requireAuth, async (req, res) => {
+  const { minLat, maxLat, minLng, maxLng, quadrant, status } = req.query;
+  
+  try {
+    let query = supabase
+      .from('locations')
+      .select(`
+        id, user_id, lat, lng, location, coordinates, sales, status, quadrant_key, updated_at,
+        users(id, name)
+      `);
+    
+    // Bounding box filter
+    if (minLat && maxLat && minLng && maxLng) {
+      query = query
+        .gte('lat', parseFloat(minLat))
+        .lte('lat', parseFloat(maxLat))
+        .gte('lng', parseFloat(minLng))
+        .lte('lng', parseFloat(maxLng));
+    }
+    
+    // Quadrant filter (faster for large datasets)
+    if (quadrant) {
+      const quadrants = quadrant.split(',');
+      query = query.in('quadrant_key', quadrants);
+    }
+    
+    // Status filter
+    if (status) {
+      query = query.eq('status', status);
+    }
+    
+    const { data, error } = await query;
+    if (error) throw error;
+    
+    const mapped = (data || []).map(loc => ({
+      id: loc.id,
+      userId: loc.user_id,
+      userName: loc.users?.name,
+      lat: loc.lat,
+      lng: loc.lng,
+      location: loc.location,
+      coordinates: loc.coordinates,
+      sales: loc.sales,
+      status: loc.status,
+      quadrantKey: loc.quadrant_key,
+      updatedAt: loc.updated_at
+    }));
+    
+    res.json(mapped);
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
+// Paginated sales endpoint
+app.get('/api/sales/paginated', requireAuth, async (req, res) => {
+  const { page = 1, limit = 50, startDate, endDate, product } = req.query;
+  const offset = (parseInt(page) - 1) * parseInt(limit);
+  
+  try {
+    let query = supabase
+      .from('sales')
+      .select('*', { count: 'exact' });
+    
+    // Role-based filtering
+    if (req.user.role !== 'admin') {
+      query = query.eq('user_id', req.user.id);
+    }
+    
+    // Date range filter
+    if (startDate) query = query.gte('date', startDate);
+    if (endDate) query = query.lte('date', endDate);
+    if (product) query = query.ilike('product', `%${product}%`);
+    
+    const { data, count, error } = await query
+      .order('created_at', { ascending: false })
+      .range(offset, offset + parseInt(limit) - 1);
+    
+    if (error) throw error;
+    
+    const mapped = (data || []).map(row => ({
+      id: row.id,
+      date: row.date,
+      product: row.product,
+      quantity: row.quantity,
+      unitPrice: row.unit_price,
+      total: row.total,
+      paymentType: row.payment_type,
+      userId: row.user_id
+    }));
+    
+    res.json({
+      data: mapped,
+      total: count || 0,
+      page: parseInt(page),
+      pages: Math.ceil((count || 0) / parseInt(limit))
+    });
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
+const PORT = process.env.PORT || 4000;
+server.listen(PORT, () => console.log(`🚀 Server listening on port ${PORT} (Supabase)`));

@@ -1,0 +1,16 @@
+# Local editor and machine files
+.vscode/
+compose.log
+siomaicart.db
+npm
+
+# Nested project artifacts
+Follow instructions from file/node_modules/
+Follow instructions from file/dist/
+Follow instructions from file/.env
+Follow instructions from file/server/node_modules/
+Follow instructions from file/server/.env
+
+# Common
+*.log
+.DS_Store

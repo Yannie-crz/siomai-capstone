@@ -1,0 +1,579 @@
+import { createContext, useContext, useEffect, useState, useRef, ReactNode } from "react";
+// mockData removed — using backend APIs
+import { io } from "socket.io-client";
+
+// ---- Auth Types ----
+export type UserRole = "admin" | "vendor";
+
+export type AppUser = {
+  id: number;
+  name: string;
+  email: string;
+  role: UserRole;
+  initials: string;
+  title: string;
+};
+
+// Backend base URL (adjust when deploying)
+const API_BASE = import.meta.env.VITE_API_BASE || "http://localhost:4000";
+
+// ---- Permission helpers ----
+export const ADMIN_ONLY_PAGES = ["/reports", "/suppliers", "/forecasting"];
+
+export const PAGE_PERMISSIONS: Record<string, UserRole[]> = {
+  "/dashboard": ["admin", "vendor"],
+  "/inventory": ["admin", "vendor"],
+  "/sales": ["admin", "vendor"],
+  "/expenses": ["admin", "vendor"],
+  "/location": ["admin", "vendor"],
+  "/dispatch": ["admin", "vendor"],
+  "/settings": ["admin", "vendor"],
+  "/forecasting": ["admin"],
+  "/suppliers": ["admin"],
+  "/reports": ["admin"],
+};
+
+export function canAccess(path: string, role: UserRole): boolean {
+  const allowed = PAGE_PERMISSIONS[path];
+  return allowed ? allowed.includes(role) : true;
+}
+
+// ---- Data Types ----
+export type InventoryItem = {
+  id: number;
+  name: string;
+  category: string;
+  beginningStock: number;
+  currentStock: number;
+  reorderLevel: number;
+  unit: string;
+  price: number;
+};
+
+export type SaleTransaction = {
+  id: number;
+  date: string;
+  product: string;
+  quantity: number;
+  unitPrice: number;
+  total: number;
+  paymentType: string;
+  userId?: number | null;
+};
+
+export type ExpenseRecord = {
+  id: number;
+  date: string;
+  category: string;
+  description: string;
+  amount: number;
+};
+
+export type LocationRecord = {
+  id: number;
+  userId?: number | null;
+  lat?: number;
+  lng?: number;
+  date: string;
+  location: string;
+  coordinates: string;
+  sales: number;
+  status: string;
+  quadrantKey?: string;
+  updatedAt?: string;
+};
+
+// Dispatch types for cart load-out system
+export type DispatchItem = {
+  id: number;
+  inventoryId?: number | null;
+  itemName: string;
+  itemCategory: string;
+  quantityOut: number;
+  quantityReturned?: number | null;
+  quantitySold?: number | null;
+  unit: string;
+  unitPrice: number;
+  expectedRevenue: number;
+  actualRevenue?: number | null;
+  discrepancy?: number | null;
+};
+
+export type CartDispatch = {
+  id: number;
+  vendorId: number;
+  vendorName?: string;
+  vendorEmail?: string;
+  dispatchDate: string;
+  dispatchTime: string;
+  returnTime?: string | null;
+  status: 'dispatched' | 'returned' | 'reconciled';
+  notes?: string;
+  dispatchedBy?: string;
+  items: DispatchItem[];
+  createdAt: string;
+};
+
+// ---- Context ----
+type AppContextType = {
+  // Auth
+  currentUser: AppUser | null;
+  login: (email: string, password: string) => Promise<AppUser | null>;
+  logout: () => void;
+  isAdmin: boolean;
+  isVendor: boolean;
+  // Data
+  carts: any[];
+  inventory: InventoryItem[];
+  setInventory: (items: InventoryItem[]) => void;
+  sales: SaleTransaction[];
+  addSales: (txns: SaleTransaction[]) => void;
+  expenses: ExpenseRecord[];
+  addExpense: (exp: ExpenseRecord) => void;
+  deleteExpense: (id: number) => void;
+  locationHistory: LocationRecord[];
+  addLocation: (loc: LocationRecord) => void;
+  // inventory actions
+  addInventory: (item: any) => Promise<InventoryItem | null>;
+  updateInventory: (id: number, item: any) => Promise<InventoryItem | null>;
+  deleteInventory: (id: number) => Promise<boolean>;
+  // Computed
+  todaySales: number;
+  todayExpenses: number;
+  todayTransactions: SaleTransaction[];
+  lowStockItems: InventoryItem[];
+  activeLocation: LocationRecord | undefined;
+  notifications: Array<{ id: string; type: string; text: string; time?: string }>;
+  addNotification: (n: { id: string; type: string; text: string }) => void;
+};
+
+const AppContext = createContext<AppContextType | null>(null);
+
+function getTodayDateString() {
+  const now = new Date();
+  return now.toISOString().split('T')[0];
+}
+
+function getDateOnly(value?: string) {
+  return (value || '').split('T')[0];
+}
+
+export function AppProvider({ children }: { children: ReactNode }) {
+  // Restore session from localStorage on mount
+  const [currentUser, setCurrentUser] = useState<AppUser | null>(() => {
+    try {
+      const stored = localStorage.getItem('sc_user');
+      return stored ? JSON.parse(stored) : null;
+    } catch { return null; }
+  });
+  const [inventory, setInventory] = useState<InventoryItem[]>([]);
+  const [sales, setSales] = useState<SaleTransaction[]>([]);
+  const [expenses, setExpenses] = useState<ExpenseRecord[]>([]);
+  const [locationHistory, setLocationHistory] = useState<LocationRecord[]>([]);
+  const [carts, setCarts] = useState<any[]>([]);
+  const [notifications, setNotifications] = useState<Array<{ id: string; type: string; text: string; time?: string }>>([]);
+  // Track recently updated location IDs to avoid duplicate updates from socket
+  const recentLocationUpdates = useRef<Set<string>>(new Set());
+
+  const playDing = () => {
+    try {
+      const ctx = new (window.AudioContext || (window as any).webkitAudioContext)();
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(880, ctx.currentTime);
+      osc.frequency.setValueAtTime(660, ctx.currentTime + 0.1);
+      gain.gain.setValueAtTime(0.3, ctx.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.4);
+      osc.start(ctx.currentTime);
+      osc.stop(ctx.currentTime + 0.4);
+    } catch (_) { /* audio not available */ }
+  };
+
+  const addNotification = (n: { id: string; type: string; text: string }) => {
+    setNotifications((prev) => [{ ...n, time: new Date().toISOString() }, ...prev].slice(0, 50));
+    playDing();
+  };
+
+  const mapLocationRecord = (l: any): LocationRecord => ({
+    id: l.id,
+    userId: l.userId ?? null,
+    lat: l.lat,
+    lng: l.lng,
+    date: l.updatedAt || new Date().toISOString(),
+    location: l.location,
+    coordinates: l.coordinates,
+    sales: l.sales || 0,
+    status: l.status,
+    quadrantKey: l.quadrantKey,
+    updatedAt: l.updatedAt,
+  });
+
+  const logLocationSummary = (source: string, locations: any[]) => {
+    const rows = Array.isArray(locations) ? locations : [];
+    console.log(`[AppContext] ${source}:`, rows.map((l: any) => ({
+      id: l?.id,
+      userId: l?.userId ?? null,
+      status: l?.status ?? null,
+      quadrantKey: l?.quadrantKey ?? null,
+      updatedAt: l?.updatedAt ?? null,
+    })));
+  };
+
+  useEffect(() => {
+    // connect socket and fetch initial locations (send cookies)
+    const socket = io(API_BASE, { withCredentials: true });
+
+    fetch(`${API_BASE}/api/locations`, { credentials: 'include' }).then((r) => r.ok ? r.json() : []).then((data) => {
+      console.log('[AppContext] Fetched locations:', data);
+      logLocationSummary('Initial fetch raw locations', data);
+      // adapt DB rows to LocationRecord shape expected by app
+      const mapped = (Array.isArray(data) ? data : []).map(mapLocationRecord);
+      logLocationSummary('Initial fetch mapped locations', mapped);
+      setLocationHistory(mapped);
+    }).catch((err) => console.error('[AppContext] Fetch locations error:', err));
+
+    // fetch carts (vendors + path history)
+    fetch(`${API_BASE}/api/carts`, { credentials: 'include' }).then((r) => r.ok ? r.json() : []).then((data) => {
+      setCarts(data);
+    }).catch(() => {});
+
+    socket.on("location:update", (loc) => {
+      // Skip if this update was already handled by the HTTP response
+      const updateKey = `${loc.id}-${loc.updatedAt}`;
+      if (recentLocationUpdates.current.has(updateKey)) {
+        return; // Already handled by addLocation
+      }
+      
+      console.log('[AppContext] Socket location:update raw:', loc);
+      const mapped: LocationRecord = mapLocationRecord(loc);
+      console.log('[AppContext] Socket location:update mapped:', {
+        id: mapped.id,
+        userId: mapped.userId,
+        status: mapped.status,
+        quadrantKey: mapped.quadrantKey,
+      });
+      // Update or insert the location, preserving other users' locations
+      setLocationHistory((prev) => {
+        const existing = prev.find((p) => p.id === mapped.id);
+        if (existing) {
+          return prev.map((p) => p.id === mapped.id ? mapped : p);
+        }
+        return [mapped, ...prev];
+      });
+      // Only show notification for other users' updates (not own updates which were handled by HTTP)
+      addNotification({ id: `loc-${mapped.id}-${Date.now()}`, type: 'location', text: `Location updated: ${mapped.location}` });
+      // refresh carts list so admin sees path updates
+      fetch(`${API_BASE}/api/carts`, { credentials: 'include' }).then((r) => r.json()).then((data) => setCarts(data)).catch(() => {});
+    });
+
+    // inventory events
+    socket.on('inventory:created', (row) => {
+      setInventory((prev) => [row, ...prev]);
+      addNotification({ id: `inv-created-${row.id}`, type: 'inventory', text: `New item added: ${row.name}` });
+    });
+    socket.on('inventory:updated', (row) => {
+      setInventory((prev) => prev.map((p) => (p.id === row.id ? row : p)));
+      addNotification({ id: `inv-updated-${row.id}`, type: 'inventory', text: `Item updated: ${row.name}` });
+    });
+    socket.on('inventory:deleted', ({ id }) => {
+      setInventory((prev) => prev.filter((p) => p.id !== id));
+      addNotification({ id: `inv-deleted-${id}`, type: 'inventory', text: `Item deleted (id:${id})` });
+    });
+    socket.on('inventory:bulk', (rows) => {
+      setInventory(rows);
+    });
+
+    // sales
+    socket.on('sales:created', (row) => {
+      setSales((prev) => [row, ...prev]);
+      addNotification({ id: `sale-${row.id}`, type: 'sales', text: `Sale recorded: ${row.product} x${row.quantity}` });
+    });
+    socket.on('sales:deleted', ({ id }) => {
+      setSales((prev) => prev.filter((s) => s.id !== id));
+      addNotification({ id: `sale-deleted-${id}`, type: 'sales', text: `Sale removed (id:${id})` });
+    });
+
+    // expenses
+    socket.on('expenses:created', (row) => {
+      setExpenses((prev) => [row, ...prev]);
+      addNotification({ id: `exp-${row.id}`, type: 'expenses', text: `Expense added: ${row.category} ₱${row.amount}` });
+    });
+    socket.on('expenses:deleted', ({ id }) => {
+      setExpenses((prev) => prev.filter((e) => e.id !== id));
+      addNotification({ id: `exp-deleted-${id}`, type: 'expenses', text: `Expense removed (id:${id})` });
+    });
+
+    // suppliers
+    socket.on('suppliers:created', (row) => {
+      addNotification({ id: `sup-created-${row.id}`, type: 'suppliers', text: `Supplier added: ${row.name}` });
+    });
+    socket.on('suppliers:deleted', ({ id }) => {
+      addNotification({ id: `sup-deleted-${id}`, type: 'suppliers', text: `Supplier removed (id:${id})` });
+    });
+
+    return () => socket.disconnect();
+  }, []);
+
+  // Refetch locations and carts when the authenticated user changes
+  useEffect(() => {
+    if (!currentUser) return;
+    fetch(`${API_BASE}/api/locations`, { credentials: 'include' }).then((r) => r.ok ? r.json() : []).then((data) => {
+      console.log('[AppContext] Refetch locations after user change:', {
+        userId: currentUser.id,
+        role: currentUser.role,
+      });
+      logLocationSummary('Auth refetch raw locations', data);
+      const mapped = (Array.isArray(data) ? data : []).map(mapLocationRecord);
+      logLocationSummary('Auth refetch mapped locations', mapped);
+      setLocationHistory(mapped);
+    }).catch((err) => {
+      console.error('[AppContext] Auth refetch locations error:', err);
+    });
+
+    fetch(`${API_BASE}/api/carts`, { credentials: 'include' }).then((r) => r.ok ? r.json() : []).then((data) => {
+      setCarts(data);
+    }).catch(() => {});
+  }, [currentUser]);
+
+  useEffect(() => {
+    if (!currentUser) return;
+    // fetch inventory, sales, expenses after login (needs auth cookie)
+    fetch(`${API_BASE}/api/inventory`, { credentials: 'include' }).then((r) => r.ok ? r.json() : []).then((data) => setInventory(data)).catch(() => {});
+    fetch(`${API_BASE}/api/sales`, { credentials: 'include' }).then((r) => r.ok ? r.json() : []).then((data) => setSales(data)).catch(() => {});
+    fetch(`${API_BASE}/api/expenses`, { credentials: 'include' }).then((r) => r.ok ? r.json() : []).then((data) => setExpenses(data)).catch(() => {});
+  }, [currentUser]);
+
+  const login = async (email: string, password: string): Promise<AppUser | null> => {
+    try {
+      const res = await fetch(`${API_BASE}/api/login`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email, password }),
+        credentials: 'include',
+      });
+      if (!res.ok) return null;
+      const body = await res.json();
+      const user = body.user || body;
+      // server sets HttpOnly cookie `sc_token`; also persist user info in localStorage for session restoration
+      setCurrentUser(user);
+      localStorage.setItem('sc_user', JSON.stringify(user));
+      return user;
+    } catch (e) {
+      return null;
+    }
+  };
+
+  const logout = async () => {
+    try {
+      await fetch(`${API_BASE}/api/logout`, { method: 'POST', credentials: 'include' });
+    } catch (e) {}
+    setCurrentUser(null);
+    localStorage.removeItem('sc_user');
+  };
+
+  const addSales = async (txns: SaleTransaction[]) => {
+    // send each txn to backend; socket event will update state
+    for (const txn of txns) {
+      try {
+        const res = await fetch(`${API_BASE}/api/sales`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ ...txn, userId: currentUser?.id }),
+          credentials: 'include',
+        });
+        if (!res.ok) {
+          // fallback local on error response
+          setSales((prev) => [txn, ...prev]);
+          setInventory((prev) => prev.map((item) => item.name === txn.product ? { ...item, currentStock: Math.max(0, item.currentStock - txn.quantity) } : item));
+          continue;
+        }
+        // Server will broadcast sales:created and inventory:bulk via socket — no local update needed
+      } catch (e) {
+        // fallback local on network error
+        setSales((prev) => [txn, ...prev]);
+        setInventory((prev) => prev.map((item) => item.name === txn.product ? { ...item, currentStock: Math.max(0, item.currentStock - txn.quantity) } : item));
+      }
+    }
+  };
+
+  const addInventory = async (item: any) => {
+    try {
+      const res = await fetch(`${API_BASE}/api/inventory`, { method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify(item), credentials: 'include' });
+      if (!res.ok) return null;
+      const saved = await res.json();
+      // Socket inventory:created will update state — no local update needed
+      return saved;
+    } catch (e) {
+      return null;
+    }
+  };
+
+  const updateInventory = async (id: number, item: any) => {
+    try {
+      const res = await fetch(`${API_BASE}/api/inventory/${id}`, { method: 'PUT', headers: {'Content-Type':'application/json'}, body: JSON.stringify(item), credentials: 'include' });
+      if (!res.ok) return null;
+      const updated = await res.json();
+      // Socket inventory:updated will update state — no local update needed
+      return updated;
+    } catch (e) {
+      return null;
+    }
+  };
+
+  const deleteInventory = async (id: number) => {
+    try {
+      await fetch(`${API_BASE}/api/inventory/${id}`, { method: 'DELETE', credentials: 'include' });
+      setInventory((prev) => prev.filter((p) => p.id !== id));
+      return true;
+    } catch (e) { return false; }
+  };
+
+  const addExpense = async (exp: ExpenseRecord) => {
+    try {
+      const res = await fetch(`${API_BASE}/api/expenses`, { method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify(exp), credentials: 'include' });
+      if (!res.ok) {
+        setExpenses((prev) => [exp, ...prev]);
+        return exp;
+      }
+      const saved = await res.json();
+      // Socket expenses:created will update state — no local update needed
+      return saved;
+    } catch (e) {
+      setExpenses((prev) => [exp, ...prev]);
+      return exp;
+    }
+  };
+
+  const deleteExpense = async (id: number) => {
+    try {
+      const res = await fetch(`${API_BASE}/api/expenses/${id}`, { method: 'DELETE', credentials: 'include' });
+      if (res.ok) {
+        setExpenses((prev) => prev.filter((e) => e.id !== id));
+      }
+    } catch (e) {
+      // Don't remove from state on network failure
+    }
+  };
+
+  const addLocation = async (loc: any) => {
+    // send to backend which will broadcast update
+    try {
+      const res = await fetch(`${API_BASE}/api/locations`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(loc),
+        credentials: 'include',
+      });
+      if (!res.ok) {
+        let detail = `HTTP ${res.status}`;
+        try {
+          const body = await res.json();
+          if (body?.error) detail += `: ${body.error}`;
+        } catch (_) {
+          // Ignore response parsing failure and keep generic HTTP detail.
+        }
+        throw new Error(detail);
+      }
+
+      const saved = await res.json();
+      console.log('[AppContext] addLocation saved response:', saved);
+      // Mark this update as handled so socket doesn't duplicate it
+      const updateKey = `${saved.id}-${saved.updatedAt}`;
+      recentLocationUpdates.current.add(updateKey);
+      // Clear after 3 seconds to prevent memory leak
+      setTimeout(() => recentLocationUpdates.current.delete(updateKey), 3000);
+      
+      // Update local state immediately so UI reflects the change
+      const mapped: LocationRecord = mapLocationRecord(saved);
+      console.log('[AppContext] addLocation mapped location:', {
+        id: mapped.id,
+        userId: mapped.userId,
+        status: mapped.status,
+        quadrantKey: mapped.quadrantKey,
+      });
+      setLocationHistory((prev) => {
+        // Update existing location for this user/id, or add new
+        const existingIdx = prev.findIndex((p) => p.id === mapped.id);
+        if (existingIdx >= 0) {
+          // Update in place
+          const updated = [...prev];
+          updated[existingIdx] = mapped;
+          return updated;
+        }
+        // Add new location at the start
+        return [mapped, ...prev];
+      });
+    } catch (e) {
+      console.error('[AppContext] addLocation failed, using local fallback:', e);
+      // fallback: local update
+      const localLoc: LocationRecord = {
+        ...loc,
+        id: loc.id || Date.now(),
+        date: new Date().toISOString(),
+      };
+      setLocationHistory((prev) => [localLoc, ...prev.map((h) =>
+        h.userId === localLoc.userId ? { ...h, status: "inactive" } : h
+      )]);
+    }
+  };
+
+  const isAdmin = currentUser?.role === "admin";
+  const isVendor = currentUser?.role === "vendor";
+
+  const TODAY = getTodayDateString();
+
+  const todaySalesAll = sales.filter((s) => getDateOnly(s.date) === TODAY).reduce((sum, s) => sum + s.total, 0);
+  const todayExpensesAll = expenses.filter((e) => getDateOnly(e.date) === TODAY).reduce((sum, e) => sum + e.amount, 0);
+  const todayTransactionsAll = sales.filter((s) => getDateOnly(s.date) === TODAY);
+  
+  const todaySalesByUser = isVendor && currentUser 
+    ? sales.filter((s) => getDateOnly(s.date) === TODAY && s.userId === currentUser.id).reduce((sum, s) => sum + s.total, 0)
+    : todaySalesAll;
+  const todayExpensesByUser = isVendor && currentUser
+    ? expenses.filter((e) => getDateOnly(e.date) === TODAY && (e as any).userId === currentUser.id).reduce((sum, e) => sum + e.amount, 0)
+    : todayExpensesAll;
+  const todayTransactionsByUser = isVendor && currentUser
+    ? sales.filter((s) => getDateOnly(s.date) === TODAY && s.userId === currentUser.id)
+    : todayTransactionsAll;
+  
+  const todaySales = isVendor ? todaySalesByUser : todaySalesAll;
+  const todayExpenses = isVendor ? todayExpensesByUser : todayExpensesAll;
+  const todayTransactions = isVendor ? todayTransactionsByUser : todayTransactionsAll;
+  const lowStockItems = inventory.filter((i) => i.currentStock <= i.reorderLevel);
+  // Prefer the current user's active location ONLY (no fallback to other users)
+  // For vendors, only show their own location
+  // For admin, show the first active location (for banner display)
+  const activeLocation = currentUser
+    ? (isVendor 
+        ? locationHistory.find((l) => Number((l as any).userId) === Number(currentUser.id) && l.status === "active")
+        : locationHistory.find((l) => Number((l as any).userId) === Number(currentUser.id) && l.status === "active") 
+          || locationHistory.find((l) => l.status === "active"))
+    : undefined;
+
+  return (
+    <AppContext.Provider
+      value={{
+        currentUser, login, logout, isAdmin, isVendor,
+        inventory, setInventory,
+        addInventory, updateInventory, deleteInventory,
+        sales, addSales,
+        expenses, addExpense, deleteExpense,
+        locationHistory, addLocation,
+        carts,
+        todaySales, todayExpenses, todayTransactions, lowStockItems, activeLocation,
+        notifications, addNotification,
+      }}
+    >
+      {children}
+    </AppContext.Provider>
+  );
+}
+
+export function useApp() {
+  const ctx = useContext(AppContext);
+  if (!ctx) throw new Error("useApp must be used within AppProvider");
+  return ctx;
+}

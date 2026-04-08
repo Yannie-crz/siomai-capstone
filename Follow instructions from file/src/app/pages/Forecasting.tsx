@@ -1,0 +1,245 @@
+import {
+  LineChart,
+  Line,
+  XAxis,
+  YAxis,
+  CartesianGrid,
+  Tooltip,
+  ResponsiveContainer,
+  Legend,
+  BarChart,
+  Bar,
+} from "recharts";
+import { TrendingUp, Package, AlertTriangle, Zap, Brain } from "lucide-react";
+import { useMemo } from "react";
+import { useApp } from "../context/AppContext";
+import { AccessDenied } from "../components/AccessDenied";
+
+const weeklyForecast = [];
+
+export function Forecasting() {
+  const { inventory, sales, isAdmin } = useApp();
+
+  if (!isAdmin) return <AccessDenied pageName="Forecasting" />;
+
+  const uniqueDates = [...new Set(sales.map((s) => s.date))].length || 1;
+  const productAvg: Record<string, number> = {};
+  sales.forEach((s) => {
+    productAvg[s.product] = (productAvg[s.product] || 0) + s.quantity;
+  });
+  Object.keys(productAvg).forEach((k) => { productAvg[k] = Math.round(productAvg[k] / uniqueDates); });
+
+  const restockSuggestions = inventory
+    .filter((item) => item.currentStock <= item.beginningStock * 0.6)
+    .slice(0, 6)
+    .map((item) => {
+      const avgDailySales = productAvg[item.name] || Math.round(item.beginningStock * 0.25);
+      const daysLeft = avgDailySales > 0 ? +(item.currentStock / avgDailySales).toFixed(1) : 99;
+      const suggestedOrder = Math.max(0, item.beginningStock - item.currentStock + item.reorderLevel);
+      return { item: item.name, currentStock: item.currentStock, avgDailySales, daysLeft, suggestedOrder };
+    });
+
+  const agg: Record<string, number> = {};
+  sales.forEach((s) => { agg[s.date] = (agg[s.date] || 0) + s.total; });
+  const dates = Object.keys(agg).sort();
+  const historical = dates.map((d) => ({ date: d, value: agg[d] }));
+  const avgDailySales = historical.length ? Math.round(historical.reduce((s, h) => s + h.value, 0) / historical.length) : 0;
+
+  const dayNames = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+  const today = new Date();
+  const todayKey = today.toISOString().split('T')[0];
+  const liveWeeklyForecast = useMemo(() => {
+    // Simple seeded random based on date so values are stable across re-renders
+    let seed = 0;
+    for (let i = 0; i < todayKey.length; i++) seed = ((seed << 5) - seed + todayKey.charCodeAt(i)) | 0;
+    const seededRandom = () => { seed = (seed * 16807 + 0) % 2147483647; return (seed & 0x7fffffff) / 0x7fffffff; };
+    return Array.from({ length: 7 }).map((_, i) => {
+      const d = new Date();
+      d.setDate(today.getDate() + i + 1);
+      const dayName = dayNames[d.getDay()];
+      const isWeekend = d.getDay() === 0 || d.getDay() === 6;
+      const variation = isWeekend ? 1.35 : (0.9 + seededRandom() * 0.2);
+      return { day: dayName, demand: Math.round(avgDailySales * variation) };
+    });
+  }, [todayKey, avgDailySales]);
+
+  const weeklyProjection = liveWeeklyForecast.reduce((s, d) => s + d.demand, 0);
+  const monthlyProjection = avgDailySales * 30;
+
+  const salesByDayOfWeek: Record<string, { total: number; count: number }> = {};
+  sales.forEach((s) => {
+    const d = new Date(s.date);
+    const dayName = dayNames[d.getDay()];
+    if (!salesByDayOfWeek[dayName]) salesByDayOfWeek[dayName] = { total: 0, count: 0 };
+    salesByDayOfWeek[dayName].total += s.total;
+    salesByDayOfWeek[dayName].count += 1;
+  });
+  const bestDay = Object.entries(salesByDayOfWeek)
+    .map(([day, data]) => ({ day, avg: data.count > 0 ? Math.round(data.total / data.count) : 0 }))
+    .sort((a, b) => b.avg - a.avg)[0] || { day: 'Saturday', avg: avgDailySales };
+
+  return (
+    <div className="p-6 space-y-6">
+      {/* Header */}
+      <div className="flex items-center justify-between">
+        <div>
+          <h2 className="text-xl font-bold text-gray-800">Forecasting</h2>
+          <p className="text-sm text-gray-400">Trend-based demand prediction and restock planning</p>
+        </div>
+        <div className="flex items-center gap-2 px-3 py-1.5 bg-purple-50 border border-purple-100 rounded-xl">
+          <Brain className="w-3.5 h-3.5 text-purple-500" />
+          <span className="text-xs text-purple-700 font-medium">AI Trend Engine</span>
+        </div>
+      </div>
+
+      <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+        {[
+          { label: "Avg Daily Sales", value: `₱${avgDailySales.toLocaleString()}`, sub: "Based on last 10 days", color: "bg-orange-50 text-orange-600" },
+          { label: "Weekly Projection", value: `₱${weeklyProjection.toLocaleString()}`, sub: "Next 7 days", color: "bg-blue-50 text-blue-600" },
+          { label: "Monthly Projection", value: `₱${monthlyProjection.toLocaleString()}`, sub: "Estimated 30 days", color: "bg-green-50 text-green-600" },
+          { label: "Best Selling Day", value: bestDay.day, sub: `Avg ₱${bestDay.avg.toLocaleString()} revenue`, color: "bg-purple-50 text-purple-600" },
+        ].map((c) => (
+          <div key={c.label} className={`${c.color.split(" ")[0]} rounded-2xl p-4`}>
+            <p className={`text-xl font-bold ${c.color.split(" ")[1]}`}>{c.value}</p>
+            <p className="text-sm text-gray-600 mt-0.5">{c.label}</p>
+            <p className="text-xs text-gray-400 mt-0.5">{c.sub}</p>
+          </div>
+        ))}
+      </div>
+
+      {/* Charts */}
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
+        {/* Historical vs Predicted */}
+        <div className="bg-white rounded-2xl p-5 shadow-sm border border-gray-100">
+          <div className="flex items-center gap-2 mb-1">
+            <TrendingUp className="w-4 h-4 text-orange-500" />
+            <h3 className="font-semibold text-gray-800">Historical vs Predicted Sales</h3>
+          </div>
+          <p className="text-xs text-gray-400 mb-4">Dashed line = forecast · Solid = actual</p>
+          <ResponsiveContainer width="100%" height={220}>
+            <LineChart data={[
+              ...historical.slice(-7).map(h => ({ date: new Date(h.date).toLocaleDateString('en-US',{month:'short',day:'numeric'}), historical: h.value, predicted: null })),
+              ...liveWeeklyForecast.map((f, i) => ({ date: f.day, historical: null, predicted: f.demand }))
+            ]}>
+              <CartesianGrid strokeDasharray="3 3" stroke="#f3f4f6" />
+              <XAxis dataKey="date" tick={{ fontSize: 10, fill: "#9ca3af" }} />
+              <YAxis tick={{ fontSize: 10, fill: "#9ca3af" }} tickFormatter={(v) => `₱${v}`} />
+              <Tooltip
+                contentStyle={{ borderRadius: "12px", border: "none", boxShadow: "0 4px 20px rgba(0,0,0,0.1)", fontSize: 12 }}
+                formatter={(val, name) => [`₱${Number(val).toLocaleString()}`, name === "historical" ? "Actual" : "Predicted"]}
+              />
+              <Legend iconType="circle" iconSize={8} wrapperStyle={{ fontSize: 11 }} />
+              <Line type="monotone" dataKey="historical" stroke="#f97316" strokeWidth={2.5} dot={{ fill: "#f97316", r: 4 }} connectNulls={false} name="historical" />
+              <Line type="monotone" dataKey="predicted" stroke="#94a3b8" strokeWidth={2} strokeDasharray="5 5" dot={{ fill: "#94a3b8", r: 3 }} name="predicted" />
+            </LineChart>
+          </ResponsiveContainer>
+        </div>
+
+        {/* Weekly Forecast Bar */}
+        <div className="bg-white rounded-2xl p-5 shadow-sm border border-gray-100">
+          <div className="flex items-center gap-2 mb-1">
+            <Zap className="w-4 h-4 text-blue-500" />
+            <h3 className="font-semibold text-gray-800">Next 7-Day Demand Forecast</h3>
+          </div>
+          <p className="text-xs text-gray-400 mb-4">Projected daily revenue · Weekends highlighted</p>
+          <ResponsiveContainer width="100%" height={220}>
+            <BarChart data={liveWeeklyForecast}>
+              <CartesianGrid strokeDasharray="3 3" stroke="#f3f4f6" />
+              <XAxis dataKey="day" tick={{ fontSize: 11, fill: "#9ca3af" }} />
+              <YAxis tick={{ fontSize: 11, fill: "#9ca3af" }} tickFormatter={(v) => `₱${v}`} />
+              <Tooltip
+                contentStyle={{ borderRadius: "12px", border: "none", boxShadow: "0 4px 20px rgba(0,0,0,0.1)", fontSize: 12 }}
+                formatter={(val) => [`₱${Number(val).toLocaleString()}`, "Projected Sales"]}
+              />
+              <Bar dataKey="demand" radius={[8, 8, 0, 0]}
+                fill="#f97316"
+              />
+            </BarChart>
+          </ResponsiveContainer>
+        </div>
+      </div>
+
+      {/* Restock Suggestions */}
+      <div className="bg-white rounded-2xl p-5 shadow-sm border border-gray-100">
+        <div className="flex items-center gap-2 mb-1">
+          <Package className="w-4 h-4 text-orange-500" />
+          <h3 className="font-semibold text-gray-800">Recommended Restock Quantities</h3>
+        </div>
+        <p className="text-xs text-gray-400 mb-4">
+          Based on average daily demand from {sales.length} transactions across {uniqueDates} days
+        </p>
+        {restockSuggestions.length === 0 ? (
+          <div className="text-center py-8 text-gray-400">
+            <Package className="w-10 h-10 mx-auto mb-2 text-gray-200" />
+            <p className="text-sm">All stock levels look good! No restocking needed.</p>
+          </div>
+        ) : (
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
+            {restockSuggestions.map((s) => {
+              const urgent = s.daysLeft < 1.5;
+              return (
+                <div key={s.item} className={`rounded-2xl p-4 border ${urgent ? "border-red-200 bg-red-50" : "border-gray-100 bg-gray-50"}`}>
+                  <div className="flex items-center gap-2 mb-2">
+                    {urgent && <AlertTriangle className="w-4 h-4 text-red-500 flex-shrink-0" />}
+                    <p className="font-medium text-gray-800 text-sm truncate">{s.item}</p>
+                  </div>
+                  <div className="space-y-1 text-xs text-gray-500">
+                    <div className="flex justify-between">
+                      <span>Current Stock</span>
+                      <span className="font-medium text-gray-700">{s.currentStock} pcs</span>
+                    </div>
+                    <div className="flex justify-between">
+                      <span>Avg Daily Sales</span>
+                      <span className="font-medium text-gray-700">{s.avgDailySales} pcs</span>
+                    </div>
+                    <div className="flex justify-between">
+                      <span>Days Remaining</span>
+                      <span className={`font-semibold ${urgent ? "text-red-600" : "text-gray-700"}`}>{s.daysLeft} days</span>
+                    </div>
+                  </div>
+                  {/* Stock level mini bar */}
+                  <div className="mt-2 h-1.5 bg-gray-200 rounded-full overflow-hidden">
+                    <div
+                      className={`h-full rounded-full transition-all ${urgent ? "bg-red-400" : "bg-orange-400"}`}
+                      style={{ width: `${Math.min(100, (s.currentStock / (s.currentStock + s.suggestedOrder)) * 100)}%` }}
+                    />
+                  </div>
+                  <div className="mt-3 pt-3 border-t border-dashed border-gray-200">
+                    <div className="flex items-center justify-between">
+                      <span className="text-xs text-gray-500">Suggested Order</span>
+                      <span className={`text-sm font-bold ${urgent ? "text-red-600" : "text-orange-600"}`}>+{s.suggestedOrder} pcs</span>
+                    </div>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        )}
+      </div>
+
+      <div className="bg-gradient-to-r from-orange-500 to-red-500 rounded-2xl p-5 text-white">
+        <div className="flex items-center gap-2 mb-2">
+          <Brain className="w-5 h-5 text-orange-200" />
+          <h3 className="font-semibold">AI Trend Insight</h3>
+        </div>
+        <p className="text-sm text-orange-100 leading-relaxed">
+          Based on <strong className="text-white">{sales.length} total transactions</strong> analyzed,
+          your cart performs best on <strong className="text-white">{bestDay.day}s</strong> with an average revenue of{" "}
+          <strong className="text-white">₱{bestDay.avg.toLocaleString()}</strong>. 
+          {restockSuggestions.length > 0 && (
+            <>
+              Consider increasing stocks for <strong className="text-white">{restockSuggestions[0].item}</strong> and 
+              <strong className="text-white"> {restockSuggestions.length > 1 ? restockSuggestions.slice(1).map(s => s.item).join(', ') : 'other items'}</strong> by at least{" "}
+              <strong className="text-white">30%</strong> before peak days to avoid stockouts.
+            </>
+          )}
+          {weeklyProjection > 0 && (
+            <>
+              {" "}Your weekly projection shows <strong className="text-white">₱{weeklyProjection.toLocaleString()}</strong> in expected revenue.
+            </>
+          )}
+        </p>
+      </div>
+    </div>
+  );
+}

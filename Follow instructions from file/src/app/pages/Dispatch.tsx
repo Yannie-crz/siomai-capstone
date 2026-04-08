@@ -1,0 +1,772 @@
+import { useState, useEffect, useMemo } from "react";
+import { useApp, DispatchItem, CartDispatch } from "../context/AppContext";
+import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "../components/ui/card";
+import { Button } from "../components/ui/button";
+import { Input } from "../components/ui/input";
+import { Label } from "../components/ui/label";
+import { Badge } from "../components/ui/badge";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "../components/ui/select";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "../components/ui/table";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "../components/ui/tabs";
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from "../components/ui/dialog";
+import { Separator } from "../components/ui/separator";
+import { 
+  Package, Truck, ClipboardCheck, AlertTriangle, Plus, Minus, 
+  CheckCircle, Clock, ArrowRight, Fuel, Flame, ShoppingCart
+} from "lucide-react";
+
+const API_BASE = import.meta.env.VITE_API_BASE || "http://localhost:4000";
+
+// Default items for cart load-out (matches inventory categories)
+const DISPATCH_TEMPLATES = [
+  { category: 'siomai', items: [
+    { name: 'Pork Siomai', unit: 'pcs', defaultQty: 100, price: 8 },
+    { name: 'Shrimp Siomai', unit: 'pcs', defaultQty: 50, price: 10 },
+    { name: 'Beef Siomai', unit: 'pcs', defaultQty: 40, price: 10 },
+    { name: 'Special Siomai', unit: 'pcs', defaultQty: 30, price: 12 },
+  ]},
+  { category: 'fuel', items: [
+    { name: 'LPG Gas Tank', unit: 'tank', defaultQty: 1, price: 800 },
+    { name: 'Cooking Oil', unit: 'liters', defaultQty: 2, price: 80 },
+  ]},
+  { category: 'sauce', items: [
+    { name: 'Soy Sauce', unit: 'bottles', defaultQty: 2, price: 25 },
+    { name: 'Chili Garlic', unit: 'jars', defaultQty: 2, price: 35 },
+    { name: 'Vinegar', unit: 'bottles', defaultQty: 1, price: 20 },
+  ]},
+  { category: 'supplies', items: [
+    { name: 'Steamer Paper', unit: 'packs', defaultQty: 5, price: 15 },
+    { name: 'Bamboo Sticks', unit: 'packs', defaultQty: 3, price: 25 },
+    { name: 'Plastic Cups', unit: 'packs', defaultQty: 2, price: 45 },
+  ]},
+];
+
+export function Dispatch() {
+  const { currentUser, isAdmin, inventory } = useApp();
+  const [dispatches, setDispatches] = useState<CartDispatch[]>([]);
+  const [vendors, setVendors] = useState<Array<{id: number, name: string, email: string}>>([]);
+  const [loading, setLoading] = useState(true);
+  const [activeTab, setActiveTab] = useState("today");
+  
+  // New dispatch form state
+  const [showNewDispatch, setShowNewDispatch] = useState(false);
+  const [selectedVendor, setSelectedVendor] = useState<string>("");
+  const [dispatchItems, setDispatchItems] = useState<Array<{
+    inventoryId?: number;
+    itemName: string;
+    itemCategory: string;
+    quantityOut: number;
+    unit: string;
+    unitPrice: number;
+  }>>([]);
+  const [dispatchNotes, setDispatchNotes] = useState("");
+  
+  // Return form state
+  const [showReturnDialog, setShowReturnDialog] = useState(false);
+  const [selectedDispatch, setSelectedDispatch] = useState<CartDispatch | null>(null);
+  const [returnItems, setReturnItems] = useState<Array<{itemId: number, quantityReturned: number}>>([]);
+
+  // Fetch dispatches and vendors
+  useEffect(() => {
+    const fetchData = async () => {
+      try {
+        const [dispatchRes, vendorRes] = await Promise.all([
+          fetch(`${API_BASE}/api/dispatches`, { credentials: 'include' }),
+          isAdmin ? fetch(`${API_BASE}/api/users`, { credentials: 'include' }) : Promise.resolve(null)
+        ]);
+        
+        if (dispatchRes.ok) {
+          const data = await dispatchRes.json();
+          setDispatches(data);
+        }
+        
+        if (vendorRes?.ok) {
+          const users = await vendorRes.json();
+          setVendors(users.filter((u: any) => u.role === 'vendor'));
+        }
+      } catch (err) {
+        console.error('Failed to fetch dispatches:', err);
+      } finally {
+        setLoading(false);
+      }
+    };
+    
+    fetchData();
+  }, [isAdmin]);
+
+  // Initialize dispatch items from templates
+  const initializeDispatchItems = () => {
+    const items: typeof dispatchItems = [];
+    DISPATCH_TEMPLATES.forEach(cat => {
+      cat.items.forEach(item => {
+        // Try to match with inventory
+        const invItem = inventory.find(i => 
+          i.name.toLowerCase() === item.name.toLowerCase()
+        );
+        items.push({
+          inventoryId: invItem?.id,
+          itemName: item.name,
+          itemCategory: cat.category,
+          quantityOut: item.defaultQty,
+          unit: item.unit,
+          unitPrice: invItem?.price || item.price
+        });
+      });
+    });
+    setDispatchItems(items);
+  };
+
+  // Create new dispatch
+  const handleCreateDispatch = async () => {
+    if (!selectedVendor || dispatchItems.length === 0) return;
+    
+    try {
+      const res = await fetch(`${API_BASE}/api/dispatches`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        credentials: 'include',
+        body: JSON.stringify({
+          vendorId: parseInt(selectedVendor),
+          items: dispatchItems.filter(i => i.quantityOut > 0),
+          notes: dispatchNotes
+        })
+      });
+      
+      if (res.ok) {
+        const newDispatch = await res.json();
+        setDispatches(prev => [newDispatch, ...prev]);
+        setShowNewDispatch(false);
+        setSelectedVendor("");
+        setDispatchItems([]);
+        setDispatchNotes("");
+      }
+    } catch (err) {
+      console.error('Failed to create dispatch:', err);
+    }
+  };
+
+  // Record returns
+  const handleRecordReturn = async () => {
+    if (!selectedDispatch) return;
+    
+    try {
+      const res = await fetch(`${API_BASE}/api/dispatches/${selectedDispatch.id}/return`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        credentials: 'include',
+        body: JSON.stringify({
+          items: returnItems.map(ri => ({
+            itemId: ri.itemId,
+            quantityReturned: ri.quantityReturned,
+            inventoryId: selectedDispatch.items.find(i => i.id === ri.itemId)?.inventoryId,
+            quantityOut: selectedDispatch.items.find(i => i.id === ri.itemId)?.quantityOut || 0
+          }))
+        })
+      });
+      
+      if (res.ok) {
+        const updated = await res.json();
+        setDispatches(prev => prev.map(d => d.id === updated.id ? { ...d, ...updated } : d));
+        setShowReturnDialog(false);
+        setSelectedDispatch(null);
+        setReturnItems([]);
+      }
+    } catch (err) {
+      console.error('Failed to record return:', err);
+    }
+  };
+
+  // Reconcile dispatch
+  const handleReconcile = async (dispatchId: number) => {
+    try {
+      const res = await fetch(`${API_BASE}/api/dispatches/${dispatchId}/reconcile`, {
+        method: 'PUT',
+        credentials: 'include'
+      });
+      
+      if (res.ok) {
+        const updated = await res.json();
+        setDispatches(prev => prev.map(d => d.id === updated.id ? { ...d, ...updated } : d));
+      }
+    } catch (err) {
+      console.error('Failed to reconcile:', err);
+    }
+  };
+
+  // Filter dispatches by tab
+  const today = new Date().toISOString().split('T')[0];
+  const filteredDispatches = useMemo(() => {
+    switch (activeTab) {
+      case 'today':
+        return dispatches.filter(d => d.dispatchDate === today);
+      case 'active':
+        return dispatches.filter(d => d.status === 'dispatched');
+      case 'returned':
+        return dispatches.filter(d => d.status === 'returned');
+      case 'all':
+      default:
+        return dispatches;
+    }
+  }, [dispatches, activeTab, today]);
+
+  // Calculate totals for a dispatch
+  const getDispatchTotals = (dispatch: CartDispatch) => {
+    const totalOut = dispatch.items.reduce((sum, i) => sum + i.quantityOut, 0);
+    const totalReturned = dispatch.items.reduce((sum, i) => sum + (i.quantityReturned || 0), 0);
+    const totalSold = dispatch.items.reduce((sum, i) => sum + (i.quantitySold || (i.quantityOut - (i.quantityReturned || 0))), 0);
+    const expectedRevenue = dispatch.items.reduce((sum, i) => sum + i.expectedRevenue, 0);
+    const actualRevenue = dispatch.items.reduce((sum, i) => sum + (i.actualRevenue || 0), 0);
+    return { totalOut, totalReturned, totalSold, expectedRevenue, actualRevenue };
+  };
+
+  const getStatusBadge = (status: string) => {
+    switch (status) {
+      case 'dispatched':
+        return <Badge className="bg-blue-500"><Truck className="h-3 w-3 mr-1" />On Route</Badge>;
+      case 'returned':
+        return <Badge className="bg-yellow-500"><Clock className="h-3 w-3 mr-1" />Returned</Badge>;
+      case 'reconciled':
+        return <Badge className="bg-green-500"><CheckCircle className="h-3 w-3 mr-1" />Reconciled</Badge>;
+      default:
+        return <Badge>{status}</Badge>;
+    }
+  };
+
+  const getCategoryIcon = (category: string) => {
+    switch (category) {
+      case 'siomai': return <ShoppingCart className="h-4 w-4" />;
+      case 'fuel': return <Fuel className="h-4 w-4" />;
+      case 'lpg': return <Flame className="h-4 w-4" />;
+      default: return <Package className="h-4 w-4" />;
+    }
+  };
+
+  if (loading) {
+    return <div className="flex items-center justify-center h-64">Loading dispatches...</div>;
+  }
+
+  // Vendor view - show their active dispatch
+  if (!isAdmin) {
+    const myDispatch = dispatches.find(d => d.vendorId === currentUser?.id && d.status === 'dispatched');
+    
+    return (
+      <div className="space-y-6 p-6">
+        <div className="flex items-center justify-between">
+          <div>
+            <h1 className="text-2xl font-bold">My Cart Load-Out</h1>
+            <p className="text-muted-foreground">Today's dispatch items</p>
+          </div>
+        </div>
+
+        {myDispatch ? (
+          <Card>
+            <CardHeader>
+              <div className="flex items-center justify-between">
+                <div>
+                  <CardTitle>Active Dispatch</CardTitle>
+                  <CardDescription>
+                    Dispatched at {new Date(myDispatch.dispatchTime).toLocaleTimeString()}
+                  </CardDescription>
+                </div>
+                {getStatusBadge(myDispatch.status)}
+              </div>
+            </CardHeader>
+            <CardContent>
+              <Table>
+                <TableHeader>
+                  <TableRow>
+                    <TableHead>Item</TableHead>
+                    <TableHead>Category</TableHead>
+                    <TableHead className="text-right">Qty Out</TableHead>
+                    <TableHead className="text-right">Returned</TableHead>
+                    <TableHead className="text-right">Sold</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {myDispatch.items.map(item => (
+                    <TableRow key={item.id}>
+                      <TableCell className="font-medium">{item.itemName}</TableCell>
+                      <TableCell>
+                        <div className="flex items-center gap-2">
+                          {getCategoryIcon(item.itemCategory)}
+                          <span className="capitalize">{item.itemCategory}</span>
+                        </div>
+                      </TableCell>
+                      <TableCell className="text-right">{item.quantityOut} {item.unit}</TableCell>
+                      <TableCell className="text-right">
+                        {item.quantityReturned !== null ? `${item.quantityReturned} ${item.unit}` : '-'}
+                      </TableCell>
+                      <TableCell className="text-right">
+                        {item.quantitySold !== null ? `${item.quantitySold} ${item.unit}` : '-'}
+                      </TableCell>
+                    </TableRow>
+                  ))}
+                </TableBody>
+              </Table>
+              
+              <Separator className="my-4" />
+              
+              <div className="flex justify-between items-center">
+                <div>
+                  <p className="text-sm text-muted-foreground">Expected Revenue</p>
+                  <p className="text-xl font-bold">₱{getDispatchTotals(myDispatch).expectedRevenue.toLocaleString()}</p>
+                </div>
+                <Button 
+                  onClick={() => {
+                    setSelectedDispatch(myDispatch);
+                    setReturnItems(myDispatch.items.map(i => ({ itemId: i.id, quantityReturned: 0 })));
+                    setShowReturnDialog(true);
+                  }}
+                >
+                  <ClipboardCheck className="h-4 w-4 mr-2" />
+                  Record Returns
+                </Button>
+              </div>
+            </CardContent>
+          </Card>
+        ) : (
+          <Card>
+            <CardContent className="flex flex-col items-center justify-center py-12">
+              <Truck className="h-12 w-12 text-muted-foreground mb-4" />
+              <h3 className="text-lg font-semibold">No Active Dispatch</h3>
+              <p className="text-muted-foreground">You don't have any active dispatch for today.</p>
+              <p className="text-sm text-muted-foreground mt-2">Please contact the admin to dispatch your cart.</p>
+            </CardContent>
+          </Card>
+        )}
+
+        {/* Return Dialog */}
+        <Dialog open={showReturnDialog} onOpenChange={setShowReturnDialog}>
+          <DialogContent className="max-w-2xl">
+            <DialogHeader>
+              <DialogTitle>Record Returns</DialogTitle>
+              <DialogDescription>
+                Enter the quantity of items returned (unsold items brought back)
+              </DialogDescription>
+            </DialogHeader>
+            
+            {selectedDispatch && (
+              <div className="space-y-4">
+                <Table>
+                  <TableHeader>
+                    <TableRow>
+                      <TableHead>Item</TableHead>
+                      <TableHead className="text-right">Qty Out</TableHead>
+                      <TableHead className="text-right">Returned</TableHead>
+                      <TableHead className="text-right">Sold</TableHead>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
+                    {selectedDispatch.items.map((item, idx) => {
+                      const returnQty = returnItems.find(r => r.itemId === item.id)?.quantityReturned || 0;
+                      const soldQty = item.quantityOut - returnQty;
+                      return (
+                        <TableRow key={item.id}>
+                          <TableCell className="font-medium">{item.itemName}</TableCell>
+                          <TableCell className="text-right">{item.quantityOut}</TableCell>
+                          <TableCell className="text-right">
+                            <Input
+                              type="number"
+                              min={0}
+                              max={item.quantityOut}
+                              value={returnQty}
+                              onChange={(e) => {
+                                const val = Math.min(parseInt(e.target.value) || 0, item.quantityOut);
+                                setReturnItems(prev => 
+                                  prev.map(r => r.itemId === item.id ? { ...r, quantityReturned: val } : r)
+                                );
+                              }}
+                              className="w-20 text-right"
+                            />
+                          </TableCell>
+                          <TableCell className="text-right font-medium">
+                            {soldQty}
+                          </TableCell>
+                        </TableRow>
+                      );
+                    })}
+                  </TableBody>
+                </Table>
+              </div>
+            )}
+            
+            <DialogFooter>
+              <Button variant="outline" onClick={() => setShowReturnDialog(false)}>Cancel</Button>
+              <Button onClick={handleRecordReturn}>Submit Returns</Button>
+            </DialogFooter>
+          </DialogContent>
+        </Dialog>
+      </div>
+    );
+  }
+
+  // Admin view
+  return (
+    <div className="space-y-6 p-6">
+      <div className="flex items-center justify-between">
+        <div>
+          <h1 className="text-2xl font-bold">Cart Dispatch Management</h1>
+          <p className="text-muted-foreground">Manage cart load-outs and returns</p>
+        </div>
+        <Dialog open={showNewDispatch} onOpenChange={(open) => {
+          setShowNewDispatch(open);
+          if (open) initializeDispatchItems();
+        }}>
+          <DialogTrigger asChild>
+            <Button>
+              <Plus className="h-4 w-4 mr-2" />
+              New Dispatch
+            </Button>
+          </DialogTrigger>
+          <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto">
+            <DialogHeader>
+              <DialogTitle>Create New Dispatch</DialogTitle>
+              <DialogDescription>
+                Load a cart with inventory items before sending out a vendor
+              </DialogDescription>
+            </DialogHeader>
+            
+            <div className="space-y-6">
+              {/* Vendor Selection */}
+              <div className="space-y-2">
+                <Label>Select Vendor</Label>
+                <Select value={selectedVendor} onValueChange={setSelectedVendor}>
+                  <SelectTrigger>
+                    <SelectValue placeholder="Choose a vendor..." />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {vendors.map(v => (
+                      <SelectItem key={v.id} value={v.id.toString()}>
+                        {v.name} ({v.email})
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+
+              {/* Items by Category */}
+              {DISPATCH_TEMPLATES.map(cat => (
+                <div key={cat.category} className="space-y-2">
+                  <div className="flex items-center gap-2">
+                    {getCategoryIcon(cat.category)}
+                    <h3 className="font-semibold capitalize">{cat.category}</h3>
+                  </div>
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                    {dispatchItems
+                      .filter(i => i.itemCategory === cat.category)
+                      .map((item, idx) => (
+                        <div key={item.itemName} className="flex items-center gap-3 p-3 border rounded-lg">
+                          <div className="flex-1">
+                            <p className="font-medium">{item.itemName}</p>
+                            <p className="text-sm text-muted-foreground">
+                              ₱{item.unitPrice} per {item.unit}
+                            </p>
+                          </div>
+                          <div className="flex items-center gap-2">
+                            <Button
+                              variant="outline"
+                              size="icon"
+                              onClick={() => {
+                                setDispatchItems(prev => prev.map(i => 
+                                  i.itemName === item.itemName 
+                                    ? { ...i, quantityOut: Math.max(0, i.quantityOut - 10) }
+                                    : i
+                                ));
+                              }}
+                            >
+                              <Minus className="h-4 w-4" />
+                            </Button>
+                            <Input
+                              type="number"
+                              value={item.quantityOut}
+                              onChange={(e) => {
+                                const val = parseInt(e.target.value) || 0;
+                                setDispatchItems(prev => prev.map(i =>
+                                  i.itemName === item.itemName ? { ...i, quantityOut: val } : i
+                                ));
+                              }}
+                              className="w-20 text-center"
+                            />
+                            <Button
+                              variant="outline"
+                              size="icon"
+                              onClick={() => {
+                                setDispatchItems(prev => prev.map(i =>
+                                  i.itemName === item.itemName 
+                                    ? { ...i, quantityOut: i.quantityOut + 10 }
+                                    : i
+                                ));
+                              }}
+                            >
+                              <Plus className="h-4 w-4" />
+                            </Button>
+                          </div>
+                        </div>
+                      ))}
+                  </div>
+                </div>
+              ))}
+
+              {/* Notes */}
+              <div className="space-y-2">
+                <Label>Notes (optional)</Label>
+                <Input
+                  placeholder="Any special instructions..."
+                  value={dispatchNotes}
+                  onChange={(e) => setDispatchNotes(e.target.value)}
+                />
+              </div>
+
+              {/* Summary */}
+              <Card>
+                <CardHeader>
+                  <CardTitle className="text-lg">Dispatch Summary</CardTitle>
+                </CardHeader>
+                <CardContent>
+                  <div className="grid grid-cols-2 gap-4">
+                    <div>
+                      <p className="text-sm text-muted-foreground">Total Items</p>
+                      <p className="text-xl font-bold">
+                        {dispatchItems.reduce((sum, i) => sum + i.quantityOut, 0)}
+                      </p>
+                    </div>
+                    <div>
+                      <p className="text-sm text-muted-foreground">Expected Revenue</p>
+                      <p className="text-xl font-bold">
+                        ₱{dispatchItems.reduce((sum, i) => sum + (i.quantityOut * i.unitPrice), 0).toLocaleString()}
+                      </p>
+                    </div>
+                  </div>
+                </CardContent>
+              </Card>
+            </div>
+            
+            <DialogFooter>
+              <Button variant="outline" onClick={() => setShowNewDispatch(false)}>Cancel</Button>
+              <Button onClick={handleCreateDispatch} disabled={!selectedVendor}>
+                <Truck className="h-4 w-4 mr-2" />
+                Dispatch Cart
+              </Button>
+            </DialogFooter>
+          </DialogContent>
+        </Dialog>
+      </div>
+
+      {/* Summary Cards */}
+      <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
+        <Card>
+          <CardContent className="pt-6">
+            <div className="flex items-center justify-between">
+              <div>
+                <p className="text-sm text-muted-foreground">Today's Dispatches</p>
+                <p className="text-2xl font-bold">{dispatches.filter(d => d.dispatchDate === today).length}</p>
+              </div>
+              <Truck className="h-8 w-8 text-blue-500" />
+            </div>
+          </CardContent>
+        </Card>
+        <Card>
+          <CardContent className="pt-6">
+            <div className="flex items-center justify-between">
+              <div>
+                <p className="text-sm text-muted-foreground">On Route</p>
+                <p className="text-2xl font-bold">{dispatches.filter(d => d.status === 'dispatched').length}</p>
+              </div>
+              <ArrowRight className="h-8 w-8 text-yellow-500" />
+            </div>
+          </CardContent>
+        </Card>
+        <Card>
+          <CardContent className="pt-6">
+            <div className="flex items-center justify-between">
+              <div>
+                <p className="text-sm text-muted-foreground">Returned</p>
+                <p className="text-2xl font-bold">{dispatches.filter(d => d.status === 'returned').length}</p>
+              </div>
+              <Clock className="h-8 w-8 text-orange-500" />
+            </div>
+          </CardContent>
+        </Card>
+        <Card>
+          <CardContent className="pt-6">
+            <div className="flex items-center justify-between">
+              <div>
+                <p className="text-sm text-muted-foreground">Reconciled</p>
+                <p className="text-2xl font-bold">{dispatches.filter(d => d.status === 'reconciled').length}</p>
+              </div>
+              <CheckCircle className="h-8 w-8 text-green-500" />
+            </div>
+          </CardContent>
+        </Card>
+      </div>
+
+      {/* Dispatch List */}
+      <Card>
+        <CardHeader>
+          <Tabs value={activeTab} onValueChange={setActiveTab}>
+            <TabsList>
+              <TabsTrigger value="today">Today</TabsTrigger>
+              <TabsTrigger value="active">Active</TabsTrigger>
+              <TabsTrigger value="returned">Pending Reconciliation</TabsTrigger>
+              <TabsTrigger value="all">All Dispatches</TabsTrigger>
+            </TabsList>
+          </Tabs>
+        </CardHeader>
+        <CardContent>
+          {filteredDispatches.length === 0 ? (
+            <div className="text-center py-12 text-muted-foreground">
+              <Package className="h-12 w-12 mx-auto mb-4 opacity-50" />
+              <p>No dispatches found</p>
+            </div>
+          ) : (
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead>Vendor</TableHead>
+                  <TableHead>Date</TableHead>
+                  <TableHead>Status</TableHead>
+                  <TableHead className="text-right">Items Out</TableHead>
+                  <TableHead className="text-right">Returned</TableHead>
+                  <TableHead className="text-right">Expected</TableHead>
+                  <TableHead className="text-right">Actual</TableHead>
+                  <TableHead></TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {filteredDispatches.map(dispatch => {
+                  const totals = getDispatchTotals(dispatch);
+                  const hasDiscrepancy = dispatch.status === 'reconciled' && 
+                    dispatch.items.some(i => (i.discrepancy || 0) !== 0);
+                  
+                  return (
+                    <TableRow key={dispatch.id}>
+                      <TableCell>
+                        <div>
+                          <p className="font-medium">{dispatch.vendorName}</p>
+                          <p className="text-sm text-muted-foreground">{dispatch.vendorEmail}</p>
+                        </div>
+                      </TableCell>
+                      <TableCell>
+                        <div>
+                          <p>{new Date(dispatch.dispatchDate).toLocaleDateString()}</p>
+                          <p className="text-sm text-muted-foreground">
+                            {new Date(dispatch.dispatchTime).toLocaleTimeString()}
+                          </p>
+                        </div>
+                      </TableCell>
+                      <TableCell>
+                        <div className="flex items-center gap-2">
+                          {getStatusBadge(dispatch.status)}
+                          {hasDiscrepancy && (
+                            <AlertTriangle className="h-4 w-4 text-yellow-500" />
+                          )}
+                        </div>
+                      </TableCell>
+                      <TableCell className="text-right">{totals.totalOut}</TableCell>
+                      <TableCell className="text-right">{totals.totalReturned}</TableCell>
+                      <TableCell className="text-right">₱{totals.expectedRevenue.toLocaleString()}</TableCell>
+                      <TableCell className="text-right">
+                        {dispatch.status === 'reconciled' 
+                          ? `₱${totals.actualRevenue.toLocaleString()}`
+                          : '-'
+                        }
+                      </TableCell>
+                      <TableCell>
+                        <div className="flex gap-2">
+                          {dispatch.status === 'dispatched' && (
+                            <Button
+                              variant="outline"
+                              size="sm"
+                              onClick={() => {
+                                setSelectedDispatch(dispatch);
+                                setReturnItems(dispatch.items.map(i => ({ itemId: i.id, quantityReturned: 0 })));
+                                setShowReturnDialog(true);
+                              }}
+                            >
+                              Record Return
+                            </Button>
+                          )}
+                          {dispatch.status === 'returned' && (
+                            <Button
+                              variant="outline"
+                              size="sm"
+                              onClick={() => handleReconcile(dispatch.id)}
+                            >
+                              Reconcile
+                            </Button>
+                          )}
+                        </div>
+                      </TableCell>
+                    </TableRow>
+                  );
+                })}
+              </TableBody>
+            </Table>
+          )}
+        </CardContent>
+      </Card>
+
+      {/* Return Dialog */}
+      <Dialog open={showReturnDialog} onOpenChange={setShowReturnDialog}>
+        <DialogContent className="max-w-2xl">
+          <DialogHeader>
+            <DialogTitle>Record Returns for {selectedDispatch?.vendorName}</DialogTitle>
+            <DialogDescription>
+              Enter the quantity of items returned (unsold items brought back)
+            </DialogDescription>
+          </DialogHeader>
+          
+          {selectedDispatch && (
+            <div className="space-y-4">
+              <Table>
+                <TableHeader>
+                  <TableRow>
+                    <TableHead>Item</TableHead>
+                    <TableHead className="text-right">Qty Out</TableHead>
+                    <TableHead className="text-right">Returned</TableHead>
+                    <TableHead className="text-right">Sold</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {selectedDispatch.items.map((item) => {
+                    const returnQty = returnItems.find(r => r.itemId === item.id)?.quantityReturned || 0;
+                    const soldQty = item.quantityOut - returnQty;
+                    return (
+                      <TableRow key={item.id}>
+                        <TableCell className="font-medium">{item.itemName}</TableCell>
+                        <TableCell className="text-right">{item.quantityOut}</TableCell>
+                        <TableCell className="text-right">
+                          <Input
+                            type="number"
+                            min={0}
+                            max={item.quantityOut}
+                            value={returnQty}
+                            onChange={(e) => {
+                              const val = Math.min(parseInt(e.target.value) || 0, item.quantityOut);
+                              setReturnItems(prev => 
+                                prev.map(r => r.itemId === item.id ? { ...r, quantityReturned: val } : r)
+                              );
+                            }}
+                            className="w-20 text-right"
+                          />
+                        </TableCell>
+                        <TableCell className="text-right font-medium">
+                          {soldQty}
+                        </TableCell>
+                      </TableRow>
+                    );
+                  })}
+                </TableBody>
+              </Table>
+            </div>
+          )}
+          
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setShowReturnDialog(false)}>Cancel</Button>
+            <Button onClick={handleRecordReturn}>Submit Returns</Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+    </div>
+  );
+}

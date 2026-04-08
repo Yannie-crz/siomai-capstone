@@ -1,0 +1,465 @@
+import { useState } from "react";
+import { Plus, Search, Filter, ShoppingCart, X, Trash2, TrendingUp, Clock } from "lucide-react";
+import { useApp } from "../context/AppContext";
+
+const products = [
+  { id: 1, name: "Pork Siomai", price: 8 },
+  { id: 2, name: "Shrimp Siomai", price: 10 },
+  { id: 3, name: "Beef Siomai", price: 10 },
+  { id: 4, name: "Special Siomai", price: 12 },
+];
+const addOns = [
+  { id: 1, name: "Toasted Garlic", price: 5 },
+  { id: 2, name: "Chili Sauce", price: 5 },
+  { id: 3, name: "Extra Soy Sauce", price: 3 },
+];
+
+type CartItem = { productId: number; name: string; qty: number; unitPrice: number; addOns: string[] };
+
+const getToday = () => new Date().toISOString().split("T")[0];
+const dateOnly = (value?: string) => (value || "").split("T")[0];
+
+export function Sales() {
+  const { sales: transactions, addSales, todaySales, isAdmin, isVendor, currentUser } = useApp();
+  const TODAY = getToday();
+  const [showForm, setShowForm] = useState(false);
+  const [cart, setCart] = useState<CartItem[]>([]);
+  const [selectedProduct, setSelectedProduct] = useState(products[0].id);
+  const [qty, setQty] = useState(1);
+  const [selectedAddOns, setSelectedAddOns] = useState<number[]>([]);
+  const [search, setSearch] = useState("");
+  const [filterDate, setFilterDate] = useState("");
+  const [filterDateTo, setFilterDateTo] = useState("");
+
+  // Vendors can only see their own recent transactions (last 3 days)
+  const vendorVisibleTransactions = isVendor 
+    ? transactions.filter((t) => {
+        const txnDate = new Date(dateOnly(t.date));
+        const threeDaysAgo = new Date();
+        threeDaysAgo.setDate(threeDaysAgo.getDate() - 3);
+        return t.userId === currentUser?.id && txnDate >= threeDaysAgo;
+      })
+    : transactions;
+
+  const addToCart = () => {
+    const product = products.find((p) => p.id === selectedProduct)!;
+    const chosenAddOns = addOns.filter((a) => selectedAddOns.includes(a.id));
+    const addOnPrice = chosenAddOns.reduce((s, a) => s + a.price, 0);
+    setCart([...cart, {
+      productId: product.id,
+      name: product.name,
+      qty,
+      unitPrice: product.price + addOnPrice,
+      addOns: chosenAddOns.map((a) => a.name),
+    }]);
+    setQty(1);
+    setSelectedAddOns([]);
+  };
+
+  const cartTotal = cart.reduce((s, i) => s + i.qty * i.unitPrice, 0);
+
+  const submitTransaction = () => {
+    if (cart.length === 0) return;
+    const newTxns = cart.map((item, idx) => ({
+      id: transactions.length + idx + 1,
+      date: TODAY,
+      product: item.name,
+      quantity: item.qty,
+      unitPrice: item.unitPrice,
+      total: item.qty * item.unitPrice,
+      paymentType: "cash",
+    }));
+    addSales(newTxns);
+    setCart([]);
+    setShowForm(false);
+  };
+
+  const filtered = vendorVisibleTransactions.filter((t) => {
+    const matchSearch = t.product.toLowerCase().includes(search.toLowerCase());
+    const normalizedDate = dateOnly(t.date);
+    // Vendors cannot use date filters - only admins can
+    if (isVendor) return matchSearch;
+    const matchFrom = !filterDate || normalizedDate >= filterDate;
+    const matchTo = !filterDateTo || normalizedDate <= filterDateTo;
+    return matchSearch && matchFrom && matchTo;
+  });
+
+  const todayCashSales = vendorVisibleTransactions
+    .filter((t) => dateOnly(t.date) === TODAY)
+    .reduce((s, t) => s + t.total, 0);
+  const todayTxnCount = vendorVisibleTransactions.filter((t) => dateOnly(t.date) === TODAY).length;
+
+  const dailySalesHistory = Object.entries(
+    transactions.reduce((acc: Record<string, { transactions: number; quantity: number; gross: number }>, txn) => {
+      const day = dateOnly(txn.date);
+      if (!day) return acc;
+      if (!acc[day]) {
+        acc[day] = { transactions: 0, quantity: 0, gross: 0 };
+      }
+      acc[day].transactions += 1;
+      acc[day].quantity += txn.quantity;
+      acc[day].gross += txn.total;
+      return acc;
+    }, {})
+  )
+    .sort(([a], [b]) => (a < b ? 1 : -1))
+    .map(([date, summary]) => ({
+      date,
+      transactions: summary.transactions,
+      quantity: summary.quantity,
+      gross: summary.gross,
+      averageSale: summary.transactions > 0 ? summary.gross / summary.transactions : 0,
+    }));
+
+  const toggleAddOn = (id: number) => {
+    setSelectedAddOns((prev) => prev.includes(id) ? prev.filter((a) => a !== id) : [...prev, id]);
+  };
+
+  return (
+    <div className="p-6 space-y-6">
+      {/* Header */}
+      <div className="flex items-center justify-between">
+        <div>
+          <h2 className="text-xl font-bold text-gray-800">Sales</h2>
+          <p className="text-sm text-gray-400">Record and track daily transactions</p>
+        </div>
+        <button
+          onClick={() => setShowForm(true)}
+          className="flex items-center gap-2 bg-orange-500 hover:bg-orange-600 text-white px-4 py-2.5 rounded-xl text-sm font-medium transition-colors shadow-sm shadow-orange-200"
+        >
+          <Plus className="w-4 h-4" />
+          New Transaction
+        </button>
+      </div>
+
+      {/* Stats */}
+      <div className="grid grid-cols-2 md:grid-cols-3 gap-4">
+        {[
+          { label: "Today's Revenue", value: `₱${todaySales.toLocaleString()}`, color: "text-orange-500", bg: "bg-orange-50" },
+          { label: "Transactions Today", value: todayTxnCount, color: "text-blue-600", bg: "bg-blue-50" },
+          { label: "Cash Sales", value: `₱${todayCashSales.toLocaleString()}`, color: "text-green-600", bg: "bg-green-50" },
+        ].map((s) => (
+          <div key={s.label} className={`${s.bg} rounded-2xl p-4`}>
+            <p className={`text-xl font-bold ${s.color}`}>{s.value}</p>
+            <p className="text-sm text-gray-500 mt-0.5">{s.label}</p>
+          </div>
+        ))}
+      </div>
+
+      {/* Admin Sales DTR-like History */}
+      {isAdmin && (
+        <div className="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden">
+          <div className="flex items-center justify-between p-4 border-b border-gray-100">
+            <h3 className="font-semibold text-gray-800 text-sm">Sales History Reference (Daily Trend)</h3>
+            <span className="text-xs text-gray-400">{dailySalesHistory.length} days</span>
+          </div>
+          <div className="overflow-x-auto">
+            <table className="w-full">
+              <thead>
+                <tr className="border-b border-gray-100 bg-gray-50">
+                  {[
+                    "Date",
+                    "Transactions",
+                    "Items Sold",
+                    "Gross Sales",
+                    "Avg Sale",
+                  ].map((h) => (
+                    <th key={h} className="text-left px-4 py-3 text-xs font-semibold text-gray-500 uppercase tracking-wide whitespace-nowrap">
+                      {h}
+                    </th>
+                  ))}
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-gray-50">
+                {dailySalesHistory.length === 0 ? (
+                  <tr>
+                    <td colSpan={5} className="px-4 py-8 text-center text-sm text-gray-400">
+                      No sales trend data yet.
+                    </td>
+                  </tr>
+                ) : (
+                  dailySalesHistory.map((day) => (
+                    <tr key={day.date} className="hover:bg-gray-50 transition-colors">
+                      <td className="px-4 py-3 text-sm text-gray-600">{day.date}</td>
+                      <td className="px-4 py-3 text-sm text-gray-600">{day.transactions}</td>
+                      <td className="px-4 py-3 text-sm text-gray-600">{day.quantity}</td>
+                      <td className="px-4 py-3 text-sm font-semibold text-orange-600">₱{day.gross.toLocaleString()}</td>
+                      <td className="px-4 py-3 text-sm text-gray-600">₱{Math.round(day.averageSale).toLocaleString()}</td>
+                    </tr>
+                  ))
+                )}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      )}
+
+      {/* Filters - Date filters only for Admin */}
+      <div className="bg-white rounded-2xl p-4 shadow-sm border border-gray-100">
+        <div className="flex flex-col sm:flex-row gap-3 items-start sm:items-center">
+          <div className="relative flex-1">
+            <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" />
+            <input
+              type="text"
+              placeholder="Search products..."
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              className="w-full pl-9 pr-4 py-2 rounded-xl border border-gray-200 bg-gray-50 text-sm focus:outline-none focus:ring-2 focus:ring-orange-400"
+            />
+          </div>
+          {/* Date filters - Admin only */}
+          {isAdmin && (
+            <div className="flex flex-wrap items-center gap-2">
+              <Filter className="w-4 h-4 text-gray-400 flex-shrink-0" />
+              <input
+                type="date"
+                value={filterDate}
+                onChange={(e) => setFilterDate(e.target.value)}
+                className="px-3 py-2 rounded-xl border border-gray-200 bg-gray-50 text-sm focus:outline-none focus:ring-2 focus:ring-orange-400"
+              />
+              <span className="text-gray-400 text-sm">to</span>
+              <input
+                type="date"
+                value={filterDateTo}
+                onChange={(e) => setFilterDateTo(e.target.value)}
+                className="px-3 py-2 rounded-xl border border-gray-200 bg-gray-50 text-sm focus:outline-none focus:ring-2 focus:ring-orange-400"
+              />
+              {(filterDate || filterDateTo || search) && (
+                <button
+                  onClick={() => { setFilterDate(""); setFilterDateTo(""); setSearch(""); }}
+                  className="px-3 py-2 rounded-xl bg-gray-100 text-xs text-gray-500 hover:bg-gray-200"
+                >
+                  Clear
+                </button>
+              )}
+            </div>
+          )}
+          {/* Vendor info badge */}
+          {isVendor && (
+            <div className="flex items-center gap-2 px-3 py-2 bg-blue-50 rounded-xl">
+              <span className="text-xs text-blue-600 font-medium">Showing last 3 days only</span>
+            </div>
+          )}
+        </div>
+      </div>
+
+      {/* Transactions Table */}
+      <div className="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden">
+        <div className="flex items-center justify-between p-4 border-b border-gray-100">
+          <div className="flex items-center gap-2">
+            <TrendingUp className="w-4 h-4 text-orange-400" />
+            <h3 className="font-semibold text-gray-800 text-sm">
+              {isVendor ? "My Recent Transactions" : "Transaction Records"}
+            </h3>
+          </div>
+          <span className="text-xs text-gray-400">{filtered.length} records</span>
+        </div>
+        <div className="overflow-x-auto">
+          <table className="w-full">
+            <thead>
+              <tr className="border-b border-gray-100 bg-gray-50">
+                {["Date", "Product", "Quantity", "Unit Price", "Total Amount"].map((h) => (
+                  <th key={h} className="text-left px-4 py-3 text-xs font-semibold text-gray-500 uppercase tracking-wide whitespace-nowrap">
+                    {h}
+                  </th>
+                ))}
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-gray-50">
+              {filtered.length === 0 ? (
+                <tr>
+                  <td colSpan={5} className="px-4 py-10 text-center text-sm text-gray-400">
+                    No transactions found. Record your first sale!
+                  </td>
+                </tr>
+              ) : (
+                filtered.map((t) => (
+                  <tr key={t.id} className={`hover:bg-gray-50 transition-colors ${dateOnly(t.date) === TODAY ? "bg-orange-50/30" : ""}`}>
+                    <td className="px-4 py-3">
+                      <span className="text-sm text-gray-600">{dateOnly(t.date)}</span>
+                      {dateOnly(t.date) === TODAY && <span className="ml-1.5 text-xs bg-orange-100 text-orange-600 px-1.5 py-0.5 rounded-full">Today</span>}
+                    </td>
+                    <td className="px-4 py-3">
+                      <div className="flex items-center gap-2">
+                        <ShoppingCart className="w-4 h-4 text-orange-400 flex-shrink-0" />
+                        <span className="text-sm font-medium text-gray-800">{t.product}</span>
+                      </div>
+                    </td>
+                    <td className="px-4 py-3 text-sm text-gray-600">{t.quantity} pcs</td>
+                    <td className="px-4 py-3 text-sm text-gray-600">₱{t.unitPrice}</td>
+                    <td className="px-4 py-3 text-sm font-semibold text-orange-600">₱{t.total}</td>
+                  </tr>
+                ))
+              )}
+            </tbody>
+            {filtered.length > 0 && (
+              <tfoot>
+                <tr className="bg-orange-50 border-t border-orange-100">
+                  <td colSpan={4} className="px-4 py-3 text-sm font-semibold text-gray-700">
+                    Total ({filtered.length} records)
+                  </td>
+                  <td className="px-4 py-3 text-sm font-bold text-orange-600">
+                    ₱{filtered.reduce((s, t) => s + t.total, 0).toLocaleString()}
+                  </td>
+                </tr>
+              </tfoot>
+            )}
+          </table>
+        </div>
+      </div>
+
+      {/* Transaction Form Modal */}
+      {showForm && (
+        <div className="fixed inset-0 bg-black/40 flex items-center justify-center z-50 p-4">
+          <div className="bg-white rounded-3xl p-6 w-full max-w-lg shadow-2xl max-h-[90vh] overflow-y-auto">
+            <div className="flex items-center justify-between mb-5">
+              <h3 className="font-bold text-gray-800">New Transaction</h3>
+              <button onClick={() => setShowForm(false)} className="p-2 rounded-xl hover:bg-gray-100">
+                <X className="w-4 h-4 text-gray-500" />
+              </button>
+            </div>
+
+            <div className="space-y-4 mb-4">
+              <div>
+                <label className="text-sm font-medium text-gray-600 block mb-1">Select Product</label>
+                <div className="grid grid-cols-2 gap-2">
+                  {products.map((p) => (
+                    <button
+                      key={p.id}
+                      type="button"
+                      onClick={() => setSelectedProduct(p.id)}
+                      className={`px-3 py-2.5 rounded-xl text-sm text-left transition-all border ${
+                        selectedProduct === p.id
+                          ? "border-orange-400 bg-orange-50 text-orange-700"
+                          : "border-gray-200 bg-gray-50 text-gray-700 hover:bg-gray-100"
+                      }`}
+                    >
+                      <p className="font-medium">{p.name}</p>
+                      <p className="text-xs text-gray-400 mt-0.5">₱{p.price} / pc</p>
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              <div>
+                <label className="text-sm font-medium text-gray-600 block mb-1">Quantity</label>
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setQty(Math.max(1, qty - 1))}
+                    className="w-9 h-9 rounded-xl bg-gray-100 hover:bg-gray-200 flex items-center justify-center text-gray-700 font-bold text-lg"
+                  >
+                    −
+                  </button>
+                  <input
+                    type="number"
+                    min={1}
+                    value={qty}
+                    onChange={(e) => setQty(Math.max(1, Number(e.target.value)))}
+                    className="flex-1 px-3 py-2.5 rounded-xl border border-gray-200 bg-gray-50 text-sm text-center focus:outline-none focus:ring-2 focus:ring-orange-400"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setQty(qty + 1)}
+                    className="w-9 h-9 rounded-xl bg-gray-100 hover:bg-gray-200 flex items-center justify-center text-gray-700 font-bold text-lg"
+                  >
+                    +
+                  </button>
+                </div>
+              </div>
+
+              <div>
+                <label className="text-sm font-medium text-gray-600 block mb-2">Add-ons</label>
+                <div className="flex flex-wrap gap-2">
+                  {addOns.map((a) => (
+                    <button
+                      key={a.id}
+                      type="button"
+                      onClick={() => toggleAddOn(a.id)}
+                      className={`px-3 py-1.5 rounded-xl text-sm font-medium transition-colors border ${
+                        selectedAddOns.includes(a.id)
+                          ? "bg-orange-500 text-white border-orange-500"
+                          : "bg-gray-50 text-gray-600 border-gray-200 hover:bg-gray-100"
+                      }`}
+                    >
+                      +{a.name} (₱{a.price})
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              {/* Price Preview */}
+              <div className="bg-orange-50 rounded-xl p-3 border border-orange-100">
+                <div className="flex justify-between text-sm">
+                  <span className="text-gray-600">
+                    {products.find((p) => p.id === selectedProduct)?.name} × {qty}
+                  </span>
+                  <span className="font-semibold text-orange-700">
+                    ₱{qty * ((products.find((p) => p.id === selectedProduct)?.price ?? 0) + addOns.filter((a) => selectedAddOns.includes(a.id)).reduce((s, a) => s + a.price, 0))}
+                  </span>
+                </div>
+                {selectedAddOns.length > 0 && (
+                  <p className="text-xs text-gray-400 mt-1">
+                    Includes: {addOns.filter((a) => selectedAddOns.includes(a.id)).map((a) => a.name).join(", ")}
+                  </p>
+                )}
+              </div>
+
+
+
+              <button
+                onClick={addToCart}
+                className="w-full py-2.5 rounded-xl bg-gray-100 hover:bg-gray-200 text-sm font-medium text-gray-700 transition-colors flex items-center justify-center gap-2"
+              >
+                <Plus className="w-4 h-4" />
+                Add to Cart
+              </button>
+            </div>
+
+            {/* Cart */}
+            {cart.length > 0 && (
+              <div className="bg-gray-50 rounded-2xl p-4 mb-4 border border-gray-200">
+                <h4 className="text-sm font-semibold text-gray-700 mb-3">Cart ({cart.length} items)</h4>
+                <div className="space-y-2">
+                  {cart.map((item, idx) => (
+                    <div key={idx} className="flex items-center justify-between bg-white rounded-xl px-3 py-2 border border-gray-100">
+                      <div className="min-w-0">
+                        <p className="text-sm font-medium text-gray-800">{item.name} × {item.qty}</p>
+                        {item.addOns.length > 0 && (
+                          <p className="text-xs text-gray-400 truncate">+{item.addOns.join(", ")}</p>
+                        )}
+                      </div>
+                      <div className="flex items-center gap-2 flex-shrink-0">
+                        <span className="text-sm font-semibold text-orange-600">₱{item.qty * item.unitPrice}</span>
+                        <button onClick={() => setCart(cart.filter((_, i) => i !== idx))} className="text-gray-300 hover:text-red-500 transition-colors">
+                          <Trash2 className="w-3.5 h-3.5" />
+                        </button>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+                <div className="flex items-center justify-between mt-3 pt-3 border-t border-gray-200">
+                  <span className="font-semibold text-gray-700 text-sm">Total</span>
+                  <span className="font-bold text-orange-600">₱{cartTotal}</span>
+                </div>
+              </div>
+            )}
+
+            <div className="flex gap-3">
+              <button onClick={() => { setShowForm(false); setCart([]); }} className="flex-1 py-2.5 rounded-xl border border-gray-200 text-sm font-medium text-gray-600 hover:bg-gray-50">
+                Cancel
+              </button>
+              <button
+                onClick={submitTransaction}
+                disabled={cart.length === 0}
+                className="flex-1 py-2.5 rounded-xl bg-orange-500 hover:bg-orange-600 disabled:opacity-50 disabled:cursor-not-allowed text-white text-sm font-medium transition-colors"
+              >
+                Record Sale {cart.length > 0 ? `(₱${cartTotal})` : ""}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}

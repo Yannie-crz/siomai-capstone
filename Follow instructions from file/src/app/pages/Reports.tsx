@@ -1,0 +1,414 @@
+import { useState, useRef } from "react";
+import {
+  LineChart, Line, BarChart, Bar, XAxis, YAxis, CartesianGrid,
+  Tooltip, ResponsiveContainer, Legend,
+} from "recharts";
+import { FileText, Download, Calendar, TrendingUp, TrendingDown, DollarSign, Printer, ChefHat } from "lucide-react";
+import { useApp } from "../context/AppContext";
+import { AccessDenied } from "../components/AccessDenied";
+
+const weeklyData = []; // will be generated dynamically
+
+const monthlyData = []; // will be generated dynamically
+
+type ReportType = "daily" | "weekly" | "monthly";
+
+export function Reports() {
+  const [reportType, setReportType] = useState<ReportType>("daily");
+  const printRef = useRef<HTMLDivElement>(null);
+  const { sales, expenses, isAdmin } = useApp();
+
+  if (!isAdmin) return <AccessDenied pageName="Reports" />;
+
+  // Build daily aggregates from real sales/expenses data (last 10 days)
+  const getLabel = (d: Date) => d.toLocaleDateString("en-US", { month: "short", day: "numeric" });
+  const days = 10;
+  const dayMapSales: Record<string, number> = {};
+  const dayMapExpenses: Record<string, number> = {};
+  sales.forEach((s) => { dayMapSales[s.date] = (dayMapSales[s.date] || 0) + s.total; });
+  expenses.forEach((e) => { dayMapExpenses[e.date] = (dayMapExpenses[e.date] || 0) + e.amount; });
+  const today = new Date();
+  const enrichedDailyData = Array.from({ length: days }).map((_, i) => {
+    const d = new Date();
+    d.setDate(today.getDate() - (days - 1 - i));
+    const key = d.toISOString().split("T")[0];
+    return { date: getLabel(d), sales: Math.round(dayMapSales[key] || 0), expenses: Math.round(dayMapExpenses[key] || 0), label: getLabel(d) };
+  });
+  const liveDaily = enrichedDailyData;
+
+  // Generate live weekly data from last 4 weeks of sales/expenses
+  const liveWeekly = Array.from({ length: 4 }).map((_, weekIdx) => {
+    let weekSales = 0;
+    let weekExpenses = 0;
+    for (let dayOffset = 0; dayOffset < 7; dayOffset++) {
+      const d = new Date();
+      d.setDate(today.getDate() - (3 - weekIdx) * 7 - dayOffset);
+      const key = d.toISOString().split("T")[0];
+      weekSales += dayMapSales[key] || 0;
+      weekExpenses += dayMapExpenses[key] || 0;
+    }
+    return { week: `Week ${weekIdx + 1}`, sales: Math.round(weekSales), expenses: Math.round(weekExpenses), label: `Week ${weekIdx + 1}` };
+  });
+
+  // Generate live monthly data from last 6 months of sales/expenses
+  const liveMonthly = Array.from({ length: 6 }).map((_, monthIdx) => {
+    const targetMonth = new Date(today.getFullYear(), today.getMonth() - (5 - monthIdx), 1);
+    const monthLabel = targetMonth.toLocaleDateString("en-US", { month: "short" });
+    let monthSales = 0;
+    let monthExpenses = 0;
+    sales.forEach((s) => {
+      const sDate = new Date(s.date);
+      if (sDate.getMonth() === targetMonth.getMonth() && sDate.getFullYear() === targetMonth.getFullYear()) {
+        monthSales += s.total;
+      }
+    });
+    expenses.forEach((e) => {
+      const eDate = new Date(e.date);
+      if (eDate.getMonth() === targetMonth.getMonth() && eDate.getFullYear() === targetMonth.getFullYear()) {
+        monthExpenses += e.amount;
+      }
+    });
+    return { month: monthLabel, sales: Math.round(monthSales), expenses: Math.round(monthExpenses), label: monthLabel };
+  });
+
+  const chartData =
+    reportType === "daily" ? liveDaily
+    : reportType === "weekly" ? liveWeekly
+    : liveMonthly;
+
+  const totalSales = chartData.reduce((s, d) => s + d.sales, 0);
+  const totalExpenses = chartData.reduce((s, d) => s + (d.expenses || 0), 0);
+  const grossProfit = totalSales - totalExpenses;
+  const profitMargin = totalSales > 0 ? ((grossProfit / totalSales) * 100).toFixed(1) : "0.0";
+
+  // Print function — injects the printable report into a hidden window
+  const handlePrint = () => {
+    const printContent = printRef.current;
+    if (!printContent) return;
+
+    const reportTitle = `BCD Siomai — ${reportType.charAt(0).toUpperCase() + reportType.slice(1)} Report`;
+    const today = new Date().toLocaleDateString("en-PH", { year: "numeric", month: "long", day: "numeric" });
+
+    const html = `
+      <!DOCTYPE html>
+      <html>
+      <head>
+        <title>${reportTitle}</title>
+        <style>
+          * { margin: 0; padding: 0; box-sizing: border-box; }
+          body { font-family: Arial, sans-serif; color: #1f2937; padding: 32px; font-size: 13px; }
+          .header { display: flex; align-items: center; gap: 16px; margin-bottom: 24px; padding-bottom: 16px; border-bottom: 2px solid #f97316; }
+          .logo { width: 48px; height: 48px; background: #f97316; border-radius: 12px; display: flex; align-items: center; justify-content: center; color: white; font-size: 20px; font-weight: bold; }
+          .title { }
+          .title h1 { font-size: 20px; font-weight: bold; color: #1f2937; }
+          .title p { font-size: 12px; color: #6b7280; margin-top: 2px; }
+          .stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-bottom: 24px; }
+          .stat-card { padding: 14px; border-radius: 10px; border: 1px solid #e5e7eb; }
+          .stat-card .label { font-size: 11px; color: #6b7280; text-transform: uppercase; letter-spacing: 0.05em; }
+          .stat-card .value { font-size: 20px; font-weight: bold; margin-top: 4px; }
+          .stat-card.orange .value { color: #f97316; }
+          .stat-card.red .value { color: #ef4444; }
+          .stat-card.green .value { color: #22c55e; }
+          .stat-card.blue .value { color: #3b82f6; }
+          table { width: 100%; border-collapse: collapse; margin-top: 16px; }
+          th { background: #f9fafb; text-align: left; padding: 10px 12px; font-size: 11px; font-weight: 600; color: #6b7280; text-transform: uppercase; border-bottom: 1px solid #e5e7eb; }
+          td { padding: 10px 12px; border-bottom: 1px solid #f3f4f6; font-size: 12px; }
+          tfoot td { background: #fff7ed; font-weight: bold; border-top: 2px solid #fed7aa; }
+          .profit-positive { color: #16a34a; }
+          .profit-negative { color: #dc2626; }
+          .footer { margin-top: 32px; padding-top: 16px; border-top: 1px solid #e5e7eb; font-size: 11px; color: #9ca3af; display: flex; justify-content: space-between; }
+          @media print { body { padding: 20px; } }
+        </style>
+      </head>
+      <body>
+        <div class="header">
+          <div class="logo">🍜</div>
+          <div class="title">
+            <h1>${reportTitle}</h1>
+            <p>Generated on ${today} · BCD Siomai Management System</p>
+          </div>
+        </div>
+
+        <div class="stats">
+          <div class="stat-card orange">
+            <div class="label">Total Sales</div>
+            <div class="value">₱${totalSales.toLocaleString()}</div>
+          </div>
+          <div class="stat-card red">
+            <div class="label">Total Expenses</div>
+            <div class="value">₱${totalExpenses.toLocaleString()}</div>
+          </div>
+          <div class="stat-card ${grossProfit >= 0 ? "green" : "red"}">
+            <div class="label">Gross Profit</div>
+            <div class="value ${grossProfit >= 0 ? "profit-positive" : "profit-negative"}">${grossProfit >= 0 ? "+" : ""}₱${grossProfit.toLocaleString()}</div>
+          </div>
+          <div class="stat-card blue">
+            <div class="label">Profit Margin</div>
+            <div class="value">${profitMargin}%</div>
+          </div>
+        </div>
+
+        <table>
+          <thead>
+            <tr>
+              <th>Period</th>
+              <th>Sales</th>
+              <th>Expenses</th>
+              <th>Gross Profit</th>
+              <th>Margin</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${chartData.map((row) => {
+              const profit = row.sales - (row.expenses || 0);
+              const margin = row.sales > 0 ? ((profit / row.sales) * 100).toFixed(1) : "0.0";
+              return `<tr>
+                <td><strong>${row.label}</strong></td>
+                <td>₱${row.sales.toLocaleString()}</td>
+                <td>₱${(row.expenses || 0).toLocaleString()}</td>
+                <td class="${profit >= 0 ? "profit-positive" : "profit-negative"}">${profit >= 0 ? "+" : ""}₱${profit.toLocaleString()}</td>
+                <td>${margin}%</td>
+              </tr>`;
+            }).join("")}
+          </tbody>
+          <tfoot>
+            <tr>
+              <td>TOTAL</td>
+              <td>₱${totalSales.toLocaleString()}</td>
+              <td>₱${totalExpenses.toLocaleString()}</td>
+              <td class="${grossProfit >= 0 ? "profit-positive" : "profit-negative"}">${grossProfit >= 0 ? "+" : ""}₱${grossProfit.toLocaleString()}</td>
+              <td>${profitMargin}%</td>
+            </tr>
+          </tfoot>
+        </table>
+
+        <div class="footer">
+          <span>BCD Siomai · Alexander De Asis · Owner</span>
+          <span>Formula: Gross Profit = Total Sales − Total Expenses</span>
+        </div>
+      </body>
+      </html>
+    `;
+
+    const win = window.open("", "_blank", "width=900,height=700");
+    if (!win) return;
+    win.document.write(html);
+    win.document.close();
+    win.focus();
+    setTimeout(() => {
+      win.print();
+    }, 500);
+  };
+
+  const handleExportCSV = () => {
+    const headers = ["Period", "Sales", "Expenses", "Gross Profit", "Margin (%)"];
+    const rows = chartData.map((row) => {
+      const profit = row.sales - (row.expenses || 0);
+      const margin = row.sales > 0 ? ((profit / row.sales) * 100).toFixed(1) : "0.0";
+      return [row.label, row.sales, row.expenses || 0, profit, margin];
+    });
+    const csv = [headers, ...rows].map((r) => r.join(",")).join("\n");
+    const blob = new Blob([csv], { type: "text/csv" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `siomaiCart-${reportType}-report-${new Date().toISOString().split("T")[0]}.csv`;
+    a.click();
+    URL.revokeObjectURL(url);
+  };
+
+  return (
+    <div className="p-6 space-y-6">
+      {/* Header */}
+      <div className="flex items-center justify-between flex-wrap gap-3">
+        <div>
+          <h2 className="text-xl font-bold text-gray-800">Reports</h2>
+          <p className="text-sm text-gray-400">Generate and export business performance reports</p>
+        </div>
+        <div className="flex gap-2">
+          <button
+            onClick={handlePrint}
+            className="flex items-center gap-2 px-4 py-2.5 rounded-xl bg-gray-700 hover:bg-gray-800 text-white text-sm font-medium transition-colors"
+          >
+            <Printer className="w-4 h-4" />
+            Print / PDF
+          </button>
+          <button
+            onClick={handleExportCSV}
+            className="flex items-center gap-2 px-4 py-2.5 rounded-xl bg-green-600 hover:bg-green-700 text-white text-sm font-medium transition-colors"
+          >
+            <Download className="w-4 h-4" />
+            Export CSV
+          </button>
+        </div>
+      </div>
+
+      {/* Report Type Tabs */}
+      <div className="bg-white rounded-2xl p-1.5 shadow-sm border border-gray-100 flex gap-1 w-fit">
+        {(["daily", "weekly", "monthly"] as ReportType[]).map((type) => (
+          <button
+            key={type}
+            onClick={() => setReportType(type)}
+            className={`flex items-center gap-2 px-5 py-2 rounded-xl text-sm font-medium capitalize transition-all ${
+              reportType === type ? "bg-orange-500 text-white shadow-sm" : "text-gray-500 hover:text-gray-700"
+            }`}
+          >
+            <Calendar className="w-3.5 h-3.5" />
+            {type}
+          </button>
+        ))}
+      </div>
+
+      {/* Summary Cards */}
+      <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+        {[
+          { label: "Total Sales", value: `₱${totalSales.toLocaleString()}`, sub: `${reportType} period`, icon: TrendingUp, color: "bg-orange-50 text-orange-600" },
+          { label: "Total Expenses", value: `₱${totalExpenses.toLocaleString()}`, sub: `${reportType} period`, icon: TrendingDown, color: "bg-red-50 text-red-600" },
+          { label: "Gross Profit", value: `${grossProfit >= 0 ? "+" : ""}₱${grossProfit.toLocaleString()}`, sub: "Sales − Expenses", icon: DollarSign, color: grossProfit >= 0 ? "bg-green-50 text-green-600" : "bg-red-50 text-red-600" },
+          { label: "Profit Margin", value: `${profitMargin}%`, sub: "Gross / Sales", icon: FileText, color: "bg-blue-50 text-blue-600" },
+        ].map((c) => (
+          <div key={c.label} className={`${c.color.split(" ")[0]} rounded-2xl p-4`}>
+            <div className="flex items-center gap-2 mb-2">
+              <c.icon className={`w-4 h-4 ${c.color.split(" ")[1]}`} />
+              <p className="text-xs text-gray-500">{c.label}</p>
+            </div>
+            <p className={`text-2xl font-bold ${c.color.split(" ")[1]}`}>{c.value}</p>
+            <p className="text-xs text-gray-400 mt-1">{c.sub}</p>
+          </div>
+        ))}
+      </div>
+
+      {/* Charts */}
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
+        <div className="bg-white rounded-2xl p-5 shadow-sm border border-gray-100">
+          <h3 className="font-semibold text-gray-800 mb-1 capitalize">{reportType} Sales vs Expenses</h3>
+          <p className="text-xs text-gray-400 mb-4">Revenue and cost comparison</p>
+          <ResponsiveContainer width="100%" height={220}>
+            <BarChart data={chartData}>
+              <CartesianGrid strokeDasharray="3 3" stroke="#f3f4f6" />
+              <XAxis dataKey="label" tick={{ fontSize: 10, fill: "#9ca3af" }} />
+              <YAxis tick={{ fontSize: 10, fill: "#9ca3af" }} tickFormatter={(v) => `₱${(v / 1000).toFixed(0)}k`} />
+              <Tooltip
+                contentStyle={{ borderRadius: "12px", border: "none", boxShadow: "0 4px 20px rgba(0,0,0,0.1)", fontSize: 12 }}
+                formatter={(val, name) => [`₱${Number(val).toLocaleString()}`, name === "sales" ? "Sales" : "Expenses"]}
+              />
+              <Legend iconType="circle" iconSize={8} wrapperStyle={{ fontSize: 11 }} />
+              <Bar dataKey="sales" fill="#f97316" radius={[6, 6, 0, 0]} name="sales" />
+              <Bar dataKey="expenses" fill="#ef4444" radius={[6, 6, 0, 0]} name="expenses" />
+            </BarChart>
+          </ResponsiveContainer>
+        </div>
+
+        <div className="bg-white rounded-2xl p-5 shadow-sm border border-gray-100">
+          <h3 className="font-semibold text-gray-800 mb-1">Profit Trend</h3>
+          <p className="text-xs text-gray-400 mb-4">Gross profit over time</p>
+          <ResponsiveContainer width="100%" height={220}>
+            <LineChart data={chartData.map((d) => ({ ...d, profit: d.sales - (d.expenses || 0) }))}>
+              <CartesianGrid strokeDasharray="3 3" stroke="#f3f4f6" />
+              <XAxis dataKey="label" tick={{ fontSize: 10, fill: "#9ca3af" }} />
+              <YAxis tick={{ fontSize: 10, fill: "#9ca3af" }} tickFormatter={(v) => `₱${(v / 1000).toFixed(0)}k`} />
+              <Tooltip
+                contentStyle={{ borderRadius: "12px", border: "none", boxShadow: "0 4px 20px rgba(0,0,0,0.1)", fontSize: 12 }}
+                formatter={(val) => [`₱${Number(val).toLocaleString()}`, "Profit"]}
+              />
+              <Line type="monotone" dataKey="profit" stroke="#22c55e" strokeWidth={2.5} dot={{ fill: "#22c55e", r: 4 }} />
+            </LineChart>
+          </ResponsiveContainer>
+        </div>
+      </div>
+
+      {/* Detailed Table — this div is referenced for print */}
+      <div ref={printRef} className="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden">
+        {/* Print header (visible on screen inside table section) */}
+        <div className="flex items-center justify-between p-4 border-b border-gray-100">
+          <div className="flex items-center gap-3">
+            <div className="w-8 h-8 bg-orange-500 rounded-xl flex items-center justify-center">
+              <ChefHat className="w-4 h-4 text-white" />
+            </div>
+            <div>
+              <h3 className="font-semibold text-gray-800 capitalize">{reportType} Report Details</h3>
+              <p className="text-xs text-gray-400">Generated {new Date().toLocaleDateString("en-PH")}</p>
+            </div>
+          </div>
+          <span className="text-xs text-gray-400">{chartData.length} records</span>
+        </div>
+        <div className="overflow-x-auto">
+          <table className="w-full">
+            <thead>
+              <tr className="bg-gray-50 border-b border-gray-100">
+                {["Period", "Total Sales", "Total Expenses", "Gross Profit", "Profit Margin", "Status"].map((h) => (
+                  <th key={h} className="text-left px-4 py-3 text-xs font-semibold text-gray-500 uppercase tracking-wide whitespace-nowrap">
+                    {h}
+                  </th>
+                ))}
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-gray-50">
+              {chartData.map((row, idx) => {
+                const profit = row.sales - (row.expenses || 0);
+                const margin = row.sales > 0 ? ((profit / row.sales) * 100).toFixed(1) : "0.0";
+                const isProfit = profit >= 0;
+                return (
+                  <tr key={idx} className="hover:bg-gray-50 transition-colors">
+                    <td className="px-4 py-3 text-sm font-medium text-gray-800">{row.label}</td>
+                    <td className="px-4 py-3 text-sm text-orange-600 font-semibold">₱{row.sales.toLocaleString()}</td>
+                    <td className="px-4 py-3 text-sm text-red-500">₱{(row.expenses || 0).toLocaleString()}</td>
+                    <td className="px-4 py-3 text-sm font-semibold">
+                      <span className={isProfit ? "text-green-600" : "text-red-600"}>
+                        {isProfit ? "+" : ""}₱{profit.toLocaleString()}
+                      </span>
+                    </td>
+                    <td className="px-4 py-3">
+                      <div className="flex items-center gap-2">
+                        <div className="flex-1 h-1.5 bg-gray-100 rounded-full w-16 overflow-hidden">
+                          <div
+                            className={`h-full rounded-full ${Number(margin) >= 35 ? "bg-green-400" : Number(margin) >= 20 ? "bg-orange-400" : "bg-red-400"}`}
+                            style={{ width: `${Math.min(100, Math.max(0, Number(margin)))}%` }}
+                          />
+                        </div>
+                        <span className={`px-2 py-0.5 rounded-full text-xs font-medium ${
+                          Number(margin) >= 30 ? "bg-green-50 text-green-600" : "bg-yellow-50 text-yellow-600"
+                        }`}>
+                          {margin}%
+                        </span>
+                      </div>
+                    </td>
+                    <td className="px-4 py-3">
+                      <span className={`px-2 py-0.5 rounded-full text-xs font-medium ${
+                        isProfit ? "bg-green-50 text-green-600" : "bg-red-50 text-red-600"
+                      }`}>
+                        {isProfit ? "Profitable" : "Loss"}
+                      </span>
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+            <tfoot>
+              <tr className="bg-orange-50 border-t border-orange-100 font-semibold">
+                <td className="px-4 py-3 text-sm text-gray-700">TOTAL</td>
+                <td className="px-4 py-3 text-sm text-orange-600">₱{totalSales.toLocaleString()}</td>
+                <td className="px-4 py-3 text-sm text-red-500">₱{totalExpenses.toLocaleString()}</td>
+                <td className={`px-4 py-3 text-sm ${grossProfit >= 0 ? "text-green-600" : "text-red-600"}`}>
+                  {grossProfit >= 0 ? "+" : ""}₱{grossProfit.toLocaleString()}
+                </td>
+                <td className="px-4 py-3 text-sm text-blue-600">{profitMargin}%</td>
+                <td className="px-4 py-3 text-sm text-gray-500">
+                  {chartData.filter((r) => r.sales > (r.expenses || 0)).length}/{chartData.length} profitable
+                </td>
+              </tr>
+            </tfoot>
+          </table>
+        </div>
+
+        {/* Formula note */}
+        <div className="px-4 py-3 bg-blue-50 border-t border-blue-100 flex items-center gap-2">
+          <FileText className="w-3.5 h-3.5 text-blue-400 flex-shrink-0" />
+          <p className="text-xs text-blue-600">
+            <strong>Formula:</strong> Gross Profit = Total Sales − Total Expenses · Margin = (Gross Profit ÷ Sales) × 100
+          </p>
+        </div>
+      </div>
+    </div>
+  );
+}
