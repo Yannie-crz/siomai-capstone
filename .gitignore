@@ -3,6 +3,7 @@
 compose.log
 siomaicart.db
 npm
+package-lock.json
 
 # Nested project artifacts
 Follow instructions from file/node_modules/
