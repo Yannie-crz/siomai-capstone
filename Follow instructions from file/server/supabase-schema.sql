@@ -7,6 +7,7 @@ CREATE TABLE IF NOT EXISTS users (
   role TEXT,
   initials TEXT,
   title TEXT,
+  phone TEXT,
   created_at TIMESTAMPTZ DEFAULT NOW()
 );
 

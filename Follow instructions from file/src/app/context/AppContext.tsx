@@ -12,6 +12,7 @@ export type AppUser = {
   role: UserRole;
   initials: string;
   title: string;
+  phone?: string;
 };
 
 // Backend base URL (adjust when deploying)

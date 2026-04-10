@@ -89,7 +89,7 @@ app.post("/api/login", async (req, res) => {
   try {
     const { data: user, error } = await supabase
       .from('users')
-      .select('id, name, email, role, initials, title, password')
+      .select('id, name, email, role, initials, title, phone, password')
       .eq('email', email.trim().toLowerCase())
       .single();
     
@@ -134,7 +134,7 @@ app.post('/api/logout', (req, res) => {
 
 app.get("/api/demo-credentials", async (req, res) => {
   try {
-    const { data, error } = await supabase.from('users').select('id, name, email, role, initials, title');
+    const { data, error } = await supabase.from('users').select('id, name, email, role, initials, title, phone');
     if (error) throw error;
     res.json(data || []);
   } catch (err) {
@@ -144,7 +144,7 @@ app.get("/api/demo-credentials", async (req, res) => {
 
 app.get("/api/users", async (req, res) => {
   try {
-    const { data, error } = await supabase.from('users').select('id, name, email, role, initials, title');
+    const { data, error } = await supabase.from('users').select('id, name, email, role, initials, title, phone');
     if (error) throw error;
     res.json(data || []);
   } catch (err) {
@@ -173,7 +173,7 @@ app.post("/api/users", requireAuth, async (req, res) => {
         initials,
         title: role === 'admin' ? 'Administrator' : 'Vendor'
       })
-      .select('id, name, email, role, initials, title')
+      .select('id, name, email, role, initials, title, phone')
       .single();
     
     if (error) throw error;
@@ -189,9 +189,12 @@ app.put('/api/users/:id/profile', requireAuth, async (req, res) => {
   if (req.user.id !== id && req.user.role !== 'admin') {
     return res.status(403).json({ error: 'Not authorized' });
   }
-  const { name, email } = req.body;
+  const { name, email, phone } = req.body;
   try {
-    const updateFields = { name, email };
+    const updateFields = {};
+    if (name !== undefined) updateFields.name = name;
+    if (email !== undefined) updateFields.email = email;
+    if (phone !== undefined) updateFields.phone = phone;
     if (name) {
       updateFields.initials = name.split(' ').filter(Boolean).map(n => n[0]).join('').toUpperCase().slice(0, 2);
     }
@@ -199,10 +202,81 @@ app.put('/api/users/:id/profile', requireAuth, async (req, res) => {
       .from('users')
       .update(updateFields)
       .eq('id', id)
-      .select('id, name, email, role, initials, title')
+      .select('id, name, email, role, initials, title, phone')
       .single();
     if (error) throw error;
     res.json(data);
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
+app.delete('/api/users/:id', requireAuth, async (req, res) => {
+  if (req.user.role !== 'admin') return res.status(403).json({ error: 'Admin only' });
+  const id = parseInt(req.params.id);
+  if (req.user.id === id) return res.status(400).json({ error: 'Cannot delete your own account' });
+
+  try {
+    const { data: user, error: fetchErr } = await supabase
+      .from('users')
+      .select('id, role')
+      .eq('id', id)
+      .single();
+    if (fetchErr || !user) return res.status(404).json({ error: 'User not found' });
+    if (user.role !== 'vendor') return res.status(400).json({ error: 'Only vendor accounts can be deleted' });
+
+    const { data: dispatches, error: dispatchFetchErr } = await supabase
+      .from('cart_dispatches')
+      .select('id')
+      .eq('vendor_id', id);
+    if (dispatchFetchErr) throw dispatchFetchErr;
+
+    const { error: dispatchByErr } = await supabase
+      .from('cart_dispatches')
+      .update({ dispatched_by: null })
+      .eq('dispatched_by', id);
+    if (dispatchByErr) throw dispatchByErr;
+
+    const dispatchIds = (dispatches || []).map((d) => d.id).filter(Boolean);
+    if (dispatchIds.length > 0) {
+      const { error: dispatchItemsErr } = await supabase
+        .from('dispatch_items')
+        .delete()
+        .in('dispatch_id', dispatchIds);
+      if (dispatchItemsErr) throw dispatchItemsErr;
+    }
+
+    const { error: dispatchErr } = await supabase
+      .from('cart_dispatches')
+      .delete()
+      .eq('vendor_id', id);
+    if (dispatchErr) throw dispatchErr;
+
+    const { error: locationErr } = await supabase
+      .from('locations')
+      .delete()
+      .eq('user_id', id);
+    if (locationErr) throw locationErr;
+
+    const { error: historyErr } = await supabase
+      .from('location_history')
+      .delete()
+      .eq('user_id', id);
+    if (historyErr) throw historyErr;
+
+    const { error: salesErr } = await supabase
+      .from('sales')
+      .delete()
+      .eq('user_id', id);
+    if (salesErr) throw salesErr;
+
+    const { error: deleteErr } = await supabase
+      .from('users')
+      .delete()
+      .eq('id', id);
+    if (deleteErr) throw deleteErr;
+
+    res.json({ success: true });
   } catch (err) {
     res.status(500).json({ error: err.message });
   }

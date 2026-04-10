@@ -12,6 +12,7 @@ export function Settings() {
   const [showPassword, setShowPassword] = useState(false);
 
   const [team, setTeam] = useState<any[]>([]);
+  const [deletingVendorId, setDeletingVendorId] = useState<number | null>(null);
 
   useEffect(() => {
     fetch(`${API_BASE}/api/users`, { credentials: 'include' }).then((r) => r.json()).then((data) => setTeam(data)).catch(() => {});
@@ -32,9 +33,18 @@ export function Settings() {
   const [profile, setProfile] = useState({
     name: currentUser?.name ?? "",
     email: currentUser?.email ?? "",
-    phone: "",
+    phone: currentUser?.phone ?? "",
     role: currentUser?.title ?? "",
   });
+
+  useEffect(() => {
+    setProfile({
+      name: currentUser?.name ?? "",
+      email: currentUser?.email ?? "",
+      phone: currentUser?.phone ?? "",
+      role: currentUser?.title ?? "",
+    });
+  }, [currentUser?.name, currentUser?.email, currentUser?.phone, currentUser?.title]);
 
   const [business, setBusiness] = useState({
     name: "BCD Siomai",
@@ -66,7 +76,7 @@ export function Settings() {
       const res = await fetch(`${API_BASE}/api/users/${currentUser?.id}/profile`, {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ name: profile.name, email: profile.email }),
+        body: JSON.stringify({ name: profile.name, email: profile.email, phone: profile.phone }),
         credentials: 'include',
       });
       if (!res.ok) {
@@ -81,6 +91,7 @@ export function Settings() {
         const user = JSON.parse(storedUser);
         user.name = updated.name;
         user.email = updated.email;
+        user.phone = updated.phone;
         localStorage.setItem('sc_user', JSON.stringify(user));
       }
       setSaved(true);
@@ -168,6 +179,33 @@ export function Settings() {
       }, 2000);
     } catch (e) {
       setVendorError('Network error');
+    }
+  };
+
+  const handleDeleteVendor = async (vendor: any) => {
+    setVendorError("");
+    setVendorSuccess("");
+
+    const confirmed = window.confirm(`Delete vendor "${vendor.name}"? This cannot be undone.`);
+    if (!confirmed) return;
+
+    try {
+      setDeletingVendorId(vendor.id);
+      const res = await fetch(`${API_BASE}/api/users/${vendor.id}`, {
+        method: 'DELETE',
+        credentials: 'include',
+      });
+      if (!res.ok) {
+        const data = await res.json();
+        setVendorError(data.error || 'Failed to delete vendor');
+        return;
+      }
+      setVendorSuccess(`Vendor "${vendor.name}" deleted successfully!`);
+      setTeam((prev) => prev.filter((u) => u.id !== vendor.id));
+    } catch (e) {
+      setVendorError('Network error');
+    } finally {
+      setDeletingVendorId(null);
     }
   };
 
@@ -369,7 +407,17 @@ export function Settings() {
                             <p className="text-xs text-gray-500">{vendor.email}</p>
                           </div>
                         </div>
-                        <span className="text-xs px-2 py-1 bg-blue-50 text-blue-600 rounded-full font-medium">Vendor</span>
+                        <div className="flex items-center gap-2">
+                          <span className="text-xs px-2 py-1 bg-blue-50 text-blue-600 rounded-full font-medium">Vendor</span>
+                          <button
+                            onClick={() => handleDeleteVendor(vendor)}
+                            disabled={deletingVendorId === vendor.id}
+                            className="inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-medium rounded-lg border border-red-200 text-red-600 hover:bg-red-50 disabled:opacity-60 disabled:cursor-not-allowed"
+                          >
+                            <Trash2 className="w-3.5 h-3.5" />
+                            {deletingVendorId === vendor.id ? 'Deleting...' : 'Delete'}
+                          </button>
+                        </div>
                       </div>
                     ))}
                   </div>
