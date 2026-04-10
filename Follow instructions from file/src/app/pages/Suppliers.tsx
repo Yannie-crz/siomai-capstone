@@ -21,7 +21,10 @@ export function Suppliers() {
   });
 
   useEffect(() => {
-    fetch(`${import.meta.env.VITE_API_BASE || 'http://localhost:4000'}/api/suppliers`, { credentials: 'include' }).then((r) => r.json()).then((data) => setSuppliers(data)).catch(() => {});
+    fetch(`${import.meta.env.VITE_API_BASE || 'http://localhost:4000'}/api/suppliers`, { credentials: 'include' })
+      .then((r) => r.json())
+      .then((data) => setSuppliers(Array.isArray(data) ? data : []))
+      .catch(() => {});
   }, []);
 
   if (!isAdmin) return <AccessDenied pageName="Suppliers" />;
@@ -37,7 +40,7 @@ export function Suppliers() {
       lastOrderDate: form.lastOrderDate,
       rating: form.rating,
     };
-    fetch(`${import.meta.env.VITE_API_BASE || 'http://localhost:4000'}/api/suppliers`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) })
+    fetch(`${import.meta.env.VITE_API_BASE || 'http://localhost:4000'}/api/suppliers`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload), credentials: 'include' })
       .then((r) => r.json()).then((saved) => {
         setSuppliers((prev) => [saved, ...prev]);
         setShowModal(false);

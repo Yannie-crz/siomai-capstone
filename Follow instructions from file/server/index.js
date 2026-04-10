@@ -116,7 +116,9 @@ app.post("/api/login", async (req, res) => {
     
     const { password: _pw, ...safeUser } = user;
     const token = jwt.sign({ id: safeUser.id, role: safeUser.role, name: safeUser.name }, JWT_SECRET, { expiresIn: '8h' });
-    res.cookie('sc_token', token, { httpOnly: true, sameSite: 'lax', secure: process.env.NODE_ENV === 'production', maxAge: 8 * 3600 * 1000 });
+    const isProd = process.env.NODE_ENV === 'production';
+    const sameSite = isProd ? 'none' : 'lax';
+    res.cookie('sc_token', token, { httpOnly: true, sameSite, secure: isProd, maxAge: 8 * 3600 * 1000 });
     console.log(`[login] user=${email} id=${safeUser.id} role=${safeUser.role}`);
     res.json({ user: safeUser, token });
   } catch (err) {
