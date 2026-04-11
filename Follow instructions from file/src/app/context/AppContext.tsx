@@ -144,8 +144,9 @@ type AppContextType = {
   todayTransactions: SaleTransaction[];
   lowStockItems: InventoryItem[];
   activeLocation: LocationRecord | undefined;
-  notifications: Array<{ id: string; type: string; text: string; time?: string }>;
+  notifications: Array<{ id: string; type: string; text: string; time?: string; readAt?: string }>;
   addNotification: (n: { id: string; type: string; text: string }) => void;
+  markAllNotificationsRead: () => void;
 };
 
 const AppContext = createContext<AppContextType | null>(null);
@@ -172,7 +173,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const [expenses, setExpenses] = useState<ExpenseRecord[]>([]);
   const [locationHistory, setLocationHistory] = useState<LocationRecord[]>([]);
   const [carts, setCarts] = useState<any[]>([]);
-  const [notifications, setNotifications] = useState<Array<{ id: string; type: string; text: string; time?: string }>>([]);
+  const [notifications, setNotifications] = useState<Array<{ id: string; type: string; text: string; time?: string; readAt?: string }>>([]);
   // Track recently updated location IDs to avoid duplicate updates from socket
   const recentLocationUpdates = useRef<Set<string>>(new Set());
 
@@ -196,6 +197,11 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const addNotification = (n: { id: string; type: string; text: string }) => {
     setNotifications((prev) => [{ ...n, time: new Date().toISOString() }, ...prev].slice(0, 50));
     playDing();
+  };
+
+  const markAllNotificationsRead = () => {
+    const now = new Date().toISOString();
+    setNotifications((prev) => prev.map((n) => (n.readAt ? n : { ...n, readAt: now })));
   };
 
   const mapLocationRecord = (l: any): LocationRecord => ({
@@ -565,7 +571,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
         locationHistory, addLocation,
         carts,
         todaySales, todayExpenses, todayTransactions, lowStockItems, activeLocation,
-        notifications, addNotification,
+        notifications, addNotification, markAllNotificationsRead,
       }}
     >
       {children}

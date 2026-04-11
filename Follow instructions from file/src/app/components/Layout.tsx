@@ -32,7 +32,7 @@ export function Layout() {
   const location = useLocation();
   const notifRef = useRef<HTMLDivElement>(null);
   const profileRef = useRef<HTMLDivElement>(null);
-  const { lowStockItems, todaySales, todayExpenses, currentUser, logout, isAdmin, isVendor } = useApp();
+  const { lowStockItems, todaySales, todayExpenses, currentUser, logout, isAdmin, isVendor, markAllNotificationsRead } = useApp();
 
   // Apply dark mode globally
   useEffect(() => {
@@ -74,7 +74,7 @@ export function Layout() {
 
   const todayNetProfit = todaySales - todayExpenses;
   const { notifications } = useApp();
-  const unreadCount = Math.min(9, notifications.length);
+  const unreadCount = Math.min(9, notifications.filter((n) => !n.readAt).length);
 
   if (!currentUser) return null;
 
@@ -243,7 +243,12 @@ export function Layout() {
           {/* Notifications */}
           <div className="relative flex-shrink-0" ref={notifRef}>
             <button
-              onClick={() => { setNotifOpen(!notifOpen); setProfileOpen(false); }}
+              onClick={() => {
+                const nextOpen = !notifOpen;
+                setNotifOpen(nextOpen);
+                setProfileOpen(false);
+                if (nextOpen) markAllNotificationsRead();
+              }}
               className="p-2 rounded-lg hover:bg-gray-100 text-gray-500 transition-colors relative"
             >
               <Bell className="w-5 h-5" />
