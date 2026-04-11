@@ -196,7 +196,7 @@ export function Expenses() {
               </div>
             </div>
           )}
-          <div className={`${mobileView === "table" ? "block" : "hidden"} md:block overflow-x-auto">
+          <div className={`${mobileView === "table" ? "block" : "hidden"} md:block overflow-x-auto`}>
             <table className="w-full">
               <thead>
                 <tr className="bg-gray-50 border-b border-gray-100">
