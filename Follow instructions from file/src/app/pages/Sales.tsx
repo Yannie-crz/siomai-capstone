@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useMemo, useState, useEffect } from "react";
 import { Plus, Search, Filter, ShoppingCart, X, Trash2, TrendingUp, Clock } from "lucide-react";
 import { useApp } from "../context/AppContext";
 
@@ -23,17 +23,30 @@ const getToday = () => new Date().toISOString().split("T")[0];
 const dateOnly = (value?: string) => (value || "").split("T")[0];
 
 export function Sales() {
-  const { sales: transactions, addSales, deleteSales, todaySales, isAdmin, isVendor, currentUser } = useApp();
+  const { sales: transactions, addSales, deleteSales, todaySales, isAdmin, isVendor, currentUser, inventory } = useApp();
   const TODAY = getToday();
   const [showForm, setShowForm] = useState(false);
   const [cart, setCart] = useState<CartItem[]>([]);
-  const [selectedProduct, setSelectedProduct] = useState(products[0].id);
+  const inventoryProducts = useMemo(() => {
+    const items = (inventory || [])
+      .filter((i) => i.category === "siomai")
+      .map((i) => ({ id: i.id, name: i.name, price: i.price }));
+    return items.length > 0 ? items : products;
+  }, [inventory]);
+
+  const [selectedProduct, setSelectedProduct] = useState(inventoryProducts[0].id);
   const [qty, setQty] = useState(1);
   const [selectedAddOns, setSelectedAddOns] = useState<number[]>([]);
   const [search, setSearch] = useState("");
   const [filterDate, setFilterDate] = useState("");
   const [filterDateTo, setFilterDateTo] = useState("");
   const [selectedTxnIds, setSelectedTxnIds] = useState<Set<number>>(new Set());
+
+  useEffect(() => {
+    if (!inventoryProducts.find((p) => p.id === selectedProduct)) {
+      setSelectedProduct(inventoryProducts[0]?.id ?? products[0].id);
+    }
+  }, [inventoryProducts, selectedProduct]);
 
   // Vendors can only see their own recent transactions (last 3 days)
   const vendorVisibleTransactions = isVendor 
@@ -50,7 +63,7 @@ export function Sales() {
       alert(`Cart limit reached (${MAX_CART_ITEMS} items). Record the sale before adding more.`);
       return;
     }
-    const product = products.find((p) => p.id === selectedProduct)!;
+    const product = inventoryProducts.find((p) => p.id === selectedProduct) || products[0];
     const chosenAddOns = addOns.filter((a) => selectedAddOns.includes(a.id));
     const addOnPrice = chosenAddOns.reduce((s, a) => s + a.price, 0);
     const safeQty = Math.min(MAX_QTY_PER_ITEM, Math.max(1, qty));
@@ -417,7 +430,7 @@ export function Sales() {
               <div>
                 <label className="text-sm font-medium text-gray-600 block mb-1">Select Product</label>
                 <div className="grid grid-cols-2 gap-2">
-                  {products.map((p) => (
+                  {inventoryProducts.map((p) => (
                     <button
                       key={p.id}
                       type="button"
@@ -487,10 +500,10 @@ export function Sales() {
               <div className="bg-orange-50 rounded-xl p-3 border border-orange-100">
                 <div className="flex justify-between text-sm">
                   <span className="text-gray-600">
-                    {products.find((p) => p.id === selectedProduct)?.name} × {qty}
+                    {inventoryProducts.find((p) => p.id === selectedProduct)?.name} × {qty}
                   </span>
                   <span className="font-semibold text-orange-700">
-                    ₱{qty * ((products.find((p) => p.id === selectedProduct)?.price ?? 0) + addOns.filter((a) => selectedAddOns.includes(a.id)).reduce((s, a) => s + a.price, 0))}
+                    ₱{qty * ((inventoryProducts.find((p) => p.id === selectedProduct)?.price ?? 0) + addOns.filter((a) => selectedAddOns.includes(a.id)).reduce((s, a) => s + a.price, 0))}
                   </span>
                 </div>
                 {selectedAddOns.length > 0 && (
