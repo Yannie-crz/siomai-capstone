@@ -64,47 +64,106 @@ export function Settings() {
   const [notifLoading, setNotifLoading] = useState(false);
   const [businessLoading, setBusinessLoading] = useState(false);
 
-  useEffect(() => {
-    if (!isAdmin) return;
-    setBusinessLoading(true);
-    fetch(`${API_BASE}/api/business-settings`, { credentials: 'include' })
-      .then((r) => r.ok ? r.json() : null)
-      .then((data) => {
-        if (!data) return;
-        setBusiness({
-          name: data.name || "",
-          address: data.address || "",
-          dailyTarget: Number(data.daily_target || 0),
-        });
-      })
-      .finally(() => setBusinessLoading(false));
-  }, [isAdmin]);
+          {/* Team Tab — Admin only */}
+          {activeTab === "team" && isAdmin && (
+            <div className="bg-white rounded-2xl p-4 sm:p-6 shadow-sm border border-gray-100 space-y-5">
+              <div className="flex items-center gap-3 pb-4 border-b border-gray-100">
+                <div className="w-10 h-10 bg-blue-500 rounded-xl flex items-center justify-center">
+                  <UserPlus className="w-5 h-5 text-white" />
+                </div>
+                <div>
+                  <h3 className="font-semibold text-gray-800">Manage Vendors</h3>
+                  <p className="text-sm text-gray-500">Create and manage vendor accounts</p>
+                </div>
+              </div>
 
-  useEffect(() => {
-    if (!currentUser) return;
-    setNotifLoading(true);
-    fetch(`${API_BASE}/api/notification-preferences`, { credentials: 'include' })
-      .then((r) => r.ok ? r.json() : null)
-      .then((data) => {
-        setNotifications({ ...defaultNotifications, ...(data || {}) });
-      })
-      .finally(() => setNotifLoading(false));
-  }, [currentUser?.id]);
+              {vendorSuccess && (
+                <div className="px-4 py-3 bg-green-50 border border-green-200 rounded-2xl flex items-center gap-2 text-green-700 text-sm font-medium">
+                  ✓ {vendorSuccess}
+                </div>
+              )}
 
-  const [password, setPassword] = useState({ current: "", newPass: "", confirm: "" });
-  
-  const [newVendor, setNewVendor] = useState({ name: "", email: "", password: "", passwordConfirm: "" });
-  const [vendorError, setVendorError] = useState("");
-  const [vendorSuccess, setVendorSuccess] = useState("");
+              {vendorError && (
+                <div className="px-4 py-3 bg-red-50 border border-red-200 rounded-2xl flex items-center gap-2 text-red-700 text-sm font-medium">
+                  {vendorError}
+                </div>
+              )}
 
-  const [cartUnits, setCartUnits] = useState<Array<{ id: number; name: string }>>([]);
-  const [cartCountToAdd, setCartCountToAdd] = useState(1);
-  const [cartError, setCartError] = useState("");
-  const [cartSuccess, setCartSuccess] = useState("");
-
+              <div className="space-y-4 pb-4 border-b border-gray-100">
+                <h4 className="font-semibold text-gray-700 text-sm">Add New Vendor Account</h4>
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  <input
+                    type="text"
+                    placeholder="Vendor Name"
+                    value={newVendor.name}
+                    onChange={(e) => setNewVendor({ ...newVendor, name: e.target.value })}
+                    className="px-3 py-2.5 rounded-xl border border-gray-200 bg-gray-50 text-sm focus:outline-none focus:ring-2 focus:ring-blue-400"
+                  />
+                  <input
+                    type="email"
+                    placeholder="Email Address"
+                    value={newVendor.email}
+                    onChange={(e) => setNewVendor({ ...newVendor, email: e.target.value })}
+                    className="px-3 py-2.5 rounded-xl border border-gray-200 bg-gray-50 text-sm focus:outline-none focus:ring-2 focus:ring-blue-400"
+                  />
+                  <input
+                    type="password"
+                    placeholder="Password"
+                    value={newVendor.password}
+                    onChange={(e) => setNewVendor({ ...newVendor, password: e.target.value })}
+                    className="px-3 py-2.5 rounded-xl border border-gray-200 bg-gray-50 text-sm focus:outline-none focus:ring-2 focus:ring-blue-400"
+                  />
+                  <input
+                    type="password"
+                    placeholder="Confirm Password"
+                    value={newVendor.passwordConfirm}
+                    onChange={(e) => setNewVendor({ ...newVendor, passwordConfirm: e.target.value })}
+                    className="px-3 py-2.5 rounded-xl border border-gray-200 bg-gray-50 text-sm focus:outline-none focus:ring-2 focus:ring-blue-400"
+                  />
+                </div>
+                <button
+                  onClick={handleCreateVendor}
+                  className="flex items-center gap-2 px-5 py-2.5 bg-blue-500 hover:bg-blue-600 text-white rounded-xl text-sm font-medium transition-colors"
+                >
   useEffect(() => {
     if (!isAdmin) return;
     fetch(`${API_BASE}/api/cart-units`, { credentials: 'include' })
+
+              <div className="space-y-3">
+                <h4 className="font-semibold text-gray-700 text-sm">Existing Vendors</h4>
+                {team.length === 0 ? (
+                  <p className="text-sm text-gray-400">No vendor accounts yet</p>
+                ) : (
+                  <div className="space-y-2 max-h-96 overflow-y-auto">
+                    {team.filter((u: any) => u.role === 'vendor').map((vendor: any) => (
+                      <div key={vendor.id} className="flex items-center justify-between p-3 bg-gray-50 rounded-xl border border-gray-100">
+                        <div className="flex items-center gap-3">
+                          <div className="w-8 h-8 bg-blue-100 rounded-lg flex items-center justify-center">
+                            <span className="text-xs font-bold text-blue-600">{vendor.initials}</span>
+                          </div>
+                          <div>
+                            <p className="text-sm font-medium text-gray-800">{vendor.name}</p>
+                            <p className="text-xs text-gray-500">{vendor.email}</p>
+                          </div>
+                        </div>
+                        <div className="flex items-center gap-2">
+                          <span className="text-xs px-2 py-1 bg-blue-50 text-blue-600 rounded-full font-medium">Vendor</span>
+                          <button
+                            onClick={() => handleDeleteVendor(vendor)}
+                            disabled={deletingVendorId === vendor.id}
+                            className="inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-medium rounded-lg border border-red-200 text-red-600 hover:bg-red-50 disabled:opacity-60 disabled:cursor-not-allowed"
+                          >
+                            <Trash2 className="w-3.5 h-3.5" />
+                            {deletingVendorId === vendor.id ? 'Deleting...' : 'Delete'}
+                          </button>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+            </div>
+          )}
       .then((r) => r.ok ? r.json() : [])
       .then((data) => setCartUnits(data || []))
       .catch(() => {});
@@ -404,13 +463,15 @@ export function Settings() {
                 ].map((f) => (
                   <div key={f.key}>
                     <label className="text-sm font-medium text-gray-600 block mb-1">{f.label}</label>
+                    <input
                       type={f.type}
+                      value={profile[f.key]}
+                      disabled={f.disabled}
                       onChange={(e) => setProfile({ ...profile, [f.key]: e.target.value })}
                       className="w-full px-3 py-2.5 rounded-xl border border-gray-200 bg-gray-50 text-sm disabled:opacity-50 disabled:cursor-not-allowed focus:outline-none focus:ring-2 focus:ring-orange-400"
                     />
                   </div>
                 ))}
-                        disabled={businessLoading}
               </div>
               <button onClick={handleSaveProfile}
                 className="flex items-center gap-2 px-5 py-2.5 bg-orange-500 hover:bg-orange-600 text-white rounded-xl text-sm font-medium transition-colors">
@@ -418,11 +479,32 @@ export function Settings() {
               </button>
             </div>
           )}
-                      disabled={businessLoading}
 
           {/* Team Tab — Admin only */}
           {activeTab === "team" && isAdmin && (
-                <button onClick={handleSaveBusiness}
+            <div className="bg-white rounded-2xl p-4 sm:p-6 shadow-sm border border-gray-100 space-y-5">
+              <div className="flex items-center gap-3 pb-4 border-b border-gray-100">
+                <div className="w-10 h-10 bg-blue-500 rounded-xl flex items-center justify-center">
+                  <UserPlus className="w-5 h-5 text-white" />
+                </div>
+                <div>
+                  <h3 className="font-semibold text-gray-800">Manage Vendors</h3>
+                  <p className="text-sm text-gray-500">Create and manage vendor accounts</p>
+                </div>
+              </div>
+
+              {vendorSuccess && (
+                <div className="px-4 py-3 bg-green-50 border border-green-200 rounded-2xl flex items-center gap-2 text-green-700 text-sm font-medium">
+                  ✓ {vendorSuccess}
+                </div>
+              )}
+
+              {vendorError && (
+                <div className="px-4 py-3 bg-red-50 border border-red-200 rounded-2xl flex items-center gap-2 text-red-700 text-sm font-medium">
+                  {vendorError}
+                </div>
+              )}
+
               <div className="space-y-4 pb-4 border-b border-gray-100">
                 <h4 className="font-semibold text-gray-700 text-sm">Add New Vendor Account</h4>
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -455,9 +537,10 @@ export function Settings() {
                     className="px-3 py-2.5 rounded-xl border border-gray-200 bg-gray-50 text-sm focus:outline-none focus:ring-2 focus:ring-blue-400"
                   />
                 </div>
-                <button 
+                <button
                   onClick={handleCreateVendor}
-                  className="flex items-center gap-2 px-5 py-2.5 bg-blue-500 hover:bg-blue-600 text-white rounded-xl text-sm font-medium transition-colors">
+                  className="flex items-center gap-2 px-5 py-2.5 bg-blue-500 hover:bg-blue-600 text-white rounded-xl text-sm font-medium transition-colors"
+                >
                   <UserPlus className="w-4 h-4" /> Create Vendor Account
                 </button>
               </div>
@@ -513,23 +596,28 @@ export function Settings() {
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 {[
                   { label: "Business Name", key: "name" as const },
-                  { label: "Cart Name", key: "cartName" as const },
                   { label: "Operating Address", key: "address" as const },
-                  { label: "Currency", key: "currency" as const },
-                  { label: "Timezone", key: "timezone" as const },
                 ].map((f) => (
                   <div key={f.key}>
                     <label className="text-sm font-medium text-gray-600 block mb-1">{f.label}</label>
-                    <input type="text" value={business[f.key]}
+                    <input
+                      type="text"
+                      value={business[f.key]}
                       onChange={(e) => setBusiness({ ...business, [f.key]: e.target.value })}
-                      className="w-full px-3 py-2.5 rounded-xl border border-gray-200 bg-gray-50 text-sm focus:outline-none focus:ring-2 focus:ring-orange-400" />
+                      disabled={businessLoading}
+                      className="w-full px-3 py-2.5 rounded-xl border border-gray-200 bg-gray-50 text-sm focus:outline-none focus:ring-2 focus:ring-orange-400"
+                    />
                   </div>
                 ))}
                 <div>
                   <label className="text-sm font-medium text-gray-600 block mb-1">Daily Sales Target (₱)</label>
-                  <input type="number" value={business.dailyTarget}
+                  <input
+                    type="number"
+                    value={business.dailyTarget}
                     onChange={(e) => setBusiness({ ...business, dailyTarget: Number(e.target.value) })}
-                    className="w-full px-3 py-2.5 rounded-xl border border-gray-200 bg-gray-50 text-sm focus:outline-none focus:ring-2 focus:ring-orange-400" />
+                    disabled={businessLoading}
+                    className="w-full px-3 py-2.5 rounded-xl border border-gray-200 bg-gray-50 text-sm focus:outline-none focus:ring-2 focus:ring-orange-400"
+                  />
                 </div>
               </div>
 
@@ -580,29 +668,7 @@ export function Settings() {
                   </div>
                 )}
               </div>
-              {/* Team Members — admin only */}
-              <div className="pt-4 border-t border-gray-100">
-                <h4 className="text-sm font-semibold text-gray-700 mb-3">Team Accounts</h4>
-                <div className="space-y-2">
-                  {team.map((u) => (
-                    <div key={u.id} className="flex items-center justify-between p-3 bg-gray-50 rounded-xl border border-gray-100">
-                      <div className="flex items-center gap-3">
-                        <div className={`w-8 h-8 rounded-lg flex items-center justify-center ${u.role === "admin" ? "bg-orange-100" : "bg-blue-100"}`}>
-                          <span className={`text-sm font-semibold ${u.role === "admin" ? "text-orange-600" : "text-blue-600"}`}>{u.initials}</span>
-                        </div>
-                        <div>
-                          <p className="text-sm font-medium text-gray-800">{u.name}</p>
-                          <p className="text-xs text-gray-400">{u.email}</p>
-                        </div>
-                      </div>
-                      <span className={`text-xs px-2 py-1 rounded-full font-medium ${u.role === "admin" ? "bg-orange-100 text-orange-700" : "bg-blue-100 text-blue-700"}`}>
-                        {u.title}
-                      </span>
-                    </div>
-                  ))}
-                </div>
-              </div>
-              <button onClick={() => { setSaved(true); setTimeout(() => setSaved(false), 3000); }}
+              <button onClick={handleSaveBusiness}
                 className="flex items-center gap-2 px-5 py-2.5 bg-orange-500 hover:bg-orange-600 text-white rounded-xl text-sm font-medium transition-colors">
                 <Save className="w-4 h-4" /> Save Changes
               </button>
