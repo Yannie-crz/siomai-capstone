@@ -762,6 +762,20 @@ app.post('/api/sales', requireAuth, async (req, res) => {
         .eq('name', product);
     }
 
+    // Update current location sales for this user (for revenue-by-location)
+    const { data: locRow } = await supabase
+      .from('locations')
+      .select('id, sales')
+      .eq('user_id', resolvedUserId)
+      .single();
+    if (locRow?.id) {
+      const nextSales = Number(locRow.sales || 0) + Number(total || 0);
+      await supabase
+        .from('locations')
+        .update({ sales: nextSales, updated_at: new Date().toISOString() })
+        .eq('id', locRow.id);
+    }
+
     // Reduce dispatch load-out quantities for active cart
     if (cartId) {
       const { data: dispatch } = await supabase

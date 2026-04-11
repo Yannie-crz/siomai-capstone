@@ -243,7 +243,7 @@ export function Layout() {
               )}
             </button>
             {notifOpen && (
-              <div className="absolute right-2 left-2 sm:left-auto sm:right-0 top-12 w-[calc(100vw-1rem)] sm:w-80 max-w-[24rem] bg-white rounded-2xl shadow-xl border border-gray-100 z-50 overflow-hidden">
+              <div className="fixed left-2 right-2 top-16 w-[calc(100vw-1rem)] sm:absolute sm:left-auto sm:right-0 sm:top-12 sm:w-80 sm:max-w-[24rem] bg-white rounded-2xl shadow-xl border border-gray-100 z-50 overflow-hidden box-border">
                 <div className="px-4 py-3 border-b border-gray-100 flex items-center justify-between">
                   <p className="font-semibold text-gray-800 text-sm">Notifications</p>
                   <span className="text-xs text-orange-500 font-medium">{unreadCount} unread</span>

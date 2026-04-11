@@ -213,6 +213,7 @@ export function LocationMonitoring() {
   const [liveCoords, setLiveCoords] = useState<{ lat: number; lng: number } | null>(null);
   const [selectedLoc, setSelectedLoc] = useState<typeof locationHistory[0] | null>(null);
   const [isToggling, setIsToggling] = useState(false);
+  const [gpsError, setGpsError] = useState<string | null>(null);
   const [mobileView, setMobileView] = useState<"cards" | "table">(() => {
     if (typeof window === "undefined") return "cards";
     return (localStorage.getItem("bcd_mobile_view") as "cards" | "table") || "cards";
@@ -281,15 +282,25 @@ export function LocationMonitoring() {
   const enableTracking = async () => {
     if (isToggling) return;
     setIsToggling(true);
+    setGpsError(null);
     
     try {
       // Try to get actual GPS position
       const position = await new Promise<GeolocationPosition>((resolve, reject) => {
-        navigator.geolocation?.getCurrentPosition(resolve, reject, { timeout: 5000 });
+        navigator.geolocation?.getCurrentPosition(resolve, reject, {
+          timeout: 8000,
+          enableHighAccuracy: true,
+          maximumAge: 15000,
+        });
       }).catch(() => null);
       
-      const lat = position?.coords.latitude ?? 14.6565;
-      const lng = position?.coords.longitude ?? 121.0322;
+      if (!position?.coords) {
+        setGpsError("Unable to access GPS. Please allow location permission and try again.");
+        return;
+      }
+
+      const lat = position.coords.latitude;
+      const lng = position.coords.longitude;
       setLiveCoords({ lat, lng });
       
       await addLocation({ 
@@ -312,6 +323,7 @@ export function LocationMonitoring() {
     if (isToggling) return;
     setIsToggling(true);
     setLiveCoords(null);
+    setGpsError(null);
 
     try {
       // Set location status to inactive in Supabase
@@ -444,20 +456,25 @@ export function LocationMonitoring() {
             </button>
           )}
           {isVendor && (
-            <button
-              onClick={isGpsEnabled ? disableTracking : enableTracking}
-              disabled={isToggling}
-              className={`flex w-full sm:w-auto items-center justify-center gap-2 px-4 py-2.5 rounded-xl text-sm font-medium transition-all ${
-                isToggling
-                  ? "bg-gray-300 text-gray-500 cursor-not-allowed"
-                  : isGpsEnabled
-                    ? "bg-red-500 hover:bg-red-600 text-white shadow-sm shadow-red-200"
-                    : "bg-green-500 hover:bg-green-600 text-white shadow-sm shadow-green-200"
-              }`}
-            >
-              <Navigation className={`w-4 h-4 ${isToggling ? "animate-spin" : isGpsEnabled ? "animate-pulse" : ""}`} />
-              {isToggling ? "Updating..." : isGpsEnabled ? "Disable GPS" : "Enable GPS"}
-            </button>
+            <div className="flex flex-col gap-2">
+              <button
+                onClick={isGpsEnabled ? disableTracking : enableTracking}
+                disabled={isToggling}
+                className={`flex w-full sm:w-auto items-center justify-center gap-2 px-4 py-2.5 rounded-xl text-sm font-medium transition-all ${
+                  isToggling
+                    ? "bg-gray-300 text-gray-500 cursor-not-allowed"
+                    : isGpsEnabled
+                      ? "bg-red-500 hover:bg-red-600 text-white shadow-sm shadow-red-200"
+                      : "bg-green-500 hover:bg-green-600 text-white shadow-sm shadow-green-200"
+                }`}
+              >
+                <Navigation className={`w-4 h-4 ${isToggling ? "animate-spin" : isGpsEnabled ? "animate-pulse" : ""}`} />
+                {isToggling ? "Updating..." : isGpsEnabled ? "Disable GPS" : "Enable GPS"}
+              </button>
+              {gpsError && (
+                <span className="text-xs text-red-500">{gpsError}</span>
+              )}
+            </div>
           )}
 
           {isAdmin && (

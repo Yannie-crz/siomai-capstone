@@ -55,13 +55,30 @@ export function Settings() {
     timezone: "Asia/Manila",
   });
 
-  const [notifications, setNotifications] = useState({
+  const defaultNotifications = {
     lowStock: true,
     dailySummary: true,
     salesTarget: true,
     expenseReminder: false,
     weeklyReport: true,
-  });
+  };
+  const [notifications, setNotifications] = useState(defaultNotifications);
+  const notificationsKey = currentUser ? `notif_prefs_${currentUser.id}` : "notif_prefs";
+
+  useEffect(() => {
+    if (!currentUser) return;
+    try {
+      const stored = localStorage.getItem(notificationsKey);
+      if (stored) {
+        const parsed = JSON.parse(stored);
+        setNotifications({ ...defaultNotifications, ...parsed });
+      } else {
+        setNotifications(defaultNotifications);
+      }
+    } catch {
+      setNotifications(defaultNotifications);
+    }
+  }, [currentUser?.id]);
 
   const [password, setPassword] = useState({ current: "", newPass: "", confirm: "" });
   
@@ -132,9 +149,15 @@ export function Settings() {
     }
   };
 
-  const handleSave = () => {
-    setSaved(true);
-    setTimeout(() => setSaved(false), 2000);
+  const handleSaveNotifications = () => {
+    if (!currentUser) return;
+    try {
+      localStorage.setItem(notificationsKey, JSON.stringify(notifications));
+      setSaved(true);
+      setTimeout(() => setSaved(false), 2000);
+    } catch (e) {
+      setSaveError("Failed to save preferences");
+    }
   };
 
   const handleCreateVendor = async () => {
@@ -495,7 +518,7 @@ export function Settings() {
                   </button>
                 </div>
               ))}
-              <button onClick={() => { setSaved(true); setTimeout(() => setSaved(false), 3000); }}
+              <button onClick={handleSaveNotifications}
                 className="flex items-center gap-2 px-5 py-2.5 bg-orange-500 hover:bg-orange-600 text-white rounded-xl text-sm font-medium transition-colors">
                 <Save className="w-4 h-4" /> Save Preferences
               </button>
