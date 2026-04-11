@@ -153,23 +153,7 @@ export function Layout() {
             </NavLink>
           ))}
 
-          {/* Locked items visible to vendor (admin-only hint) */}
-          {isVendor && sidebarOpen && (
-            <div className="mt-2 pt-2 border-t border-gray-100">
-              <p className="text-xs text-gray-400 px-3 py-1 font-medium">Admin Only</p>
-              {ALL_NAV_ITEMS.filter((i) => !i.roles.includes("vendor")).map((item) => (
-                <div
-                  key={item.path}
-                  className="flex items-center gap-3 px-3 py-2.5 rounded-xl mb-1 text-gray-300 cursor-not-allowed opacity-60 select-none"
-                  title="Admin access required"
-                >
-                  <item.icon className="w-5 h-5 flex-shrink-0" />
-                  <span className="text-sm font-medium flex-1">{item.label}</span>
-                  <Lock className="w-3.5 h-3.5 flex-shrink-0" />
-                </div>
-              ))}
-            </div>
-          )}
+          {/* Admin-only items hidden for vendors */}
         </nav>
 
         {/* Live stats (admin only in sidebar) */}

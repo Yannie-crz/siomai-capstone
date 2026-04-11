@@ -229,12 +229,6 @@ export function Settings() {
             {isAdmin ? "System configuration and preferences" : "Your personal profile and preferences"}
           </p>
         </div>
-        {isVendor && (
-          <div className="flex items-center gap-2 px-3 py-1.5 bg-blue-50 border border-blue-100 rounded-xl">
-            <Lock className="w-3.5 h-3.5 text-blue-400" />
-            <span className="text-xs text-blue-600 font-medium">Profile Settings Only</span>
-          </div>
-        )}
       </div>
 
       <div className="flex flex-col lg:flex-row gap-6">
@@ -254,19 +248,7 @@ export function Settings() {
               </button>
             ))}
 
-            {/* Locked tabs for vendor */}
-            {isVendor && (
-              <div className="hidden lg:block mt-2 pt-2 border-t border-gray-100">
-                <p className="text-xs text-gray-400 px-3 py-1">Admin Only</p>
-                {allTabs.filter((t) => !t.roles.includes("vendor")).map((tab) => (
-                  <div key={tab.id} className="flex items-center gap-3 px-3 py-2.5 rounded-xl text-gray-300 cursor-not-allowed opacity-60">
-                    <tab.icon className="w-4 h-4 flex-shrink-0" />
-                    <span className="text-sm">{tab.label}</span>
-                    <Lock className="w-3 h-3 ml-auto" />
-                  </div>
-                ))}
-              </div>
-            )}
+            {/* Admin-only tabs hidden for vendors */}
           </div>
         </div>
 
