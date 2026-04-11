@@ -18,7 +18,7 @@ import { AccessDenied } from "../components/AccessDenied";
 const weeklyForecast = [];
 
 export function Forecasting() {
-  const { inventory, sales, isAdmin } = useApp();
+  const { inventory, sales, isAdmin, locationHistory } = useApp();
 
   const dateOnly = (value?: string) => (value || "").split("T")[0];
 
@@ -85,6 +85,29 @@ export function Forecasting() {
   const bestDay = Object.entries(salesByDayOfWeek)
     .map(([day, data]) => ({ day, avg: data.count > 0 ? Math.round(data.total / data.count) : 0 }))
     .sort((a, b) => b.avg - a.avg)[0] || { day: 'Saturday', avg: avgDailySales };
+
+  const getQuadrantLabel = (quadrantKey?: string): string | null => {
+    if (!quadrantKey) return null;
+    const match = quadrantKey.match(/^Q(\d)(\d)$/);
+    if (!match) return quadrantKey;
+    const row = parseInt(match[1], 10);
+    const col = parseInt(match[2], 10);
+    const rowLabels = ["South", "South", "Central", "Central", "North", "North"];
+    const colLabels = ["West", "West", "Central", "Central", "East", "East"];
+    const rowLabel = rowLabels[Math.min(row, 5)] || "Outer";
+    const colLabel = colLabels[Math.min(col, 5)] || "Outer";
+    if (rowLabel === colLabel) return `${rowLabel} (${quadrantKey})`;
+    return `${rowLabel}-${colLabel} (${quadrantKey})`;
+  };
+
+  const quadrantCounts: Record<string, number> = {};
+  (locationHistory || []).forEach((loc) => {
+    if (!loc.quadrantKey) return;
+    quadrantCounts[loc.quadrantKey] = (quadrantCounts[loc.quadrantKey] || 0) + 1;
+  });
+  const topQuadrant = Object.entries(quadrantCounts)
+    .sort((a, b) => b[1] - a[1])[0]?.[0];
+  const topQuadrantLabel = getQuadrantLabel(topQuadrant) || null;
 
   return (
     <div className="p-6 space-y-6">
@@ -234,6 +257,11 @@ export function Forecasting() {
           Based on <strong className="text-white">{sales.length} total transactions</strong> analyzed,
           your cart performs best on <strong className="text-white">{bestDay.day}s</strong> with an average revenue of{" "}
           <strong className="text-white">₱{bestDay.avg.toLocaleString()}</strong>. 
+          {topQuadrantLabel && (
+            <>
+              Customers respond best around <strong className="text-white">{topQuadrantLabel}</strong>.
+            </>
+          )}
           {restockSuggestions.length > 0 && (
             <>
               Consider increasing stocks for <strong className="text-white">{restockSuggestions[0].item}</strong> and 
