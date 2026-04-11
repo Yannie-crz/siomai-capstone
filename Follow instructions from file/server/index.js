@@ -343,6 +343,88 @@ app.put('/api/users/:id/password', requireAuth, async (req, res) => {
   }
 });
 
+// Business settings (admin only)
+app.get('/api/business-settings', requireAuth, async (req, res) => {
+  if (req.user.role !== 'admin') return res.status(403).json({ error: 'Admin only' });
+  try {
+    const { data, error } = await supabase
+      .from('business_settings')
+      .select('*')
+      .eq('id', 1)
+      .single();
+    if (error && error.code !== 'PGRST116') throw error; // no rows
+    res.json(data || null);
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
+app.put('/api/business-settings', requireAuth, async (req, res) => {
+  if (req.user.role !== 'admin') return res.status(403).json({ error: 'Admin only' });
+  const { name, address, dailyTarget } = req.body || {};
+  if (!name || !address || !Number.isFinite(Number(dailyTarget))) {
+    return res.status(400).json({ error: 'Missing or invalid fields' });
+  }
+
+  try {
+    const { data, error } = await supabase
+      .from('business_settings')
+      .upsert({
+        id: 1,
+        name,
+        address,
+        daily_target: Number(dailyTarget),
+        updated_at: new Date().toISOString(),
+      })
+      .select()
+      .single();
+    if (error) throw error;
+    res.json(data);
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
+// Notification preferences (per user)
+app.get('/api/notification-preferences', requireAuth, async (req, res) => {
+  try {
+    const { data, error } = await supabase
+      .from('user_preferences')
+      .select('notification_prefs')
+      .eq('user_id', req.user.id)
+      .single();
+    if (error && error.code !== 'PGRST116') throw error;
+    res.json(data?.notification_prefs || {});
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
+app.put('/api/notification-preferences', requireAuth, async (req, res) => {
+  const allowedKeys = ['lowStock', 'dailySummary', 'salesTarget', 'expenseReminder', 'weeklyReport'];
+  const prefs = req.body || {};
+  const filtered = allowedKeys.reduce((acc, key) => {
+    if (typeof prefs[key] === 'boolean') acc[key] = prefs[key];
+    return acc;
+  }, {});
+
+  try {
+    const { data, error } = await supabase
+      .from('user_preferences')
+      .upsert({
+        user_id: req.user.id,
+        notification_prefs: filtered,
+        updated_at: new Date().toISOString(),
+      })
+      .select('notification_prefs')
+      .single();
+    if (error) throw error;
+    res.json(data?.notification_prefs || {});
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
 app.get("/api/locations", requireAuth, async (req, res) => {
   try {
     let query = supabase.from('locations').select('*');

@@ -48,12 +48,9 @@ export function Settings() {
   }, [currentUser?.name, currentUser?.email, currentUser?.phone, currentUser?.title]);
 
   const [business, setBusiness] = useState({
-    name: "BCD Siomai",
-    address: "SM North EDSA, Quezon City",
-    cartName: "Edrei's Siomai Cart",
-    dailyTarget: 1000,
-    currency: "PHP",
-    timezone: "Asia/Manila",
+    name: "",
+    address: "",
+    dailyTarget: 0,
   });
 
   const defaultNotifications = {
@@ -64,21 +61,34 @@ export function Settings() {
     weeklyReport: true,
   };
   const [notifications, setNotifications] = useState(defaultNotifications);
-  const notificationsKey = currentUser ? `notif_prefs_${currentUser.id}` : "notif_prefs";
+  const [notifLoading, setNotifLoading] = useState(false);
+  const [businessLoading, setBusinessLoading] = useState(false);
+
+  useEffect(() => {
+    if (!isAdmin) return;
+    setBusinessLoading(true);
+    fetch(`${API_BASE}/api/business-settings`, { credentials: 'include' })
+      .then((r) => r.ok ? r.json() : null)
+      .then((data) => {
+        if (!data) return;
+        setBusiness({
+          name: data.name || "",
+          address: data.address || "",
+          dailyTarget: Number(data.daily_target || 0),
+        });
+      })
+      .finally(() => setBusinessLoading(false));
+  }, [isAdmin]);
 
   useEffect(() => {
     if (!currentUser) return;
-    try {
-      const stored = localStorage.getItem(notificationsKey);
-      if (stored) {
-        const parsed = JSON.parse(stored);
-        setNotifications({ ...defaultNotifications, ...parsed });
-      } else {
-        setNotifications(defaultNotifications);
-      }
-    } catch {
-      setNotifications(defaultNotifications);
-    }
+    setNotifLoading(true);
+    fetch(`${API_BASE}/api/notification-preferences`, { credentials: 'include' })
+      .then((r) => r.ok ? r.json() : null)
+      .then((data) => {
+        setNotifications({ ...defaultNotifications, ...(data || {}) });
+      })
+      .finally(() => setNotifLoading(false));
   }, [currentUser?.id]);
 
   const [password, setPassword] = useState({ current: "", newPass: "", confirm: "" });
@@ -163,14 +173,51 @@ export function Settings() {
     }
   };
 
-  const handleSaveNotifications = () => {
+  const handleSaveNotifications = async () => {
     if (!currentUser) return;
+    setSaveError("");
     try {
-      localStorage.setItem(notificationsKey, JSON.stringify(notifications));
+      const res = await fetch(`${API_BASE}/api/notification-preferences`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        credentials: 'include',
+        body: JSON.stringify(notifications),
+      });
+      if (!res.ok) {
+        const data = await res.json();
+        setSaveError(data.error || 'Failed to save preferences');
+        return;
+      }
       setSaved(true);
       setTimeout(() => setSaved(false), 2000);
     } catch (e) {
-      setSaveError("Failed to save preferences");
+      setSaveError('Network error');
+    }
+  };
+
+  const handleSaveBusiness = async () => {
+    if (!isAdmin) return;
+    setSaveError("");
+    try {
+      const res = await fetch(`${API_BASE}/api/business-settings`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        credentials: 'include',
+        body: JSON.stringify({
+          name: business.name,
+          address: business.address,
+          dailyTarget: business.dailyTarget,
+        }),
+      });
+      if (!res.ok) {
+        const data = await res.json();
+        setSaveError(data.error || 'Failed to save business settings');
+        return;
+      }
+      setSaved(true);
+      setTimeout(() => setSaved(false), 2000);
+    } catch (e) {
+      setSaveError('Network error');
     }
   };
 
@@ -357,15 +404,13 @@ export function Settings() {
                 ].map((f) => (
                   <div key={f.key}>
                     <label className="text-sm font-medium text-gray-600 block mb-1">{f.label}</label>
-                    <input
                       type={f.type}
-                      value={profile[f.key]}
-                      disabled={f.disabled}
                       onChange={(e) => setProfile({ ...profile, [f.key]: e.target.value })}
                       className="w-full px-3 py-2.5 rounded-xl border border-gray-200 bg-gray-50 text-sm disabled:opacity-50 disabled:cursor-not-allowed focus:outline-none focus:ring-2 focus:ring-orange-400"
                     />
                   </div>
                 ))}
+                        disabled={businessLoading}
               </div>
               <button onClick={handleSaveProfile}
                 className="flex items-center gap-2 px-5 py-2.5 bg-orange-500 hover:bg-orange-600 text-white rounded-xl text-sm font-medium transition-colors">
@@ -373,32 +418,11 @@ export function Settings() {
               </button>
             </div>
           )}
+                      disabled={businessLoading}
 
           {/* Team Tab — Admin only */}
           {activeTab === "team" && isAdmin && (
-            <div className="bg-white rounded-2xl p-4 sm:p-6 shadow-sm border border-gray-100 space-y-5">
-              <div className="flex items-center gap-3 pb-4 border-b border-gray-100">
-                <div className="w-10 h-10 bg-blue-500 rounded-xl flex items-center justify-center">
-                  <UserPlus className="w-5 h-5 text-white" />
-                </div>
-                <div>
-                  <h3 className="font-semibold text-gray-800">Manage Vendors</h3>
-                  <p className="text-sm text-gray-500">Create and manage vendor accounts</p>
-                </div>
-              </div>
-
-              {vendorSuccess && (
-                <div className="px-4 py-3 bg-green-50 border border-green-200 rounded-2xl flex items-center gap-2 text-green-700 text-sm font-medium">
-                  ✓ {vendorSuccess}
-                </div>
-              )}
-              
-              {vendorError && (
-                <div className="px-4 py-3 bg-red-50 border border-red-200 rounded-2xl flex items-center gap-2 text-red-700 text-sm font-medium">
-                  {vendorError}
-                </div>
-              )}
-
+                <button onClick={handleSaveBusiness}
               <div className="space-y-4 pb-4 border-b border-gray-100">
                 <h4 className="font-semibold text-gray-700 text-sm">Add New Vendor Account</h4>
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -603,6 +627,7 @@ export function Settings() {
                   </div>
                   <button
                     onClick={() => setNotifications({ ...notifications, [n.key]: !notifications[n.key] })}
+                    disabled={notifLoading}
                     className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors ${notifications[n.key] ? "bg-orange-500" : "bg-gray-200"}`}
                   >
                     <span className={`inline-block h-4 w-4 transform rounded-full bg-white shadow transition-transform ${notifications[n.key] ? "translate-x-6" : "translate-x-1"}`} />

@@ -87,6 +87,22 @@ CREATE TABLE IF NOT EXISTS suppliers (
   created_at TIMESTAMPTZ DEFAULT NOW()
 );
 
+-- Business settings (single row)
+CREATE TABLE IF NOT EXISTS business_settings (
+  id INTEGER PRIMARY KEY,
+  name TEXT NOT NULL,
+  address TEXT NOT NULL,
+  daily_target DOUBLE PRECISION DEFAULT 0,
+  updated_at TIMESTAMPTZ DEFAULT NOW()
+);
+
+-- User preferences
+CREATE TABLE IF NOT EXISTS user_preferences (
+  user_id INTEGER PRIMARY KEY REFERENCES users(id),
+  notification_prefs JSONB DEFAULT '{}'::jsonb,
+  updated_at TIMESTAMPTZ DEFAULT NOW()
+);
+
 -- Seed default users
 INSERT INTO users (name, email, password, role, initials, title) VALUES
   ('Alexander De Asis', 'alexander@bcdsiomai.com', 'admin123', 'admin', 'AD', 'Owner / Admin'),
@@ -112,6 +128,8 @@ ALTER TABLE inventory ENABLE ROW LEVEL SECURITY;
 ALTER TABLE sales ENABLE ROW LEVEL SECURITY;
 ALTER TABLE expenses ENABLE ROW LEVEL SECURITY;
 ALTER TABLE suppliers ENABLE ROW LEVEL SECURITY;
+ALTER TABLE business_settings ENABLE ROW LEVEL SECURITY;
+ALTER TABLE user_preferences ENABLE ROW LEVEL SECURITY;
 
 -- Policies for public access (adjust based on your auth needs)
 CREATE POLICY "Allow all for users" ON users FOR ALL USING (true);
@@ -121,6 +139,8 @@ CREATE POLICY "Allow all for inventory" ON inventory FOR ALL USING (true);
 CREATE POLICY "Allow all for sales" ON sales FOR ALL USING (true);
 CREATE POLICY "Allow all for expenses" ON expenses FOR ALL USING (true);
 CREATE POLICY "Allow all for suppliers" ON suppliers FOR ALL USING (true);
+CREATE POLICY "Allow all for business_settings" ON business_settings FOR ALL USING (true);
+CREATE POLICY "Allow all for user_preferences" ON user_preferences FOR ALL USING (true);
 
 -- Enable realtime for tables (for live updates)
 ALTER PUBLICATION supabase_realtime ADD TABLE locations;
