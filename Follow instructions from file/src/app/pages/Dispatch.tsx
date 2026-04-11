@@ -509,7 +509,7 @@ export function Dispatch() {
                 New Dispatch
               </Button>
             </DialogTrigger>
-            <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto">
+            <DialogContent className="max-w-4xl w-[calc(100vw-2rem)] sm:w-full max-h-[90vh] overflow-y-auto overflow-x-hidden">
             <DialogHeader>
               <DialogTitle>Create New Dispatch</DialogTitle>
               <DialogDescription>
@@ -563,7 +563,7 @@ export function Dispatch() {
                     {dispatchItems
                       .filter(i => i.itemCategory === cat.category)
                       .map((item) => (
-                        <div key={item.itemName} className="flex items-center gap-3 p-3 border rounded-lg">
+                        <div key={item.itemName} className="flex flex-col sm:flex-row sm:items-center gap-3 p-3 border rounded-lg">
                           <input
                             type="checkbox"
                             checked={itemChecks[item.itemName] ?? true}
@@ -576,6 +576,7 @@ export function Dispatch() {
                                   : i
                               ));
                             }}
+                            className="mt-1 sm:mt-0"
                           />
                           <div className="flex-1">
                             <p className="font-medium">{item.itemName}</p>
@@ -583,7 +584,7 @@ export function Dispatch() {
                               ₱{item.unitPrice} per {item.unit}
                             </p>
                           </div>
-                          <div className="flex items-center gap-2">
+                          <div className="flex flex-wrap items-center gap-2 justify-between sm:justify-end">
                             <Button
                               variant="outline"
                               size="icon"
