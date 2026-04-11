@@ -59,6 +59,7 @@ export function Dispatch() {
     unit: string;
     unitPrice: number;
   }>>([]);
+  const [itemChecks, setItemChecks] = useState<Record<string, boolean>>({});
   const [dispatchNotes, setDispatchNotes] = useState("");
   
   // Return form state
@@ -114,6 +115,17 @@ export function Dispatch() {
       });
     });
     setDispatchItems(items);
+    const checks: Record<string, boolean> = {};
+    items.forEach((i) => { checks[i.itemName] = true; });
+    setItemChecks(checks);
+  };
+
+  const getDefaultQty = (name: string) => {
+    for (const cat of DISPATCH_TEMPLATES) {
+      const found = cat.items.find((i) => i.name === name);
+      if (found) return found.defaultQty;
+    }
+    return 1;
   };
 
   // Create new dispatch
@@ -454,8 +466,21 @@ export function Dispatch() {
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
                     {dispatchItems
                       .filter(i => i.itemCategory === cat.category)
-                      .map((item, idx) => (
+                      .map((item) => (
                         <div key={item.itemName} className="flex items-center gap-3 p-3 border rounded-lg">
+                          <input
+                            type="checkbox"
+                            checked={itemChecks[item.itemName] ?? true}
+                            onChange={(e) => {
+                              const checked = e.target.checked;
+                              setItemChecks((prev) => ({ ...prev, [item.itemName]: checked }));
+                              setDispatchItems((prev) => prev.map((i) =>
+                                i.itemName === item.itemName
+                                  ? { ...i, quantityOut: checked ? Math.max(i.quantityOut, getDefaultQty(i.itemName)) : 0 }
+                                  : i
+                              ));
+                            }}
+                          />
                           <div className="flex-1">
                             <p className="font-medium">{item.itemName}</p>
                             <p className="text-sm text-muted-foreground">
@@ -466,6 +491,7 @@ export function Dispatch() {
                             <Button
                               variant="outline"
                               size="icon"
+                              disabled={!itemChecks[item.itemName]}
                               onClick={() => {
                                 setDispatchItems(prev => prev.map(i => 
                                   i.itemName === item.itemName 
@@ -479,6 +505,7 @@ export function Dispatch() {
                             <Input
                               type="number"
                               value={item.quantityOut}
+                              disabled={!itemChecks[item.itemName]}
                               onChange={(e) => {
                                 const val = parseInt(e.target.value) || 0;
                                 setDispatchItems(prev => prev.map(i =>
@@ -490,6 +517,7 @@ export function Dispatch() {
                             <Button
                               variant="outline"
                               size="icon"
+                              disabled={!itemChecks[item.itemName]}
                               onClick={() => {
                                 setDispatchItems(prev => prev.map(i =>
                                   i.itemName === item.itemName 

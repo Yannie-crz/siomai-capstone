@@ -19,13 +19,13 @@ export type AppUser = {
 const API_BASE = import.meta.env.VITE_API_BASE || "http://localhost:4000";
 
 // ---- Permission helpers ----
-export const ADMIN_ONLY_PAGES = ["/reports", "/suppliers", "/forecasting"];
+export const ADMIN_ONLY_PAGES = ["/reports", "/suppliers", "/forecasting", "/expenses"];
 
 export const PAGE_PERMISSIONS: Record<string, UserRole[]> = {
   "/dashboard": ["admin", "vendor"],
   "/inventory": ["admin", "vendor"],
   "/sales": ["admin", "vendor"],
-  "/expenses": ["admin", "vendor"],
+  "/expenses": ["admin"],
   "/location": ["admin", "vendor"],
   "/dispatch": ["admin", "vendor"],
   "/settings": ["admin", "vendor"],

@@ -758,6 +758,7 @@ app.delete('/api/sales/:id', requireAuth, async (req, res) => {
 });
 
 app.get('/api/expenses', requireAuth, async (req, res) => {
+  if (req.user.role !== 'admin') return res.status(403).json({ error: 'Admin only' });
   try {
     const { data, error } = await supabase.from('expenses').select('*').order('id', { ascending: false });
     if (error) throw error;
@@ -768,6 +769,7 @@ app.get('/api/expenses', requireAuth, async (req, res) => {
 });
 
 app.post('/api/expenses', requireAuth, async (req, res) => {
+  if (req.user.role !== 'admin') return res.status(403).json({ error: 'Admin only' });
   const { date, category, description, amount } = req.body;
   try {
     const { data, error } = await supabase

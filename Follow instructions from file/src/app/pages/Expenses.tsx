@@ -1,6 +1,7 @@
 import { useState } from "react";
-import { Plus, Trash2, X, TrendingDown, TrendingUp, DollarSign, CalendarDays, Eye } from "lucide-react";
+import { Plus, Trash2, X, TrendingDown, TrendingUp, DollarSign, CalendarDays } from "lucide-react";
 import { useApp } from "../context/AppContext";
+import { AccessDenied } from "../components/AccessDenied";
 
 const categories = ["Ingredients", "Transportation", "Rent/Space", "Ice & Utilities", "Packaging", "Salaries", "Other"];
 
@@ -17,27 +18,19 @@ const categoryColors: Record<string, string> = {
 const TODAY = new Date().toISOString().split("T")[0];
 
 export function Expenses() {
-  const { expenses, addExpense, deleteExpense, todaySales, todayExpenses, isAdmin, isVendor, currentUser } = useApp();
+  const { expenses, addExpense, deleteExpense, todaySales, todayExpenses, isAdmin } = useApp();
   const [showModal, setShowModal] = useState(false);
   const [form, setForm] = useState({ date: TODAY, category: "Ingredients", description: "", amount: "" });
   const [filterDate, setFilterDate] = useState("");
 
-  // Vendors can only see recent expenses (last 3 days)
-  const visibleExpenses = isVendor
-    ? expenses.filter((e) => {
-        const expDate = new Date(e.date.split('T')[0]);
-        const threeDaysAgo = new Date();
-        threeDaysAgo.setDate(threeDaysAgo.getDate() - 3);
-        return expDate >= threeDaysAgo;
-      })
-    : expenses;
+  if (!isAdmin) return <AccessDenied pageName="Expenses" />;
+
+  const visibleExpenses = expenses;
 
   const totalExpenses = visibleExpenses.reduce((s, e) => s + e.amount, 0);
   const netProfit = todaySales - todayExpenses;
 
-  const filtered = isVendor 
-    ? visibleExpenses // Vendors don't get date filters
-    : visibleExpenses.filter((e) => !filterDate || e.date.split('T')[0] === filterDate);
+  const filtered = visibleExpenses.filter((e) => !filterDate || e.date.split('T')[0] === filterDate);
 
   const handleAdd = () => {
     if (!form.description || !form.amount) return;
@@ -105,15 +98,6 @@ export function Expenses() {
             </div>
           </>
         )}
-        {!isAdmin && (
-          <div className="col-span-1 bg-blue-50 rounded-2xl p-4 flex items-center gap-3">
-            <Eye className="w-5 h-5 text-blue-400" />
-            <div>
-              <p className="text-sm font-medium text-blue-700">Your expenses are recorded</p>
-              <p className="text-xs text-gray-400">Admin can view the full P&L summary</p>
-            </div>
-          </div>
-        )}
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-5">
@@ -121,30 +105,23 @@ export function Expenses() {
         <div className="lg:col-span-2 bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden">
           <div className="flex items-center justify-between p-4 border-b border-gray-100">
             <div>
-              <h3 className="font-semibold text-gray-800">
-                {isVendor ? "Recent Expenses" : "Expense Records"}
-              </h3>
-              {isVendor && (
-                <p className="text-xs text-gray-400">Showing last 3 days</p>
-              )}
+              <h3 className="font-semibold text-gray-800">Expense Records</h3>
             </div>
             {/* Date filter - Admin only */}
-            {isAdmin && (
-              <div className="flex items-center gap-2">
-                <label className="text-xs text-gray-400">Filter by date:</label>
-                <input
-                  type="date"
-                  value={filterDate}
-                  onChange={(e) => setFilterDate(e.target.value)}
-                  className="px-3 py-1.5 rounded-xl border border-gray-200 bg-gray-50 text-sm focus:outline-none focus:ring-2 focus:ring-orange-400"
-                />
-                {filterDate && (
-                  <button onClick={() => setFilterDate("")} className="text-xs text-gray-400 hover:text-red-500">
-                    <X className="w-3.5 h-3.5" />
-                  </button>
-                )}
-              </div>
-            )}
+            <div className="flex items-center gap-2">
+              <label className="text-xs text-gray-400">Filter by date:</label>
+              <input
+                type="date"
+                value={filterDate}
+                onChange={(e) => setFilterDate(e.target.value)}
+                className="px-3 py-1.5 rounded-xl border border-gray-200 bg-gray-50 text-sm focus:outline-none focus:ring-2 focus:ring-orange-400"
+              />
+              {filterDate && (
+                <button onClick={() => setFilterDate("")} className="text-xs text-gray-400 hover:text-red-500">
+                  <X className="w-3.5 h-3.5" />
+                </button>
+              )}
+            </div>
           </div>
           <div className="overflow-x-auto">
             <table className="w-full">
@@ -179,16 +156,12 @@ export function Expenses() {
                       <td className="px-4 py-3 text-sm text-gray-700">{e.description}</td>
                       <td className="px-4 py-3 text-sm font-semibold text-red-600">₱{e.amount.toLocaleString()}</td>
                       <td className="px-4 py-3">
-                        {isAdmin ? (
-                          <button
-                            onClick={() => deleteExpense(e.id)}
-                            className="p-1.5 rounded-lg text-gray-400 hover:bg-red-50 hover:text-red-500 transition-colors"
-                          >
-                            <Trash2 className="w-3.5 h-3.5" />
-                          </button>
-                        ) : (
-                          <span className="text-xs text-gray-300">—</span>
-                        )}
+                        <button
+                          onClick={() => deleteExpense(e.id)}
+                          className="p-1.5 rounded-lg text-gray-400 hover:bg-red-50 hover:text-red-500 transition-colors"
+                        >
+                          <Trash2 className="w-3.5 h-3.5" />
+                        </button>
                       </td>
                     </tr>
                   ))
