@@ -129,6 +129,7 @@ type AppContextType = {
   setInventory: (items: InventoryItem[]) => void;
   sales: SaleTransaction[];
   addSales: (txns: SaleTransaction[]) => void;
+  deleteSales: (id: number) => void;
   expenses: ExpenseRecord[];
   addExpense: (exp: ExpenseRecord) => void;
   deleteExpense: (id: number) => void;
@@ -465,6 +466,17 @@ export function AppProvider({ children }: { children: ReactNode }) {
     }
   };
 
+  const deleteSales = async (id: number) => {
+    try {
+      const res = await fetch(`${API_BASE}/api/sales/${id}`, { method: 'DELETE', credentials: 'include' });
+      if (res.ok) {
+        setSales((prev) => prev.filter((s) => s.id !== id));
+      }
+    } catch (e) {
+      // Don't remove from state on network failure
+    }
+  };
+
   const addLocation = async (loc: any) => {
     // send to backend which will broadcast update
     try {
@@ -566,7 +578,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
         currentUser, login, logout, isAdmin, isVendor,
         inventory, setInventory,
         addInventory, updateInventory, deleteInventory,
-        sales, addSales,
+        sales, addSales, deleteSales,
         expenses, addExpense, deleteExpense,
         locationHistory, addLocation,
         carts,

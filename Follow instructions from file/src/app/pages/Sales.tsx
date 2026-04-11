@@ -23,7 +23,7 @@ const getToday = () => new Date().toISOString().split("T")[0];
 const dateOnly = (value?: string) => (value || "").split("T")[0];
 
 export function Sales() {
-  const { sales: transactions, addSales, todaySales, isAdmin, isVendor, currentUser } = useApp();
+  const { sales: transactions, addSales, deleteSales, todaySales, isAdmin, isVendor, currentUser } = useApp();
   const TODAY = getToday();
   const [showForm, setShowForm] = useState(false);
   const [cart, setCart] = useState<CartItem[]>([]);
@@ -125,6 +125,13 @@ export function Sales() {
 
   const toggleAddOn = (id: number) => {
     setSelectedAddOns((prev) => prev.includes(id) ? prev.filter((a) => a !== id) : [...prev, id]);
+  };
+
+  const handleDeleteTransaction = (id: number) => {
+    if (!isAdmin) return;
+    const confirmed = window.confirm("Delete this transaction? This cannot be undone.");
+    if (!confirmed) return;
+    deleteSales(id);
   };
 
   return (
@@ -270,7 +277,14 @@ export function Sales() {
           <table className="w-full">
             <thead>
               <tr className="border-b border-gray-100 bg-gray-50">
-                {["Date", "Product", "Quantity", "Unit Price", "Total Amount"].map((h) => (
+                {[
+                  "Date",
+                  "Product",
+                  "Quantity",
+                  "Unit Price",
+                  "Total Amount",
+                  ...(isAdmin ? ["Actions"] : []),
+                ].map((h) => (
                   <th key={h} className="text-left px-4 py-3 text-xs font-semibold text-gray-500 uppercase tracking-wide whitespace-nowrap">
                     {h}
                   </th>
@@ -300,6 +314,17 @@ export function Sales() {
                     <td className="px-4 py-3 text-sm text-gray-600">{t.quantity} pcs</td>
                     <td className="px-4 py-3 text-sm text-gray-600">₱{t.unitPrice}</td>
                     <td className="px-4 py-3 text-sm font-semibold text-orange-600">₱{t.total}</td>
+                    {isAdmin && (
+                      <td className="px-4 py-3">
+                        <button
+                          onClick={() => handleDeleteTransaction(t.id)}
+                          className="inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-medium rounded-lg border border-red-200 text-red-600 hover:bg-red-50"
+                        >
+                          <Trash2 className="w-3.5 h-3.5" />
+                          Delete
+                        </button>
+                      </td>
+                    )}
                   </tr>
                 ))
               )}
@@ -307,7 +332,7 @@ export function Sales() {
             {filtered.length > 0 && (
               <tfoot>
                 <tr className="bg-orange-50 border-t border-orange-100">
-                  <td colSpan={4} className="px-4 py-3 text-sm font-semibold text-gray-700">
+                  <td colSpan={isAdmin ? 5 : 4} className="px-4 py-3 text-sm font-semibold text-gray-700">
                     Total ({filtered.length} records)
                   </td>
                   <td className="px-4 py-3 text-sm font-bold text-orange-600">
