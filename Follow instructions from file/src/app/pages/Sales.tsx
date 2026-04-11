@@ -14,10 +14,23 @@ const addOns = [
   { id: 3, name: "Extra Soy Sauce", price: 3 },
 ];
 
-type CartItem = { productId: number; name: string; qty: number; unitPrice: number; addOns: string[] };
+type CartItem = {
+  productId: number;
+  name: string;
+  qty: number;
+  unitPrice: number;
+  addOns: string[];
+  addOnPrice: number;
+  total: number;
+  bundleApplied: boolean;
+  bundleSummary?: string;
+};
 
 const MAX_CART_ITEMS = 50;
 const MAX_QTY_PER_ITEM = 200;
+
+const BUNDLE_QTY = 3;
+const BUNDLE_PRICE = 20;
 
 const getToday = () => new Date().toISOString().split("T")[0];
 const dateOnly = (value?: string) => (value || "").split("T")[0];
@@ -27,6 +40,7 @@ export function Sales() {
   const TODAY = getToday();
   const [showForm, setShowForm] = useState(false);
   const [cart, setCart] = useState<CartItem[]>([]);
+  const [activeCartId, setActiveCartId] = useState<number | null>(null);
   const inventoryProducts = useMemo(() => {
     const items = (inventory || [])
       .filter((i) => i.category === "siomai")
@@ -49,6 +63,14 @@ export function Sales() {
   useEffect(() => {
     localStorage.setItem("bcd_mobile_view", mobileView);
   }, [mobileView]);
+
+  useEffect(() => {
+    if (!isVendor) return;
+    fetch(`${import.meta.env.VITE_API_BASE || "http://localhost:4000"}/api/dispatches/today`, { credentials: "include" })
+      .then((r) => r.ok ? r.json() : null)
+      .then((data) => setActiveCartId(data?.cartId ?? null))
+      .catch(() => setActiveCartId(null));
+  }, [isVendor]);
 
   useEffect(() => {
     if (!inventoryProducts.find((p) => p.id === selectedProduct)) {
@@ -75,18 +97,31 @@ export function Sales() {
     const chosenAddOns = addOns.filter((a) => selectedAddOns.includes(a.id));
     const addOnPrice = chosenAddOns.reduce((s, a) => s + a.price, 0);
     const safeQty = Math.min(MAX_QTY_PER_ITEM, Math.max(1, qty));
+    const bundles = Math.floor(safeQty / BUNDLE_QTY);
+    const remainder = safeQty % BUNDLE_QTY;
+    const bundleTotal = bundles * BUNDLE_PRICE;
+    const remainderTotal = remainder * product.price;
+    const baseTotal = bundleTotal + remainderTotal;
+    const total = baseTotal + addOnPrice;
+    const bundleApplied = bundles > 0;
+    const bundleSummary = bundleApplied ? `${bundles}x ${BUNDLE_QTY} for ₱${BUNDLE_PRICE}` : undefined;
+
     setCart([...cart, {
       productId: product.id,
       name: product.name,
       qty: safeQty,
-      unitPrice: product.price + addOnPrice,
+      unitPrice: product.price,
       addOns: chosenAddOns.map((a) => a.name),
+      addOnPrice,
+      total,
+      bundleApplied,
+      bundleSummary,
     }]);
     setQty(1);
     setSelectedAddOns([]);
   };
 
-  const cartTotal = cart.reduce((s, i) => s + i.qty * i.unitPrice, 0);
+  const cartTotal = cart.reduce((s, i) => s + i.total, 0);
 
   const submitTransaction = () => {
     if (cart.length === 0) return;
@@ -100,8 +135,9 @@ export function Sales() {
       product: item.name,
       quantity: item.qty,
       unitPrice: item.unitPrice,
-      total: item.qty * item.unitPrice,
+      total: item.total,
       paymentType: "cash",
+      cartId: activeCartId,
     }));
     addSales(newTxns);
     setCart([]);
@@ -596,7 +632,7 @@ export function Sales() {
               </div>
 
               <div>
-                <label className="text-sm font-medium text-gray-600 block mb-2">Add-ons</label>
+                <label className="text-sm font-medium text-gray-600 block mb-2">Add-ons (per order)</label>
                 <div className="flex flex-wrap gap-2">
                   {addOns.map((a) => (
                     <button
@@ -617,19 +653,42 @@ export function Sales() {
 
               {/* Price Preview */}
               <div className="bg-orange-50 rounded-xl p-3 border border-orange-100">
-                <div className="flex justify-between text-sm">
-                  <span className="text-gray-600">
-                    {inventoryProducts.find((p) => p.id === selectedProduct)?.name} × {qty}
-                  </span>
-                  <span className="font-semibold text-orange-700">
-                    ₱{qty * ((inventoryProducts.find((p) => p.id === selectedProduct)?.price ?? 0) + addOns.filter((a) => selectedAddOns.includes(a.id)).reduce((s, a) => s + a.price, 0))}
-                  </span>
-                </div>
-                {selectedAddOns.length > 0 && (
-                  <p className="text-xs text-gray-400 mt-1">
-                    Includes: {addOns.filter((a) => selectedAddOns.includes(a.id)).map((a) => a.name).join(", ")}
-                  </p>
-                )}
+                {(() => {
+                  const product = inventoryProducts.find((p) => p.id === selectedProduct);
+                  const unitPrice = product?.price ?? 0;
+                  const safeQty = Math.min(MAX_QTY_PER_ITEM, Math.max(1, qty));
+                  const bundles = Math.floor(safeQty / BUNDLE_QTY);
+                  const remainder = safeQty % BUNDLE_QTY;
+                  const baseTotal = bundles * BUNDLE_PRICE + remainder * unitPrice;
+                  const addOnOnce = addOns.filter((a) => selectedAddOns.includes(a.id)).reduce((s, a) => s + a.price, 0);
+                  const total = baseTotal + addOnOnce;
+                  return (
+                    <>
+                      <div className="flex justify-between text-sm">
+                        <span className="text-gray-600">
+                          {product?.name} × {safeQty}
+                        </span>
+                        <span className="font-semibold text-orange-700">₱{total}</span>
+                      </div>
+                      <div className="mt-1 text-xs text-gray-400 space-y-0.5">
+                        {bundles > 0 && (
+                          <p>Bundle: {bundles}×{BUNDLE_QTY} for ₱{BUNDLE_PRICE}</p>
+                        )}
+                        {remainder > 0 && (
+                          <p>Per piece: {remainder} × ₱{unitPrice}</p>
+                        )}
+                        {addOnOnce > 0 && (
+                          <p>Add-ons (once): ₱{addOnOnce}</p>
+                        )}
+                      </div>
+                      {selectedAddOns.length > 0 && (
+                        <p className="text-xs text-gray-400 mt-1">
+                          Includes: {addOns.filter((a) => selectedAddOns.includes(a.id)).map((a) => a.name).join(", ")}
+                        </p>
+                      )}
+                    </>
+                  );
+                })()}
               </div>
 
 
@@ -653,11 +712,14 @@ export function Sales() {
                       <div className="min-w-0">
                         <p className="text-sm font-medium text-gray-800">{item.name} × {item.qty}</p>
                         {item.addOns.length > 0 && (
-                          <p className="text-xs text-gray-400 truncate">+{item.addOns.join(", ")}</p>
+                          <p className="text-xs text-gray-400 truncate">+{item.addOns.join(", ")} (once)</p>
+                        )}
+                        {item.bundleApplied && (
+                          <p className="text-xs text-orange-500 mt-0.5">{item.bundleSummary}</p>
                         )}
                       </div>
                       <div className="flex items-center gap-2 flex-shrink-0">
-                        <span className="text-sm font-semibold text-orange-600">₱{item.qty * item.unitPrice}</span>
+                        <span className="text-sm font-semibold text-orange-600">₱{item.total}</span>
                         <button onClick={() => setCart(cart.filter((_, i) => i !== idx))} className="text-gray-300 hover:text-red-500 transition-colors">
                           <Trash2 className="w-3.5 h-3.5" />
                         </button>

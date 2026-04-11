@@ -386,6 +386,14 @@ export function LocationMonitoring() {
     .slice(0, 6)
     .map(([location, revenue]) => ({ location, revenue }));
 
+  const isLocationOnline = (loc: any) => {
+    if (!loc) return false;
+    const ts = loc.updatedAt || loc.date;
+    if (!ts) return false;
+    const minutesAgo = (Date.now() - new Date(ts).getTime()) / 60000;
+    return loc.status === "active" && minutesAgo <= CART_ONLINE_THRESHOLD_MINUTES;
+  };
+
   return (
     <div className="p-4 sm:p-6 space-y-6">
       {/* Header */}
@@ -665,10 +673,12 @@ export function LocationMonitoring() {
         )}
         {displayLocationHistory.length > 0 && (
           <div className={mobileView === "cards" ? "md:hidden p-4 space-y-3" : "hidden"}>
-            {displayLocationHistory.map((loc) => (
+            {displayLocationHistory.map((loc) => {
+              const online = isLocationOnline(loc);
+              return (
               <div
                 key={loc.id}
-                className={`rounded-2xl border border-gray-100 p-4 ${loc.status === "active" ? "bg-orange-50/40" : "bg-gray-50"}`}
+                className={`rounded-2xl border border-gray-100 p-4 ${online ? "bg-orange-50/40" : "bg-gray-50"}`}
                 onClick={() => setSelectedLoc(selectedLoc?.id === loc.id ? null : loc)}
               >
                 <div className="flex items-start justify-between gap-3">
@@ -680,11 +690,11 @@ export function LocationMonitoring() {
                   <div className="text-right">
                     <p className="text-sm font-bold text-orange-600">₱{loc.sales.toLocaleString()}</p>
                     <span className={`mt-1 inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-medium ${
-                      loc.status === "active" ? "bg-green-50 text-green-700" : "bg-gray-100 text-gray-500"
+                      online ? "bg-green-50 text-green-700" : "bg-gray-100 text-gray-500"
                     }`}>
-                      {loc.status === "active" && <div className="w-1.5 h-1.5 rounded-full bg-green-500 animate-pulse" />}
+                      {online && <div className="w-1.5 h-1.5 rounded-full bg-green-500 animate-pulse" />}
                       <Clock className="w-3 h-3" />
-                      {loc.status === "active" ? "Active" : "Past"}
+                      {online ? "Active" : "Inactive"}
                     </span>
                   </div>
                 </div>
@@ -700,7 +710,8 @@ export function LocationMonitoring() {
                   </button>
                 </div>
               </div>
-            ))}
+              );
+            })}
           </div>
         )}
         <div className={`${mobileView === "table" ? "block" : "hidden"} md:block overflow-x-auto`}>
@@ -722,16 +733,18 @@ export function LocationMonitoring() {
                   </td>
                 </tr>
               ) : (
-                displayLocationHistory.map((loc) => (
+                displayLocationHistory.map((loc) => {
+                  const online = isLocationOnline(loc);
+                  return (
                   <tr
                     key={loc.id}
-                    className={`hover:bg-gray-50 transition-colors cursor-pointer ${loc.status === "active" ? "bg-orange-50/30" : ""}`}
+                    className={`hover:bg-gray-50 transition-colors cursor-pointer ${online ? "bg-orange-50/30" : ""}`}
                     onClick={() => setSelectedLoc(selectedLoc?.id === loc.id ? null : loc)}
                   >
                     <td className="px-4 py-3 text-sm text-gray-500">{new Date(loc.date).toLocaleDateString()}</td>
                     <td className="px-4 py-3">
                       <div className="flex items-center gap-2">
-                        <MapPin className={`w-4 h-4 flex-shrink-0 ${loc.status === "active" ? "text-orange-500" : "text-gray-400"}`} />
+                        <MapPin className={`w-4 h-4 flex-shrink-0 ${online ? "text-orange-500" : "text-gray-400"}`} />
                         <span className="text-sm font-medium text-gray-800">{loc.location}</span>
                       </div>
                     </td>
@@ -739,11 +752,11 @@ export function LocationMonitoring() {
                     <td className="px-4 py-3 text-sm font-semibold text-orange-600">₱{loc.sales.toLocaleString()}</td>
                     <td className="px-4 py-3">
                       <span className={`flex items-center gap-1 w-fit px-2.5 py-1 rounded-full text-xs font-medium ${
-                        loc.status === "active" ? "bg-green-50 text-green-700" : "bg-gray-100 text-gray-500"
+                        online ? "bg-green-50 text-green-700" : "bg-gray-100 text-gray-500"
                       }`}>
-                        {loc.status === "active" && <div className="w-1.5 h-1.5 rounded-full bg-green-500 animate-pulse" />}
+                        {online && <div className="w-1.5 h-1.5 rounded-full bg-green-500 animate-pulse" />}
                         <Clock className="w-3 h-3" />
-                        {loc.status === "active" ? "Active" : "Past"}
+                        {online ? "Active" : "Inactive"}
                       </span>
                     </td>
                     <td className="px-4 py-3">
@@ -758,7 +771,8 @@ export function LocationMonitoring() {
                       </button>
                     </td>
                   </tr>
-                ))
+                  );
+                })
               )}
             </tbody>
           </table>

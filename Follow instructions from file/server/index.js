@@ -662,7 +662,7 @@ app.get('/api/sales', requireAuth, async (req, res) => {
 });
 
 app.post('/api/sales', requireAuth, async (req, res) => {
-  const { date, product, quantity, unitPrice, total, paymentType, userId } = req.body;
+  const { date, product, quantity, unitPrice, total, paymentType, userId, cartId } = req.body;
   try {
     const MAX_QTY = 200;
     const MAX_UNIT_PRICE = 10000;
@@ -711,7 +711,7 @@ app.post('/api/sales', requireAuth, async (req, res) => {
     // Decrement inventory
     const { data: invItem } = await supabase
       .from('inventory')
-      .select('current_stock')
+      .select('id, current_stock')
       .eq('name', product)
       .single();
     
@@ -720,6 +720,47 @@ app.post('/api/sales', requireAuth, async (req, res) => {
         .from('inventory')
         .update({ current_stock: invItem.current_stock - quantity })
         .eq('name', product);
+    }
+
+    // Reduce dispatch load-out quantities for active cart
+    if (cartId) {
+      const { data: dispatch } = await supabase
+        .from('cart_dispatches')
+        .select('id')
+        .eq('cart_id', cartId)
+        .eq('status', 'dispatched')
+        .eq('dispatch_date', dayKey)
+        .order('dispatch_time', { ascending: false })
+        .limit(1)
+        .maybeSingle();
+
+      if (dispatch?.id) {
+        const { data: dItems } = await supabase
+          .from('dispatch_items')
+          .select('id, inventory_id, item_name, quantity_out, quantity_sold, actual_revenue')
+          .eq('dispatch_id', dispatch.id);
+
+        if (Array.isArray(dItems) && dItems.length > 0) {
+          const lowerName = String(product || '').toLowerCase();
+          const match = dItems.find((i) =>
+            (invItem?.id && i.inventory_id === invItem.id) ||
+            (i.item_name && i.item_name.toLowerCase() === lowerName)
+          );
+
+          if (match) {
+            const currentSold = Number(match.quantity_sold || 0);
+            const nextSold = Math.min(
+              Number(match.quantity_out || 0),
+              currentSold + Number(quantity || 0)
+            );
+            const nextRevenue = Number(match.actual_revenue || 0) + Number(total || 0);
+            await supabase
+              .from('dispatch_items')
+              .update({ quantity_sold: nextSold, actual_revenue: nextRevenue })
+              .eq('id', match.id);
+          }
+        }
+      }
     }
     
     const mapped = {

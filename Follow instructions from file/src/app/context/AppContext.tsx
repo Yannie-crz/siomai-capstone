@@ -60,6 +60,7 @@ export type SaleTransaction = {
   total: number;
   paymentType: string;
   userId?: number | null;
+  cartId?: number | null;
 };
 
 export type ExpenseRecord = {
@@ -393,7 +394,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
         const res = await fetch(`${API_BASE}/api/sales`, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ ...txn, userId: currentUser?.id }),
+          body: JSON.stringify({ ...txn, userId: currentUser?.id, cartId: txn.cartId }),
           credentials: 'include',
         });
         if (!res.ok) {
