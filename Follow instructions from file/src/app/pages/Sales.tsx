@@ -33,6 +33,7 @@ export function Sales() {
   const [search, setSearch] = useState("");
   const [filterDate, setFilterDate] = useState("");
   const [filterDateTo, setFilterDateTo] = useState("");
+  const [selectedTxnIds, setSelectedTxnIds] = useState<Set<number>>(new Set());
 
   // Vendors can only see their own recent transactions (last 3 days)
   const vendorVisibleTransactions = isVendor 
@@ -132,6 +133,34 @@ export function Sales() {
     const confirmed = window.confirm("Delete this transaction? This cannot be undone.");
     if (!confirmed) return;
     deleteSales(id);
+    setSelectedTxnIds((prev) => {
+      const next = new Set(prev);
+      next.delete(id);
+      return next;
+    });
+  };
+
+  const toggleTxnSelection = (id: number) => {
+    setSelectedTxnIds((prev) => {
+      const next = new Set(prev);
+      if (next.has(id)) {
+        next.delete(id);
+      } else {
+        next.add(id);
+      }
+      return next;
+    });
+  };
+
+  const clearSelection = () => setSelectedTxnIds(new Set());
+
+  const handleBulkDelete = () => {
+    if (!isAdmin || selectedTxnIds.size === 0) return;
+    const confirmed = window.confirm(`Delete ${selectedTxnIds.size} transactions? This cannot be undone.`);
+    if (!confirmed) return;
+    const ids = Array.from(selectedTxnIds);
+    ids.forEach((id) => deleteSales(id));
+    clearSelection();
   };
 
   return (
@@ -271,20 +300,39 @@ export function Sales() {
               {isVendor ? "My Recent Transactions" : "Transaction Records"}
             </h3>
           </div>
-          <span className="text-xs text-gray-400">{filtered.length} records</span>
+          <div className="flex items-center gap-3">
+            {isAdmin && selectedTxnIds.size > 0 && (
+              <button
+                onClick={handleBulkDelete}
+                className="inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-medium rounded-lg border border-red-200 text-red-600 hover:bg-red-50"
+              >
+                <Trash2 className="w-3.5 h-3.5" />
+                Delete selected ({selectedTxnIds.size})
+              </button>
+            )}
+            <span className="text-xs text-gray-400">{filtered.length} records</span>
+          </div>
         </div>
         <div className="overflow-x-auto">
           <table className="w-full">
             <thead>
               <tr className="border-b border-gray-100 bg-gray-50">
-                {[
-                  "Date",
-                  "Product",
-                  "Quantity",
-                  "Unit Price",
-                  "Total Amount",
-                  ...(isAdmin ? ["Actions"] : []),
-                ].map((h) => (
+                {isAdmin && (
+                  <th className="text-left px-4 py-3 text-xs font-semibold text-gray-500 uppercase tracking-wide whitespace-nowrap">
+                    <input
+                      type="checkbox"
+                      checked={filtered.length > 0 && filtered.every((t) => selectedTxnIds.has(t.id))}
+                      onChange={(e) => {
+                        if (e.target.checked) {
+                          setSelectedTxnIds(new Set(filtered.map((t) => t.id)));
+                        } else {
+                          clearSelection();
+                        }
+                      }}
+                    />
+                  </th>
+                )}
+                {["Date", "Product", "Quantity", "Unit Price", "Total Amount", ...(isAdmin ? ["Actions"] : [])].map((h) => (
                   <th key={h} className="text-left px-4 py-3 text-xs font-semibold text-gray-500 uppercase tracking-wide whitespace-nowrap">
                     {h}
                   </th>
@@ -294,13 +342,22 @@ export function Sales() {
             <tbody className="divide-y divide-gray-50">
               {filtered.length === 0 ? (
                 <tr>
-                  <td colSpan={5} className="px-4 py-10 text-center text-sm text-gray-400">
+                  <td colSpan={isAdmin ? 6 : 5} className="px-4 py-10 text-center text-sm text-gray-400">
                     No transactions found. Record your first sale!
                   </td>
                 </tr>
               ) : (
                 filtered.map((t) => (
                   <tr key={t.id} className={`hover:bg-gray-50 transition-colors ${dateOnly(t.date) === TODAY ? "bg-orange-50/30" : ""}`}>
+                    {isAdmin && (
+                      <td className="px-4 py-3">
+                        <input
+                          type="checkbox"
+                          checked={selectedTxnIds.has(t.id)}
+                          onChange={() => toggleTxnSelection(t.id)}
+                        />
+                      </td>
+                    )}
                     <td className="px-4 py-3">
                       <span className="text-sm text-gray-600">{dateOnly(t.date)}</span>
                       {dateOnly(t.date) === TODAY && <span className="ml-1.5 text-xs bg-orange-100 text-orange-600 px-1.5 py-0.5 rounded-full">Today</span>}
@@ -332,7 +389,7 @@ export function Sales() {
             {filtered.length > 0 && (
               <tfoot>
                 <tr className="bg-orange-50 border-t border-orange-100">
-                  <td colSpan={isAdmin ? 5 : 4} className="px-4 py-3 text-sm font-semibold text-gray-700">
+                  <td colSpan={isAdmin ? 6 : 4} className="px-4 py-3 text-sm font-semibold text-gray-700">
                     Total ({filtered.length} records)
                   </td>
                   <td className="px-4 py-3 text-sm font-bold text-orange-600">
