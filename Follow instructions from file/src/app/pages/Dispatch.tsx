@@ -45,12 +45,14 @@ export function Dispatch() {
   const { currentUser, isAdmin, inventory } = useApp();
   const [dispatches, setDispatches] = useState<CartDispatch[]>([]);
   const [vendors, setVendors] = useState<Array<{id: number, name: string, email: string}>>([]);
+  const [cartUnits, setCartUnits] = useState<Array<{id: number, name: string}>>([]);
   const [loading, setLoading] = useState(true);
   const [activeTab, setActiveTab] = useState("today");
   
   // New dispatch form state
   const [showNewDispatch, setShowNewDispatch] = useState(false);
   const [selectedVendor, setSelectedVendor] = useState<string>("");
+  const [selectedCart, setSelectedCart] = useState<string>("");
   const [dispatchItems, setDispatchItems] = useState<Array<{
     inventoryId?: number;
     itemName: string;
@@ -71,9 +73,10 @@ export function Dispatch() {
   useEffect(() => {
     const fetchData = async () => {
       try {
-        const [dispatchRes, vendorRes] = await Promise.all([
+        const [dispatchRes, vendorRes, cartRes] = await Promise.all([
           fetch(`${API_BASE}/api/dispatches`, { credentials: 'include' }),
-          isAdmin ? fetch(`${API_BASE}/api/users`, { credentials: 'include' }) : Promise.resolve(null)
+          isAdmin ? fetch(`${API_BASE}/api/users`, { credentials: 'include' }) : Promise.resolve(null),
+          isAdmin ? fetch(`${API_BASE}/api/cart-units`, { credentials: 'include' }) : Promise.resolve(null)
         ]);
         
         if (dispatchRes.ok) {
@@ -84,6 +87,11 @@ export function Dispatch() {
         if (vendorRes?.ok) {
           const users = await vendorRes.json();
           setVendors(users.filter((u: any) => u.role === 'vendor'));
+        }
+
+        if (cartRes?.ok) {
+          const carts = await cartRes.json();
+          setCartUnits(carts || []);
         }
       } catch (err) {
         console.error('Failed to fetch dispatches:', err);
@@ -130,7 +138,7 @@ export function Dispatch() {
 
   // Create new dispatch
   const handleCreateDispatch = async () => {
-    if (!selectedVendor || dispatchItems.length === 0) return;
+    if (!selectedVendor || !selectedCart || dispatchItems.length === 0) return;
     
     try {
       const res = await fetch(`${API_BASE}/api/dispatches`, {
@@ -139,6 +147,7 @@ export function Dispatch() {
         credentials: 'include',
         body: JSON.stringify({
           vendorId: parseInt(selectedVendor),
+          cartId: parseInt(selectedCart),
           items: dispatchItems.filter(i => i.quantityOut > 0),
           notes: dispatchNotes
         })
@@ -149,6 +158,7 @@ export function Dispatch() {
         setDispatches(prev => [newDispatch, ...prev]);
         setShowNewDispatch(false);
         setSelectedVendor("");
+        setSelectedCart("");
         setDispatchItems([]);
         setDispatchNotes("");
       }
@@ -279,6 +289,9 @@ export function Dispatch() {
                   <CardDescription>
                     Dispatched at {new Date(myDispatch.dispatchTime).toLocaleTimeString()}
                   </CardDescription>
+                  {myDispatch.cartName && (
+                    <p className="text-sm text-muted-foreground mt-1">Cart: {myDispatch.cartName}</p>
+                  )}
                 </div>
                 {getStatusBadge(myDispatch.status)}
               </div>
@@ -456,6 +469,23 @@ export function Dispatch() {
                 </Select>
               </div>
 
+              {/* Cart Selection */}
+              <div className="space-y-2">
+                <Label>Select Cart</Label>
+                <Select value={selectedCart} onValueChange={setSelectedCart}>
+                  <SelectTrigger>
+                    <SelectValue placeholder="Choose a cart..." />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {cartUnits.map(c => (
+                      <SelectItem key={c.id} value={c.id.toString()}>
+                        {c.name}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+
               {/* Items by Category */}
               {DISPATCH_TEMPLATES.map(cat => (
                 <div key={cat.category} className="space-y-2">
@@ -571,7 +601,7 @@ export function Dispatch() {
             
             <DialogFooter>
               <Button variant="outline" onClick={() => setShowNewDispatch(false)}>Cancel</Button>
-              <Button onClick={handleCreateDispatch} disabled={!selectedVendor}>
+              <Button onClick={handleCreateDispatch} disabled={!selectedVendor || !selectedCart}>
                 <Truck className="h-4 w-4 mr-2" />
                 Dispatch Cart
               </Button>
@@ -651,6 +681,7 @@ export function Dispatch() {
               <TableHeader>
                 <TableRow>
                   <TableHead>Vendor</TableHead>
+                  <TableHead>Cart</TableHead>
                   <TableHead>Date</TableHead>
                   <TableHead>Status</TableHead>
                   <TableHead className="text-right">Items Out</TableHead>
@@ -673,6 +704,9 @@ export function Dispatch() {
                           <p className="font-medium">{dispatch.vendorName}</p>
                           <p className="text-sm text-muted-foreground">{dispatch.vendorEmail}</p>
                         </div>
+                      </TableCell>
+                      <TableCell>
+                        <span className="text-sm text-muted-foreground">{dispatch.cartName || '—'}</span>
                       </TableCell>
                       <TableCell>
                         <div>

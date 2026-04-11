@@ -102,6 +102,8 @@ export type DispatchItem = {
 
 export type CartDispatch = {
   id: number;
+  cartId?: number | null;
+  cartName?: string | null;
   vendorId: number;
   vendorName?: string;
   vendorEmail?: string;

@@ -897,6 +897,21 @@ app.delete('/api/suppliers/:id', requireAuth, async (req, res) => {
 // Tracks inventory loaded on carts when leaving bodega
 // =====================================================
 
+// Get available cart units (admin only)
+app.get('/api/cart-units', requireAuth, async (req, res) => {
+  if (req.user.role !== 'admin') return res.status(403).json({ error: 'Admin only' });
+  try {
+    const { data, error } = await supabase
+      .from('carts')
+      .select('id, name')
+      .order('id', { ascending: true });
+    if (error) throw error;
+    res.json(data || []);
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
 // Get all dispatches (admin sees all, vendor sees own)
 app.get('/api/dispatches', requireAuth, async (req, res) => {
   try {
@@ -905,6 +920,7 @@ app.get('/api/dispatches', requireAuth, async (req, res) => {
       .from('cart_dispatches')
       .select(`
         *,
+        cart:carts!cart_dispatches_cart_id_fkey(id, name),
         vendor:users!cart_dispatches_vendor_id_fkey(id, name, email),
         dispatcher:users!cart_dispatches_dispatched_by_fkey(id, name),
         dispatch_items(*)
@@ -926,6 +942,8 @@ app.get('/api/dispatches', requireAuth, async (req, res) => {
     
     const mapped = (data || []).map(d => ({
       id: d.id,
+      cartId: d.cart?.id || d.cart_id || null,
+      cartName: d.cart?.name || null,
       vendorId: d.vendor_id,
       vendorName: d.vendor?.name,
       vendorEmail: d.vendor?.email,
@@ -966,7 +984,7 @@ app.get('/api/dispatches/today', requireAuth, async (req, res) => {
     
     const { data, error } = await supabase
       .from('cart_dispatches')
-      .select(`*, dispatch_items(*)`)
+      .select(`*, cart:carts!cart_dispatches_cart_id_fkey(id, name), dispatch_items(*)`)
       .eq('vendor_id', vendorId)
       .eq('dispatch_date', today)
       .single();
@@ -977,6 +995,8 @@ app.get('/api/dispatches/today', requireAuth, async (req, res) => {
     
     res.json({
       id: data.id,
+      cartId: data.cart?.id || data.cart_id || null,
+      cartName: data.cart?.name || null,
       vendorId: data.vendor_id,
       dispatchDate: data.dispatch_date,
       dispatchTime: data.dispatch_time,
@@ -1005,9 +1025,9 @@ app.get('/api/dispatches/today', requireAuth, async (req, res) => {
 app.post('/api/dispatches', requireAuth, async (req, res) => {
   if (req.user.role !== 'admin') return res.status(403).json({ error: 'Admin only' });
   
-  const { vendorId, items, notes } = req.body;
-  if (!vendorId || !items || !items.length) {
-    return res.status(400).json({ error: 'vendorId and items are required' });
+  const { vendorId, cartId, items, notes } = req.body;
+  if (!vendorId || !cartId || !items || !items.length) {
+    return res.status(400).json({ error: 'vendorId, cartId, and items are required' });
   }
   
   try {
@@ -1016,6 +1036,7 @@ app.post('/api/dispatches', requireAuth, async (req, res) => {
       .from('cart_dispatches')
       .insert({
         vendor_id: vendorId,
+        cart_id: cartId,
         dispatched_by: req.user.id,
         notes,
         status: 'dispatched'
@@ -1058,8 +1079,16 @@ app.post('/api/dispatches', requireAuth, async (req, res) => {
       }
     }
     
+    const { data: cartInfo } = await supabase
+      .from('carts')
+      .select('id, name')
+      .eq('id', dispatch.cart_id)
+      .single();
+
     const result = {
       id: dispatch.id,
+      cartId: dispatch.cart_id || null,
+      cartName: cartInfo?.name || null,
       vendorId: dispatch.vendor_id,
       dispatchDate: dispatch.dispatch_date,
       dispatchTime: dispatch.dispatch_time,

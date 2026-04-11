@@ -35,9 +35,25 @@ CREATE INDEX IF NOT EXISTS idx_location_history_quadrant ON location_history(qua
 -- 3. Cart Dispatch System Tables
 -- ===============================
 
+-- Cart units (physical carts)
+CREATE TABLE IF NOT EXISTS carts (
+  id SERIAL PRIMARY KEY,
+  name TEXT NOT NULL UNIQUE,
+  created_at TIMESTAMPTZ DEFAULT NOW()
+);
+
+-- Seed carts if none exist
+INSERT INTO carts (name)
+SELECT 'Cart 1' WHERE NOT EXISTS (SELECT 1 FROM carts);
+INSERT INTO carts (name)
+SELECT 'Cart 2' WHERE (SELECT COUNT(*) FROM carts) = 1;
+INSERT INTO carts (name)
+SELECT 'Cart 3' WHERE (SELECT COUNT(*) FROM carts) = 2;
+
 -- Dispatch tracking (when cart leaves bodega)
 CREATE TABLE IF NOT EXISTS cart_dispatches (
   id SERIAL PRIMARY KEY,
+  cart_id INTEGER REFERENCES carts(id),
   vendor_id INTEGER REFERENCES users(id) NOT NULL,
   dispatch_date DATE NOT NULL DEFAULT CURRENT_DATE,
   dispatch_time TIMESTAMPTZ DEFAULT NOW(),
@@ -47,6 +63,9 @@ CREATE TABLE IF NOT EXISTS cart_dispatches (
   dispatched_by INTEGER REFERENCES users(id), -- admin who dispatched
   created_at TIMESTAMPTZ DEFAULT NOW()
 );
+
+ALTER TABLE cart_dispatches
+  ADD COLUMN IF NOT EXISTS cart_id INTEGER REFERENCES carts(id);
 
 -- Individual items in each dispatch
 CREATE TABLE IF NOT EXISTS dispatch_items (
@@ -73,10 +92,12 @@ CREATE INDEX IF NOT EXISTS idx_dispatch_items_dispatch ON dispatch_items(dispatc
 
 -- 4. Enable RLS on new tables
 -- ============================
+ALTER TABLE carts ENABLE ROW LEVEL SECURITY;
 ALTER TABLE cart_dispatches ENABLE ROW LEVEL SECURITY;
 ALTER TABLE dispatch_items ENABLE ROW LEVEL SECURITY;
 
 -- Policies (allow all for now, can be restricted later)
+CREATE POLICY "Allow all for carts" ON carts FOR ALL USING (true);
 CREATE POLICY "Allow all for cart_dispatches" ON cart_dispatches FOR ALL USING (true);
 CREATE POLICY "Allow all for dispatch_items" ON dispatch_items FOR ALL USING (true);
 
