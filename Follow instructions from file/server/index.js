@@ -1010,6 +1010,43 @@ app.get('/api/cart-units', requireAuth, async (req, res) => {
   }
 });
 
+// Add new cart units (admin only)
+app.post('/api/cart-units', requireAuth, async (req, res) => {
+  if (req.user.role !== 'admin') return res.status(403).json({ error: 'Admin only' });
+  const count = Number(req.body?.count || 1);
+  if (!Number.isFinite(count) || count < 1 || count > 50) {
+    return res.status(400).json({ error: 'Count must be between 1 and 50' });
+  }
+
+  try {
+    const { data: existing, error: fetchErr } = await supabase
+      .from('carts')
+      .select('name');
+    if (fetchErr) throw fetchErr;
+
+    const maxNum = (existing || []).reduce((max, row) => {
+      const match = String(row.name || '').match(/cart\s*(\d+)/i);
+      if (!match) return max;
+      const num = Number(match[1]);
+      return Number.isFinite(num) ? Math.max(max, num) : max;
+    }, 0);
+
+    const inserts = Array.from({ length: count }, (_, idx) => ({
+      name: `Cart ${maxNum + idx + 1}`,
+    }));
+
+    const { data, error } = await supabase
+      .from('carts')
+      .insert(inserts)
+      .select('id, name');
+    if (error) throw error;
+
+    res.json(data || []);
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
 // Get all dispatches (admin sees all, vendor sees own)
 app.get('/api/dispatches', requireAuth, async (req, res) => {
   try {

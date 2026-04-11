@@ -15,8 +15,9 @@ export function Settings() {
   const [deletingVendorId, setDeletingVendorId] = useState<number | null>(null);
 
   useEffect(() => {
+    if (!isAdmin) return;
     fetch(`${API_BASE}/api/users`, { credentials: 'include' }).then((r) => r.json()).then((data) => setTeam(data)).catch(() => {});
-  }, []);
+  }, [isAdmin]);
 
   const getDarkMode = () => localStorage.getItem('darkMode') === 'true';
   
@@ -85,6 +86,19 @@ export function Settings() {
   const [newVendor, setNewVendor] = useState({ name: "", email: "", password: "", passwordConfirm: "" });
   const [vendorError, setVendorError] = useState("");
   const [vendorSuccess, setVendorSuccess] = useState("");
+
+  const [cartUnits, setCartUnits] = useState<Array<{ id: number; name: string }>>([]);
+  const [cartCountToAdd, setCartCountToAdd] = useState(1);
+  const [cartError, setCartError] = useState("");
+  const [cartSuccess, setCartSuccess] = useState("");
+
+  useEffect(() => {
+    if (!isAdmin) return;
+    fetch(`${API_BASE}/api/cart-units`, { credentials: 'include' })
+      .then((r) => r.ok ? r.json() : [])
+      .then((data) => setCartUnits(data || []))
+      .catch(() => {});
+  }, [isAdmin]);
 
   // Save profile to server
   const handleSaveProfile = async () => {
@@ -229,6 +243,35 @@ export function Settings() {
       setVendorError('Network error');
     } finally {
       setDeletingVendorId(null);
+    }
+  };
+
+  const handleAddCarts = async () => {
+    setCartError("");
+    setCartSuccess("");
+    const count = Number(cartCountToAdd || 0);
+    if (!Number.isFinite(count) || count < 1 || count > 50) {
+      setCartError("Enter a number between 1 and 50");
+      return;
+    }
+    try {
+      const res = await fetch(`${API_BASE}/api/cart-units`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        credentials: 'include',
+        body: JSON.stringify({ count }),
+      });
+      if (!res.ok) {
+        const data = await res.json();
+        setCartError(data.error || 'Failed to add carts');
+        return;
+      }
+      const created = await res.json();
+      setCartUnits((prev) => [...prev, ...(created || [])]);
+      setCartSuccess(`Added ${created?.length || count} cart(s)`);
+      setCartCountToAdd(1);
+    } catch (e) {
+      setCartError('Network error');
     }
   };
 
@@ -464,6 +507,54 @@ export function Settings() {
                     onChange={(e) => setBusiness({ ...business, dailyTarget: Number(e.target.value) })}
                     className="w-full px-3 py-2.5 rounded-xl border border-gray-200 bg-gray-50 text-sm focus:outline-none focus:ring-2 focus:ring-orange-400" />
                 </div>
+              </div>
+
+              <div className="pt-4 border-t border-gray-100 space-y-3">
+                <div className="flex items-center justify-between">
+                  <h4 className="text-sm font-semibold text-gray-700">Cart Units</h4>
+                  <span className="text-xs text-gray-400">{cartUnits.length} total</span>
+                </div>
+
+                {cartSuccess && (
+                  <div className="px-3 py-2 bg-green-50 border border-green-200 rounded-xl text-xs text-green-700">
+                    ✓ {cartSuccess}
+                  </div>
+                )}
+                {cartError && (
+                  <div className="px-3 py-2 bg-red-50 border border-red-200 rounded-xl text-xs text-red-700">
+                    {cartError}
+                  </div>
+                )}
+
+                <div className="flex flex-col sm:flex-row gap-3">
+                  <div className="flex-1">
+                    <label className="text-sm font-medium text-gray-600 block mb-1">Add number of carts</label>
+                    <input
+                      type="number"
+                      min={1}
+                      max={50}
+                      value={cartCountToAdd}
+                      onChange={(e) => setCartCountToAdd(Number(e.target.value))}
+                      className="w-full px-3 py-2.5 rounded-xl border border-gray-200 bg-gray-50 text-sm focus:outline-none focus:ring-2 focus:ring-orange-400"
+                    />
+                  </div>
+                  <button
+                    onClick={handleAddCarts}
+                    className="flex items-center justify-center gap-2 px-5 py-2.5 bg-orange-500 hover:bg-orange-600 text-white rounded-xl text-sm font-medium transition-colors"
+                  >
+                    + Add Carts
+                  </button>
+                </div>
+
+                {cartUnits.length > 0 && (
+                  <div className="flex flex-wrap gap-2">
+                    {cartUnits.map((c) => (
+                      <span key={c.id} className="px-2.5 py-1 bg-gray-50 border border-gray-200 rounded-full text-xs text-gray-600">
+                        {c.name}
+                      </span>
+                    ))}
+                  </div>
+                )}
               </div>
               {/* Team Members — admin only */}
               <div className="pt-4 border-t border-gray-100">
