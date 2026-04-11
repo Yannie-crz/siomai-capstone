@@ -525,7 +525,7 @@ export function LocationMonitoring() {
       )}
 
       {/* Active Location Banner */}
-      {activeLocation && (
+      {activeLocation && !isAdmin && (
         <div className="bg-gradient-to-r from-orange-500 to-red-500 rounded-2xl p-4 text-white flex flex-col sm:flex-row items-start sm:items-center gap-4">
           <div className="w-12 h-12 bg-white/20 rounded-xl flex items-center justify-center flex-shrink-0">
             <MapPin className="w-6 h-6" />
