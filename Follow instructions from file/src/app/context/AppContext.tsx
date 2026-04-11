@@ -107,6 +107,8 @@ export type CartDispatch = {
   vendorId: number;
   vendorName?: string;
   vendorEmail?: string;
+  cartId?: number | null;
+  cartName?: string | null;
   dispatchDate: string;
   dispatchTime: string;
   returnTime?: string | null;

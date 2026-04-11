@@ -53,7 +53,6 @@ SELECT 'Cart 3' WHERE (SELECT COUNT(*) FROM carts) = 2;
 -- Dispatch tracking (when cart leaves bodega)
 CREATE TABLE IF NOT EXISTS cart_dispatches (
   id SERIAL PRIMARY KEY,
-  cart_id INTEGER REFERENCES carts(id),
   vendor_id INTEGER REFERENCES users(id) NOT NULL,
   dispatch_date DATE NOT NULL DEFAULT CURRENT_DATE,
   dispatch_time TIMESTAMPTZ DEFAULT NOW(),
@@ -63,6 +62,9 @@ CREATE TABLE IF NOT EXISTS cart_dispatches (
   dispatched_by INTEGER REFERENCES users(id), -- admin who dispatched
   created_at TIMESTAMPTZ DEFAULT NOW()
 );
+
+ALTER TABLE cart_dispatches
+  ADD COLUMN IF NOT EXISTS cart_id INTEGER REFERENCES carts(id);
 
 ALTER TABLE cart_dispatches
   ADD COLUMN IF NOT EXISTS cart_id INTEGER REFERENCES carts(id);

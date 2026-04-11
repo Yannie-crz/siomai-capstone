@@ -78,12 +78,12 @@ export function Dispatch() {
           isAdmin ? fetch(`${API_BASE}/api/users`, { credentials: 'include' }) : Promise.resolve(null),
           isAdmin ? fetch(`${API_BASE}/api/cart-units`, { credentials: 'include' }) : Promise.resolve(null)
         ]);
-        
+
         if (dispatchRes.ok) {
           const data = await dispatchRes.json();
           setDispatches(data);
         }
-        
+
         if (vendorRes?.ok) {
           const users = await vendorRes.json();
           setVendors(users.filter((u: any) => u.role === 'vendor'));
@@ -99,7 +99,7 @@ export function Dispatch() {
         setLoading(false);
       }
     };
-    
+
     fetchData();
   }, [isAdmin]);
 
