@@ -54,16 +54,38 @@ io.use((socket, next) => {
     const match = raw.find(s => s.startsWith('sc_token='));
     if (match) token = match.split('=')[1];
   }
-  if (!token) return next();
+  if (!token) return next(new Error('Unauthorized'));
   try {
     const payload = jwt.verify(token, JWT_SECRET);
     socket.user = payload;
-  } catch (e) { }
+  } catch (e) {
+    return next(new Error('Unauthorized'));
+  }
   next();
 });
 
+function emitToUserAndAdmin(userId, event, payload) {
+  io.to('admin').emit(event, payload);
+  if (userId) io.to(`user:${userId}`).emit(event, payload);
+}
+
+function emitToAuth(event, payload) {
+  io.to('auth').emit(event, payload);
+}
+
 io.on("connection", (socket) => {
-  console.log("socket connected", socket.id, socket.user ? `user:${socket.user.id}` : "anonymous");
+  const user = socket.user;
+  if (!user?.id) {
+    socket.disconnect(true);
+    return;
+  }
+  socket.join('auth');
+  if (user.role === 'admin') {
+    socket.join('admin');
+  } else {
+    socket.join(`user:${user.id}`);
+  }
+  console.log("socket connected", socket.id, `user:${user.id}`);
   socket.on("disconnect", () => console.log("socket disconnected", socket.id));
 });
 
@@ -132,7 +154,8 @@ app.post('/api/logout', (req, res) => {
   res.json({ success: true });
 });
 
-app.get("/api/demo-credentials", async (req, res) => {
+app.get("/api/demo-credentials", requireAuth, async (req, res) => {
+  if (req.user.role !== 'admin') return res.status(403).json({ error: 'Admin only' });
   try {
     const { data, error } = await supabase.from('users').select('id, name, email, role, initials, title, phone');
     if (error) throw error;
@@ -142,7 +165,8 @@ app.get("/api/demo-credentials", async (req, res) => {
   }
 });
 
-app.get("/api/users", async (req, res) => {
+app.get("/api/users", requireAuth, async (req, res) => {
+  if (req.user.role !== 'admin') return res.status(403).json({ error: 'Admin only' });
   try {
     const { data, error } = await supabase.from('users').select('id, name, email, role, initials, title, phone');
     if (error) throw error;
@@ -177,7 +201,7 @@ app.post("/api/users", requireAuth, async (req, res) => {
       .single();
     
     if (error) throw error;
-    io.emit('user:created', data);
+    io.to('admin').emit('user:created', data);
     res.json(data);
   } catch (err) {
     res.status(500).json({ error: err.message });
@@ -422,7 +446,7 @@ app.post("/api/locations", requireAuth, async (req, res) => {
     
     console.log('[locations] Response:', { id: mapped.id, userId: mapped.userId, status: mapped.status });
     
-    io.emit("location:update", mapped);
+    emitToUserAndAdmin(userId, "location:update", mapped);
     res.json(mapped);
   } catch (err) {
     console.error('[locations] error:', err);
@@ -435,6 +459,7 @@ app.get('/api/carts', requireAuth, async (req, res) => {
     // OPTIMIZED: Single query with JOINs instead of N+1 queries
     // Optional bounding box filter for viewport-based queries
     const { minLat, maxLat, minLng, maxLng, quadrant } = req.query;
+    const isAdmin = req.user.role === 'admin';
     
     // Get all vendors with their current locations in ONE query
     let locQuery = supabase
@@ -444,6 +469,10 @@ app.get('/api/carts', requireAuth, async (req, res) => {
         users!inner(id, name, email, role)
       `)
       .eq('users.role', 'vendor');
+
+    if (!isAdmin) {
+      locQuery = locQuery.eq('users.id', req.user.id);
+    }
     
     // Apply bounding box filter if provided
     if (minLat && maxLat && minLng && maxLng) {
@@ -463,14 +492,19 @@ app.get('/api/carts', requireAuth, async (req, res) => {
     if (locErr) throw locErr;
     
     // Get all vendors (including those without locations)
-    const { data: allVendors, error: vErr } = await supabase
+    let vendorQuery = supabase
       .from('users')
       .select('id, name, email')
       .eq('role', 'vendor');
+    if (!isAdmin) {
+      vendorQuery = vendorQuery.eq('id', req.user.id);
+    }
+    const { data: allVendors, error: vErr } = await vendorQuery;
     if (vErr) throw vErr;
     
     // Get location history for all vendors in ONE query (grouped by user_id)
     const vendorIds = (allVendors || []).map(v => v.id);
+    if (vendorIds.length === 0) return res.json([]);
     const { data: allHistory, error: hErr } = await supabase
       .from('location_history')
       .select('user_id, lat, lng, location, coordinates, quadrant_key, created_at')
@@ -545,6 +579,7 @@ app.get('/api/inventory', requireAuth, async (req, res) => {
 });
 
 app.post('/api/inventory', requireAuth, async (req, res) => {
+  if (req.user.role !== 'admin') return res.status(403).json({ error: 'Admin only' });
   const { name, category, beginningStock, currentStock, reorderLevel, unit, price } = req.body;
   try {
     const { data, error } = await supabase
@@ -565,7 +600,7 @@ app.post('/api/inventory', requireAuth, async (req, res) => {
       beginningStock: data.beginning_stock, currentStock: data.current_stock,
       reorderLevel: data.reorder_level, unit: data.unit, price: data.price
     };
-    io.emit('inventory:created', mapped);
+    emitToAuth('inventory:created', mapped);
     res.json(mapped);
   } catch (err) {
     res.status(500).json({ error: err.message });
@@ -573,6 +608,7 @@ app.post('/api/inventory', requireAuth, async (req, res) => {
 });
 
 app.put('/api/inventory/:id', requireAuth, async (req, res) => {
+  if (req.user.role !== 'admin') return res.status(403).json({ error: 'Admin only' });
   const id = parseInt(req.params.id);
   const { name, category, beginningStock, currentStock, reorderLevel, unit, price } = req.body;
   try {
@@ -594,7 +630,7 @@ app.put('/api/inventory/:id', requireAuth, async (req, res) => {
       beginningStock: data.beginning_stock, currentStock: data.current_stock,
       reorderLevel: data.reorder_level, unit: data.unit, price: data.price
     };
-    io.emit('inventory:updated', mapped);
+    emitToAuth('inventory:updated', mapped);
     res.json(mapped);
   } catch (err) {
     res.status(500).json({ error: err.message });
@@ -620,7 +656,7 @@ app.put('/api/inventory/:id/price', requireAuth, async (req, res) => {
       beginningStock: data.beginning_stock, currentStock: data.current_stock,
       reorderLevel: data.reorder_level, unit: data.unit, price: data.price
     };
-    io.emit('inventory:updated', mapped);
+    emitToAuth('inventory:updated', mapped);
     res.json(mapped);
   } catch (err) {
     res.status(500).json({ error: err.message });
@@ -633,7 +669,7 @@ app.delete('/api/inventory/:id', requireAuth, async (req, res) => {
   try {
     const { error } = await supabase.from('inventory').delete().eq('id', id);
     if (error) throw error;
-    io.emit('inventory:deleted', { id });
+    emitToAuth('inventory:deleted', { id });
     res.json({ success: true });
   } catch (err) {
     res.status(500).json({ error: err.message });
@@ -642,7 +678,11 @@ app.delete('/api/inventory/:id', requireAuth, async (req, res) => {
 
 app.get('/api/sales', requireAuth, async (req, res) => {
   try {
-    const { data, error } = await supabase.from('sales').select('*').order('id', { ascending: false });
+    let query = supabase.from('sales').select('*').order('id', { ascending: false });
+    if (req.user.role !== 'admin') {
+      query = query.eq('user_id', req.user.id);
+    }
+    const { data, error } = await query;
     if (error) throw error;
     // Map to camelCase
     const mapped = (data || []).map(row => ({
@@ -768,7 +808,7 @@ app.post('/api/sales', requireAuth, async (req, res) => {
       quantity: data.quantity, unitPrice: data.unit_price,
       total: data.total, paymentType: data.payment_type, userId: data.user_id
     };
-    io.emit('sales:created', mapped);
+    emitToUserAndAdmin(resolvedUserId, 'sales:created', mapped);
     
     // Emit updated inventory
     const { data: allInv } = await supabase.from('inventory').select('*');
@@ -777,7 +817,7 @@ app.post('/api/sales', requireAuth, async (req, res) => {
       beginningStock: row.beginning_stock, currentStock: row.current_stock,
       reorderLevel: row.reorder_level, unit: row.unit, price: row.price
     }));
-    io.emit('inventory:bulk', mappedInv);
+    emitToAuth('inventory:bulk', mappedInv);
     
     res.json(mapped);
   } catch (err) {
@@ -791,7 +831,7 @@ app.delete('/api/sales/:id', requireAuth, async (req, res) => {
   try {
     const { error } = await supabase.from('sales').delete().eq('id', id);
     if (error) throw error;
-    io.emit('sales:deleted', { id });
+    io.to('admin').emit('sales:deleted', { id });
     res.json({ success: true });
   } catch (err) {
     res.status(500).json({ error: err.message });
@@ -822,7 +862,7 @@ app.post('/api/expenses', requireAuth, async (req, res) => {
       .select()
       .single();
     if (error) throw error;
-    io.emit('expenses:created', data);
+    io.to('admin').emit('expenses:created', data);
     res.json(data);
   } catch (err) {
     res.status(500).json({ error: err.message });
@@ -835,7 +875,7 @@ app.delete('/api/expenses/:id', requireAuth, async (req, res) => {
   try {
     const { error } = await supabase.from('expenses').delete().eq('id', id);
     if (error) throw error;
-    io.emit('expenses:deleted', { id });
+    io.to('admin').emit('expenses:deleted', { id });
     res.json({ success: true });
   } catch (err) {
     res.status(500).json({ error: err.message });
@@ -843,6 +883,7 @@ app.delete('/api/expenses/:id', requireAuth, async (req, res) => {
 });
 
 app.get('/api/suppliers', requireAuth, async (req, res) => {
+  if (req.user.role !== 'admin') return res.status(403).json({ error: 'Admin only' });
   try {
     const { data, error } = await supabase.from('suppliers').select('*');
     if (error) throw error;
@@ -865,6 +906,7 @@ app.get('/api/suppliers', requireAuth, async (req, res) => {
 });
 
 app.post('/api/suppliers', requireAuth, async (req, res) => {
+  if (req.user.role !== 'admin') return res.status(403).json({ error: 'Admin only' });
   const { name, contact, email, address, products, priceList, lastOrderDate, rating } = req.body;
   try {
     const { data, error } = await supabase
@@ -884,7 +926,7 @@ app.post('/api/suppliers', requireAuth, async (req, res) => {
       address: data.address, products: data.products, priceList: data.price_list,
       lastOrderDate: data.last_order_date, rating: data.rating
     };
-    io.emit('suppliers:created', mapped);
+    io.to('admin').emit('suppliers:created', mapped);
     res.json(mapped);
   } catch (err) {
     res.status(500).json({ error: err.message });
@@ -892,6 +934,7 @@ app.post('/api/suppliers', requireAuth, async (req, res) => {
 });
 
 app.put('/api/suppliers/:id', requireAuth, async (req, res) => {
+  if (req.user.role !== 'admin') return res.status(403).json({ error: 'Admin only' });
   const id = parseInt(req.params.id);
   const { name, contact, email, address, products, priceList, lastOrderDate, rating } = req.body;
   try {
@@ -913,7 +956,7 @@ app.put('/api/suppliers/:id', requireAuth, async (req, res) => {
       address: data.address, products: data.products, priceList: data.price_list,
       lastOrderDate: data.last_order_date, rating: data.rating
     };
-    io.emit('suppliers:updated', mapped);
+    io.to('admin').emit('suppliers:updated', mapped);
     res.json(mapped);
   } catch (err) {
     res.status(500).json({ error: err.message });
@@ -926,7 +969,7 @@ app.delete('/api/suppliers/:id', requireAuth, async (req, res) => {
   try {
     const { error } = await supabase.from('suppliers').delete().eq('id', id);
     if (error) throw error;
-    io.emit('suppliers:deleted', { id });
+    io.to('admin').emit('suppliers:deleted', { id });
     res.json({ success: true });
   } catch (err) {
     res.status(500).json({ error: err.message });
@@ -1146,7 +1189,7 @@ app.post('/api/dispatches', requireAuth, async (req, res) => {
       }))
     };
     
-    io.emit('dispatch:created', result);
+    emitToUserAndAdmin(vendorId, 'dispatch:created', result);
     res.json(result);
   } catch (err) {
     console.error('[dispatch] create error:', err);
@@ -1226,7 +1269,7 @@ app.put('/api/dispatches/:id/return', requireAuth, async (req, res) => {
       }))
     };
     
-    io.emit('dispatch:returned', result);
+    emitToUserAndAdmin(updated.vendor_id, 'dispatch:returned', result);
     res.json(result);
   } catch (err) {
     console.error('[dispatch] return error:', err);
@@ -1299,7 +1342,7 @@ app.put('/api/dispatches/:id/reconcile', requireAuth, async (req, res) => {
       }))
     };
     
-    io.emit('dispatch:reconciled', result);
+    emitToUserAndAdmin(updated.vendor_id, 'dispatch:reconciled', result);
     res.json(result);
   } catch (err) {
     console.error('[dispatch] reconcile error:', err);
@@ -1309,6 +1352,7 @@ app.put('/api/dispatches/:id/reconcile', requireAuth, async (req, res) => {
 
 // Get locations within bounding box (for viewport optimization)
 app.get('/api/locations/nearby', requireAuth, async (req, res) => {
+  if (req.user.role !== 'admin') return res.status(403).json({ error: 'Admin only' });
   const { minLat, maxLat, minLng, maxLng, quadrant, status } = req.query;
   
   try {
