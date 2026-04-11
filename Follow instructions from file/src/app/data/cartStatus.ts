@@ -7,6 +7,7 @@ export function getCartLastSeen(cart: any) {
 export function isCartOnline(cart: any, thresholdMinutes = CART_ONLINE_THRESHOLD_MINUTES) {
   const lastSeen = getCartLastSeen(cart);
   if (!lastSeen) return false;
-  if (cart?.lastLocation?.status !== "active") return false;
+  const status = cart?.lastLocation?.status;
+  if (status && status !== "active") return false;
   return Date.now() - new Date(lastSeen).getTime() <= thresholdMinutes * 60 * 1000;
 }

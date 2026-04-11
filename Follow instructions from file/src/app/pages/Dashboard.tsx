@@ -43,6 +43,8 @@ export function Dashboard() {
   const { todaySales, todayExpenses, todayTransactions, lowStockItems, activeLocation, sales, expenses, isAdmin, isVendor, currentUser, carts } = useApp();
   const navigate = useNavigate();
 
+  const dateOnly = (value?: string) => (value || "").split("T")[0];
+
   const grossProfit = todaySales - todayExpenses;
   const yesterday = new Date(); yesterday.setDate(yesterday.getDate() - 1);
   const yesterdayStr = yesterday.toISOString().split('T')[0];
@@ -69,7 +71,11 @@ export function Dashboard() {
   ].slice(0, 8);
 
   const salesAgg: Record<string, number> = {};
-  sales.forEach((s) => { salesAgg[s.date] = (salesAgg[s.date] || 0) + s.total; });
+  sales.forEach((s) => {
+    const day = dateOnly(s.date);
+    if (!day) return;
+    salesAgg[day] = (salesAgg[day] || 0) + s.total;
+  });
   const lastDates = Object.keys(salesAgg).sort().slice(-10);
   const liveChartData = lastDates.map((d) => ({ date: new Date(d).toLocaleDateString('en-US',{month:'short',day:'numeric'}), sales: salesAgg[d] }));
 

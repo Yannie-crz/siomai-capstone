@@ -664,6 +664,36 @@ app.get('/api/sales', requireAuth, async (req, res) => {
 app.post('/api/sales', requireAuth, async (req, res) => {
   const { date, product, quantity, unitPrice, total, paymentType, userId } = req.body;
   try {
+    const MAX_QTY = 200;
+    const MAX_UNIT_PRICE = 10000;
+    const MAX_TOTAL = 200000;
+    const MAX_DAILY_SALES = 500;
+
+    if (!product || typeof product !== 'string') {
+      return res.status(400).json({ error: 'Invalid product' });
+    }
+    if (!Number.isFinite(quantity) || quantity <= 0 || quantity > MAX_QTY) {
+      return res.status(400).json({ error: `Quantity must be between 1 and ${MAX_QTY}` });
+    }
+    if (!Number.isFinite(unitPrice) || unitPrice < 0 || unitPrice > MAX_UNIT_PRICE) {
+      return res.status(400).json({ error: `Unit price must be between 0 and ${MAX_UNIT_PRICE}` });
+    }
+    if (!Number.isFinite(total) || total < 0 || total > MAX_TOTAL) {
+      return res.status(400).json({ error: `Total must be between 0 and ${MAX_TOTAL}` });
+    }
+
+    const resolvedUserId = (req.user.role === 'admin' && userId) ? userId : req.user.id;
+    const dayKey = (date || new Date().toISOString()).split('T')[0];
+    const { count, error: countErr } = await supabase
+      .from('sales')
+      .select('*', { count: 'exact', head: true })
+      .eq('user_id', resolvedUserId)
+      .like('date', `${dayKey}%`);
+    if (countErr) throw countErr;
+    if ((count || 0) >= MAX_DAILY_SALES) {
+      return res.status(429).json({ error: `Daily sales limit reached (${MAX_DAILY_SALES})` });
+    }
+
     const { data, error } = await supabase
       .from('sales')
       .insert({
@@ -672,7 +702,7 @@ app.post('/api/sales', requireAuth, async (req, res) => {
         unit_price: unitPrice,
         total,
         payment_type: paymentType,
-        user_id: (req.user.role === 'admin' && userId) ? userId : req.user.id
+        user_id: resolvedUserId
       })
       .select()
       .single();

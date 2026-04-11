@@ -20,9 +20,11 @@ const weeklyForecast = [];
 export function Forecasting() {
   const { inventory, sales, isAdmin } = useApp();
 
+  const dateOnly = (value?: string) => (value || "").split("T")[0];
+
   if (!isAdmin) return <AccessDenied pageName="Forecasting" />;
 
-  const uniqueDates = [...new Set(sales.map((s) => s.date))].length || 1;
+  const uniqueDates = [...new Set(sales.map((s) => dateOnly(s.date)).filter(Boolean))].length || 1;
   const productAvg: Record<string, number> = {};
   sales.forEach((s) => {
     productAvg[s.product] = (productAvg[s.product] || 0) + s.quantity;
@@ -40,7 +42,11 @@ export function Forecasting() {
     });
 
   const agg: Record<string, number> = {};
-  sales.forEach((s) => { agg[s.date] = (agg[s.date] || 0) + s.total; });
+  sales.forEach((s) => {
+    const day = dateOnly(s.date);
+    if (!day) return;
+    agg[day] = (agg[day] || 0) + s.total;
+  });
   const dates = Object.keys(agg).sort();
   const historical = dates.map((d) => ({ date: d, value: agg[d] }));
   const avgDailySales = historical.length ? Math.round(historical.reduce((s, h) => s + h.value, 0) / historical.length) : 0;
@@ -68,7 +74,9 @@ export function Forecasting() {
 
   const salesByDayOfWeek: Record<string, { total: number; count: number }> = {};
   sales.forEach((s) => {
-    const d = new Date(s.date);
+    const day = dateOnly(s.date);
+    if (!day) return;
+    const d = new Date(day);
     const dayName = dayNames[d.getDay()];
     if (!salesByDayOfWeek[dayName]) salesByDayOfWeek[dayName] = { total: 0, count: 0 };
     salesByDayOfWeek[dayName].total += s.total;

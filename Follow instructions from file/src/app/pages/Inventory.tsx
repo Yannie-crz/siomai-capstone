@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Package, Plus, Edit2, AlertTriangle, Search, X, Check, RefreshCw, Eye } from "lucide-react";
+import { Package, Plus, Edit2, AlertTriangle, Search, X, Check, RefreshCw, Eye, Trash2 } from "lucide-react";
 import { useApp } from "../context/AppContext";
 import type { InventoryItem } from "../context/AppContext";
 
@@ -25,7 +25,7 @@ const StatusBadge = ({ item }: { item: InventoryItem }) => {
 };
 
 export function Inventory() {
-  const { inventory, setInventory, lowStockItems, isAdmin, addInventory, updateInventory } = useApp();
+  const { inventory, setInventory, lowStockItems, isAdmin, addInventory, updateInventory, deleteInventory } = useApp();
   const [search, setSearch] = useState("");
   const [filterCategory, setFilterCategory] = useState("all");
   const [editId, setEditId] = useState<number | null>(null);
@@ -51,6 +51,15 @@ export function Inventory() {
     (async () => {
       await updateInventory(id, editValues);
       setEditId(null);
+    })();
+  };
+
+  const removeItem = (item: InventoryItem) => {
+    if (!isAdmin) return;
+    const confirmed = window.confirm(`Delete "${item.name}"? This cannot be undone.`);
+    if (!confirmed) return;
+    (async () => {
+      await deleteInventory(item.id);
     })();
   };
 
@@ -252,6 +261,9 @@ export function Inventory() {
                             <>
                               <button onClick={() => startEdit(item)} className="p-1.5 rounded-lg bg-orange-50 text-orange-500 hover:bg-orange-100 transition-colors" title="Edit">
                                 <Edit2 className="w-4 h-4" />
+                              </button>
+                              <button onClick={() => removeItem(item)} className="p-1.5 rounded-lg bg-red-50 text-red-500 hover:bg-red-100 transition-colors" title="Delete">
+                                <Trash2 className="w-4 h-4" />
                               </button>
                               {item.currentStock <= item.reorderLevel && (
                                 <button onClick={() => restock(item)} className="p-1.5 rounded-lg bg-blue-50 text-blue-500 hover:bg-blue-100 transition-colors" title="Quick Restock">

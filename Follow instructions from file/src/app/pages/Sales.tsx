@@ -16,6 +16,9 @@ const addOns = [
 
 type CartItem = { productId: number; name: string; qty: number; unitPrice: number; addOns: string[] };
 
+const MAX_CART_ITEMS = 50;
+const MAX_QTY_PER_ITEM = 200;
+
 const getToday = () => new Date().toISOString().split("T")[0];
 const dateOnly = (value?: string) => (value || "").split("T")[0];
 
@@ -42,13 +45,18 @@ export function Sales() {
     : transactions;
 
   const addToCart = () => {
+    if (cart.length >= MAX_CART_ITEMS) {
+      alert(`Cart limit reached (${MAX_CART_ITEMS} items). Record the sale before adding more.`);
+      return;
+    }
     const product = products.find((p) => p.id === selectedProduct)!;
     const chosenAddOns = addOns.filter((a) => selectedAddOns.includes(a.id));
     const addOnPrice = chosenAddOns.reduce((s, a) => s + a.price, 0);
+    const safeQty = Math.min(MAX_QTY_PER_ITEM, Math.max(1, qty));
     setCart([...cart, {
       productId: product.id,
       name: product.name,
-      qty,
+      qty: safeQty,
       unitPrice: product.price + addOnPrice,
       addOns: chosenAddOns.map((a) => a.name),
     }]);
@@ -60,6 +68,10 @@ export function Sales() {
 
   const submitTransaction = () => {
     if (cart.length === 0) return;
+    if (cart.length > MAX_CART_ITEMS) {
+      alert(`Too many line items (${cart.length}). Please split into smaller sales.`);
+      return;
+    }
     const newTxns = cart.map((item, idx) => ({
       id: transactions.length + idx + 1,
       date: TODAY,
@@ -354,8 +366,9 @@ export function Sales() {
                   <input
                     type="number"
                     min={1}
+                    max={MAX_QTY_PER_ITEM}
                     value={qty}
-                    onChange={(e) => setQty(Math.max(1, Number(e.target.value)))}
+                    onChange={(e) => setQty(Math.min(MAX_QTY_PER_ITEM, Math.max(1, Number(e.target.value))))}
                     className="flex-1 px-3 py-2.5 rounded-xl border border-gray-200 bg-gray-50 text-sm text-center focus:outline-none focus:ring-2 focus:ring-orange-400"
                   />
                   <button
