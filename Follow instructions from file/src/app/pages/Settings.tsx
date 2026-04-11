@@ -220,7 +220,7 @@ export function Settings() {
   const tabs = allTabs.filter((t) => t.roles.includes(currentUser?.role ?? "vendor"));
 
   return (
-    <div className="p-6 space-y-6">
+    <div className="p-4 sm:p-6 space-y-6">
       {/* Header */}
       <div className="flex items-center justify-between">
         <div>
@@ -234,7 +234,7 @@ export function Settings() {
       <div className="flex flex-col lg:flex-row gap-6">
         {/* Sidebar */}
         <div className="w-full lg:w-52 flex-shrink-0">
-          <div className="bg-white rounded-2xl shadow-sm border border-gray-100 p-2 flex flex-row lg:flex-col gap-1">
+          <div className="bg-white rounded-2xl shadow-sm border border-gray-100 p-2 flex flex-row lg:flex-col gap-1 overflow-x-auto">
             {tabs.map((tab) => (
               <button
                 key={tab.id}
@@ -268,7 +268,7 @@ export function Settings() {
 
           {/* Profile Tab */}
           {activeTab === "profile" && (
-            <div className="bg-white rounded-2xl p-6 shadow-sm border border-gray-100 space-y-5">
+            <div className="bg-white rounded-2xl p-4 sm:p-6 shadow-sm border border-gray-100 space-y-5">
               <div className="flex items-center gap-4 pb-5 border-b border-gray-100">
                 <div className={`w-16 h-16 rounded-2xl flex items-center justify-center ${isAdmin ? "bg-orange-100" : "bg-blue-100"}`}>
                   <span className={`text-2xl font-bold ${isAdmin ? "text-orange-600" : "text-blue-600"}`}>
@@ -310,7 +310,7 @@ export function Settings() {
 
           {/* Team Tab — Admin only */}
           {activeTab === "team" && isAdmin && (
-            <div className="bg-white rounded-2xl p-6 shadow-sm border border-gray-100 space-y-5">
+            <div className="bg-white rounded-2xl p-4 sm:p-6 shadow-sm border border-gray-100 space-y-5">
               <div className="flex items-center gap-3 pb-4 border-b border-gray-100">
                 <div className="w-10 h-10 bg-blue-500 rounded-xl flex items-center justify-center">
                   <UserPlus className="w-5 h-5 text-white" />
@@ -410,7 +410,7 @@ export function Settings() {
 
           {/* Business Tab — Admin only */}
           {activeTab === "business" && isAdmin && (
-            <div className="bg-white rounded-2xl p-6 shadow-sm border border-gray-100 space-y-5">
+            <div className="bg-white rounded-2xl p-4 sm:p-6 shadow-sm border border-gray-100 space-y-5">
               <div className="flex items-center gap-3 pb-4 border-b border-gray-100">
                 <div className="w-10 h-10 bg-orange-500 rounded-xl flex items-center justify-center">
                   <ChefHat className="w-5 h-5 text-white" />
@@ -473,7 +473,7 @@ export function Settings() {
 
           {/* Notifications Tab */}
           {activeTab === "notifications" && (
-            <div className="bg-white rounded-2xl p-6 shadow-sm border border-gray-100 space-y-4">
+            <div className="bg-white rounded-2xl p-4 sm:p-6 shadow-sm border border-gray-100 space-y-4">
               <h3 className="font-semibold text-gray-800 pb-3 border-b border-gray-100">Notification Preferences</h3>
               {[
                 { key: "lowStock" as const, label: "Low Stock Alerts", desc: "Get notified when items are running low", roles: ["admin", "vendor"] },
@@ -504,7 +504,7 @@ export function Settings() {
 
           {/* Security Tab */}
           {activeTab === "security" && (
-            <div className="bg-white rounded-2xl p-6 shadow-sm border border-gray-100 space-y-5">
+            <div className="bg-white rounded-2xl p-4 sm:p-6 shadow-sm border border-gray-100 space-y-5">
               <h3 className="font-semibold text-gray-800 pb-3 border-b border-gray-100">Security Settings</h3>
               
               {/* Dark Mode Toggle */}

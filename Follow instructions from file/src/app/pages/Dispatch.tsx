@@ -48,6 +48,10 @@ export function Dispatch() {
   const [cartUnits, setCartUnits] = useState<Array<{id: number, name: string}>>([]);
   const [loading, setLoading] = useState(true);
   const [activeTab, setActiveTab] = useState("today");
+  const [mobileView, setMobileView] = useState<"cards" | "table">(() => {
+    if (typeof window === "undefined") return "cards";
+    return (localStorage.getItem("bcd_mobile_view") as "cards" | "table") || "cards";
+  });
   
   // New dispatch form state
   const [showNewDispatch, setShowNewDispatch] = useState(false);
@@ -102,6 +106,10 @@ export function Dispatch() {
 
     fetchData();
   }, [isAdmin]);
+
+  useEffect(() => {
+    localStorage.setItem("bcd_mobile_view", mobileView);
+  }, [mobileView]);
 
   // Initialize dispatch items from templates
   const initializeDispatchItems = () => {
@@ -272,8 +280,8 @@ export function Dispatch() {
     const myDispatch = dispatches.find(d => d.vendorId === currentUser?.id && d.status === 'dispatched');
     
     return (
-      <div className="space-y-6 p-6">
-        <div className="flex items-center justify-between">
+      <div className="space-y-6 p-4 sm:p-6">
+        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
           <div>
             <h1 className="text-2xl font-bold">My Cart Load-Out</h1>
             <p className="text-muted-foreground">Today's dispatch items</p>
@@ -297,7 +305,41 @@ export function Dispatch() {
               </div>
             </CardHeader>
             <CardContent>
-              <Table>
+              <div className="md:hidden space-y-3">
+                {myDispatch.items.map((item) => (
+                  <div key={item.id} className="rounded-2xl border border-gray-100 bg-gray-50 p-4">
+                    <div className="flex items-start justify-between gap-3">
+                      <div className="min-w-0">
+                        <p className="text-sm font-semibold text-gray-800 truncate">{item.itemName}</p>
+                        <div className="mt-1 flex items-center gap-2 text-xs text-muted-foreground">
+                          {getCategoryIcon(item.itemCategory)}
+                          <span className="capitalize">{item.itemCategory}</span>
+                        </div>
+                      </div>
+                      <div className="text-right text-xs text-muted-foreground">
+                        <p className="text-sm font-semibold text-gray-800">{item.quantityOut} {item.unit}</p>
+                        <p>Out</p>
+                      </div>
+                    </div>
+                    <div className="mt-3 grid grid-cols-2 gap-2 text-xs text-muted-foreground">
+                      <div className="rounded-lg bg-white border border-gray-100 p-2">
+                        <p className="text-[11px]">Returned</p>
+                        <p className="text-sm text-gray-800">
+                          {item.quantityReturned !== null ? `${item.quantityReturned} ${item.unit}` : '-'}
+                        </p>
+                      </div>
+                      <div className="rounded-lg bg-white border border-gray-100 p-2">
+                        <p className="text-[11px]">Sold</p>
+                        <p className="text-sm text-gray-800">
+                          {item.quantitySold !== null ? `${item.quantitySold} ${item.unit}` : '-'}
+                        </p>
+                      </div>
+                    </div>
+                  </div>
+                ))}
+              </div>
+              <div className="hidden md:block overflow-x-auto">
+                <Table>
                 <TableHeader>
                   <TableRow>
                     <TableHead>Item</TableHead>
@@ -327,7 +369,8 @@ export function Dispatch() {
                     </TableRow>
                   ))}
                 </TableBody>
-              </Table>
+                </Table>
+              </div>
               
               <Separator className="my-4" />
               
@@ -372,7 +415,8 @@ export function Dispatch() {
             
             {selectedDispatch && (
               <div className="space-y-4">
-                <Table>
+                <div className="overflow-x-auto">
+                  <Table>
                   <TableHeader>
                     <TableRow>
                       <TableHead>Item</TableHead>
@@ -411,7 +455,8 @@ export function Dispatch() {
                       );
                     })}
                   </TableBody>
-                </Table>
+                  </Table>
+                </div>
               </div>
             )}
             
@@ -427,23 +472,44 @@ export function Dispatch() {
 
   // Admin view
   return (
-    <div className="space-y-6 p-6">
-      <div className="flex items-center justify-between">
+    <div className="space-y-6 p-4 sm:p-6">
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
         <div>
           <h1 className="text-2xl font-bold">Cart Dispatch Management</h1>
           <p className="text-muted-foreground">Manage cart load-outs and returns</p>
         </div>
-        <Dialog open={showNewDispatch} onOpenChange={(open) => {
-          setShowNewDispatch(open);
-          if (open) initializeDispatchItems();
-        }}>
-          <DialogTrigger asChild>
-            <Button>
-              <Plus className="h-4 w-4 mr-2" />
-              New Dispatch
-            </Button>
-          </DialogTrigger>
-          <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto">
+        <div className="flex flex-wrap items-center gap-2">
+          <div className="flex items-center gap-1 bg-gray-100 p-1 rounded-xl">
+            <button
+              type="button"
+              onClick={() => setMobileView("cards")}
+              className={`px-2.5 py-1.5 text-xs font-medium rounded-lg transition-colors ${
+                mobileView === "cards" ? "bg-white text-gray-800 shadow" : "text-gray-500"
+              }`}
+            >
+              Cards
+            </button>
+            <button
+              type="button"
+              onClick={() => setMobileView("table")}
+              className={`px-2.5 py-1.5 text-xs font-medium rounded-lg transition-colors ${
+                mobileView === "table" ? "bg-white text-gray-800 shadow" : "text-gray-500"
+              }`}
+            >
+              Table
+            </button>
+          </div>
+          <Dialog open={showNewDispatch} onOpenChange={(open) => {
+            setShowNewDispatch(open);
+            if (open) initializeDispatchItems();
+          }}>
+            <DialogTrigger asChild>
+              <Button>
+                <Plus className="h-4 w-4 mr-2" />
+                New Dispatch
+              </Button>
+            </DialogTrigger>
+            <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto">
             <DialogHeader>
               <DialogTitle>Create New Dispatch</DialogTitle>
               <DialogDescription>
@@ -606,12 +672,13 @@ export function Dispatch() {
                 Dispatch Cart
               </Button>
             </DialogFooter>
-          </DialogContent>
-        </Dialog>
+            </DialogContent>
+          </Dialog>
+        </div>
       </div>
 
       {/* Summary Cards */}
-      <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         <Card>
           <CardContent className="pt-6">
             <div className="flex items-center justify-between">
@@ -662,7 +729,7 @@ export function Dispatch() {
       <Card>
         <CardHeader>
           <Tabs value={activeTab} onValueChange={setActiveTab}>
-            <TabsList>
+            <TabsList className="flex flex-wrap gap-1">
               <TabsTrigger value="today">Today</TabsTrigger>
               <TabsTrigger value="active">Active</TabsTrigger>
               <TabsTrigger value="returned">Pending Reconciliation</TabsTrigger>
@@ -677,7 +744,87 @@ export function Dispatch() {
               <p>No dispatches found</p>
             </div>
           ) : (
-            <Table>
+            <>
+              <div className={mobileView === "cards" ? "md:hidden space-y-3" : "hidden"}>
+                {filteredDispatches.map((dispatch) => {
+                  const totals = getDispatchTotals(dispatch);
+                  const hasDiscrepancy = dispatch.status === 'reconciled' &&
+                    dispatch.items.some(i => (i.discrepancy || 0) !== 0);
+                  return (
+                    <div key={dispatch.id} className="rounded-2xl border border-gray-100 bg-gray-50 p-4">
+                      <div className="flex items-start justify-between gap-3">
+                        <div className="min-w-0">
+                          <p className="text-sm font-semibold text-gray-800 truncate">{dispatch.vendorName}</p>
+                          <p className="text-xs text-muted-foreground truncate">{dispatch.vendorEmail}</p>
+                          <p className="text-xs text-muted-foreground mt-1">Cart: {dispatch.cartName || '—'}</p>
+                        </div>
+                        <div className="text-right">
+                          <div className="flex items-center justify-end gap-2">
+                            {getStatusBadge(dispatch.status)}
+                            {hasDiscrepancy && (
+                              <AlertTriangle className="h-4 w-4 text-yellow-500" />
+                            )}
+                          </div>
+                          <p className="text-xs text-muted-foreground mt-1">
+                            {new Date(dispatch.dispatchDate).toLocaleDateString()}
+                          </p>
+                          <p className="text-xs text-muted-foreground">
+                            {new Date(dispatch.dispatchTime).toLocaleTimeString()}
+                          </p>
+                        </div>
+                      </div>
+                      <div className="mt-3 grid grid-cols-2 gap-2 text-xs text-muted-foreground">
+                        <div className="rounded-lg bg-white border border-gray-100 p-2">
+                          <p className="text-[11px]">Items Out</p>
+                          <p className="text-sm text-gray-800">{totals.totalOut}</p>
+                        </div>
+                        <div className="rounded-lg bg-white border border-gray-100 p-2">
+                          <p className="text-[11px]">Returned</p>
+                          <p className="text-sm text-gray-800">{totals.totalReturned}</p>
+                        </div>
+                        <div className="rounded-lg bg-white border border-gray-100 p-2">
+                          <p className="text-[11px]">Expected</p>
+                          <p className="text-sm text-gray-800">₱{totals.expectedRevenue.toLocaleString()}</p>
+                        </div>
+                        <div className="rounded-lg bg-white border border-gray-100 p-2">
+                          <p className="text-[11px]">Actual</p>
+                          <p className="text-sm text-gray-800">
+                            {dispatch.status === 'reconciled' ? `₱${totals.actualRevenue.toLocaleString()}` : '-'}
+                          </p>
+                        </div>
+                      </div>
+                      <div className="mt-3 flex flex-wrap gap-2">
+                        {dispatch.status === 'dispatched' && (
+                          <Button
+                            variant="outline"
+                            size="sm"
+                            className="flex-1 h-10"
+                            onClick={() => {
+                              setSelectedDispatch(dispatch);
+                              setReturnItems(dispatch.items.map(i => ({ itemId: i.id, quantityReturned: 0 })));
+                              setShowReturnDialog(true);
+                            }}
+                          >
+                            Record Return
+                          </Button>
+                        )}
+                        {dispatch.status === 'returned' && (
+                          <Button
+                            variant="outline"
+                            size="sm"
+                            className="flex-1 h-10"
+                            onClick={() => handleReconcile(dispatch.id)}
+                          >
+                            Reconcile
+                          </Button>
+                        )}
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+              <div className={`${mobileView === "table" ? "block" : "hidden"} md:block overflow-x-auto`}>
+                <Table>
               <TableHeader>
                 <TableRow>
                   <TableHead>Vendor</TableHead>
@@ -763,7 +910,9 @@ export function Dispatch() {
                   );
                 })}
               </TableBody>
-            </Table>
+                </Table>
+              </div>
+            </>
           )}
         </CardContent>
       </Card>
@@ -780,7 +929,8 @@ export function Dispatch() {
           
           {selectedDispatch && (
             <div className="space-y-4">
-              <Table>
+              <div className="overflow-x-auto">
+                <Table>
                 <TableHeader>
                   <TableRow>
                     <TableHead>Item</TableHead>
@@ -819,7 +969,8 @@ export function Dispatch() {
                     );
                   })}
                 </TableBody>
-              </Table>
+                </Table>
+              </div>
             </div>
           )}
           

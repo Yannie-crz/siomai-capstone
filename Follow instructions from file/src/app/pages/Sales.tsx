@@ -41,6 +41,14 @@ export function Sales() {
   const [filterDate, setFilterDate] = useState("");
   const [filterDateTo, setFilterDateTo] = useState("");
   const [selectedTxnIds, setSelectedTxnIds] = useState<Set<number>>(new Set());
+  const [mobileView, setMobileView] = useState<"cards" | "table">(() => {
+    if (typeof window === "undefined") return "cards";
+    return (localStorage.getItem("bcd_mobile_view") as "cards" | "table") || "cards";
+  });
+
+  useEffect(() => {
+    localStorage.setItem("bcd_mobile_view", mobileView);
+  }, [mobileView]);
 
   useEffect(() => {
     if (!inventoryProducts.find((p) => p.id === selectedProduct)) {
@@ -177,16 +185,16 @@ export function Sales() {
   };
 
   return (
-    <div className="p-6 space-y-6">
+    <div className="p-4 sm:p-6 space-y-6">
       {/* Header */}
-      <div className="flex items-center justify-between">
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
         <div>
           <h2 className="text-xl font-bold text-gray-800">Sales</h2>
           <p className="text-sm text-gray-400">Record and track daily transactions</p>
         </div>
         <button
           onClick={() => setShowForm(true)}
-          className="flex items-center gap-2 bg-orange-500 hover:bg-orange-600 text-white px-4 py-2.5 rounded-xl text-sm font-medium transition-colors shadow-sm shadow-orange-200"
+          className="flex w-full sm:w-auto items-center justify-center gap-2 bg-orange-500 hover:bg-orange-600 text-white px-4 py-2.5 rounded-xl text-sm font-medium transition-colors shadow-sm shadow-orange-200"
         >
           <Plus className="w-4 h-4" />
           New Transaction
@@ -194,7 +202,7 @@ export function Sales() {
       </div>
 
       {/* Stats */}
-      <div className="grid grid-cols-2 md:grid-cols-3 gap-4">
+      <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4">
         {[
           { label: "Today's Revenue", value: `₱${todaySales.toLocaleString()}`, color: "text-orange-500", bg: "bg-orange-50" },
           { label: "Transactions Today", value: todayTxnCount, color: "text-blue-600", bg: "bg-blue-50" },
@@ -210,11 +218,44 @@ export function Sales() {
       {/* Admin Sales DTR-like History */}
       {isAdmin && (
         <div className="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden">
-          <div className="flex items-center justify-between p-4 border-b border-gray-100">
+          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 p-4 border-b border-gray-100">
             <h3 className="font-semibold text-gray-800 text-sm">Sales History Reference (Daily Trend)</h3>
             <span className="text-xs text-gray-400">{dailySalesHistory.length} days</span>
           </div>
-          <div className="overflow-x-auto">
+          {dailySalesHistory.length === 0 && (
+            <div className="md:hidden px-4 py-8 text-center text-sm text-gray-400">
+              No sales trend data yet.
+            </div>
+          )}
+          {dailySalesHistory.length > 0 && (
+            <div className={mobileView === "cards" ? "md:hidden p-4 space-y-3" : "hidden"}>
+              {dailySalesHistory.map((day) => (
+                <div key={day.date} className="rounded-2xl border border-gray-100 bg-gray-50 p-4">
+                  <div className="flex items-start justify-between gap-3">
+                    <div>
+                      <p className="text-sm font-semibold text-gray-800">{day.date}</p>
+                      <p className="text-xs text-gray-400">{day.transactions} transactions</p>
+                    </div>
+                    <div className="text-right">
+                      <p className="text-sm font-bold text-orange-600">₱{day.gross.toLocaleString()}</p>
+                      <p className="text-xs text-gray-500">Avg ₱{Math.round(day.averageSale).toLocaleString()}</p>
+                    </div>
+                  </div>
+                  <div className="mt-3 grid grid-cols-2 gap-2 text-xs text-gray-500">
+                    <div className="rounded-lg bg-white border border-gray-100 p-2">
+                      <p className="text-[11px]">Items Sold</p>
+                      <p className="text-sm text-gray-800">{day.quantity}</p>
+                    </div>
+                    <div className="rounded-lg bg-white border border-gray-100 p-2">
+                      <p className="text-[11px]">Gross Sales</p>
+                      <p className="text-sm text-gray-800">₱{day.gross.toLocaleString()}</p>
+                    </div>
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+          <div className={`${mobileView === "table" ? "block" : "hidden"} md:block overflow-x-auto`}>
             <table className="w-full">
               <thead>
                 <tr className="border-b border-gray-100 bg-gray-50">
@@ -271,6 +312,26 @@ export function Sales() {
           {/* Date filters - Admin only */}
           {isAdmin && (
             <div className="flex flex-wrap items-center gap-2">
+              <div className="flex items-center gap-1 bg-gray-100 p-1 rounded-xl">
+                <button
+                  type="button"
+                  onClick={() => setMobileView("cards")}
+                  className={`px-2.5 py-1.5 text-xs font-medium rounded-lg transition-colors ${
+                    mobileView === "cards" ? "bg-white text-gray-800 shadow" : "text-gray-500"
+                  }`}
+                >
+                  Cards
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setMobileView("table")}
+                  className={`px-2.5 py-1.5 text-xs font-medium rounded-lg transition-colors ${
+                    mobileView === "table" ? "bg-white text-gray-800 shadow" : "text-gray-500"
+                  }`}
+                >
+                  Table
+                </button>
+              </div>
               <Filter className="w-4 h-4 text-gray-400 flex-shrink-0" />
               <input
                 type="date"
@@ -306,18 +367,18 @@ export function Sales() {
 
       {/* Transactions Table */}
       <div className="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden">
-        <div className="flex items-center justify-between p-4 border-b border-gray-100">
+        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 p-4 border-b border-gray-100">
           <div className="flex items-center gap-2">
             <TrendingUp className="w-4 h-4 text-orange-400" />
             <h3 className="font-semibold text-gray-800 text-sm">
               {isVendor ? "My Recent Transactions" : "Transaction Records"}
             </h3>
           </div>
-          <div className="flex items-center gap-3">
+          <div className="flex flex-col sm:flex-row sm:items-center gap-2">
             {isAdmin && selectedTxnIds.size > 0 && (
               <button
                 onClick={handleBulkDelete}
-                className="inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-medium rounded-lg border border-red-200 text-red-600 hover:bg-red-50"
+                className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-medium rounded-lg border border-red-200 text-red-600 hover:bg-red-50"
               >
                 <Trash2 className="w-3.5 h-3.5" />
                 Delete selected ({selectedTxnIds.size})
@@ -326,8 +387,66 @@ export function Sales() {
             <span className="text-xs text-gray-400">{filtered.length} records</span>
           </div>
         </div>
-        <div className="overflow-x-auto">
-          <table className="w-full">
+        {filtered.length === 0 && mobileView === "cards" && (
+          <div className="md:hidden px-4 py-8 text-center text-sm text-gray-400">
+            No transactions found. Record your first sale!
+          </div>
+        )}
+        {filtered.length > 0 && (
+          <div className={mobileView === "cards" ? "md:hidden p-4 space-y-3" : "hidden"}>
+            {filtered.map((t) => (
+              <div key={t.id} className="rounded-2xl border border-gray-100 bg-gray-50 p-4">
+                <div className="flex items-start justify-between gap-3">
+                  <div className="min-w-0">
+                    <p className="text-sm font-semibold text-gray-800 truncate">{t.product}</p>
+                    <p className="text-xs text-gray-400">{dateOnly(t.date)}</p>
+                    {dateOnly(t.date) === TODAY && (
+                      <span className="inline-block mt-1 text-[11px] bg-orange-100 text-orange-600 px-2 py-0.5 rounded-full">Today</span>
+                    )}
+                  </div>
+                  <div className="text-right">
+                    <p className="text-sm font-bold text-orange-600">₱{t.total}</p>
+                    <p className="text-xs text-gray-500">{t.quantity} pcs</p>
+                  </div>
+                </div>
+                <div className="mt-3 flex flex-wrap items-center gap-2 text-xs text-gray-500">
+                  <span className="px-2 py-1 rounded-full bg-white border border-gray-200">Unit ₱{t.unitPrice}</span>
+                  {isAdmin && (
+                    <label className="flex items-center gap-2 px-2 py-1 rounded-full bg-white border border-gray-200">
+                      <input
+                        type="checkbox"
+                        checked={selectedTxnIds.has(t.id)}
+                        onChange={() => toggleTxnSelection(t.id)}
+                      />
+                      Select
+                    </label>
+                  )}
+                </div>
+                {isAdmin && (
+                  <div className="mt-3">
+                    <button
+                      onClick={() => handleDeleteTransaction(t.id)}
+                      className="w-full inline-flex items-center justify-center gap-2 px-3 py-2.5 text-xs font-medium rounded-lg border border-red-200 text-red-600 hover:bg-red-50"
+                    >
+                      <Trash2 className="w-3.5 h-3.5" />
+                      Delete
+                    </button>
+                  </div>
+                )}
+              </div>
+            ))}
+            <div className="rounded-2xl border border-orange-100 bg-orange-50 p-4">
+              <div className="flex items-center justify-between">
+                <span className="text-sm font-semibold text-gray-700">Total ({filtered.length} records)</span>
+                <span className="text-sm font-bold text-orange-600">
+                  ₱{filtered.reduce((s, t) => s + t.total, 0).toLocaleString()}
+                </span>
+              </div>
+            </div>
+          </div>
+        )}
+        <div className={`${mobileView === "table" ? "block" : "hidden"} md:block overflow-x-auto`}>
+          <table className="w-full min-w-[720px]">
             <thead>
               <tr className="border-b border-gray-100 bg-gray-50">
                 {isAdmin && (

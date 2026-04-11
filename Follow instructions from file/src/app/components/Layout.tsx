@@ -243,7 +243,7 @@ export function Layout() {
               )}
             </button>
             {notifOpen && (
-              <div className="absolute right-0 top-12 w-80 bg-white rounded-2xl shadow-xl border border-gray-100 z-50 overflow-hidden">
+              <div className="absolute right-2 left-2 sm:left-auto sm:right-0 top-12 w-[calc(100vw-1rem)] sm:w-80 max-w-[24rem] bg-white rounded-2xl shadow-xl border border-gray-100 z-50 overflow-hidden">
                 <div className="px-4 py-3 border-b border-gray-100 flex items-center justify-between">
                   <p className="font-semibold text-gray-800 text-sm">Notifications</p>
                   <span className="text-xs text-orange-500 font-medium">{unreadCount} unread</span>
@@ -258,7 +258,7 @@ export function Layout() {
                           n.type === "success" ? "bg-green-500" : "bg-blue-500"
                         }`} />
                         <div className="flex-1 min-w-0">
-                          <p className="text-sm text-gray-700">{n.text}</p>
+                          <p className="text-sm text-gray-700 break-words whitespace-normal">{n.text}</p>
                           <p className="text-xs text-gray-400 mt-0.5">{n.time ? new Date(n.time).toLocaleString() : "Just now"}</p>
                         </div>
                       </div>

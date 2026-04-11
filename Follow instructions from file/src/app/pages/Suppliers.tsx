@@ -1,7 +1,6 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Truck, Phone, Mail, Star, Plus, X, ChevronDown, ChevronUp, Package, AlertTriangle } from "lucide-react";
 import { useApp } from "../context/AppContext";
-import { useEffect } from "react";
 import { AccessDenied } from "../components/AccessDenied";
 
 type Supplier = {
@@ -15,6 +14,10 @@ export function Suppliers() {
   const [showModal, setShowModal] = useState(false);
   const [showPO, setShowPO] = useState<Supplier | null>(null);
   const [poItems, setPoItems] = useState<{ item: string; qty: number }[]>([{ item: "", qty: 0 }]);
+  const [mobileView, setMobileView] = useState<"cards" | "table">(() => {
+    if (typeof window === "undefined") return "cards";
+    return (localStorage.getItem("bcd_mobile_view") as "cards" | "table") || "cards";
+  });
 
   const [form, setForm] = useState({
     name: "", contact: "", email: "", address: "", products: "", lastOrderDate: "", rating: 4.0,
@@ -26,6 +29,10 @@ export function Suppliers() {
       .then((data) => setSuppliers(Array.isArray(data) ? data : []))
       .catch(() => {});
   }, []);
+
+  useEffect(() => {
+    localStorage.setItem("bcd_mobile_view", mobileView);
+  }, [mobileView]);
 
   if (!isAdmin) return <AccessDenied pageName="Suppliers" />;
 
@@ -61,20 +68,42 @@ export function Suppliers() {
   });
 
   return (
-    <div className="p-6 space-y-6">
+    <div className="p-4 sm:p-6 space-y-6">
       {/* Header */}
-      <div className="flex items-center justify-between">
+      <div className="flex items-center justify-between flex-wrap gap-3">
         <div>
           <h2 className="text-xl font-bold text-gray-800">Suppliers</h2>
           <p className="text-sm text-gray-400">Manage your supplier relationships and pricing</p>
         </div>
-        <button
-          onClick={() => setShowModal(true)}
-          className="flex items-center gap-2 bg-orange-500 hover:bg-orange-600 text-white px-4 py-2.5 rounded-xl text-sm font-medium transition-colors shadow-sm shadow-orange-200"
-        >
-          <Plus className="w-4 h-4" />
-          Add Supplier
-        </button>
+        <div className="flex flex-wrap items-center gap-2">
+          <div className="flex items-center gap-1 bg-gray-100 p-1 rounded-xl">
+            <button
+              type="button"
+              onClick={() => setMobileView("cards")}
+              className={`px-2.5 py-1.5 text-xs font-medium rounded-lg transition-colors ${
+                mobileView === "cards" ? "bg-white text-gray-800 shadow" : "text-gray-500"
+              }`}
+            >
+              Cards
+            </button>
+            <button
+              type="button"
+              onClick={() => setMobileView("table")}
+              className={`px-2.5 py-1.5 text-xs font-medium rounded-lg transition-colors ${
+                mobileView === "table" ? "bg-white text-gray-800 shadow" : "text-gray-500"
+              }`}
+            >
+              Table
+            </button>
+          </div>
+          <button
+            onClick={() => setShowModal(true)}
+            className="flex items-center gap-2 bg-orange-500 hover:bg-orange-600 text-white px-4 py-2.5 rounded-xl text-sm font-medium transition-colors shadow-sm shadow-orange-200"
+          >
+            <Plus className="w-4 h-4" />
+            Add Supplier
+          </button>
+        </div>
       </div>
 
       {/* Low Stock Alert Banner */}
@@ -97,7 +126,7 @@ export function Suppliers() {
       )}
 
       {/* Stats */}
-      <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+      <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-4">
         {[
           { label: "Total Suppliers", value: suppliers.length, color: "text-orange-600", bg: "bg-orange-50" },
           { label: "Active Partners", value: suppliers.length, color: "text-green-600", bg: "bg-green-50" },
@@ -205,7 +234,44 @@ export function Suppliers() {
       {/* Price Comparison */}
       <div className="bg-white rounded-2xl p-5 shadow-sm border border-gray-100">
         <h3 className="font-semibold text-gray-800 mb-4">Price Comparison</h3>
-        <div className="overflow-x-auto">
+        {Object.keys(allProducts).length === 0 && mobileView === "cards" && (
+          <div className="md:hidden px-4 py-8 text-center text-sm text-gray-400">
+            No price list data yet.
+          </div>
+        )}
+        {Object.keys(allProducts).length > 0 && (
+          <div className={mobileView === "cards" ? "md:hidden space-y-3" : "hidden"}>
+            {Object.entries(allProducts).map(([product, prices]) => {
+              const minPrice = Math.min(...prices.map((p) => p.price));
+              return (
+                <div key={product} className="rounded-2xl border border-gray-100 bg-gray-50 p-4">
+                  <div className="flex items-start justify-between gap-3">
+                    <p className="text-sm font-semibold text-gray-800">{product}</p>
+                    <span className="text-xs text-gray-400">Best: ₱{minPrice}</span>
+                  </div>
+                  <div className="mt-3 grid grid-cols-2 gap-2 text-xs text-gray-600">
+                    {suppliers.map((s) => {
+                      const price = s.priceList[product];
+                      return (
+                        <div key={s.id} className="rounded-lg bg-white border border-gray-100 p-2">
+                          <p className="text-[11px] text-gray-400 truncate">{s.name.split(" ")[0]}</p>
+                          {price !== undefined ? (
+                            <p className={`text-sm font-semibold ${price === minPrice ? "text-green-600" : "text-gray-800"}`}>
+                              ₱{price} {price === minPrice && <span className="text-xs">✓</span>}
+                            </p>
+                          ) : (
+                            <p className="text-sm text-gray-300">—</p>
+                          )}
+                        </div>
+                      );
+                    })}
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        )}
+        <div className={`${mobileView === "table" ? "block" : "hidden"} md:block overflow-x-auto`}>
           <table className="w-full text-sm">
             <thead>
               <tr className="border-b border-gray-100">

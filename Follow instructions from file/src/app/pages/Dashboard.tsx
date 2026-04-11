@@ -20,11 +20,11 @@ const StatCard = ({
 }) => (
   <div
     onClick={onClick}
-    className={`bg-white rounded-2xl p-5 shadow-sm border border-gray-100 ${onClick ? "cursor-pointer hover:shadow-md transition-shadow" : ""}`}
+    className={`bg-white rounded-2xl p-4 sm:p-5 shadow-sm border border-gray-100 h-fit ${onClick ? "cursor-pointer hover:shadow-md transition-shadow" : ""}`}
   >
     <div className="flex items-start justify-between mb-3">
-      <div className={`w-10 h-10 rounded-xl flex items-center justify-center ${color}`}>
-        <Icon className="w-5 h-5 text-white" />
+      <div className={`w-9 h-9 sm:w-10 sm:h-10 rounded-xl flex items-center justify-center ${color}`}>
+        <Icon className="w-4 h-4 sm:w-5 sm:h-5 text-white" />
       </div>
       {trend && (
         <span className={`flex items-center gap-1 text-xs font-medium px-2 py-1 rounded-full ${trend.up ? "bg-green-50 text-green-600" : "bg-red-50 text-red-500"}`}>
@@ -33,7 +33,7 @@ const StatCard = ({
         </span>
       )}
     </div>
-    <p className="text-2xl font-bold text-gray-800 mt-1">{value}</p>
+    <p className="text-xl sm:text-2xl font-bold text-gray-800 mt-1 leading-tight">{value}</p>
     <p className="text-sm font-medium text-gray-600 mt-0.5">{title}</p>
     <p className="text-xs text-gray-400 mt-0.5">{subtitle}</p>
   </div>
@@ -97,13 +97,13 @@ export function Dashboard() {
   const pieData = Object.entries(expensesByCategory).map(([name, value], idx) => ({ name, value, color: colorPalette[idx % colorPalette.length] }));
 
   return (
-    <div className="p-6 space-y-6">
-      <div className="flex items-center justify-between">
+    <div className="p-4 sm:p-6 space-y-6">
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
         <div>
           <h2 className="text-xl font-bold text-gray-800">Dashboard</h2>
           <p className="text-sm text-gray-400">{new Date().toLocaleDateString('en-US', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' })} · Good morning, {currentUser?.name.split(" ")[0]}!</p>
         </div>
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           {isAdmin && (
             <div className="flex items-center gap-2 px-3 py-1.5 bg-green-50 border border-green-100 rounded-xl">
               <div className="w-2 h-2 bg-green-500 rounded-full animate-pulse" />
@@ -121,34 +121,34 @@ export function Dashboard() {
 
       {isVendor && (
         <>
-          <div className="grid grid-cols-2 gap-4">
-            <div className="bg-blue-50 rounded-2xl p-5 border border-blue-100">
-              <div className="w-10 h-10 bg-blue-500 rounded-xl flex items-center justify-center mb-3">
-                <ShoppingBag className="w-5 h-5 text-white" />
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div className="bg-blue-50 rounded-2xl p-4 sm:p-5 border border-blue-100">
+              <div className="w-9 h-9 sm:w-10 sm:h-10 bg-blue-500 rounded-xl flex items-center justify-center mb-3">
+                <ShoppingBag className="w-4 h-4 sm:w-5 sm:h-5 text-white" />
               </div>
-              <p className="text-2xl font-bold text-blue-700">₱{todaySales.toLocaleString()}</p>
+              <p className="text-xl sm:text-2xl font-bold text-blue-700">₱{todaySales.toLocaleString()}</p>
               <p className="text-sm font-medium text-gray-600 mt-0.5">Today's Sales</p>
               <p className="text-xs text-gray-400">{todayTransactions.length} transactions recorded</p>
             </div>
-            <div className="bg-orange-50 rounded-2xl p-5 border border-orange-100">
-              <div className="w-10 h-10 bg-orange-500 rounded-xl flex items-center justify-center mb-3">
-                <ShoppingCart className="w-5 h-5 text-white" />
+            <div className="bg-orange-50 rounded-2xl p-4 sm:p-5 border border-orange-100">
+              <div className="w-9 h-9 sm:w-10 sm:h-10 bg-orange-500 rounded-xl flex items-center justify-center mb-3">
+                <ShoppingCart className="w-4 h-4 sm:w-5 sm:h-5 text-white" />
               </div>
-              <p className="text-2xl font-bold text-orange-700">{todayTransactions.length}</p>
+              <p className="text-xl sm:text-2xl font-bold text-orange-700">{todayTransactions.length}</p>
               <p className="text-sm font-medium text-gray-600 mt-0.5">Transactions</p>
               <p className="text-xs text-gray-400">Served today</p>
             </div>
-            <div className={`rounded-2xl p-5 border ${lowStockItems.length > 0 ? "bg-red-50 border-red-100" : "bg-green-50 border-green-100"}`}>
-              <div className={`w-10 h-10 rounded-xl flex items-center justify-center mb-3 ${lowStockItems.length > 0 ? "bg-red-500" : "bg-green-500"}`}>
-                <Package className="w-5 h-5 text-white" />
+            <div className={`rounded-2xl p-4 sm:p-5 border ${lowStockItems.length > 0 ? "bg-red-50 border-red-100" : "bg-green-50 border-green-100"}`}>
+              <div className={`w-9 h-9 sm:w-10 sm:h-10 rounded-xl flex items-center justify-center mb-3 ${lowStockItems.length > 0 ? "bg-red-500" : "bg-green-500"}`}>
+                <Package className="w-4 h-4 sm:w-5 sm:h-5 text-white" />
               </div>
-              <p className={`text-2xl font-bold ${lowStockItems.length > 0 ? "text-red-700" : "text-green-700"}`}>{lowStockItems.length}</p>
+              <p className={`text-xl sm:text-2xl font-bold ${lowStockItems.length > 0 ? "text-red-700" : "text-green-700"}`}>{lowStockItems.length}</p>
               <p className="text-sm font-medium text-gray-600 mt-0.5">Low Stock Items</p>
               <p className="text-xs text-gray-400">{lowStockItems.length > 0 ? "Inform your owner" : "All stocked up!"}</p>
             </div>
-            <div className="bg-purple-50 rounded-2xl p-5 border border-purple-100">
-              <div className="w-10 h-10 bg-purple-500 rounded-xl flex items-center justify-center mb-3">
-                <MapPin className="w-5 h-5 text-white" />
+            <div className="bg-purple-50 rounded-2xl p-4 sm:p-5 border border-purple-100">
+              <div className="w-9 h-9 sm:w-10 sm:h-10 bg-purple-500 rounded-xl flex items-center justify-center mb-3">
+                <MapPin className="w-4 h-4 sm:w-5 sm:h-5 text-white" />
               </div>
               <p className="text-sm font-bold text-purple-700 mt-1 leading-tight">{activeLocation?.location ?? "Not set"}</p>
               <p className="text-sm font-medium text-gray-600 mt-0.5">Current Location</p>
@@ -158,7 +158,7 @@ export function Dashboard() {
 
           {/* Vendor Recent Transactions */}
           <div className="bg-white rounded-2xl p-5 shadow-sm border border-gray-100">
-            <div className="flex items-center justify-between mb-4">
+            <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 mb-4">
               <h3 className="font-semibold text-gray-800">Today's Transactions</h3>
               <button onClick={() => navigate("/sales")} className="text-xs text-blue-500 hover:text-blue-600 font-medium">
                 Record Sale →
@@ -218,64 +218,74 @@ export function Dashboard() {
       {/* ===== ADMIN VIEW ===== */}
       {isAdmin && (
         <>
-          {/* Summary Cards */}
-          <div className="grid grid-cols-2 lg:grid-cols-5 gap-4">
-            <StatCard
-              title="Today's Sales"
-              value={`₱${todaySales.toLocaleString()}`}
-              subtitle={`${todayTransactions.length} transactions`}
-              icon={ShoppingBag}
-              color="bg-orange-500"
-              trend={salesTrend > 0 ? { value: `${salesTrend}%`, up: todaySales >= yesterdaySales } : undefined}
-              onClick={() => navigate("/sales")}
-            />
-            <StatCard
-              title="Total Expenses"
-              value={`₱${todayExpenses.toLocaleString()}`}
-              subtitle="Today's costs"
-              icon={Receipt}
-              color="bg-red-500"
-              onClick={() => navigate("/expenses")}
-            />
-            <StatCard
-              title="Gross Profit"
-              value={`${grossProfit >= 0 ? "+" : ""}₱${grossProfit.toLocaleString()}`}
-              subtitle="Sales − Expenses"
-              icon={TrendingUp}
-              color={grossProfit >= 0 ? "bg-green-500" : "bg-red-500"}
-              trend={grossProfit >= 0 ? { value: "Today", up: true } : { value: "Loss", up: false }}
-            />
-            <StatCard
-              title="Low Stock Items"
-              value={`${lowStockItems.length}`}
-              subtitle={lowStockItems.length > 0 ? "Need restocking" : "All good!"}
-              icon={AlertTriangle}
-              color={lowStockItems.length > 0 ? "bg-yellow-500" : "bg-green-500"}
-              onClick={() => navigate("/inventory")}
-            />
+          <div className="flex flex-col lg:flex-row gap-5 items-start">
+            {/* Summary Cards */}
+            <div className="flex-1 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-2 gap-4">
+              <StatCard
+                title="Today's Sales"
+                value={`₱${todaySales.toLocaleString()}`}
+                subtitle={`${todayTransactions.length} transactions`}
+                icon={ShoppingBag}
+                color="bg-orange-500"
+                trend={salesTrend > 0 ? { value: `${salesTrend}%`, up: todaySales >= yesterdaySales } : undefined}
+                onClick={() => navigate("/sales")}
+              />
+              <StatCard
+                title="Total Expenses"
+                value={`₱${todayExpenses.toLocaleString()}`}
+                subtitle="Today's costs"
+                icon={Receipt}
+                color="bg-red-500"
+                onClick={() => navigate("/expenses")}
+              />
+              <StatCard
+                title="Gross Profit"
+                value={`${grossProfit >= 0 ? "+" : ""}₱${grossProfit.toLocaleString()}`}
+                subtitle="Sales − Expenses"
+                icon={TrendingUp}
+                color={grossProfit >= 0 ? "bg-green-500" : "bg-red-500"}
+                trend={grossProfit >= 0 ? { value: "Today", up: true } : { value: "Loss", up: false }}
+              />
+              <StatCard
+                title="Low Stock Items"
+                value={`${lowStockItems.length}`}
+                subtitle={lowStockItems.length > 0 ? "Need restocking" : "All good!"}
+                icon={AlertTriangle}
+                color={lowStockItems.length > 0 ? "bg-yellow-500" : "bg-green-500"}
+                onClick={() => navigate("/inventory")}
+              />
+            </div>
+
             {/* Cart tracker summary instead of local admin GPS */}
-            <div className="bg-white rounded-2xl p-5 shadow-sm border border-gray-100">
-              <h3 className="text-sm font-semibold text-gray-800 mb-3">Cart Tracker</h3>
-              <div className="space-y-2">
+            <div className="w-full lg:w-[320px] bg-white rounded-2xl p-5 shadow-sm border border-gray-100">
+              <div className="flex items-center justify-between mb-3">
+                <h3 className="text-sm font-semibold text-gray-800">Cart Tracker</h3>
+                <span className="text-xs text-gray-400">{(carts || []).length} carts</span>
+              </div>
+              <div className="space-y-2 h-[420px] overflow-y-auto pr-1">
                 { (carts && carts.length > 0) ? (
                   carts.map((c: any) => (
-                    <div key={c.vendorId} className="flex items-center justify-between">
-                      <div>
-                        <p className="text-sm font-medium text-gray-800">{c.vendorName}</p>
-                        <p className="text-xs text-gray-400">{c.lastLocation?.location ?? 'No location'}</p>
-                        <p className="text-xs text-gray-400">Last: {c.lastLocation?.updatedAt ? new Date(c.lastLocation.updatedAt).toLocaleString() : (c.path && c.path.length ? new Date(c.path[c.path.length-1].createdAt).toLocaleString() : '—')}</p>
-                      </div>
-                      <div className="text-right">
+                    <div key={c.vendorId} className="rounded-xl border border-gray-100 bg-gray-50 p-3 h-[118px] flex flex-col justify-between">
+                      <div className="flex items-start justify-between gap-3">
+                        <div className="min-w-0 flex-1">
+                          <p className="text-sm font-medium text-gray-800 truncate whitespace-nowrap" title={c.vendorName}>{c.vendorName}</p>
+                          <p className="text-xs text-gray-400 truncate" title={c.lastLocation?.location ?? 'No location'}>{c.lastLocation?.location ?? 'No location'}</p>
+                        </div>
                         <span
-                          className={`mb-1 inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-medium ${
+                          className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-medium ${
                             isCartOnline(c) ? "bg-green-50 text-green-700" : "bg-gray-100 text-gray-500"
                           }`}
                         >
                           <div className={`w-1.5 h-1.5 rounded-full ${isCartOnline(c) ? "bg-green-500 animate-pulse" : "bg-gray-400"}`} />
                           {isCartOnline(c) ? "Online" : "Offline"}
                         </span>
+                      </div>
+                      <p className="text-xs text-gray-400 truncate" title={c.lastLocation?.updatedAt ? new Date(c.lastLocation.updatedAt).toLocaleString() : (c.path && c.path.length ? new Date(c.path[c.path.length-1].createdAt).toLocaleString() : '—')}>
+                        Last: {c.lastLocation?.updatedAt ? new Date(c.lastLocation.updatedAt).toLocaleString() : (c.path && c.path.length ? new Date(c.path[c.path.length-1].createdAt).toLocaleString() : '—')}
+                      </p>
+                      <div className="flex items-center justify-between">
                         <p className="text-xs text-gray-500">Points: { (c.path || []).length }</p>
-                        <div className="flex gap-2 items-center justify-end">
+                        <div className="flex gap-2 items-center text-right whitespace-nowrap">
                           <button onClick={() => { setSelectedCart(c); setModalOpen(true); }} className="text-xs text-orange-500 hover:text-orange-600">View Route</button>
                           <button onClick={() => { setSelectedCart(c); setModalOpen(true); }} className="text-xs text-blue-500 hover:text-blue-600">View Txns</button>
                         </div>
@@ -441,7 +451,7 @@ export function Dashboard() {
                   Manage Inventory →
                 </button>
               </div>
-              <div className="grid grid-cols-2 md:grid-cols-4 gap-2">
+              <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-2">
                 {lowStockItems.map((item) => (
                   <div key={item.id} className="bg-white rounded-xl px-3 py-2.5 border border-red-100">
                     <p className="text-sm font-medium text-gray-700">{item.name}</p>

@@ -3,18 +3,20 @@ import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContaine
 import { MapPin, Navigation, Clock, TrendingUp, Plus, X, ExternalLink, Grid3X3 } from "lucide-react";
 import { useApp } from "../context/AppContext";
 import { CART_ONLINE_THRESHOLD_MINUTES, getCartLastSeen, isCartOnline } from "../data/cartStatus";
-import { getQuadrantKey, getQuadrantBounds } from "../utils/quadrant";
+import { getQuadrantKey, getQuadrantBounds, GRID_CONFIG } from "../utils/quadrant";
 // Using real data from Supabase only - no mock data fallback
 
 const OSMMap = ({
   lat,
   lng,
   label,
+  quadrantLabel,
   height = "h-72",
 }: {
   lat: number;
   lng: number;
   label: string;
+  quadrantLabel?: string;
   height?: string;
 }) => {
   const pad = 0.012;
@@ -35,6 +37,9 @@ const OSMMap = ({
         <div>
           <p className="text-xs font-semibold text-gray-800">{label}</p>
           <p className="text-xs text-gray-400">{lat.toFixed(4)}° N, {lng.toFixed(4)}° E</p>
+          {quadrantLabel && (
+            <p className="text-[11px] text-orange-600 mt-0.5">Quadrant: {quadrantLabel}</p>
+          )}
         </div>
       </div>
       <a
@@ -53,13 +58,17 @@ const OSMMap = ({
 // Multi-marker map for showing all active carts
 const MultiCartMap = ({
   locations,
+  showGrid,
   height = "h-72",
 }: {
   locations: Array<{ lat: number; lng: number; label: string; id?: number }>;
+  showGrid: boolean;
   height?: string;
 }) => {
   const mapRef = useRef<HTMLDivElement>(null);
   const mapInstanceRef = useRef<any>(null);
+  const overlayRef = useRef<any>(null);
+  const labelMarkersRef = useRef<any[]>([]);
 
   useEffect(() => {
     if (!mapRef.current || locations.length === 0) return;
@@ -99,6 +108,48 @@ const MultiCartMap = ({
         attribution: '© OpenStreetMap contributors'
       }).addTo(map);
 
+      // Quadrant grid overlay (based on GRID_CONFIG)
+      if (overlayRef.current) {
+        overlayRef.current.remove();
+      }
+      overlayRef.current = L.layerGroup().addTo(map);
+      labelMarkersRef.current = [];
+
+      if (showGrid) {
+        const rows = Math.ceil((GRID_CONFIG.maxLat - GRID_CONFIG.minLat) / GRID_CONFIG.cellSize);
+        const cols = Math.ceil((GRID_CONFIG.maxLng - GRID_CONFIG.minLng) / GRID_CONFIG.cellSize);
+        const activeQuadrants = new Set(locations.map((loc) => getQuadrantKey(loc.lat, loc.lng)));
+
+        for (let row = 0; row < rows; row++) {
+          for (let col = 0; col < cols; col++) {
+            const key = `Q${row}${col}`;
+            const bounds = getQuadrantBounds(key);
+            if (!bounds) continue;
+
+            const isActive = activeQuadrants.has(key);
+            const strokeColor = isActive ? "#f97316" : "#9ca3af";
+            const weight = isActive ? 2 : 1;
+
+            L.rectangle(
+              [[bounds.minLat, bounds.minLng], [bounds.maxLat, bounds.maxLng]],
+              { color: strokeColor, weight, fillOpacity: 0 }
+            ).addTo(overlayRef.current);
+
+            const centerLat = (bounds.minLat + bounds.maxLat) / 2;
+            const centerLng = (bounds.minLng + bounds.maxLng) / 2;
+            const labelMarker = L.marker([centerLat, centerLng], {
+              icon: L.divIcon({
+                className: "quadrant-label",
+                html: `<div style="font-size:12px;font-weight:700;color:${strokeColor};background:#ffffffcc;padding:2px 6px;border-radius:999px;border:1px solid ${strokeColor};">${key}</div>`,
+                iconSize: [0, 0],
+              }),
+              interactive: false,
+            }).addTo(overlayRef.current);
+            labelMarkersRef.current.push(labelMarker);
+          }
+        }
+      }
+
       // Add markers for all locations
       const markers: any[] = [];
       locations.forEach((loc) => {
@@ -112,6 +163,21 @@ const MultiCartMap = ({
         markers.push(marker);
       });
 
+      const updateLabelVisibility = () => {
+        if (!showGrid) return;
+        const zoom = map.getZoom();
+        const showLabels = zoom >= 14;
+        labelMarkersRef.current.forEach((marker) => {
+          const el = marker.getElement();
+          if (el) {
+            el.style.opacity = showLabels ? "1" : "0";
+          }
+        });
+      };
+
+      map.on("zoomend", updateLabelVisibility);
+      updateLabelVisibility();
+
       // Fit all markers in view
       if (markers.length > 0) {
         const group = L.featureGroup(markers);
@@ -120,12 +186,17 @@ const MultiCartMap = ({
     }
 
     return () => {
+      if (overlayRef.current) {
+        overlayRef.current.remove();
+        overlayRef.current = null;
+      }
+      labelMarkersRef.current = [];
       if (mapInstanceRef.current) {
         mapInstanceRef.current.remove();
         mapInstanceRef.current = null;
       }
     };
-  }, [locations]);
+  }, [locations, showGrid]);
 
   return (
     <div 
@@ -142,6 +213,11 @@ export function LocationMonitoring() {
   const [liveCoords, setLiveCoords] = useState<{ lat: number; lng: number } | null>(null);
   const [selectedLoc, setSelectedLoc] = useState<typeof locationHistory[0] | null>(null);
   const [isToggling, setIsToggling] = useState(false);
+  const [mobileView, setMobileView] = useState<"cards" | "table">(() => {
+    if (typeof window === "undefined") return "cards";
+    return (localStorage.getItem("bcd_mobile_view") as "cards" | "table") || "cards";
+  });
+  const [showQuadrantGrid, setShowQuadrantGrid] = useState(true);
   const [form, setForm] = useState({
     location: "",
     date: new Date().toISOString().split("T")[0],
@@ -197,6 +273,10 @@ export function LocationMonitoring() {
       setLiveCoords(null);
     }
   }, [isGpsEnabled, activeLocation?.coordinates]);
+
+  useEffect(() => {
+    localStorage.setItem("bcd_mobile_view", mobileView);
+  }, [mobileView]);
 
   const enableTracking = async () => {
     if (isToggling) return;
@@ -307,9 +387,9 @@ export function LocationMonitoring() {
     .map(([location, revenue]) => ({ location, revenue }));
 
   return (
-    <div className="p-6 space-y-6">
+    <div className="p-4 sm:p-6 space-y-6">
       {/* Header */}
-      <div className="flex items-center justify-between">
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
         <div>
           <h2 className="text-xl font-bold text-gray-800">Location Monitoring</h2>
           <p className="text-sm text-gray-400">
@@ -318,12 +398,48 @@ export function LocationMonitoring() {
               : "Enable or disable your cart GPS tracking"}
           </p>
         </div>
-        <div className="flex gap-2">
+        <div className="flex flex-wrap gap-2">
+          {isAdmin && (
+            <div className="flex items-center gap-1 bg-gray-100 p-1 rounded-xl">
+              <button
+                type="button"
+                onClick={() => setMobileView("cards")}
+                className={`px-2.5 py-1.5 text-xs font-medium rounded-lg transition-colors ${
+                  mobileView === "cards" ? "bg-white text-gray-800 shadow" : "text-gray-500"
+                }`}
+              >
+                Cards
+              </button>
+              <button
+                type="button"
+                onClick={() => setMobileView("table")}
+                className={`px-2.5 py-1.5 text-xs font-medium rounded-lg transition-colors ${
+                  mobileView === "table" ? "bg-white text-gray-800 shadow" : "text-gray-500"
+                }`}
+              >
+                Table
+              </button>
+            </div>
+          )}
+          {isAdmin && (
+            <button
+              type="button"
+              onClick={() => setShowQuadrantGrid((prev) => !prev)}
+              className={`flex items-center gap-2 px-3 py-2 rounded-xl text-xs font-medium border transition-colors ${
+                showQuadrantGrid
+                  ? "bg-orange-50 border-orange-200 text-orange-700"
+                  : "bg-gray-100 border-gray-200 text-gray-600"
+              }`}
+            >
+              <Grid3X3 className="w-3.5 h-3.5" />
+              {showQuadrantGrid ? "Hide Quadrants" : "Show Quadrants"}
+            </button>
+          )}
           {isVendor && (
             <button
               onClick={isGpsEnabled ? disableTracking : enableTracking}
               disabled={isToggling}
-              className={`flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm font-medium transition-all ${
+              className={`flex w-full sm:w-auto items-center justify-center gap-2 px-4 py-2.5 rounded-xl text-sm font-medium transition-all ${
                 isToggling
                   ? "bg-gray-300 text-gray-500 cursor-not-allowed"
                   : isGpsEnabled
@@ -339,7 +455,7 @@ export function LocationMonitoring() {
           {isAdmin && (
             <button
               onClick={() => setShowModal(true)}
-              className="flex items-center gap-2 bg-orange-500 hover:bg-orange-600 text-white px-4 py-2.5 rounded-xl text-sm font-medium transition-colors shadow-sm shadow-orange-200"
+              className="flex w-full sm:w-auto items-center justify-center gap-2 bg-orange-500 hover:bg-orange-600 text-white px-4 py-2.5 rounded-xl text-sm font-medium transition-colors shadow-sm shadow-orange-200"
             >
               <Plus className="w-4 h-4" />
               Log Location
@@ -351,7 +467,7 @@ export function LocationMonitoring() {
       {/* Admin Cart Locator Indicators */}
       {isAdmin && (
         <div className="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden">
-          <div className="flex items-center justify-between p-4 border-b border-gray-100">
+          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 p-4 border-b border-gray-100">
             <h3 className="font-semibold text-gray-800">Cart Locator Indicators</h3>
             <span className="text-xs text-gray-400">{(carts || []).length} carts · online if active in last {CART_ONLINE_THRESHOLD_MINUTES} min</span>
           </div>
@@ -365,7 +481,7 @@ export function LocationMonitoring() {
                 const cartLoc = cart.lastLocation;
                 const quadrantLabel = cartLoc ? getQuadrantLabel(cartLoc.quadrantKey, cartLoc.lat, cartLoc.lng) : "Unknown";
                 return (
-                  <div key={cart.vendorId || idx} className="px-4 py-3 flex items-start justify-between gap-3">
+                  <div key={cart.vendorId || idx} className="px-4 py-3 flex flex-col sm:flex-row sm:items-start sm:justify-between gap-2">
                     <div>
                       <p className="text-sm font-semibold text-gray-800">
                         Cart No. {idx + 1} · {cart.vendorName}
@@ -385,7 +501,7 @@ export function LocationMonitoring() {
                       </div>
                     </div>
                     <span
-                      className={`mt-0.5 inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-medium ${
+                      className={`mt-0.5 inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-medium self-start sm:self-auto ${
                         online ? "bg-green-50 text-green-700" : "bg-gray-100 text-gray-500"
                       }`}
                     >
@@ -452,17 +568,23 @@ export function LocationMonitoring() {
 
           {isAdmin ? (
             activeCartLocations.length > 0 ? (
-              <MultiCartMap locations={activeCartLocations} height="h-72" />
+              <MultiCartMap locations={activeCartLocations} showGrid={showQuadrantGrid} height="h-64 sm:h-72" />
             ) : (
-              <div className="h-72 rounded-2xl border-2 border-dashed border-gray-200 bg-gray-50 flex flex-col items-center justify-center gap-3">
+              <div className="h-64 sm:h-72 rounded-2xl border-2 border-dashed border-gray-200 bg-gray-50 flex flex-col items-center justify-center gap-3">
                 <MapPin className="w-10 h-10 text-gray-300" />
                 <p className="text-sm text-gray-400 text-center px-4">No carts with GPS enabled yet.</p>
               </div>
             )
           ) : hasLocation ? (
-            <OSMMap lat={mapLat} lng={mapLng} label={mapLabel} height="h-72" />
+            <OSMMap
+              lat={mapLat}
+              lng={mapLng}
+              label={mapLabel}
+              quadrantLabel={getQuadrantLabel(activeLocation?.quadrantKey, mapLat, mapLng)}
+              height="h-64 sm:h-72"
+            />
           ) : (
-            <div className="h-72 rounded-2xl border-2 border-dashed border-gray-200 bg-gray-50 flex flex-col items-center justify-center gap-3">
+            <div className="h-64 sm:h-72 rounded-2xl border-2 border-dashed border-gray-200 bg-gray-50 flex flex-col items-center justify-center gap-3">
               <MapPin className="w-10 h-10 text-gray-300" />
               <p className="text-sm text-gray-400 text-center px-4">No location logged yet.<br/>Click "Enable GPS" to start tracking.</p>
             </div>
@@ -532,12 +654,57 @@ export function LocationMonitoring() {
 
       {/* Location History Table */}
       <div className="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden">
-        <div className="flex items-center justify-between p-4 border-b border-gray-100">
+        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 p-4 border-b border-gray-100">
           <h3 className="font-semibold text-gray-800">Deployment History</h3>
           <span className="text-xs text-gray-400">{displayLocationHistory.length} records</span>
         </div>
-        <div className="overflow-x-auto">
-          <table className="w-full">
+        {displayLocationHistory.length === 0 && mobileView === "cards" && (
+          <div className="md:hidden px-4 py-8 text-center text-sm text-gray-400">
+            No location history yet. Use "Log Location" or "Enable GPS" to record your first deployment.
+          </div>
+        )}
+        {displayLocationHistory.length > 0 && (
+          <div className={mobileView === "cards" ? "md:hidden p-4 space-y-3" : "hidden"}>
+            {displayLocationHistory.map((loc) => (
+              <div
+                key={loc.id}
+                className={`rounded-2xl border border-gray-100 p-4 ${loc.status === "active" ? "bg-orange-50/40" : "bg-gray-50"}`}
+                onClick={() => setSelectedLoc(selectedLoc?.id === loc.id ? null : loc)}
+              >
+                <div className="flex items-start justify-between gap-3">
+                  <div className="min-w-0">
+                    <p className="text-sm font-semibold text-gray-800 truncate">{loc.location}</p>
+                    <p className="text-xs text-gray-400">{new Date(loc.date).toLocaleDateString()}</p>
+                    <p className="text-xs text-gray-400 mt-1 font-mono truncate">{loc.coordinates}</p>
+                  </div>
+                  <div className="text-right">
+                    <p className="text-sm font-bold text-orange-600">₱{loc.sales.toLocaleString()}</p>
+                    <span className={`mt-1 inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-medium ${
+                      loc.status === "active" ? "bg-green-50 text-green-700" : "bg-gray-100 text-gray-500"
+                    }`}>
+                      {loc.status === "active" && <div className="w-1.5 h-1.5 rounded-full bg-green-500 animate-pulse" />}
+                      <Clock className="w-3 h-3" />
+                      {loc.status === "active" ? "Active" : "Past"}
+                    </span>
+                  </div>
+                </div>
+                <div className="mt-3">
+                  <button
+                    className="w-full py-2.5 rounded-xl bg-orange-50 text-orange-600 text-xs font-medium hover:bg-orange-100"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      setSelectedLoc(loc);
+                    }}
+                  >
+                    View Map
+                  </button>
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
+        <div className={`${mobileView === "table" ? "block" : "hidden"} md:block overflow-x-auto`}>
+          <table className="w-full min-w-[860px]">
             <thead>
               <tr className="bg-gray-50 border-b border-gray-100">
                 {["Date", "Location", "Coordinates", "Sales", "Status", ""].map((h) => (
@@ -601,7 +768,7 @@ export function LocationMonitoring() {
       {/* Selected Location Map Preview */}
       {selectedLoc && (
         <div className="bg-white rounded-2xl p-5 shadow-sm border border-gray-100">
-          <div className="flex items-center justify-between mb-3">
+          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 mb-3">
             <div>
               <h3 className="font-semibold text-gray-800">{selectedLoc.location}</h3>
               <p className="text-xs text-gray-400">{selectedLoc.date} · Sales: ₱{selectedLoc.sales.toLocaleString()}</p>
@@ -614,7 +781,7 @@ export function LocationMonitoring() {
             lat={parseCoords(selectedLoc.coordinates)?.lat ?? 14.6565}
             lng={parseCoords(selectedLoc.coordinates)?.lng ?? 121.0322}
             label={selectedLoc.location}
-            height="h-56"
+            height="h-48 sm:h-56"
           />
         </div>
       )}

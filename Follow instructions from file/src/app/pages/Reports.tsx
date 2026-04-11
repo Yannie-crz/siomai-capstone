@@ -1,4 +1,4 @@
-import { useState, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   LineChart, Line, BarChart, Bar, XAxis, YAxis, CartesianGrid,
   Tooltip, ResponsiveContainer, Legend,
@@ -17,6 +17,14 @@ export function Reports() {
   const [reportType, setReportType] = useState<ReportType>("daily");
   const printRef = useRef<HTMLDivElement>(null);
   const { sales, expenses, isAdmin } = useApp();
+  const [mobileView, setMobileView] = useState<"cards" | "table">(() => {
+    if (typeof window === "undefined") return "cards";
+    return (localStorage.getItem("bcd_mobile_view") as "cards" | "table") || "cards";
+  });
+
+  useEffect(() => {
+    localStorage.setItem("bcd_mobile_view", mobileView);
+  }, [mobileView]);
 
   if (!isAdmin) return <AccessDenied pageName="Reports" />;
 
@@ -218,14 +226,34 @@ export function Reports() {
   };
 
   return (
-    <div className="p-6 space-y-6">
+    <div className="p-4 sm:p-6 space-y-6">
       {/* Header */}
       <div className="flex items-center justify-between flex-wrap gap-3">
         <div>
           <h2 className="text-xl font-bold text-gray-800">Reports</h2>
           <p className="text-sm text-gray-400">Generate and export business performance reports</p>
         </div>
-        <div className="flex gap-2">
+        <div className="flex flex-wrap gap-2">
+          <div className="flex items-center gap-1 bg-gray-100 p-1 rounded-xl">
+            <button
+              type="button"
+              onClick={() => setMobileView("cards")}
+              className={`px-2.5 py-1.5 text-xs font-medium rounded-lg transition-colors ${
+                mobileView === "cards" ? "bg-white text-gray-800 shadow" : "text-gray-500"
+              }`}
+            >
+              Cards
+            </button>
+            <button
+              type="button"
+              onClick={() => setMobileView("table")}
+              className={`px-2.5 py-1.5 text-xs font-medium rounded-lg transition-colors ${
+                mobileView === "table" ? "bg-white text-gray-800 shadow" : "text-gray-500"
+              }`}
+            >
+              Table
+            </button>
+          </div>
           <button
             onClick={handlePrint}
             className="flex items-center gap-2 px-4 py-2.5 rounded-xl bg-gray-700 hover:bg-gray-800 text-white text-sm font-medium transition-colors"
@@ -260,7 +288,7 @@ export function Reports() {
       </div>
 
       {/* Summary Cards */}
-      <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+      <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-4">
         {[
           { label: "Total Sales", value: `₱${totalSales.toLocaleString()}`, sub: `${reportType} period`, icon: TrendingUp, color: "bg-orange-50 text-orange-600" },
           { label: "Total Expenses", value: `₱${totalExpenses.toLocaleString()}`, sub: `${reportType} period`, icon: TrendingDown, color: "bg-red-50 text-red-600" },
@@ -320,7 +348,7 @@ export function Reports() {
       {/* Detailed Table — this div is referenced for print */}
       <div ref={printRef} className="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden">
         {/* Print header (visible on screen inside table section) */}
-        <div className="flex items-center justify-between p-4 border-b border-gray-100">
+        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 p-4 border-b border-gray-100">
           <div className="flex items-center gap-3">
             <div className="w-8 h-8 bg-orange-500 rounded-xl flex items-center justify-center">
               <ChefHat className="w-4 h-4 text-white" />
@@ -332,7 +360,63 @@ export function Reports() {
           </div>
           <span className="text-xs text-gray-400">{chartData.length} records</span>
         </div>
-        <div className="overflow-x-auto">
+        {chartData.length === 0 && mobileView === "cards" && (
+          <div className="md:hidden px-4 py-8 text-center text-sm text-gray-400">
+            No report data available yet.
+          </div>
+        )}
+        {chartData.length > 0 && (
+          <div className={mobileView === "cards" ? "md:hidden p-4 space-y-3" : "hidden"}>
+            {chartData.map((row, idx) => {
+              const profit = row.sales - (row.expenses || 0);
+              const margin = row.sales > 0 ? ((profit / row.sales) * 100).toFixed(1) : "0.0";
+              const isProfit = profit >= 0;
+              return (
+                <div key={idx} className="rounded-2xl border border-gray-100 bg-gray-50 p-4">
+                  <div className="flex items-start justify-between gap-3">
+                    <div>
+                      <p className="text-sm font-semibold text-gray-800">{row.label}</p>
+                      <p className="text-xs text-gray-400">{reportType} period</p>
+                    </div>
+                    <span className={`px-2 py-0.5 rounded-full text-xs font-medium ${
+                      isProfit ? "bg-green-50 text-green-600" : "bg-red-50 text-red-600"
+                    }`}>
+                      {isProfit ? "Profitable" : "Loss"}
+                    </span>
+                  </div>
+                  <div className="mt-3 grid grid-cols-2 gap-2 text-xs text-gray-500">
+                    <div className="rounded-lg bg-white border border-gray-100 p-2">
+                      <p className="text-[11px]">Sales</p>
+                      <p className="text-sm text-orange-600 font-semibold">₱{row.sales.toLocaleString()}</p>
+                    </div>
+                    <div className="rounded-lg bg-white border border-gray-100 p-2">
+                      <p className="text-[11px]">Expenses</p>
+                      <p className="text-sm text-red-500">₱{(row.expenses || 0).toLocaleString()}</p>
+                    </div>
+                    <div className="rounded-lg bg-white border border-gray-100 p-2">
+                      <p className="text-[11px]">Gross Profit</p>
+                      <p className={`text-sm font-semibold ${isProfit ? "text-green-600" : "text-red-600"}`}>
+                        {isProfit ? "+" : ""}₱{profit.toLocaleString()}
+                      </p>
+                    </div>
+                    <div className="rounded-lg bg-white border border-gray-100 p-2">
+                      <p className="text-[11px]">Margin</p>
+                      <p className="text-sm text-gray-800">{margin}%</p>
+                    </div>
+                  </div>
+                </div>
+              );
+            })}
+            <div className="rounded-2xl border border-orange-100 bg-orange-50 p-4">
+              <div className="flex items-center justify-between">
+                <span className="text-sm font-semibold text-gray-700">TOTAL</span>
+                <span className="text-sm font-bold text-orange-600">₱{totalSales.toLocaleString()}</span>
+              </div>
+              <p className="text-xs text-gray-500 mt-1">Profit margin: {profitMargin}%</p>
+            </div>
+          </div>
+        )}
+        <div className={`${mobileView === "table" ? "block" : "hidden"} md:block overflow-x-auto`}>
           <table className="w-full">
             <thead>
               <tr className="bg-gray-50 border-b border-gray-100">
