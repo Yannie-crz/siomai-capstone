@@ -869,14 +869,15 @@ app.get('/api/sales', requireAuth, async (req, res) => {
 });
 
 app.post('/api/sales', requireAuth, async (req, res) => {
-  const { date, product, quantity, unitPrice, total, paymentType, userId, cartId } = req.body;
+  const { date, product, quantity, unitPrice, total, paymentType, userId, cartId, inventoryId } = req.body;
   try {
     const MAX_QTY = 200;
     const MAX_UNIT_PRICE = 10000;
     const MAX_TOTAL = 200000;
     const MAX_DAILY_SALES = 500;
 
-    if (!product || typeof product !== 'string') {
+    const normalizedProduct = typeof product === 'string' ? product.trim() : '';
+    if (!normalizedProduct) {
       return res.status(400).json({ error: 'Invalid product' });
     }
     if (!Number.isFinite(quantity) || quantity <= 0 || quantity > MAX_QTY) {
@@ -891,14 +892,42 @@ app.post('/api/sales', requireAuth, async (req, res) => {
 
     const resolvedUserId = (req.user.role === 'admin' && userId) ? userId : req.user.id;
     const normalizedCartId = Number.isFinite(Number(cartId)) ? Number(cartId) : null;
+    const normalizedInventoryId = Number.isFinite(Number(inventoryId)) ? Number(inventoryId) : null;
     const dayKey = (date || new Date().toISOString()).split('T')[0];
 
-    const { data: invItem, error: invErr } = await supabase
-      .from('inventory')
-      .select('id, name, current_stock, price')
-      .eq('name', product)
-      .maybeSingle();
-    if (invErr) throw invErr;
+    let invItem = null;
+    if (normalizedInventoryId !== null) {
+      const { data: byId, error: byIdErr } = await supabase
+        .from('inventory')
+        .select('id, name, current_stock, price')
+        .eq('id', normalizedInventoryId)
+        .maybeSingle();
+      if (byIdErr) throw byIdErr;
+      invItem = byId || null;
+    }
+
+    if (!invItem) {
+      const { data: byName, error: byNameErr } = await supabase
+        .from('inventory')
+        .select('id, name, current_stock, price')
+        .ilike('name', normalizedProduct)
+        .order('id', { ascending: true })
+        .limit(1)
+        .maybeSingle();
+      if (byNameErr) throw byNameErr;
+      invItem = byName || null;
+    }
+
+    if (!invItem) {
+      const { data: allInv, error: allInvErr } = await supabase
+        .from('inventory')
+        .select('id, name, current_stock, price');
+      if (allInvErr) throw allInvErr;
+      const normalizedKey = normalizedProduct.toLowerCase();
+      invItem = (allInv || []).find((row) => String(row.name || '').trim().toLowerCase() === normalizedKey) || null;
+    }
+
+    const resolvedProductName = invItem?.name || normalizedProduct;
 
     let effectiveUnitPrice = Number(unitPrice);
     if (req.user.role !== 'admin') {
@@ -976,7 +1005,7 @@ app.post('/api/sales', requireAuth, async (req, res) => {
       .from('sales')
       .insert({
         date: date || new Date().toISOString(),
-        product, quantity,
+        product: resolvedProductName, quantity,
         unit_price: effectiveUnitPrice,
         total,
         payment_type: paymentType,
@@ -991,7 +1020,7 @@ app.post('/api/sales', requireAuth, async (req, res) => {
       await supabase
         .from('inventory')
         .update({ current_stock: invItem.current_stock - quantity })
-        .eq('name', product);
+        .eq('id', invItem.id);
     }
 
     // Update current location sales for this user (for revenue-by-location)
@@ -1053,7 +1082,7 @@ app.post('/api/sales', requireAuth, async (req, res) => {
           .eq('dispatch_id', dispatch.id);
 
         if (Array.isArray(dItems) && dItems.length > 0) {
-          const lowerName = String(product || '').toLowerCase();
+          const lowerName = String(resolvedProductName || '').toLowerCase();
           const match = dItems.find((i) =>
             (invItem?.id && i.inventory_id === invItem.id) ||
             (i.item_name && i.item_name.toLowerCase() === lowerName)

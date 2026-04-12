@@ -17,6 +17,7 @@ const addOns = [
 
 type CartItem = {
   productId: number;
+  inventoryId?: number | null;
   name: string;
   qty: number;
   unitPrice: number;
@@ -139,13 +140,19 @@ export function Sales() {
       alert(`Cart limit reached (${MAX_CART_ITEMS} items). Record the sale before adding more.`);
       return;
     }
-    const product = inventoryProducts.find((p) => p.id === selectedProduct) || fallbackProducts[0];
+    const product = inventoryProducts.find((p) => p.id === selectedProduct);
+    if (!product) {
+      window.alert("Select a valid product first.");
+      return;
+    }
     const chosenAddOns = addOns.filter((a) => selectedAddOns.includes(a.id));
     const addOnPrice = chosenAddOns.reduce((s, a) => s + a.price, 0);
     const computed = calculateItemTotals(qty, product.price, addOnPrice);
+    const inventoryId = inventory.some((row) => row.id === product.id) ? product.id : null;
 
     setCart([...cart, {
       productId: product.id,
+      inventoryId,
       name: product.name,
       qty: computed.qty,
       unitPrice: computed.unitPrice,
@@ -176,8 +183,9 @@ export function Sales() {
       date: TODAY,
       product: item.name,
       quantity: item.qty,
+      inventoryId: item.inventoryId ?? null,
       unitPrice: isVendor
-        ? (inventoryProducts.find((p) => p.id === item.productId)?.price ?? item.unitPrice)
+        ? (inventoryProducts.find((p) => p.id === (item.inventoryId ?? item.productId))?.price ?? item.unitPrice)
         : item.unitPrice,
       total: item.total,
       paymentType: "cash",

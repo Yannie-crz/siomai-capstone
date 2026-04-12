@@ -61,6 +61,7 @@ export type SaleTransaction = {
   paymentType: string;
   userId?: number | null;
   cartId?: number | null;
+  inventoryId?: number | null;
 };
 
 export type ExpenseRecord = {
