@@ -98,6 +98,7 @@ export type DispatchItem = {
   quantityOut: number;
   quantityReturned?: number | null;
   quantitySold?: number | null;
+  quantityUsed?: number | null;
   unit: string;
   unitPrice: number;
   expectedRevenue: number;

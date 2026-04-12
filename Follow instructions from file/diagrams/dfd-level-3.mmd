@@ -1,0 +1,41 @@
+flowchart TB
+  %% Level 3 decomposition of 5.7 Reconcile Against Sales and Close Dispatch
+  A[Admin]
+
+  P571((5.7.1 Load Dispatch Context))
+  P572((5.7.2 Read Dispatch Items and Returns))
+  P573((5.7.3 Build Expected Revenue Baseline))
+  P574((5.7.4 Pull Sales Within Dispatch Window))
+  P575((5.7.5 Compare Expected vs Actual Revenue))
+  P576((5.7.6 Update Dispatch Status and Summary))
+  P577((5.7.7 Persist Item Reconciliation and Inventory Returns))
+  P578((5.7.8 Publish Reconciliation Result))
+
+  D2[(D2 Inventory)]
+  D3[(D3 Sales)]
+  D11[(D11 Cart Dispatches)]
+  D12[(D12 Dispatch Items)]
+
+  A -->|dispatch id to reconcile| P571
+  P571 <--> D11
+  P571 --> P572
+
+  P572 <--> D12
+  P572 --> P573
+
+  P571 --> P574
+  P574 <--> D3
+
+  P573 --> P575
+  P574 --> P575
+
+  P575 --> P576
+  P575 --> P577
+
+  P576 --> D11
+  P577 --> D12
+  P577 --> D2
+
+  P576 --> P578
+  P577 --> P578
+  P578 -->|reconciliation result and discrepancy alerts| A

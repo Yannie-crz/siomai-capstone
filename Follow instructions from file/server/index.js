@@ -1447,6 +1447,7 @@ app.get('/api/dispatches', requireAuth, async (req, res) => {
         quantityOut: i.quantity_out,
         quantityReturned: i.quantity_returned,
         quantitySold: i.quantity_sold,
+        quantityUsed: Math.max(0, Number(i.quantity_out || 0) - Number(i.quantity_returned || 0)),
         unit: i.unit,
         unitPrice: i.unit_price,
         expectedRevenue: i.expected_revenue,
@@ -1498,6 +1499,7 @@ app.get('/api/dispatches/today', requireAuth, async (req, res) => {
         quantityOut: i.quantity_out,
         quantityReturned: i.quantity_returned,
         quantitySold: i.quantity_sold,
+        quantityUsed: Math.max(0, Number(i.quantity_out || 0) - Number(i.quantity_returned || 0)),
         unit: i.unit,
         unitPrice: i.unit_price,
         expectedRevenue: i.expected_revenue
@@ -1536,6 +1538,36 @@ app.post('/api/dispatches', requireAuth, async (req, res) => {
 
   if (!normalizedItems.length) {
     return res.status(400).json({ error: 'At least one item with quantity greater than 0 is required' });
+  }
+
+  const normalizeDispatchItemName = (value) => String(value || '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
+  const requiredConsumables = [
+    { label: 'LPG Gas Tank', minQty: 1, aliases: ['lpg', 'lpg gas tank', 'gas tank'] },
+    { label: 'Cooking Oil', minQty: 5, aliases: ['cooking oil'] },
+    { label: 'Engine Oil', minQty: 1, aliases: ['engine oil', 'motor oil'] },
+  ];
+
+  const requiredMissing = [];
+  for (const required of requiredConsumables) {
+    const totalQty = normalizedItems
+      .filter((item) => {
+        const itemKey = normalizeDispatchItemName(item.itemName);
+        return required.aliases.some((alias) => {
+          const aliasKey = normalizeDispatchItemName(alias);
+          return itemKey === aliasKey || itemKey.includes(aliasKey) || aliasKey.includes(itemKey);
+        });
+      })
+      .reduce((sum, item) => sum + Number(item.quantityOut || 0), 0);
+
+    if (totalQty < required.minQty) {
+      requiredMissing.push(`${required.label} (required minimum: ${required.minQty})`);
+    }
+  }
+
+  if (requiredMissing.length > 0) {
+    return res.status(400).json({
+      error: `Required consumables missing or below minimum: ${requiredMissing.join(', ')}`,
+    });
   }
   
   try {
@@ -1685,6 +1717,7 @@ app.post('/api/dispatches', requireAuth, async (req, res) => {
         itemName: i.item_name,
         itemCategory: i.item_category,
         quantityOut: i.quantity_out,
+        quantityUsed: 0,
         unit: i.unit,
         unitPrice: i.unit_price,
         expectedRevenue: i.expected_revenue
@@ -1851,9 +1884,11 @@ app.put('/api/dispatches/:id/return', requireAuth, async (req, res) => {
       items: (updated.dispatch_items || []).map(i => ({
         id: i.id,
         itemName: i.item_name,
+        itemCategory: i.item_category,
         quantityOut: i.quantity_out,
         quantityReturned: i.quantity_returned,
         quantitySold: i.quantity_sold,
+        quantityUsed: Math.max(0, Number(i.quantity_out || 0) - Number(i.quantity_returned || 0)),
         unit: i.unit
       }))
     };
@@ -1922,9 +1957,11 @@ app.put('/api/dispatches/:id/reconcile', requireAuth, async (req, res) => {
       items: (updated.dispatch_items || []).map(i => ({
         id: i.id,
         itemName: i.item_name,
+        itemCategory: i.item_category,
         quantityOut: i.quantity_out,
         quantityReturned: i.quantity_returned,
         quantitySold: i.quantity_sold,
+        quantityUsed: Math.max(0, Number(i.quantity_out || 0) - Number(i.quantity_returned || 0)),
         expectedRevenue: i.expected_revenue,
         actualRevenue: i.actual_revenue,
         discrepancy: i.discrepancy
@@ -1935,6 +1972,188 @@ app.put('/api/dispatches/:id/reconcile', requireAuth, async (req, res) => {
     res.json(result);
   } catch (err) {
     console.error('[dispatch] reconcile error:', err);
+    res.status(500).json({ error: err.message });
+  }
+});
+
+// Consumables report (admin only)
+app.get('/api/reports/consumables', requireAuth, async (req, res) => {
+  if (req.user.role !== 'admin') return res.status(403).json({ error: 'Admin only' });
+
+  const { startDate, endDate, vendorId } = req.query;
+
+  const normalizeConsumableKey = (value) => String(value || '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
+  const isConsumableItem = (item) => {
+    const categoryKey = normalizeConsumableKey(item?.item_category || item?.itemCategory);
+    if (['fuel', 'lpg', 'consumables', 'consumable'].includes(categoryKey)) return true;
+    const nameKey = normalizeConsumableKey(item?.item_name || item?.itemName);
+    return nameKey.includes('oil')
+      || nameKey.includes('lpg')
+      || nameKey.includes('gasoline')
+      || nameKey.includes('fuel')
+      || nameKey.includes('gas tank');
+  };
+
+  try {
+    let query = supabase
+      .from('cart_dispatches')
+      .select(`
+        id,
+        vendor_id,
+        cart_id,
+        dispatch_date,
+        dispatch_time,
+        return_time,
+        status,
+        vendor:users!cart_dispatches_vendor_id_fkey(name, email),
+        cart:carts!cart_dispatches_cart_id_fkey(name),
+        dispatch_items(
+          id,
+          inventory_id,
+          item_name,
+          item_category,
+          quantity_out,
+          quantity_returned,
+          quantity_sold,
+          unit,
+          unit_price,
+          expected_revenue,
+          actual_revenue,
+          discrepancy
+        )
+      `)
+      .order('dispatch_date', { ascending: false })
+      .order('dispatch_time', { ascending: false });
+
+    if (startDate) query = query.gte('dispatch_date', startDate);
+    if (endDate) query = query.lte('dispatch_date', endDate);
+    if (vendorId && Number.isFinite(Number(vendorId))) query = query.eq('vendor_id', Number(vendorId));
+
+    const { data, error } = await query;
+    if (error) throw error;
+
+    const dispatchRows = Array.isArray(data) ? data : [];
+    const records = [];
+
+    for (const dispatch of dispatchRows) {
+      for (const item of dispatch.dispatch_items || []) {
+        if (!isConsumableItem(item)) continue;
+
+        const quantityOut = Number(item.quantity_out || 0);
+        const quantityReturned = Number(item.quantity_returned || 0);
+        const quantityUsed = Math.max(0, quantityOut - quantityReturned);
+        const unitPrice = Number(item.unit_price || 0);
+        const usedCost = Number((quantityUsed * unitPrice).toFixed(2));
+
+        records.push({
+          dispatchId: dispatch.id,
+          itemId: item.id,
+          dispatchDate: dispatch.dispatch_date,
+          dispatchTime: dispatch.dispatch_time,
+          returnTime: dispatch.return_time,
+          status: dispatch.status,
+          vendorId: dispatch.vendor_id,
+          vendorName: dispatch.vendor?.name || null,
+          vendorEmail: dispatch.vendor?.email || null,
+          cartId: dispatch.cart_id || null,
+          cartName: dispatch.cart?.name || null,
+          inventoryId: item.inventory_id || null,
+          itemName: item.item_name,
+          itemCategory: item.item_category,
+          unit: item.unit,
+          unitPrice,
+          quantityOut,
+          quantityReturned,
+          quantityUsed,
+          usedCost,
+        });
+      }
+    }
+
+    const byItemMap = new Map();
+    const byDayMap = new Map();
+    const dispatchIdSet = new Set();
+
+    for (const row of records) {
+      dispatchIdSet.add(row.dispatchId);
+
+      const itemKey = `${normalizeConsumableKey(row.itemName)}|${row.unit}`;
+      if (!byItemMap.has(itemKey)) {
+        byItemMap.set(itemKey, {
+          itemName: row.itemName,
+          itemCategory: row.itemCategory,
+          unit: row.unit,
+          totalOut: 0,
+          totalReturned: 0,
+          totalUsed: 0,
+          totalUsedCost: 0,
+          dispatchCount: 0,
+          dispatchSet: new Set(),
+        });
+      }
+      const itemAgg = byItemMap.get(itemKey);
+      itemAgg.totalOut += row.quantityOut;
+      itemAgg.totalReturned += row.quantityReturned;
+      itemAgg.totalUsed += row.quantityUsed;
+      itemAgg.totalUsedCost += row.usedCost;
+      itemAgg.dispatchSet.add(row.dispatchId);
+
+      const dayKey = String(row.dispatchDate || '').split('T')[0];
+      if (!byDayMap.has(dayKey)) {
+        byDayMap.set(dayKey, {
+          date: dayKey,
+          dispatchCount: 0,
+          dispatchSet: new Set(),
+          totalUsedCost: 0,
+          totalUsedQty: 0,
+        });
+      }
+      const dayAgg = byDayMap.get(dayKey);
+      dayAgg.totalUsedCost += row.usedCost;
+      dayAgg.totalUsedQty += row.quantityUsed;
+      dayAgg.dispatchSet.add(row.dispatchId);
+    }
+
+    const byItem = Array.from(byItemMap.values())
+      .map((row) => ({
+        itemName: row.itemName,
+        itemCategory: row.itemCategory,
+        unit: row.unit,
+        totalOut: Number(row.totalOut || 0),
+        totalReturned: Number(row.totalReturned || 0),
+        totalUsed: Number(row.totalUsed || 0),
+        totalUsedCost: Number((row.totalUsedCost || 0).toFixed(2)),
+        dispatchCount: row.dispatchSet.size,
+      }))
+      .sort((a, b) => b.totalUsedCost - a.totalUsedCost);
+
+    const byDay = Array.from(byDayMap.values())
+      .map((row) => ({
+        date: row.date,
+        dispatchCount: row.dispatchSet.size,
+        totalUsedCost: Number((row.totalUsedCost || 0).toFixed(2)),
+        totalUsedQty: Number(row.totalUsedQty || 0),
+      }))
+      .sort((a, b) => (a.date < b.date ? -1 : 1));
+
+    const summary = {
+      dispatchCount: dispatchIdSet.size,
+      recordCount: records.length,
+      totalUsedCost: Number(records.reduce((sum, row) => sum + Number(row.usedCost || 0), 0).toFixed(2)),
+      totalUsedQty: Number(records.reduce((sum, row) => sum + Number(row.quantityUsed || 0), 0).toFixed(2)),
+    };
+
+    res.json({
+      summary,
+      byItem,
+      byDay,
+      records: records.sort((a, b) => {
+        if (a.dispatchDate === b.dispatchDate) return String(b.dispatchTime || '').localeCompare(String(a.dispatchTime || ''));
+        return String(b.dispatchDate || '').localeCompare(String(a.dispatchDate || ''));
+      }),
+    });
+  } catch (err) {
+    console.error('[reports] consumables error:', err);
     res.status(500).json({ error: err.message });
   }
 });

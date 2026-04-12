@@ -1,0 +1,23 @@
+flowchart LR
+  %% External entities
+  A[Admin]
+  V[Vendor]
+  S[Supplier Service Partner]
+
+  %% Single system process in context level
+  P0((P0 Food Cart Operations System))
+
+  %% Explicit context-level operational data store
+  D0[(D0 Supabase Operational Data\nusers, inventory, sales, expenses,\nlocations, suppliers, carts, dispatches)]
+
+  %% Core interactions
+  A -->|user setup, pricing, dispatch approvals, reports| P0
+  V -->|sales entries, location updates, dispatch lifecycle updates| P0
+  S -->|supplier profile updates, delivery details| P0
+
+  P0 -->|dashboard KPIs, discrepancy alerts, status summaries| A
+  P0 -->|task confirmations, cart and inventory notifications| V
+  P0 -->|purchase status, supplier activity feedback| S
+
+  %% Central data persistence
+  P0 <--> |read and write operational records| D0

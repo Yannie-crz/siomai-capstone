@@ -1,0 +1,67 @@
+flowchart LR
+  Admin[Admin]
+  Vendor[Vendor]
+  Supplier[Supplier Service Partner]
+
+  subgraph System[Food Cart Management System]
+    UC1((Authenticate User))
+    UC2((Manage Users))
+    UC3((Update Profile and Password))
+    UC4((Manage Inventory))
+    UC5((Set Item Price))
+    UC6((Record Sale))
+    UC7((Track Expenses))
+    UC8((Update Cart Location))
+    UC9((View Location and Cart Monitoring))
+    UC10((Manage Suppliers))
+    UC11((Configure Business Settings))
+    UC12((Manage Notification Preferences))
+    UC13((Manage Cart Units))
+    UC14((Create Cart Dispatch))
+    UC15((Record Cart Return))
+    UC16((Reconcile Dispatch))
+    UC17((View Dashboard and Reports))
+    UC18((Receive Realtime Alerts))
+  end
+
+  Admin --> UC1
+  Admin --> UC2
+  Admin --> UC3
+  Admin --> UC4
+  Admin --> UC5
+  Admin --> UC7
+  Admin --> UC9
+  Admin --> UC10
+  Admin --> UC11
+  Admin --> UC12
+  Admin --> UC13
+  Admin --> UC14
+  Admin --> UC15
+  Admin --> UC16
+  Admin --> UC17
+  Admin --> UC18
+
+  Vendor --> UC1
+  Vendor --> UC3
+  Vendor --> UC4
+  Vendor --> UC6
+  Vendor --> UC7
+  Vendor --> UC8
+  Vendor --> UC9
+  Vendor --> UC12
+  Vendor --> UC15
+  Vendor --> UC18
+
+  Supplier --> UC10
+  Supplier --> UC18
+
+  UC5 -. include .-> UC4
+  UC6 -. include .-> UC4
+  UC14 -. include .-> UC13
+  UC14 -. include .-> UC4
+  UC15 -. extend .-> UC14
+  UC16 -. include .-> UC15
+  UC16 -. include .-> UC6
+  UC9 -. include .-> UC8
+  UC17 -. include .-> UC6
+  UC17 -. include .-> UC7

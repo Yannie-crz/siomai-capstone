@@ -7,16 +7,82 @@ import { FileText, Download, Calendar, TrendingUp, TrendingDown, DollarSign, Pri
 import { useApp } from "../context/AppContext";
 import { AccessDenied } from "../components/AccessDenied";
 
+const API_BASE = import.meta.env.VITE_API_BASE || "http://localhost:4000";
+
 const weeklyData = []; // will be generated dynamically
 
 const monthlyData = []; // will be generated dynamically
 
 type ReportType = "daily" | "weekly" | "monthly";
 
+type ConsumablesSummary = {
+  dispatchCount: number;
+  recordCount: number;
+  totalUsedCost: number;
+  totalUsedQty: number;
+};
+
+type ConsumablesByItem = {
+  itemName: string;
+  itemCategory?: string;
+  unit: string;
+  totalOut: number;
+  totalReturned: number;
+  totalUsed: number;
+  totalUsedCost: number;
+  dispatchCount: number;
+};
+
+type ConsumablesByDay = {
+  date: string;
+  dispatchCount: number;
+  totalUsedCost: number;
+  totalUsedQty: number;
+};
+
+type ConsumablesRecord = {
+  dispatchId: number;
+  itemId: number;
+  dispatchDate: string;
+  dispatchTime?: string;
+  status: string;
+  vendorName?: string | null;
+  cartName?: string | null;
+  itemName: string;
+  unit: string;
+  unitPrice: number;
+  quantityOut: number;
+  quantityReturned: number;
+  quantityUsed: number;
+  usedCost: number;
+};
+
+type ConsumablesReportData = {
+  summary: ConsumablesSummary;
+  byItem: ConsumablesByItem[];
+  byDay: ConsumablesByDay[];
+  records: ConsumablesRecord[];
+};
+
+const EMPTY_CONSUMABLES_REPORT: ConsumablesReportData = {
+  summary: {
+    dispatchCount: 0,
+    recordCount: 0,
+    totalUsedCost: 0,
+    totalUsedQty: 0,
+  },
+  byItem: [],
+  byDay: [],
+  records: [],
+};
+
 export function Reports() {
   const [reportType, setReportType] = useState<ReportType>("daily");
   const printRef = useRef<HTMLDivElement>(null);
   const { sales, expenses, isAdmin } = useApp();
+  const [consumablesReport, setConsumablesReport] = useState<ConsumablesReportData>(EMPTY_CONSUMABLES_REPORT);
+  const [consumablesLoading, setConsumablesLoading] = useState(true);
+  const [consumablesError, setConsumablesError] = useState<string | null>(null);
   const [mobileView, setMobileView] = useState<"cards" | "table">(() => {
     if (typeof window === "undefined") return "cards";
     return (localStorage.getItem("bcd_mobile_view") as "cards" | "table") || "cards";
@@ -25,6 +91,54 @@ export function Reports() {
   useEffect(() => {
     localStorage.setItem("bcd_mobile_view", mobileView);
   }, [mobileView]);
+
+  useEffect(() => {
+    if (!isAdmin) return;
+
+    const controller = new AbortController();
+    let mounted = true;
+
+    const fetchConsumables = async () => {
+      setConsumablesLoading(true);
+      setConsumablesError(null);
+      try {
+        const res = await fetch(`${API_BASE}/api/reports/consumables`, {
+          credentials: "include",
+          signal: controller.signal,
+        });
+
+        if (!res.ok) {
+          const payload = await res.json().catch(() => ({}));
+          throw new Error(payload?.error || `Failed to load consumables report (${res.status})`);
+        }
+
+        const data = await res.json();
+        if (mounted) {
+          setConsumablesReport({
+            summary: data?.summary || EMPTY_CONSUMABLES_REPORT.summary,
+            byItem: Array.isArray(data?.byItem) ? data.byItem : [],
+            byDay: Array.isArray(data?.byDay) ? data.byDay : [],
+            records: Array.isArray(data?.records) ? data.records : [],
+          });
+        }
+      } catch (err: any) {
+        if (err?.name === "AbortError") return;
+        if (mounted) {
+          setConsumablesError(err?.message || "Failed to load consumables report");
+          setConsumablesReport(EMPTY_CONSUMABLES_REPORT);
+        }
+      } finally {
+        if (mounted) setConsumablesLoading(false);
+      }
+    };
+
+    fetchConsumables();
+
+    return () => {
+      mounted = false;
+      controller.abort();
+    };
+  }, [isAdmin]);
 
   if (!isAdmin) return <AccessDenied pageName="Reports" />;
 
@@ -83,6 +197,25 @@ export function Reports() {
     reportType === "daily" ? liveDaily
     : reportType === "weekly" ? liveWeekly
     : liveMonthly;
+
+  const normalizeItemName = (value?: string) => String(value || "").toLowerCase();
+  const consumableByItem = consumablesReport.byItem;
+  const consumablesByDay = consumablesReport.byDay.map((row) => ({
+    ...row,
+    label: new Date(row.date).toLocaleDateString("en-US", { month: "short", day: "numeric" }),
+  }));
+  const cookingOilUsed = consumableByItem
+    .filter((row) => normalizeItemName(row.itemName).includes("cooking oil"))
+    .reduce((sum, row) => sum + Number(row.totalUsed || 0), 0);
+  const lpgUsed = consumableByItem
+    .filter((row) => {
+      const key = normalizeItemName(row.itemName);
+      return key.includes("lpg") || key.includes("gas tank");
+    })
+    .reduce((sum, row) => sum + Number(row.totalUsed || 0), 0);
+  const engineOilUsed = consumableByItem
+    .filter((row) => normalizeItemName(row.itemName).includes("engine oil") || normalizeItemName(row.itemName).includes("motor oil"))
+    .reduce((sum, row) => sum + Number(row.totalUsed || 0), 0);
 
   const totalSales = chartData.reduce((s, d) => s + d.sales, 0);
   const totalExpenses = chartData.reduce((s, d) => s + (d.expenses || 0), 0);
@@ -343,6 +476,111 @@ export function Reports() {
             </LineChart>
           </ResponsiveContainer>
         </div>
+      </div>
+
+      {/* Consumables Report */}
+      <div className="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden">
+        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 p-4 border-b border-gray-100">
+          <div>
+            <h3 className="font-semibold text-gray-800 text-sm">Consumables Report (Dispatch / Return)</h3>
+            <p className="text-xs text-gray-400">Tracks LPG, Cooking Oil, Engine Oil and other fuel consumables as used quantity</p>
+          </div>
+          <span className="text-xs text-gray-400">{consumablesReport.summary.dispatchCount} dispatches</span>
+        </div>
+
+        {consumablesLoading ? (
+          <div className="px-4 py-8 text-sm text-gray-500">Loading consumables data...</div>
+        ) : consumablesError ? (
+          <div className="px-4 py-8 text-sm text-red-600">{consumablesError}</div>
+        ) : consumablesReport.byItem.length === 0 ? (
+          <div className="px-4 py-8 text-sm text-gray-400">No consumables usage data yet. Record dispatch returns to populate this report.</div>
+        ) : (
+          <div className="p-4 space-y-5">
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+              <div className="rounded-xl border border-orange-100 bg-orange-50 p-3">
+                <p className="text-xs text-gray-500">Total Used Cost</p>
+                <p className="text-xl font-bold text-orange-600">₱{Number(consumablesReport.summary.totalUsedCost || 0).toLocaleString()}</p>
+              </div>
+              <div className="rounded-xl border border-blue-100 bg-blue-50 p-3">
+                <p className="text-xs text-gray-500">LPG Used</p>
+                <p className="text-xl font-bold text-blue-600">{lpgUsed.toLocaleString()}</p>
+              </div>
+              <div className="rounded-xl border border-emerald-100 bg-emerald-50 p-3">
+                <p className="text-xs text-gray-500">Cooking Oil Used (L)</p>
+                <p className="text-xl font-bold text-emerald-600">{cookingOilUsed.toLocaleString()}</p>
+              </div>
+              <div className="rounded-xl border border-indigo-100 bg-indigo-50 p-3">
+                <p className="text-xs text-gray-500">Engine Oil Used (L)</p>
+                <p className="text-xl font-bold text-indigo-600">{engineOilUsed.toLocaleString()}</p>
+              </div>
+            </div>
+
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+              <div className="rounded-xl border border-gray-100 p-3">
+                <p className="text-sm font-semibold text-gray-800 mb-2">Used Cost by Consumable</p>
+                <ResponsiveContainer width="100%" height={220}>
+                  <BarChart data={consumablesReport.byItem.slice(0, 8)}>
+                    <CartesianGrid strokeDasharray="3 3" stroke="#f3f4f6" />
+                    <XAxis dataKey="itemName" tick={{ fontSize: 10, fill: "#9ca3af" }} interval={0} angle={-20} textAnchor="end" height={60} />
+                    <YAxis tick={{ fontSize: 10, fill: "#9ca3af" }} tickFormatter={(v) => `₱${Number(v).toLocaleString()}`} />
+                    <Tooltip formatter={(val: any) => [`₱${Number(val).toLocaleString()}`, "Used Cost"]} />
+                    <Bar dataKey="totalUsedCost" fill="#f97316" radius={[6, 6, 0, 0]} />
+                  </BarChart>
+                </ResponsiveContainer>
+              </div>
+
+              <div className="rounded-xl border border-gray-100 p-3">
+                <p className="text-sm font-semibold text-gray-800 mb-2">Daily Consumables Cost</p>
+                <ResponsiveContainer width="100%" height={220}>
+                  <LineChart data={consumablesByDay}>
+                    <CartesianGrid strokeDasharray="3 3" stroke="#f3f4f6" />
+                    <XAxis dataKey="label" tick={{ fontSize: 10, fill: "#9ca3af" }} />
+                    <YAxis tick={{ fontSize: 10, fill: "#9ca3af" }} tickFormatter={(v) => `₱${Number(v).toLocaleString()}`} />
+                    <Tooltip formatter={(val: any) => [`₱${Number(val).toLocaleString()}`, "Used Cost"]} />
+                    <Line type="monotone" dataKey="totalUsedCost" stroke="#2563eb" strokeWidth={2.5} dot={{ fill: "#2563eb", r: 3 }} />
+                  </LineChart>
+                </ResponsiveContainer>
+              </div>
+            </div>
+
+            <div className="overflow-x-auto rounded-xl border border-gray-100">
+              <table className="w-full min-w-[880px]">
+                <thead>
+                  <tr className="bg-gray-50 border-b border-gray-100">
+                    {[
+                      "Date",
+                      "Vendor",
+                      "Cart",
+                      "Item",
+                      "Qty Out",
+                      "Returned",
+                      "Used",
+                      "Unit Price",
+                      "Used Cost",
+                    ].map((h) => (
+                      <th key={h} className="text-left px-3 py-2 text-xs font-semibold text-gray-500 uppercase tracking-wide whitespace-nowrap">{h}</th>
+                    ))}
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-gray-50">
+                  {consumablesReport.records.slice(0, 50).map((row) => (
+                    <tr key={`${row.dispatchId}-${row.itemId}`} className="hover:bg-gray-50">
+                      <td className="px-3 py-2 text-sm text-gray-600">{new Date(row.dispatchDate).toLocaleDateString()}</td>
+                      <td className="px-3 py-2 text-sm text-gray-700">{row.vendorName || "-"}</td>
+                      <td className="px-3 py-2 text-sm text-gray-600">{row.cartName || "-"}</td>
+                      <td className="px-3 py-2 text-sm font-medium text-gray-800">{row.itemName}</td>
+                      <td className="px-3 py-2 text-sm text-gray-600">{row.quantityOut} {row.unit}</td>
+                      <td className="px-3 py-2 text-sm text-gray-600">{row.quantityReturned} {row.unit}</td>
+                      <td className="px-3 py-2 text-sm text-blue-600 font-semibold">{row.quantityUsed} {row.unit}</td>
+                      <td className="px-3 py-2 text-sm text-gray-600">₱{Number(row.unitPrice || 0).toLocaleString()}</td>
+                      <td className="px-3 py-2 text-sm text-orange-600 font-semibold">₱{Number(row.usedCost || 0).toLocaleString()}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        )}
       </div>
 
       {/* Detailed Table — this div is referenced for print */}

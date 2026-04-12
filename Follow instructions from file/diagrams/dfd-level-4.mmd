@@ -1,0 +1,23 @@
+flowchart LR
+  %% Level 4 decomposition of 5.7.5 Compare Expected vs Actual Revenue
+  IN1[Expected Revenue Dataset\nfrom dispatch items]
+  IN2[Actual Revenue Dataset\nfrom sales records]
+
+  P5751((5.7.5.1 Aggregate Expected Revenue by Item))
+  P5752((5.7.5.2 Aggregate Actual Revenue by Item))
+  P5753((5.7.5.3 Compute Item Discrepancy))
+  P5754((5.7.5.4 Classify Variance Status))
+  P5755((5.7.5.5 Build Reconciliation Payload))
+
+  OUT1[Dispatch Summary\nexpected, actual, variance]
+  OUT2[Per Item Reconciliation Lines\nwith discrepancy flags]
+
+  IN1 --> P5751
+  IN2 --> P5752
+  P5751 --> P5753
+  P5752 --> P5753
+  P5753 --> P5754
+  P5754 --> P5755
+
+  P5755 --> OUT1
+  P5755 --> OUT2

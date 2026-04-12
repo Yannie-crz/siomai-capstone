@@ -1,0 +1,51 @@
+flowchart LR
+  %% Level 2 decomposition of 5.0 Dispatch and Reconcile Cart Loads
+  A[Admin]
+  V[Vendor]
+
+  P51((5.1 Capture Dispatch Request))
+  P52((5.2 Validate Cart and Vendor Availability))
+  P53((5.3 Create Dispatch Header))
+  P54((5.4 Register Dispatch Item Lines))
+  P55((5.5 Deduct Inventory for Outbound Load))
+  P56((5.6 Capture Returned Quantities))
+  P57((5.7 Reconcile Against Sales and Close Dispatch))
+  P58((5.8 Emit Dispatch Realtime Updates))
+
+  D2[(D2 Inventory)]
+  D3[(D3 Sales)]
+  D10[(D10 Carts)]
+  D11[(D11 Cart Dispatches)]
+  D12[(D12 Dispatch Items)]
+
+  A -->|dispatch plan, cart, vendor, notes| P51
+  P51 --> P52
+
+  P52 <--> D10
+  P52 <--> D11
+  P52 --> P53
+
+  P53 --> D11
+  P53 --> P54
+
+  P54 --> D12
+  P54 --> P55
+
+  P55 --> D2
+
+  V -->|return item counts and remarks| P56
+  P56 --> D12
+  P56 --> P57
+
+  P57 <--> D3
+  P57 --> D11
+  P57 --> D12
+  P57 --> D2
+
+  P53 --> P58
+  P55 --> P58
+  P56 --> P58
+  P57 --> P58
+
+  P58 -->|dispatch status and alerts| A
+  P58 -->|return and reconciliation confirmation| V

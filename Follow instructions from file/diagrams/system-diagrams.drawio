@@ -1,0 +1,86 @@
+<mxfile host="app.diagrams.net" modified="2026-04-12T00:00:00.000Z" agent="Copilot" version="24.7.17" type="device">
+  <diagram id="page1" name="Context Diagram">
+    <mxGraphModel dx="1200" dy="800" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1654" pageHeight="1169" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="title1" value="&lt;b&gt;Context Diagram&lt;/b&gt;&lt;br/&gt;Source: context-diagram.mmd" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=top;whiteSpace=wrap;rounded=0;fontSize=16;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="40" y="30" width="700" height="70" as="geometry" />
+        </mxCell>
+        <mxCell id="src1" value="flowchart LR&#xa;  %% External entities&#xa;  A[Admin]&#xa;  V[Vendor]&#xa;  S[Supplier Service Partner]&#xa;&#xa;  %% Single system process in context level&#xa;  P0((P0 Food Cart Operations System))&#xa;&#xa;  %% Explicit context-level operational data store&#xa;  D0[(D0 Supabase Operational Data\nusers, inventory, sales, expenses,\nlocations, suppliers, carts, dispatches)]&#xa;&#xa;  %% Core interactions&#xa;  A --&gt;|user setup, pricing, dispatch approvals, reports| P0&#xa;  V --&gt;|sales entries, location updates, dispatch lifecycle updates| P0&#xa;  S --&gt;|supplier profile updates, delivery details| P0&#xa;&#xa;  P0 --&gt;|dashboard KPIs, discrepancy alerts, status summaries| A&#xa;  P0 --&gt;|task confirmations, cart and inventory notifications| V&#xa;  P0 --&gt;|purchase status, supplier activity feedback| S&#xa;&#xa;  %% Central data persistence&#xa;  P0 &lt;--&gt; |read and write operational records| D0&#xa;" style="shape=mxgraph.basic.document;whiteSpace=wrap;html=1;boundedLbl=1;fillColor=#fff2cc;strokeColor=#d6b656;align=left;verticalAlign=top;spacing=10;fontFamily=Courier New;fontSize=12;" vertex="1" parent="1">
+          <mxGeometry x="40" y="120" width="1550" height="980" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+  <diagram id="page2" name="DFD Level 1">
+    <mxGraphModel dx="1200" dy="800" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1654" pageHeight="1169" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="title2" value="&lt;b&gt;DFD Level 1&lt;/b&gt;&lt;br/&gt;Source: dfd-level-1.mmd" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=top;whiteSpace=wrap;rounded=0;fontSize=16;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="40" y="30" width="700" height="70" as="geometry" />
+        </mxCell>
+        <mxCell id="src2" value="flowchart TB&#xa;  %% External entities&#xa;  A[Admin]&#xa;  V[Vendor]&#xa;  S[Supplier Service Partner]&#xa;&#xa;  %% Core processes&#xa;  P1((1.0 Authenticate and Authorize))&#xa;  P2((2.0 Manage Inventory and Pricing))&#xa;  P3((3.0 Record Sales and Expenses))&#xa;  P4((4.0 Track Locations and Cart Status))&#xa;  P5((5.0 Dispatch and Reconcile Cart Loads))&#xa;  P6((6.0 Manage Suppliers and Business Settings))&#xa;  P7((7.0 Publish Realtime Notifications))&#xa;&#xa;  %% Data stores&#xa;  D1[(D1 Users)]&#xa;  D2[(D2 Inventory)]&#xa;  D3[(D3 Sales)]&#xa;  D4[(D4 Expenses)]&#xa;  D5[(D5 Locations)]&#xa;  D6[(D6 Location History)]&#xa;  D7[(D7 Suppliers)]&#xa;  D8[(D8 Business Settings)]&#xa;  D9[(D9 User Preferences)]&#xa;  D10[(D10 Carts)]&#xa;  D11[(D11 Cart Dispatches)]&#xa;  D12[(D12 Dispatch Items)]&#xa;&#xa;  %% Authentication and profile flow&#xa;  A --&gt; P1&#xa;  V --&gt; P1&#xa;  P1 &lt;--&gt; D1&#xa;  P1 &lt;--&gt; D9&#xa;&#xa;  %% Inventory, sales, expenses&#xa;  A --&gt; P2&#xa;  V --&gt; P2&#xa;  P2 &lt;--&gt; D2&#xa;&#xa;  A --&gt; P3&#xa;  V --&gt; P3&#xa;  P3 &lt;--&gt; D3&#xa;  P3 &lt;--&gt; D4&#xa;  P3 --&gt; D2&#xa;&#xa;  %% Location and monitoring&#xa;  A --&gt; P4&#xa;  V --&gt; P4&#xa;  P4 &lt;--&gt; D5&#xa;  P4 --&gt; D6&#xa;  P4 &lt;--&gt; D10&#xa;&#xa;  %% Dispatch and reconciliation&#xa;  A --&gt; P5&#xa;  V --&gt; P5&#xa;  P5 &lt;--&gt; D10&#xa;  P5 &lt;--&gt; D11&#xa;  P5 &lt;--&gt; D12&#xa;  P5 &lt;--&gt; D2&#xa;  P5 &lt;--&gt; D3&#xa;&#xa;  %% Suppliers and settings&#xa;  A --&gt; P6&#xa;  S --&gt; P6&#xa;  P6 &lt;--&gt; D7&#xa;  P6 &lt;--&gt; D8&#xa;&#xa;  %% Realtime publication&#xa;  P2 --&gt; P7&#xa;  P3 --&gt; P7&#xa;  P4 --&gt; P7&#xa;  P5 --&gt; P7&#xa;  P6 --&gt; P7&#xa;&#xa;  P7 --&gt; A&#xa;  P7 --&gt; V&#xa;  P7 --&gt; S&#xa;" style="shape=mxgraph.basic.document;whiteSpace=wrap;html=1;boundedLbl=1;fillColor=#fff2cc;strokeColor=#d6b656;align=left;verticalAlign=top;spacing=10;fontFamily=Courier New;fontSize=12;" vertex="1" parent="1">
+          <mxGeometry x="40" y="120" width="1550" height="980" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+  <diagram id="page3" name="DFD Level 2">
+    <mxGraphModel dx="1200" dy="800" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1654" pageHeight="1169" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="title3" value="&lt;b&gt;DFD Level 2&lt;/b&gt;&lt;br/&gt;Source: dfd-level-2.mmd" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=top;whiteSpace=wrap;rounded=0;fontSize=16;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="40" y="30" width="700" height="70" as="geometry" />
+        </mxCell>
+        <mxCell id="src3" value="flowchart LR&#xa;  %% Level 2 decomposition of 5.0 Dispatch and Reconcile Cart Loads&#xa;  A[Admin]&#xa;  V[Vendor]&#xa;&#xa;  P51((5.1 Capture Dispatch Request))&#xa;  P52((5.2 Validate Cart and Vendor Availability))&#xa;  P53((5.3 Create Dispatch Header))&#xa;  P54((5.4 Register Dispatch Item Lines))&#xa;  P55((5.5 Deduct Inventory for Outbound Load))&#xa;  P56((5.6 Capture Returned Quantities))&#xa;  P57((5.7 Reconcile Against Sales and Close Dispatch))&#xa;  P58((5.8 Emit Dispatch Realtime Updates))&#xa;&#xa;  D2[(D2 Inventory)]&#xa;  D3[(D3 Sales)]&#xa;  D10[(D10 Carts)]&#xa;  D11[(D11 Cart Dispatches)]&#xa;  D12[(D12 Dispatch Items)]&#xa;&#xa;  A --&gt;|dispatch plan, cart, vendor, notes| P51&#xa;  P51 --&gt; P52&#xa;&#xa;  P52 &lt;--&gt; D10&#xa;  P52 &lt;--&gt; D11&#xa;  P52 --&gt; P53&#xa;&#xa;  P53 --&gt; D11&#xa;  P53 --&gt; P54&#xa;&#xa;  P54 --&gt; D12&#xa;  P54 --&gt; P55&#xa;&#xa;  P55 --&gt; D2&#xa;&#xa;  V --&gt;|return item counts and remarks| P56&#xa;  P56 --&gt; D12&#xa;  P56 --&gt; P57&#xa;&#xa;  P57 &lt;--&gt; D3&#xa;  P57 --&gt; D11&#xa;  P57 --&gt; D12&#xa;  P57 --&gt; D2&#xa;&#xa;  P53 --&gt; P58&#xa;  P55 --&gt; P58&#xa;  P56 --&gt; P58&#xa;  P57 --&gt; P58&#xa;&#xa;  P58 --&gt;|dispatch status and alerts| A&#xa;  P58 --&gt;|return and reconciliation confirmation| V&#xa;" style="shape=mxgraph.basic.document;whiteSpace=wrap;html=1;boundedLbl=1;fillColor=#fff2cc;strokeColor=#d6b656;align=left;verticalAlign=top;spacing=10;fontFamily=Courier New;fontSize=12;" vertex="1" parent="1">
+          <mxGeometry x="40" y="120" width="1550" height="980" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+  <diagram id="page4" name="DFD Level 3">
+    <mxGraphModel dx="1200" dy="800" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1654" pageHeight="1169" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="title4" value="&lt;b&gt;DFD Level 3&lt;/b&gt;&lt;br/&gt;Source: dfd-level-3.mmd" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=top;whiteSpace=wrap;rounded=0;fontSize=16;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="40" y="30" width="700" height="70" as="geometry" />
+        </mxCell>
+        <mxCell id="src4" value="flowchart TB&#xa;  %% Level 3 decomposition of 5.7 Reconcile Against Sales and Close Dispatch&#xa;  A[Admin]&#xa;&#xa;  P571((5.7.1 Load Dispatch Context))&#xa;  P572((5.7.2 Read Dispatch Items and Returns))&#xa;  P573((5.7.3 Build Expected Revenue Baseline))&#xa;  P574((5.7.4 Pull Sales Within Dispatch Window))&#xa;  P575((5.7.5 Compare Expected vs Actual Revenue))&#xa;  P576((5.7.6 Update Dispatch Status and Summary))&#xa;  P577((5.7.7 Persist Item Reconciliation and Inventory Returns))&#xa;  P578((5.7.8 Publish Reconciliation Result))&#xa;&#xa;  D2[(D2 Inventory)]&#xa;  D3[(D3 Sales)]&#xa;  D11[(D11 Cart Dispatches)]&#xa;  D12[(D12 Dispatch Items)]&#xa;&#xa;  A --&gt;|dispatch id to reconcile| P571&#xa;  P571 &lt;--&gt; D11&#xa;  P571 --&gt; P572&#xa;&#xa;  P572 &lt;--&gt; D12&#xa;  P572 --&gt; P573&#xa;&#xa;  P571 --&gt; P574&#xa;  P574 &lt;--&gt; D3&#xa;&#xa;  P573 --&gt; P575&#xa;  P574 --&gt; P575&#xa;&#xa;  P575 --&gt; P576&#xa;  P575 --&gt; P577&#xa;&#xa;  P576 --&gt; D11&#xa;  P577 --&gt; D12&#xa;  P577 --&gt; D2&#xa;&#xa;  P576 --&gt; P578&#xa;  P577 --&gt; P578&#xa;  P578 --&gt;|reconciliation result and discrepancy alerts| A&#xa;" style="shape=mxgraph.basic.document;whiteSpace=wrap;html=1;boundedLbl=1;fillColor=#fff2cc;strokeColor=#d6b656;align=left;verticalAlign=top;spacing=10;fontFamily=Courier New;fontSize=12;" vertex="1" parent="1">
+          <mxGeometry x="40" y="120" width="1550" height="980" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+  <diagram id="page5" name="DFD Level 4">
+    <mxGraphModel dx="1200" dy="800" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1654" pageHeight="1169" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="title5" value="&lt;b&gt;DFD Level 4&lt;/b&gt;&lt;br/&gt;Source: dfd-level-4.mmd" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=top;whiteSpace=wrap;rounded=0;fontSize=16;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="40" y="30" width="700" height="70" as="geometry" />
+        </mxCell>
+        <mxCell id="src5" value="flowchart LR&#xa;  %% Level 4 decomposition of 5.7.5 Compare Expected vs Actual Revenue&#xa;  IN1[Expected Revenue Dataset\nfrom dispatch items]&#xa;  IN2[Actual Revenue Dataset\nfrom sales records]&#xa;&#xa;  P5751((5.7.5.1 Aggregate Expected Revenue by Item))&#xa;  P5752((5.7.5.2 Aggregate Actual Revenue by Item))&#xa;  P5753((5.7.5.3 Compute Item Discrepancy))&#xa;  P5754((5.7.5.4 Classify Variance Status))&#xa;  P5755((5.7.5.5 Build Reconciliation Payload))&#xa;&#xa;  OUT1[Dispatch Summary\nexpected, actual, variance]&#xa;  OUT2[Per Item Reconciliation Lines\nwith discrepancy flags]&#xa;&#xa;  IN1 --&gt; P5751&#xa;  IN2 --&gt; P5752&#xa;  P5751 --&gt; P5753&#xa;  P5752 --&gt; P5753&#xa;  P5753 --&gt; P5754&#xa;  P5754 --&gt; P5755&#xa;&#xa;  P5755 --&gt; OUT1&#xa;  P5755 --&gt; OUT2&#xa;" style="shape=mxgraph.basic.document;whiteSpace=wrap;html=1;boundedLbl=1;fillColor=#fff2cc;strokeColor=#d6b656;align=left;verticalAlign=top;spacing=10;fontFamily=Courier New;fontSize=12;" vertex="1" parent="1">
+          <mxGeometry x="40" y="120" width="1550" height="980" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+  <diagram id="page6" name="UML Use Case">
+    <mxGraphModel dx="1200" dy="800" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1654" pageHeight="1169" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="title6" value="&lt;b&gt;UML Use Case&lt;/b&gt;&lt;br/&gt;Source: uml-use-case.puml" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=top;whiteSpace=wrap;rounded=0;fontSize=16;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="40" y="30" width="700" height="70" as="geometry" />
+        </mxCell>
+        <mxCell id="src6" value="@startuml&#xa;left to right direction&#xa;skinparam packageStyle rectangle&#xa;skinparam actorStyle awesome&#xa;&#xa;actor Admin&#xa;actor Vendor&#xa;actor &quot;Supplier / Service Partner&quot; as Supplier&#xa;&#xa;rectangle &quot;Food Cart Management System&quot; {&#xa;  usecase &quot;Authenticate User&quot; as UC1&#xa;  usecase &quot;Manage Users&quot; as UC2&#xa;  usecase &quot;Update Profile and Password&quot; as UC3&#xa;  usecase &quot;Manage Inventory&quot; as UC4&#xa;  usecase &quot;Set Item Price&quot; as UC5&#xa;  usecase &quot;Record Sale&quot; as UC6&#xa;  usecase &quot;Track Expenses&quot; as UC7&#xa;  usecase &quot;Update Cart Location&quot; as UC8&#xa;  usecase &quot;View Location and Cart Monitoring&quot; as UC9&#xa;  usecase &quot;Manage Suppliers&quot; as UC10&#xa;  usecase &quot;Configure Business Settings&quot; as UC11&#xa;  usecase &quot;Manage Notification Preferences&quot; as UC12&#xa;  usecase &quot;Manage Cart Units&quot; as UC13&#xa;  usecase &quot;Create Cart Dispatch&quot; as UC14&#xa;  usecase &quot;Record Cart Return&quot; as UC15&#xa;  usecase &quot;Reconcile Dispatch&quot; as UC16&#xa;  usecase &quot;View Dashboard and Reports&quot; as UC17&#xa;  usecase &quot;Receive Realtime Alerts&quot; as UC18&#xa;}&#xa;&#xa;Admin --&gt; UC1&#xa;Admin --&gt; UC2&#xa;Admin --&gt; UC3&#xa;Admin --&gt; UC4&#xa;Admin --&gt; UC5&#xa;Admin --&gt; UC7&#xa;Admin --&gt; UC9&#xa;Admin --&gt; UC10&#xa;Admin --&gt; UC11&#xa;Admin --&gt; UC12&#xa;Admin --&gt; UC13&#xa;Admin --&gt; UC14&#xa;Admin --&gt; UC15&#xa;Admin --&gt; UC16&#xa;Admin --&gt; UC17&#xa;Admin --&gt; UC18&#xa;&#xa;Vendor --&gt; UC1&#xa;Vendor --&gt; UC3&#xa;Vendor --&gt; UC4&#xa;Vendor --&gt; UC6&#xa;Vendor --&gt; UC7&#xa;Vendor --&gt; UC8&#xa;Vendor --&gt; UC9&#xa;Vendor --&gt; UC12&#xa;Vendor --&gt; UC15&#xa;Vendor --&gt; UC18&#xa;&#xa;Supplier --&gt; UC10&#xa;Supplier --&gt; UC18&#xa;&#xa;UC5 .&gt; UC4 : &lt;&lt;include&gt;&gt;&#xa;UC6 .&gt; UC4 : &lt;&lt;include&gt;&gt;&#xa;UC14 .&gt; UC13 : &lt;&lt;include&gt;&gt;&#xa;UC14 .&gt; UC4 : &lt;&lt;include&gt;&gt;&#xa;UC15 .&gt; UC14 : &lt;&lt;extend&gt;&gt;&#xa;UC16 .&gt; UC15 : &lt;&lt;include&gt;&gt;&#xa;UC16 .&gt; UC6 : &lt;&lt;include&gt;&gt;&#xa;UC9 .&gt; UC8 : &lt;&lt;include&gt;&gt;&#xa;UC17 .&gt; UC6 : &lt;&lt;include&gt;&gt;&#xa;UC17 .&gt; UC7 : &lt;&lt;include&gt;&gt;&#xa;&#xa;@enduml&#xa;" style="shape=mxgraph.basic.document;whiteSpace=wrap;html=1;boundedLbl=1;fillColor=#fff2cc;strokeColor=#d6b656;align=left;verticalAlign=top;spacing=10;fontFamily=Courier New;fontSize=12;" vertex="1" parent="1">
+          <mxGeometry x="40" y="120" width="1550" height="980" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

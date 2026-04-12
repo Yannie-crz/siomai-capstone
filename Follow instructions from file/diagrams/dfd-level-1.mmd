@@ -1,0 +1,78 @@
+flowchart TB
+  %% External entities
+  A[Admin]
+  V[Vendor]
+  S[Supplier Service Partner]
+
+  %% Core processes
+  P1((1.0 Authenticate and Authorize))
+  P2((2.0 Manage Inventory and Pricing))
+  P3((3.0 Record Sales and Expenses))
+  P4((4.0 Track Locations and Cart Status))
+  P5((5.0 Dispatch and Reconcile Cart Loads))
+  P6((6.0 Manage Suppliers and Business Settings))
+  P7((7.0 Publish Realtime Notifications))
+
+  %% Data stores
+  D1[(D1 Users)]
+  D2[(D2 Inventory)]
+  D3[(D3 Sales)]
+  D4[(D4 Expenses)]
+  D5[(D5 Locations)]
+  D6[(D6 Location History)]
+  D7[(D7 Suppliers)]
+  D8[(D8 Business Settings)]
+  D9[(D9 User Preferences)]
+  D10[(D10 Carts)]
+  D11[(D11 Cart Dispatches)]
+  D12[(D12 Dispatch Items)]
+
+  %% Authentication and profile flow
+  A --> P1
+  V --> P1
+  P1 <--> D1
+  P1 <--> D9
+
+  %% Inventory, sales, expenses
+  A --> P2
+  V --> P2
+  P2 <--> D2
+
+  A --> P3
+  V --> P3
+  P3 <--> D3
+  P3 <--> D4
+  P3 --> D2
+
+  %% Location and monitoring
+  A --> P4
+  V --> P4
+  P4 <--> D5
+  P4 --> D6
+  P4 <--> D10
+
+  %% Dispatch and reconciliation
+  A --> P5
+  V --> P5
+  P5 <--> D10
+  P5 <--> D11
+  P5 <--> D12
+  P5 <--> D2
+  P5 <--> D3
+
+  %% Suppliers and settings
+  A --> P6
+  S --> P6
+  P6 <--> D7
+  P6 <--> D8
+
+  %% Realtime publication
+  P2 --> P7
+  P3 --> P7
+  P4 --> P7
+  P5 --> P7
+  P6 --> P7
+
+  P7 --> A
+  P7 --> V
+  P7 --> S

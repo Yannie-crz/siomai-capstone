@@ -17,27 +17,94 @@ import {
 
 const API_BASE = import.meta.env.VITE_API_BASE || "http://localhost:4000";
 
+type DispatchTemplateItem = {
+  key: string;
+  name: string;
+  unit: string;
+  defaultQty: number;
+  price: number;
+  required?: boolean;
+  minRequiredQty?: number;
+  aliases?: string[];
+};
+
+type DispatchTemplateCategory = {
+  category: string;
+  items: DispatchTemplateItem[];
+};
+
+const normalizeItemKey = (value?: string) => String(value || "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
+
+const isConsumableCategory = (category?: string) => {
+  const key = String(category || "").toLowerCase();
+  return key === "fuel" || key === "lpg" || key === "consumables" || key === "consumable";
+};
+
+const isConsumableItem = (item: { itemCategory?: string; itemName?: string }) => {
+  if (isConsumableCategory(item.itemCategory)) return true;
+  const nameKey = normalizeItemKey(item.itemName);
+  return nameKey.includes("oil") || nameKey.includes("lpg") || nameKey.includes("gasoline") || nameKey.includes("fuel");
+};
+
+const getSoldOrUsedLabel = (item: { itemCategory?: string; itemName?: string }) => (
+  isConsumableItem(item) ? "Used" : "Sold"
+);
+
+const getUsedOrSoldQty = (item: { quantityOut: number; quantityReturned?: number | null; quantitySold?: number | null; quantityUsed?: number | null }) => {
+  if (Number.isFinite(Number(item.quantityUsed))) return Number(item.quantityUsed);
+  if (Number.isFinite(Number(item.quantitySold))) return Number(item.quantitySold);
+  return Math.max(0, Number(item.quantityOut || 0) - Number(item.quantityReturned || 0));
+};
+
 // Default items for cart load-out (matches inventory categories)
-const DISPATCH_TEMPLATES = [
+const DISPATCH_TEMPLATES: DispatchTemplateCategory[] = [
   { category: 'siomai', items: [
-    { name: 'Pork Siomai', unit: 'pcs', defaultQty: 100, price: 8 },
-    { name: 'Shrimp Siomai', unit: 'pcs', defaultQty: 50, price: 10 },
-    { name: 'Beef Siomai', unit: 'pcs', defaultQty: 40, price: 10 },
-    { name: 'Special Siomai', unit: 'pcs', defaultQty: 30, price: 12 },
+    { key: 'pork-siomai', name: 'Pork Siomai', unit: 'pcs', defaultQty: 100, price: 8 },
+    { key: 'shrimp-siomai', name: 'Shrimp Siomai', unit: 'pcs', defaultQty: 50, price: 10 },
+    { key: 'beef-siomai', name: 'Beef Siomai', unit: 'pcs', defaultQty: 40, price: 10 },
+    { key: 'special-siomai', name: 'Special Siomai', unit: 'pcs', defaultQty: 30, price: 12 },
   ]},
   { category: 'fuel', items: [
-    { name: 'LPG Gas Tank', unit: 'tank', defaultQty: 1, price: 800 },
-    { name: 'Cooking Oil', unit: 'liters', defaultQty: 2, price: 80 },
+    {
+      key: 'lpg-gas-tank',
+      name: 'LPG Gas Tank',
+      unit: 'tank',
+      defaultQty: 1,
+      price: 800,
+      required: true,
+      minRequiredQty: 1,
+      aliases: ['lpg', 'lpg gas tank', 'gas tank'],
+    },
+    {
+      key: 'cooking-oil',
+      name: 'Cooking Oil',
+      unit: 'liters',
+      defaultQty: 5,
+      price: 80,
+      required: true,
+      minRequiredQty: 5,
+      aliases: ['cooking oil'],
+    },
+    {
+      key: 'engine-oil',
+      name: 'Engine Oil',
+      unit: 'liters',
+      defaultQty: 1,
+      price: 120,
+      required: true,
+      minRequiredQty: 1,
+      aliases: ['engine oil', 'motor oil'],
+    },
   ]},
   { category: 'sauce', items: [
-    { name: 'Soy Sauce', unit: 'bottles', defaultQty: 2, price: 25 },
-    { name: 'Chili Garlic', unit: 'jars', defaultQty: 2, price: 35 },
-    { name: 'Vinegar', unit: 'bottles', defaultQty: 1, price: 20 },
+    { key: 'soy-sauce', name: 'Soy Sauce', unit: 'bottles', defaultQty: 2, price: 25 },
+    { key: 'chili-garlic', name: 'Chili Garlic', unit: 'jars', defaultQty: 2, price: 35 },
+    { key: 'vinegar', name: 'Vinegar', unit: 'bottles', defaultQty: 1, price: 20 },
   ]},
   { category: 'supplies', items: [
-    { name: 'Steamer Paper', unit: 'packs', defaultQty: 5, price: 15 },
-    { name: 'Bamboo Sticks', unit: 'packs', defaultQty: 3, price: 25 },
-    { name: 'Plastic Cups', unit: 'packs', defaultQty: 2, price: 45 },
+    { key: 'steamer-paper', name: 'Steamer Paper', unit: 'packs', defaultQty: 5, price: 15 },
+    { key: 'bamboo-sticks', name: 'Bamboo Sticks', unit: 'packs', defaultQty: 3, price: 25 },
+    { key: 'plastic-cups', name: 'Plastic Cups', unit: 'packs', defaultQty: 2, price: 45 },
   ]},
 ];
 
@@ -59,11 +126,14 @@ export function Dispatch() {
   const [selectedCart, setSelectedCart] = useState<string>("");
   const [dispatchItems, setDispatchItems] = useState<Array<{
     inventoryId?: number;
+    dispatchKey?: string;
     itemName: string;
     itemCategory: string;
     quantityOut: number;
     unit: string;
     unitPrice: number;
+    required?: boolean;
+    minRequiredQty?: number;
   }>>([]);
   const [itemChecks, setItemChecks] = useState<Record<string, boolean>>({});
   const [dispatchNotes, setDispatchNotes] = useState("");
@@ -121,29 +191,43 @@ export function Dispatch() {
 
   // Initialize dispatch items from templates
   const initializeDispatchItems = () => {
+    const findInventoryMatch = (templateItem: DispatchTemplateItem) => {
+      const aliases = [templateItem.name, ...(templateItem.aliases || [])].map(normalizeItemKey);
+      return inventory.find((inv) => {
+        const invKey = normalizeItemKey(inv.name);
+        return aliases.some((alias) => invKey === alias || invKey.includes(alias) || alias.includes(invKey));
+      });
+    };
+
     const items: typeof dispatchItems = [];
     DISPATCH_TEMPLATES.forEach(cat => {
       cat.items.forEach(item => {
-        // Try to match with inventory
-        const invItem = inventory.find(i => 
-          i.name.toLowerCase() === item.name.toLowerCase()
-        );
+        const invItem = findInventoryMatch(item);
         const availableStock = Number(invItem?.currentStock || 0);
         const hasInventoryLink = Boolean(invItem?.id);
-        const suggestedQty = hasInventoryLink ? Math.min(item.defaultQty, Math.max(0, availableStock)) : 0;
+        const requiredMin = item.required ? Number(item.minRequiredQty || item.defaultQty || 1) : 0;
+        const defaultQty = Math.max(Number(item.defaultQty || 0), requiredMin);
+        const suggestedQty = hasInventoryLink ? Math.min(defaultQty, Math.max(0, availableStock)) : 0;
         items.push({
           inventoryId: invItem?.id,
+          dispatchKey: item.key,
           itemName: item.name,
           itemCategory: cat.category,
           quantityOut: suggestedQty,
           unit: invItem?.unit || item.unit,
-          unitPrice: invItem?.price || item.price
+          unitPrice: invItem?.price || item.price,
+          required: Boolean(item.required),
+          minRequiredQty: requiredMin,
         });
       });
     });
     setDispatchItems(items);
     const checks: Record<string, boolean> = {};
-    items.forEach((i) => { checks[i.itemName] = Boolean(i.inventoryId) && Number(i.quantityOut) > 0; });
+    items.forEach((i) => {
+      checks[i.itemName] = i.required
+        ? true
+        : Boolean(i.inventoryId) && Number(i.quantityOut) > 0;
+    });
     setItemChecks(checks);
   };
 
@@ -158,6 +242,23 @@ export function Dispatch() {
   // Create new dispatch
   const handleCreateDispatch = async () => {
     if (!selectedVendor || !selectedCart || dispatchItems.length === 0) return;
+
+    const requiredIssues = dispatchItems
+      .filter((item) => item.required)
+      .map((item) => {
+        const minRequiredQty = Math.max(1, Number(item.minRequiredQty || 1));
+        if (!item.inventoryId) return `${item.itemName} is not linked to inventory.`;
+        if (Number(item.quantityOut || 0) < minRequiredQty) {
+          return `${item.itemName} requires at least ${minRequiredQty} ${item.unit}.`;
+        }
+        return null;
+      })
+      .filter(Boolean) as string[];
+
+    if (requiredIssues.length > 0) {
+      window.alert(`Cannot dispatch cart:\n\n${requiredIssues.join("\n")}`);
+      return;
+    }
 
     const selectedCartId = Number(selectedCart);
     if (activeCartIds.has(selectedCartId)) {
@@ -313,7 +414,7 @@ export function Dispatch() {
   const getDispatchTotals = (dispatch: CartDispatch) => {
     const totalOut = dispatch.items.reduce((sum, i) => sum + i.quantityOut, 0);
     const totalReturned = dispatch.items.reduce((sum, i) => sum + (i.quantityReturned || 0), 0);
-    const totalSold = dispatch.items.reduce((sum, i) => sum + (i.quantitySold || (i.quantityOut - (i.quantityReturned || 0))), 0);
+    const totalSold = dispatch.items.reduce((sum, i) => sum + getUsedOrSoldQty(i), 0);
     const expectedRevenue = dispatch.items.reduce((sum, i) => sum + i.expectedRevenue, 0);
     const actualRevenue = dispatch.items.reduce((sum, i) => sum + (i.actualRevenue || 0), 0);
     return { totalOut, totalReturned, totalSold, expectedRevenue, actualRevenue };
@@ -401,9 +502,9 @@ export function Dispatch() {
                         </p>
                       </div>
                       <div className="rounded-lg bg-white border border-gray-100 p-2">
-                        <p className="text-[11px]">Sold</p>
+                        <p className="text-[11px]">{getSoldOrUsedLabel(item)}</p>
                         <p className="text-sm text-gray-800">
-                          {item.quantitySold !== null ? `${item.quantitySold} ${item.unit}` : '-'}
+                          {`${getUsedOrSoldQty(item)} ${item.unit}`}
                         </p>
                       </div>
                     </div>
@@ -418,7 +519,7 @@ export function Dispatch() {
                     <TableHead>Category</TableHead>
                     <TableHead className="text-right">Qty Out</TableHead>
                     <TableHead className="text-right">Returned</TableHead>
-                    <TableHead className="text-right">Sold</TableHead>
+                    <TableHead className="text-right">Sold / Used</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
@@ -436,7 +537,7 @@ export function Dispatch() {
                         {item.quantityReturned !== null ? `${item.quantityReturned} ${item.unit}` : '-'}
                       </TableCell>
                       <TableCell className="text-right">
-                        {item.quantitySold !== null ? `${item.quantitySold} ${item.unit}` : '-'}
+                        {`${getUsedOrSoldQty(item)} ${item.unit}`}
                       </TableCell>
                     </TableRow>
                   ))}
@@ -494,11 +595,11 @@ export function Dispatch() {
                       <TableHead>Item</TableHead>
                       <TableHead className="text-right">Qty Out</TableHead>
                       <TableHead className="text-right">Returned</TableHead>
-                      <TableHead className="text-right">Sold</TableHead>
+                      <TableHead className="text-right">Sold / Used</TableHead>
                     </TableRow>
                   </TableHeader>
                   <TableBody>
-                    {selectedDispatch.items.map((item, idx) => {
+                    {selectedDispatch.items.map((item) => {
                       const returnQty = returnItems.find(r => r.itemId === item.id)?.quantityReturned || 0;
                       const soldQty = item.quantityOut - returnQty;
                       return (
@@ -644,6 +745,9 @@ export function Dispatch() {
                         const maxQty = Number.isFinite(Number(linkedInventory?.currentStock))
                           ? Number(linkedInventory?.currentStock)
                           : 0;
+                        const requiredMinQty = item.required ? Math.max(1, Number(item.minRequiredQty || 1)) : 0;
+                        const minQty = item.required ? requiredMinQty : 0;
+                        const isRequired = Boolean(item.required);
                         const isUnavailable = !item.inventoryId || maxQty <= 0;
 
                         return (
@@ -651,7 +755,7 @@ export function Dispatch() {
                           <input
                             type="checkbox"
                             checked={itemChecks[item.itemName] ?? true}
-                            disabled={isUnavailable}
+                            disabled={isUnavailable || isRequired}
                             onChange={(e) => {
                               const checked = e.target.checked;
                               setItemChecks((prev) => ({ ...prev, [item.itemName]: checked }));
@@ -660,7 +764,7 @@ export function Dispatch() {
                                   ? {
                                       ...i,
                                       quantityOut: checked
-                                        ? Math.min(maxQty, Math.max(i.quantityOut, getDefaultQty(i.itemName)))
+                                        ? Math.min(maxQty, Math.max(i.quantityOut, getDefaultQty(i.itemName), minQty))
                                         : 0,
                                     }
                                   : i
@@ -673,6 +777,11 @@ export function Dispatch() {
                             <p className="text-sm text-muted-foreground">
                               ₱{item.unitPrice} per {item.unit}
                             </p>
+                            {isRequired && (
+                              <p className="text-xs text-blue-600">
+                                Required per dispatch (min {requiredMinQty} {item.unit})
+                              </p>
+                            )}
                             <p className={`text-xs ${isUnavailable ? 'text-red-500' : 'text-muted-foreground'}`}>
                               {item.inventoryId
                                 ? `Available: ${maxQty} ${item.unit}`
@@ -683,11 +792,11 @@ export function Dispatch() {
                             <Button
                               variant="outline"
                               size="icon"
-                              disabled={!itemChecks[item.itemName] || isUnavailable}
+                              disabled={!itemChecks[item.itemName] || isUnavailable || (isRequired && item.quantityOut <= minQty)}
                               onClick={() => {
                                 setDispatchItems(prev => prev.map(i => 
                                   i.itemName === item.itemName 
-                                    ? { ...i, quantityOut: Math.max(0, i.quantityOut - 10) }
+                                    ? { ...i, quantityOut: Math.max(minQty, i.quantityOut - 10) }
                                     : i
                                 ));
                               }}
@@ -696,13 +805,13 @@ export function Dispatch() {
                             </Button>
                             <Input
                               type="number"
-                              min={0}
+                              min={minQty}
                               max={Math.max(0, maxQty)}
                               value={item.quantityOut}
                               disabled={!itemChecks[item.itemName] || isUnavailable}
                               onChange={(e) => {
                                 const val = parseInt(e.target.value) || 0;
-                                const next = Math.min(Math.max(0, val), Math.max(0, maxQty));
+                                const next = Math.min(Math.max(minQty, val), Math.max(0, maxQty));
                                 setDispatchItems(prev => prev.map(i =>
                                   i.itemName === item.itemName ? { ...i, quantityOut: next } : i
                                 ));
@@ -1075,7 +1184,7 @@ export function Dispatch() {
                     <TableHead>Item</TableHead>
                     <TableHead className="text-right">Qty Out</TableHead>
                     <TableHead className="text-right">Returned</TableHead>
-                    <TableHead className="text-right">Sold</TableHead>
+                    <TableHead className="text-right">Sold / Used</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
