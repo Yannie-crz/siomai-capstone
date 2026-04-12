@@ -2,7 +2,7 @@ import { useMemo, useState, useEffect } from "react";
 import { Plus, Search, Filter, ShoppingCart, X, Trash2, TrendingUp, Clock } from "lucide-react";
 import { useApp } from "../context/AppContext";
 
-const products = [
+const fallbackProducts = [
   { id: 1, name: "Pork Siomai", price: 8 },
   { id: 2, name: "Shrimp Siomai", price: 10 },
   { id: 3, name: "Beef Siomai", price: 10 },
@@ -34,6 +34,24 @@ const BUNDLE_PRICE = 20;
 
 const getToday = () => new Date().toISOString().split("T")[0];
 const dateOnly = (value?: string) => (value || "").split("T")[0];
+const clamp = (value: number, min: number, max: number) => Math.min(max, Math.max(min, value));
+
+const calculateItemTotals = (qty: number, unitPrice: number, addOnPrice: number) => {
+  const safeQty = clamp(Number(qty) || 1, 1, MAX_QTY_PER_ITEM);
+  const safeUnitPrice = Math.max(0, Number(unitPrice) || 0);
+  const bundles = Math.floor(safeQty / BUNDLE_QTY);
+  const remainder = safeQty % BUNDLE_QTY;
+  const baseTotal = bundles * BUNDLE_PRICE + remainder * safeUnitPrice;
+  return {
+    qty: safeQty,
+    unitPrice: safeUnitPrice,
+    bundles,
+    remainder,
+    total: baseTotal + addOnPrice,
+    bundleApplied: bundles > 0,
+    bundleSummary: bundles > 0 ? `${bundles}x ${BUNDLE_QTY} for ₱${BUNDLE_PRICE}` : undefined,
+  };
+};
 
 export function Sales() {
   const { sales: transactions, addSales, deleteSales, todaySales, isAdmin, isVendor, currentUser, inventory } = useApp();
@@ -43,9 +61,9 @@ export function Sales() {
   const [activeCartId, setActiveCartId] = useState<number | null>(null);
   const inventoryProducts = useMemo(() => {
     const items = (inventory || [])
-      .filter((i) => i.category === "siomai")
+      .filter((i) => i.name)
       .map((i) => ({ id: i.id, name: i.name, price: i.price }));
-    return items.length > 0 ? items : products;
+    return items.length > 0 ? items : fallbackProducts;
   }, [inventory]);
 
   const [selectedProduct, setSelectedProduct] = useState(inventoryProducts[0].id);
@@ -74,9 +92,30 @@ export function Sales() {
 
   useEffect(() => {
     if (!inventoryProducts.find((p) => p.id === selectedProduct)) {
-      setSelectedProduct(inventoryProducts[0]?.id ?? products[0].id);
+      setSelectedProduct(inventoryProducts[0]?.id ?? fallbackProducts[0].id);
     }
   }, [inventoryProducts, selectedProduct]);
+
+  const canVendorRecordSales = !isVendor || !!activeCartId;
+
+  const updateCartItem = (index: number, updates: Partial<Pick<CartItem, "qty" | "unitPrice">>) => {
+    setCart((prev) => prev.map((item, idx) => {
+      if (idx !== index) return item;
+      const next = calculateItemTotals(
+        updates.qty ?? item.qty,
+        updates.unitPrice ?? item.unitPrice,
+        item.addOnPrice
+      );
+      return {
+        ...item,
+        qty: next.qty,
+        unitPrice: next.unitPrice,
+        total: next.total,
+        bundleApplied: next.bundleApplied,
+        bundleSummary: next.bundleSummary,
+      };
+    }));
+  };
 
   // Vendors can only see their own recent transactions (last 3 days)
   const vendorVisibleTransactions = isVendor 
@@ -89,33 +128,29 @@ export function Sales() {
     : transactions;
 
   const addToCart = () => {
+    if (isVendor && !activeCartId) {
+      window.alert("You need an active dispatched cart before you can record sales.");
+      return;
+    }
     if (cart.length >= MAX_CART_ITEMS) {
       alert(`Cart limit reached (${MAX_CART_ITEMS} items). Record the sale before adding more.`);
       return;
     }
-    const product = inventoryProducts.find((p) => p.id === selectedProduct) || products[0];
+    const product = inventoryProducts.find((p) => p.id === selectedProduct) || fallbackProducts[0];
     const chosenAddOns = addOns.filter((a) => selectedAddOns.includes(a.id));
     const addOnPrice = chosenAddOns.reduce((s, a) => s + a.price, 0);
-    const safeQty = Math.min(MAX_QTY_PER_ITEM, Math.max(1, qty));
-    const bundles = Math.floor(safeQty / BUNDLE_QTY);
-    const remainder = safeQty % BUNDLE_QTY;
-    const bundleTotal = bundles * BUNDLE_PRICE;
-    const remainderTotal = remainder * product.price;
-    const baseTotal = bundleTotal + remainderTotal;
-    const total = baseTotal + addOnPrice;
-    const bundleApplied = bundles > 0;
-    const bundleSummary = bundleApplied ? `${bundles}x ${BUNDLE_QTY} for ₱${BUNDLE_PRICE}` : undefined;
+    const computed = calculateItemTotals(qty, product.price, addOnPrice);
 
     setCart([...cart, {
       productId: product.id,
       name: product.name,
-      qty: safeQty,
-      unitPrice: product.price,
+      qty: computed.qty,
+      unitPrice: computed.unitPrice,
       addOns: chosenAddOns.map((a) => a.name),
       addOnPrice,
-      total,
-      bundleApplied,
-      bundleSummary,
+      total: computed.total,
+      bundleApplied: computed.bundleApplied,
+      bundleSummary: computed.bundleSummary,
     }]);
     setQty(1);
     setSelectedAddOns([]);
@@ -123,8 +158,12 @@ export function Sales() {
 
   const cartTotal = cart.reduce((s, i) => s + i.total, 0);
 
-  const submitTransaction = () => {
+  const submitTransaction = async () => {
     if (cart.length === 0) return;
+    if (isVendor && !activeCartId) {
+      window.alert("No active dispatched cart found. Ask admin to dispatch your cart first.");
+      return;
+    }
     if (cart.length > MAX_CART_ITEMS) {
       alert(`Too many line items (${cart.length}). Please split into smaller sales.`);
       return;
@@ -139,9 +178,22 @@ export function Sales() {
       paymentType: "cash",
       cartId: activeCartId,
     }));
-    addSales(newTxns);
-    setCart([]);
-    setShowForm(false);
+    const result = await addSales(newTxns);
+    if (result.failed === 0) {
+      setCart([]);
+      setShowForm(false);
+      return;
+    }
+
+    const message = result.errors[0] || "Failed to record sale";
+    if (result.success > 0) {
+      setCart([]);
+      setShowForm(false);
+      window.alert(`Recorded ${result.success} sale line(s), but ${result.failed} failed.\n\n${message}`);
+      return;
+    }
+
+    window.alert(message);
   };
 
   const filtered = vendorVisibleTransactions.filter((t) => {
@@ -230,12 +282,19 @@ export function Sales() {
         </div>
         <button
           onClick={() => setShowForm(true)}
+          disabled={!canVendorRecordSales}
           className="flex w-full sm:w-auto items-center justify-center gap-2 bg-orange-500 hover:bg-orange-600 text-white px-4 py-2.5 rounded-xl text-sm font-medium transition-colors shadow-sm shadow-orange-200"
         >
           <Plus className="w-4 h-4" />
           New Transaction
         </button>
       </div>
+
+      {isVendor && !activeCartId && (
+        <div className="bg-amber-50 border border-amber-200 rounded-xl px-3 py-2 text-sm text-amber-700">
+          Sales are locked until your cart is dispatched by admin.
+        </div>
+      )}
 
       {/* Stats */}
       <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4">
@@ -582,6 +641,14 @@ export function Sales() {
             </div>
 
             <div className="space-y-4 mb-4">
+              {isVendor && (
+                <div className="bg-blue-50 border border-blue-100 rounded-xl p-3 text-xs text-blue-700">
+                  {activeCartId
+                    ? `Active Cart: Cart ${activeCartId}. GPS and cart assignment are required for every sale.`
+                    : "No active dispatched cart detected. You cannot record sales yet."}
+                </div>
+              )}
+
               <div>
                 <label className="text-sm font-medium text-gray-600 block mb-1">Select Product</label>
                 <div className="grid grid-cols-2 gap-2">
@@ -709,14 +776,34 @@ export function Sales() {
                 <div className="space-y-2">
                   {cart.map((item, idx) => (
                     <div key={idx} className="flex items-center justify-between bg-white rounded-xl px-3 py-2 border border-gray-100">
-                      <div className="min-w-0">
-                        <p className="text-sm font-medium text-gray-800">{item.name} × {item.qty}</p>
+                      <div className="min-w-0 flex-1 pr-2">
+                        <p className="text-sm font-medium text-gray-800">{item.name}</p>
                         {item.addOns.length > 0 && (
                           <p className="text-xs text-gray-400 truncate">+{item.addOns.join(", ")} (once)</p>
                         )}
                         {item.bundleApplied && (
                           <p className="text-xs text-orange-500 mt-0.5">{item.bundleSummary}</p>
                         )}
+                        <div className="mt-2 flex items-center gap-2">
+                          <label className="text-[11px] text-gray-500">Qty</label>
+                          <Input
+                            type="number"
+                            min={1}
+                            max={MAX_QTY_PER_ITEM}
+                            value={item.qty}
+                            onChange={(e) => updateCartItem(idx, { qty: Number(e.target.value) || 1 })}
+                            className="h-8 w-20"
+                          />
+                          <label className="text-[11px] text-gray-500">Unit</label>
+                          <Input
+                            type="number"
+                            min={0}
+                            step="0.01"
+                            value={item.unitPrice}
+                            onChange={(e) => updateCartItem(idx, { unitPrice: Number(e.target.value) || 0 })}
+                            className="h-8 w-24"
+                          />
+                        </div>
                       </div>
                       <div className="flex items-center gap-2 flex-shrink-0">
                         <span className="text-sm font-semibold text-orange-600">₱{item.total}</span>
@@ -740,7 +827,7 @@ export function Sales() {
               </button>
               <button
                 onClick={submitTransaction}
-                disabled={cart.length === 0}
+                disabled={cart.length === 0 || (isVendor && !activeCartId)}
                 className="flex-1 py-2.5 rounded-xl bg-orange-500 hover:bg-orange-600 disabled:opacity-50 disabled:cursor-not-allowed text-white text-sm font-medium transition-colors"
               >
                 Record Sale {cart.length > 0 ? `(₱${cartTotal})` : ""}

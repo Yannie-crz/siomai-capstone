@@ -555,6 +555,39 @@ app.post("/api/locations", requireAuth, async (req, res) => {
   }
 });
 
+app.get('/api/location-revenue', requireAuth, async (req, res) => {
+  try {
+    const vendorId = Number(req.query?.vendorId);
+    let query = supabase
+      .from('location_history')
+      .select('user_id, location, sales')
+      .gt('sales', 0);
+
+    if (req.user.role !== 'admin') {
+      query = query.eq('user_id', req.user.id);
+    } else if (Number.isFinite(vendorId)) {
+      query = query.eq('user_id', vendorId);
+    }
+
+    const { data, error } = await query;
+    if (error) throw error;
+
+    const grouped = {};
+    for (const row of data || []) {
+      const location = String(row.location || 'Unknown Location');
+      grouped[location] = Number(grouped[location] || 0) + Number(row.sales || 0);
+    }
+
+    const mapped = Object.entries(grouped)
+      .map(([location, revenue]) => ({ location, revenue: Number(revenue) }))
+      .sort((a, b) => b.revenue - a.revenue);
+
+    res.json(mapped);
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
 app.get('/api/carts', requireAuth, async (req, res) => {
   try {
     // OPTIMIZED: Single query with JOINs instead of N+1 queries
@@ -857,7 +890,59 @@ app.post('/api/sales', requireAuth, async (req, res) => {
     }
 
     const resolvedUserId = (req.user.role === 'admin' && userId) ? userId : req.user.id;
+    const normalizedCartId = Number.isFinite(Number(cartId)) ? Number(cartId) : null;
     const dayKey = (date || new Date().toISOString()).split('T')[0];
+
+    let activeDispatch = null;
+    if (req.user.role !== 'admin') {
+      const { data: dispatchRow, error: dispatchErr } = await supabase
+        .from('cart_dispatches')
+        .select('id, cart_id, cart:carts!cart_dispatches_cart_id_fkey(id, name)')
+        .eq('vendor_id', resolvedUserId)
+        .eq('status', 'dispatched')
+        .order('dispatch_time', { ascending: false })
+        .limit(1)
+        .maybeSingle();
+      if (dispatchErr) throw dispatchErr;
+
+      if (!dispatchRow?.cart_id) {
+        return res.status(403).json({ error: 'Active dispatched cart is required before recording sales' });
+      }
+
+      if (normalizedCartId && Number(dispatchRow.cart_id) !== normalizedCartId) {
+        return res.status(403).json({
+          error: `Sale cart mismatch. Your active cart is ${dispatchRow.cart?.name || `Cart ${dispatchRow.cart_id}`}`
+        });
+      }
+
+      activeDispatch = dispatchRow;
+    }
+
+    const resolvedCartId = req.user.role === 'admin'
+      ? normalizedCartId
+      : Number(activeDispatch?.cart_id || 0) || null;
+
+    const { data: locRow, error: locErr } = await supabase
+      .from('locations')
+      .select('id, lat, lng, location, coordinates, sales, status, quadrant_key')
+      .eq('user_id', resolvedUserId)
+      .maybeSingle();
+    if (locErr) throw locErr;
+
+    const hasCoords = Boolean(locRow?.coordinates)
+      && Number.isFinite(Number(locRow?.lat))
+      && Number.isFinite(Number(locRow?.lng));
+    if (req.user.role !== 'admin' && !hasCoords) {
+      return res.status(400).json({ error: 'GPS must be enabled before recording sales' });
+    }
+
+    if (req.user.role !== 'admin' && locRow?.status !== 'active') {
+      await supabase
+        .from('locations')
+        .update({ status: 'active', updated_at: new Date().toISOString() })
+        .eq('id', locRow.id);
+    }
+
     const { count, error: countErr } = await supabase
       .from('sales')
       .select('*', { count: 'exact', head: true })
@@ -897,27 +982,53 @@ app.post('/api/sales', requireAuth, async (req, res) => {
     }
 
     // Update current location sales for this user (for revenue-by-location)
-    const { data: locRow } = await supabase
-      .from('locations')
-      .select('id, sales')
-      .eq('user_id', resolvedUserId)
-      .single();
     if (locRow?.id) {
       const nextSales = Number(locRow.sales || 0) + Number(total || 0);
+      const locUpdatedAt = new Date().toISOString();
       await supabase
         .from('locations')
-        .update({ sales: nextSales, updated_at: new Date().toISOString() })
+        .update({ sales: nextSales, status: 'active', updated_at: locUpdatedAt })
         .eq('id', locRow.id);
+
+      emitToUserAndAdmin(resolvedUserId, 'location:update', {
+        id: locRow.id,
+        userId: resolvedUserId,
+        lat: locRow.lat,
+        lng: locRow.lng,
+        location: locRow.location,
+        coordinates: locRow.coordinates,
+        sales: nextSales,
+        status: 'active',
+        quadrantKey: locRow.quadrant_key,
+        updatedAt: locUpdatedAt,
+      });
+
+      const { error: histErr } = await supabase
+        .from('location_history')
+        .insert({
+          user_id: resolvedUserId,
+          lat: locRow.lat,
+          lng: locRow.lng,
+          location: locRow.location,
+          coordinates: locRow.coordinates,
+          sales: Number(total || 0),
+          status: 'active',
+          quadrant_key: locRow.quadrant_key,
+          created_at: new Date().toISOString(),
+        });
+      if (histErr) {
+        console.warn('[sales] location history sale log failed:', histErr.message);
+      }
     }
 
     // Reduce dispatch load-out quantities for active cart
-    if (cartId) {
+    if (resolvedCartId) {
       const { data: dispatch } = await supabase
         .from('cart_dispatches')
         .select('id')
-        .eq('cart_id', cartId)
+        .eq('vendor_id', resolvedUserId)
+        .eq('cart_id', resolvedCartId)
         .eq('status', 'dispatched')
-        .eq('dispatch_date', dayKey)
         .order('dispatch_time', { ascending: false })
         .limit(1)
         .maybeSingle();
@@ -954,7 +1065,8 @@ app.post('/api/sales', requireAuth, async (req, res) => {
     const mapped = {
       id: data.id, date: data.date, product: data.product,
       quantity: data.quantity, unitPrice: data.unit_price,
-      total: data.total, paymentType: data.payment_type, userId: data.user_id
+      total: data.total, paymentType: data.payment_type, userId: data.user_id,
+      cartId: resolvedCartId,
     };
     emitToUserAndAdmin(resolvedUserId, 'sales:created', mapped);
     
@@ -1245,19 +1357,19 @@ app.get('/api/dispatches', requireAuth, async (req, res) => {
   }
 });
 
-// Get today's active dispatch for current vendor
+// Get active dispatch for current vendor
 app.get('/api/dispatches/today', requireAuth, async (req, res) => {
   try {
-    const today = new Date().toISOString().split('T')[0];
     const vendorId = req.user.role === 'admin' ? req.query.vendorId : req.user.id;
     
     const { data, error } = await supabase
       .from('cart_dispatches')
       .select(`*, cart:carts!cart_dispatches_cart_id_fkey(id, name), dispatch_items(*)`)
       .eq('vendor_id', vendorId)
-      .eq('dispatch_date', today)
       .eq('status', 'dispatched')
-      .single();
+      .order('dispatch_time', { ascending: false })
+      .limit(1)
+      .maybeSingle();
     
     if (error && error.code !== 'PGRST116') throw error; // PGRST116 = no rows
     
@@ -1476,6 +1588,37 @@ app.delete('/api/dispatches/:id', requireAuth, async (req, res) => {
     res.json({ success: true, id: dispatchId });
   } catch (err) {
     console.error('[dispatch] delete error:', err);
+    res.status(500).json({ error: err.message });
+  }
+});
+
+// Archive dispatch (admin only - keep record but remove from active operations)
+app.put('/api/dispatches/:id/archive', requireAuth, async (req, res) => {
+  if (req.user.role !== 'admin') return res.status(403).json({ error: 'Admin only' });
+
+  const dispatchId = parseInt(req.params.id);
+  if (!Number.isFinite(dispatchId)) return res.status(400).json({ error: 'Invalid dispatch id' });
+
+  try {
+    const { data: updated, error } = await supabase
+      .from('cart_dispatches')
+      .update({ status: 'archived' })
+      .eq('id', dispatchId)
+      .neq('status', 'archived')
+      .select('id, vendor_id, status')
+      .maybeSingle();
+    if (error) throw error;
+    if (!updated) return res.status(404).json({ error: 'Dispatch not found or already archived' });
+
+    emitToUserAndAdmin(updated.vendor_id, 'dispatch:archived', {
+      id: updated.id,
+      vendorId: updated.vendor_id,
+      status: updated.status,
+    });
+
+    res.json({ id: updated.id, status: updated.status });
+  } catch (err) {
+    console.error('[dispatch] archive error:', err);
     res.status(500).json({ error: err.message });
   }
 });

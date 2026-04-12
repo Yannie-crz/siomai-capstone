@@ -6,6 +6,8 @@ import { CART_ONLINE_THRESHOLD_MINUTES, getCartLastSeen, isCartOnline } from "..
 import { getQuadrantKey, getQuadrantBounds, GRID_CONFIG } from "../utils/quadrant";
 // Using real data from Supabase only - no mock data fallback
 
+const API_BASE = import.meta.env.VITE_API_BASE || "http://localhost:4000";
+
 const OSMMap = ({
   lat,
   lng,
@@ -219,6 +221,7 @@ export function LocationMonitoring() {
     return (localStorage.getItem("bcd_mobile_view") as "cards" | "table") || "cards";
   });
   const [showQuadrantGrid, setShowQuadrantGrid] = useState(true);
+  const [revenueChartData, setRevenueChartData] = useState<Array<{ location: string; revenue: number }>>([]);
   const [form, setForm] = useState({
     location: "",
     date: new Date().toISOString().split("T")[0],
@@ -278,6 +281,29 @@ export function LocationMonitoring() {
   useEffect(() => {
     localStorage.setItem("bcd_mobile_view", mobileView);
   }, [mobileView]);
+
+  useEffect(() => {
+    let active = true;
+    const fetchRevenueByLocation = async () => {
+      try {
+        const res = await fetch(`${API_BASE}/api/location-revenue`, { credentials: "include" });
+        if (!res.ok) return;
+        const data = await res.json();
+        if (active) {
+          setRevenueChartData(Array.isArray(data) ? data : []);
+        }
+      } catch {
+        if (active) {
+          setRevenueChartData([]);
+        }
+      }
+    };
+
+    fetchRevenueByLocation();
+    return () => {
+      active = false;
+    };
+  }, [currentUser?.id, locationHistory.length]);
 
   const enableTracking = async () => {
     if (isToggling) return;
@@ -375,6 +401,10 @@ export function LocationMonitoring() {
     (carts || []).map((cart: any) => [Number(cart.vendorId), cart.vendorName || null])
   );
 
+  const cartNameByVendorId = new Map(
+    (carts || []).map((cart: any) => [Number(cart.vendorId), cart.assignedCartName || null])
+  );
+
   const assignedCartCount = isAdmin
     ? (carts || []).filter((cart: any) => Boolean(cart.assignedCartId)).length
     : 0;
@@ -403,17 +433,21 @@ export function LocationMonitoring() {
     ? locationHistory.map((loc) => ({
         ...loc,
         vendorName: loc.vendorName || vendorNameById.get(Number(loc.userId)) || null,
+        cartName: loc.cartName || cartNameByVendorId.get(Number(loc.userId)) || null,
       }))
     : locationHistory;
+
   const topLocations = [...displayLocationHistory]
     .reduce((acc: Record<string, number>, loc) => {
       acc[loc.location] = (acc[loc.location] || 0) + loc.sales;
       return acc;
     }, {});
-  const revenueChart = Object.entries(topLocations)
+  const fallbackRevenueChart = Object.entries(topLocations)
     .sort((a, b) => b[1] - a[1])
     .slice(0, 6)
     .map(([location, revenue]) => ({ location, revenue }));
+
+  const revenueChart = revenueChartData.length > 0 ? revenueChartData : fallbackRevenueChart;
 
   const isLocationOnline = (loc: any) => {
     if (!loc) return false;
@@ -730,6 +764,9 @@ export function LocationMonitoring() {
                     {isAdmin && (
                       <p className="text-[11px] text-gray-500 mb-0.5 truncate">{loc.vendorName || "Unknown vendor"}</p>
                     )}
+                    {isAdmin && loc.cartName && (
+                      <p className="text-[11px] text-gray-500 mb-0.5 truncate">{loc.cartName}</p>
+                    )}
                     <p className="text-sm font-semibold text-gray-800 truncate">{loc.location}</p>
                     <p className="text-xs text-gray-400">{new Date(loc.date).toLocaleDateString()}</p>
                     <p className="text-xs text-gray-400 mt-1 font-mono truncate">{loc.coordinates}</p>
@@ -795,7 +832,10 @@ export function LocationMonitoring() {
                         <div>
                           <span className="text-sm font-medium text-gray-800">{loc.location}</span>
                           {isAdmin && (
-                            <p className="text-xs text-gray-400">{loc.vendorName || "Unknown vendor"}</p>
+                            <p className="text-xs text-gray-400">
+                              {loc.vendorName || "Unknown vendor"}
+                              {loc.cartName ? ` · ${loc.cartName}` : ""}
+                            </p>
                           )}
                         </div>
                       </div>
@@ -840,6 +880,7 @@ export function LocationMonitoring() {
               <p className="text-xs text-gray-400">
                 {selectedLoc.date}
                 {isAdmin ? ` · ${selectedLoc.vendorName || "Unknown vendor"}` : ""}
+                {isAdmin && selectedLoc.cartName ? ` · ${selectedLoc.cartName}` : ""}
                 {` · Sales: ₱${selectedLoc.sales.toLocaleString()}`}
               </p>
             </div>
@@ -850,7 +891,9 @@ export function LocationMonitoring() {
           <OSMMap
             lat={parseCoords(selectedLoc.coordinates)?.lat ?? 14.6565}
             lng={parseCoords(selectedLoc.coordinates)?.lng ?? 121.0322}
-            label={isAdmin ? `${selectedLoc.location} - ${selectedLoc.vendorName || "Unknown vendor"}` : selectedLoc.location}
+            label={isAdmin
+              ? `${selectedLoc.location} - ${selectedLoc.vendorName || "Unknown vendor"}${selectedLoc.cartName ? ` (${selectedLoc.cartName})` : ""}`
+              : selectedLoc.location}
             height="h-48 sm:h-56"
           />
         </div>

@@ -241,6 +241,30 @@ export function Dispatch() {
     }
   };
 
+  const handleArchiveDispatch = async (dispatchId: number) => {
+    const confirmed = window.confirm(
+      "Archive this dispatch? It will be kept for records and removed from active operations."
+    );
+    if (!confirmed) return;
+
+    try {
+      const res = await fetch(`${API_BASE}/api/dispatches/${dispatchId}/archive`, {
+        method: 'PUT',
+        credentials: 'include'
+      });
+
+      if (res.ok) {
+        const updated = await res.json();
+        setDispatches(prev => prev.map(d => d.id === dispatchId ? { ...d, status: updated.status || 'archived' } : d));
+      } else {
+        const payload = await res.json().catch(() => ({}));
+        console.error('Failed to archive dispatch:', payload?.error || res.statusText);
+      }
+    } catch (err) {
+      console.error('Failed to archive dispatch:', err);
+    }
+  };
+
   const handleDeleteDispatch = async (dispatchId: number) => {
     const confirmed = window.confirm(
       "Delete this dispatch? This can only be undone by creating a new dispatch."
@@ -274,6 +298,8 @@ export function Dispatch() {
         return dispatches.filter(d => d.status === 'dispatched');
       case 'returned':
         return dispatches.filter(d => d.status === 'returned');
+      case 'archived':
+        return dispatches.filter(d => d.status === 'archived');
       case 'all':
       default:
         return dispatches;
@@ -298,6 +324,8 @@ export function Dispatch() {
         return <Badge className="bg-yellow-500"><Clock className="h-3 w-3 mr-1" />Returned</Badge>;
       case 'reconciled':
         return <Badge className="bg-green-500"><CheckCircle className="h-3 w-3 mr-1" />Reconciled</Badge>;
+      case 'archived':
+        return <Badge className="bg-gray-500">Archived</Badge>;
       default:
         return <Badge>{status}</Badge>;
     }
@@ -778,6 +806,7 @@ export function Dispatch() {
               <TabsTrigger value="today">Today</TabsTrigger>
               <TabsTrigger value="active">Active</TabsTrigger>
               <TabsTrigger value="returned">Pending Reconciliation</TabsTrigger>
+              <TabsTrigger value="archived">Archived</TabsTrigger>
               <TabsTrigger value="all">All Dispatches</TabsTrigger>
             </TabsList>
           </Tabs>
@@ -851,6 +880,16 @@ export function Dispatch() {
                             }}
                           >
                             Record Return
+                          </Button>
+                        )}
+                        {dispatch.status === 'dispatched' && (
+                          <Button
+                            variant="secondary"
+                            size="sm"
+                            className="flex-1 h-10"
+                            onClick={() => handleArchiveDispatch(dispatch.id)}
+                          >
+                            Archive
                           </Button>
                         )}
                         {dispatch.status === 'dispatched' && (
@@ -948,6 +987,15 @@ export function Dispatch() {
                               }}
                             >
                               Record Return
+                            </Button>
+                          )}
+                          {dispatch.status === 'dispatched' && (
+                            <Button
+                              variant="secondary"
+                              size="sm"
+                              onClick={() => handleArchiveDispatch(dispatch.id)}
+                            >
+                              Archive
                             </Button>
                           )}
                           {dispatch.status === 'dispatched' && (

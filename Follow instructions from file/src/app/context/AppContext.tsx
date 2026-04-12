@@ -85,6 +85,7 @@ export type LocationRecord = {
   updatedAt?: string;
   vendorName?: string | null;
   vendorEmail?: string | null;
+  cartName?: string | null;
 };
 
 // Dispatch types for cart load-out system
@@ -115,7 +116,7 @@ export type CartDispatch = {
   dispatchDate: string;
   dispatchTime: string;
   returnTime?: string | null;
-  status: 'dispatched' | 'returned' | 'reconciled';
+  status: 'dispatched' | 'returned' | 'reconciled' | 'archived';
   notes?: string;
   dispatchedBy?: string;
   items: DispatchItem[];
@@ -135,7 +136,7 @@ type AppContextType = {
   inventory: InventoryItem[];
   setInventory: (items: InventoryItem[]) => void;
   sales: SaleTransaction[];
-  addSales: (txns: SaleTransaction[]) => void;
+  addSales: (txns: SaleTransaction[]) => Promise<{ success: number; failed: number; errors: string[] }>;
   deleteSales: (id: number) => void;
   expenses: ExpenseRecord[];
   addExpense: (exp: ExpenseRecord) => void;
@@ -226,6 +227,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
     updatedAt: l.updatedAt,
     vendorName: l.vendorName ?? null,
     vendorEmail: l.vendorEmail ?? null,
+    cartName: l.cartName ?? null,
   });
 
   const logLocationSummary = (source: string, locations: any[]) => {
@@ -295,6 +297,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
     socket.on('dispatch:returned', refreshCarts);
     socket.on('dispatch:reconciled', refreshCarts);
     socket.on('dispatch:deleted', refreshCarts);
+    socket.on('dispatch:archived', refreshCarts);
 
     // inventory events
     socket.on('inventory:created', (row) => {
@@ -402,7 +405,10 @@ export function AppProvider({ children }: { children: ReactNode }) {
   };
 
   const addSales = async (txns: SaleTransaction[]) => {
-    // send each txn to backend; socket event will update state
+    const errors: string[] = [];
+    let success = 0;
+
+    // Send each txn to backend; no local fallback to prevent unverifiable sales records.
     for (const txn of txns) {
       try {
         const res = await fetch(`${API_BASE}/api/sales`, {
@@ -412,18 +418,17 @@ export function AppProvider({ children }: { children: ReactNode }) {
           credentials: 'include',
         });
         if (!res.ok) {
-          // fallback local on error response
-          setSales((prev) => [txn, ...prev]);
-          setInventory((prev) => prev.map((item) => item.name === txn.product ? { ...item, currentStock: Math.max(0, item.currentStock - txn.quantity) } : item));
+          const body = await res.json().catch(() => ({}));
+          errors.push(body?.error || `Failed to record sale for ${txn.product}`);
           continue;
         }
-        // Server will broadcast sales:created and inventory:bulk via socket — no local update needed
+        success += 1;
       } catch (e) {
-        // fallback local on network error
-        setSales((prev) => [txn, ...prev]);
-        setInventory((prev) => prev.map((item) => item.name === txn.product ? { ...item, currentStock: Math.max(0, item.currentStock - txn.quantity) } : item));
+        errors.push(`Network error while recording sale for ${txn.product}`);
       }
     }
+
+    return { success, failed: errors.length, errors };
   };
 
   const addInventory = async (item: any) => {
