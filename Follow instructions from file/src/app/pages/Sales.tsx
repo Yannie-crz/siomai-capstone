@@ -102,9 +102,11 @@ export function Sales() {
   const updateCartItem = (index: number, updates: Partial<Pick<CartItem, "qty" | "unitPrice">>) => {
     setCart((prev) => prev.map((item, idx) => {
       if (idx !== index) return item;
+      const nextQty = updates.qty ?? item.qty;
+      const nextUnitPrice = isAdmin ? (updates.unitPrice ?? item.unitPrice) : item.unitPrice;
       const next = calculateItemTotals(
-        updates.qty ?? item.qty,
-        updates.unitPrice ?? item.unitPrice,
+        nextQty,
+        nextUnitPrice,
         item.addOnPrice
       );
       return {
@@ -174,7 +176,9 @@ export function Sales() {
       date: TODAY,
       product: item.name,
       quantity: item.qty,
-      unitPrice: item.unitPrice,
+      unitPrice: isVendor
+        ? (inventoryProducts.find((p) => p.id === item.productId)?.price ?? item.unitPrice)
+        : item.unitPrice,
       total: item.total,
       paymentType: "cash",
       cartId: activeCartId,
@@ -796,14 +800,20 @@ export function Sales() {
                             className="h-8 w-20"
                           />
                           <label className="text-[11px] text-gray-500">Unit</label>
-                          <Input
-                            type="number"
-                            min={0}
-                            step="0.01"
-                            value={item.unitPrice}
-                            onChange={(e) => updateCartItem(idx, { unitPrice: Number(e.target.value) || 0 })}
-                            className="h-8 w-24"
-                          />
+                          {isAdmin ? (
+                            <Input
+                              type="number"
+                              min={0}
+                              step="0.01"
+                              value={item.unitPrice}
+                              onChange={(e) => updateCartItem(idx, { unitPrice: Number(e.target.value) || 0 })}
+                              className="h-8 w-24"
+                            />
+                          ) : (
+                            <span className="text-xs text-gray-600 bg-gray-100 rounded-md px-2 py-1">
+                              ₱{item.unitPrice}
+                            </span>
+                          )}
                         </div>
                       </div>
                       <div className="flex items-center gap-2 flex-shrink-0">

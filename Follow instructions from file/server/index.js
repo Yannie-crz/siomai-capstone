@@ -893,6 +893,25 @@ app.post('/api/sales', requireAuth, async (req, res) => {
     const normalizedCartId = Number.isFinite(Number(cartId)) ? Number(cartId) : null;
     const dayKey = (date || new Date().toISOString()).split('T')[0];
 
+    const { data: invItem, error: invErr } = await supabase
+      .from('inventory')
+      .select('id, name, current_stock, price')
+      .eq('name', product)
+      .maybeSingle();
+    if (invErr) throw invErr;
+
+    let effectiveUnitPrice = Number(unitPrice);
+    if (req.user.role !== 'admin') {
+      if (!invItem) {
+        return res.status(400).json({ error: 'Unknown product. Vendors can only sell listed inventory items.' });
+      }
+      const lockedPrice = Number(invItem.price || 0);
+      if (Math.abs(Number(unitPrice) - lockedPrice) > 0.0001) {
+        return res.status(403).json({ error: 'Product price is admin-controlled and cannot be changed by vendor' });
+      }
+      effectiveUnitPrice = lockedPrice;
+    }
+
     let activeDispatch = null;
     if (req.user.role !== 'admin') {
       const { data: dispatchRow, error: dispatchErr } = await supabase
@@ -958,7 +977,7 @@ app.post('/api/sales', requireAuth, async (req, res) => {
       .insert({
         date: date || new Date().toISOString(),
         product, quantity,
-        unit_price: unitPrice,
+        unit_price: effectiveUnitPrice,
         total,
         payment_type: paymentType,
         user_id: resolvedUserId
@@ -968,12 +987,6 @@ app.post('/api/sales', requireAuth, async (req, res) => {
     if (error) throw error;
     
     // Decrement inventory
-    const { data: invItem } = await supabase
-      .from('inventory')
-      .select('id, current_stock')
-      .eq('name', product)
-      .single();
-    
     if (invItem) {
       await supabase
         .from('inventory')
