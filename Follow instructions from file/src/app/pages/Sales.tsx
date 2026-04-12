@@ -1,6 +1,7 @@
 import { useMemo, useState, useEffect } from "react";
 import { Plus, Search, Filter, ShoppingCart, X, Trash2, TrendingUp, Clock } from "lucide-react";
 import { useApp } from "../context/AppContext";
+import { Input } from "../components/ui/input";
 
 const fallbackProducts = [
   { id: 1, name: "Pork Siomai", price: 8 },
