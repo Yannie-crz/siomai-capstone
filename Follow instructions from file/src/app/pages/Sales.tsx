@@ -215,6 +215,15 @@ export function Sales() {
 
   const canVendorRecordSales = !isVendor || !!activeCartId;
 
+  const selectProductByIndex = (index: number) => {
+    if (!Number.isFinite(index) || inventoryProducts.length === 0) {
+      setSelectedProductIndex(0);
+      return;
+    }
+    const safeIndex = Math.min(inventoryProducts.length - 1, Math.max(0, index));
+    setSelectedProductIndex(safeIndex);
+  };
+
   const updateCartItem = (index: number, updates: Partial<Pick<CartItem, "qty" | "unitPrice">>) => {
     setCart((prev) => prev.map((item, idx) => {
       if (idx !== index) return item;
@@ -786,12 +795,30 @@ export function Sales() {
                     No products available right now.
                   </p>
                 )}
+                {inventoryProducts.length > 0 && (
+                  <select
+                    value={String(selectedProductIndex)}
+                    onChange={(e) => selectProductByIndex(Number(e.target.value))}
+                    className="w-full mb-2 px-3 py-2 rounded-xl border border-gray-200 bg-white text-sm text-gray-700 focus:outline-none focus:ring-2 focus:ring-orange-400"
+                  >
+                    {inventoryProducts.map((p, idx) => (
+                      <option key={`${p.selectionKey}-opt-${idx}`} value={idx}>
+                        {p.name} (P{p.price})
+                      </option>
+                    ))}
+                  </select>
+                )}
                 <div className="grid grid-cols-2 gap-2">
                   {inventoryProducts.map((p, idx) => (
                     <button
                       key={`${p.selectionKey}-${idx}`}
                       type="button"
-                      onClick={() => setSelectedProductIndex(idx)}
+                      onMouseDown={(e) => {
+                        e.preventDefault();
+                        selectProductByIndex(idx);
+                      }}
+                      onClick={() => selectProductByIndex(idx)}
+                      onTouchStart={() => selectProductByIndex(idx)}
                       aria-pressed={selectedProductIndex === idx}
                       className={`px-3 py-2.5 rounded-xl text-sm text-left transition-all border ${
                         selectedProductIndex === idx
@@ -804,6 +831,9 @@ export function Sales() {
                     </button>
                   ))}
                 </div>
+                <p className="mt-1 text-xs text-gray-400">
+                  Selected: {inventoryProducts[selectedProductIndex]?.name || "None"}
+                </p>
               </div>
 
               <div>
