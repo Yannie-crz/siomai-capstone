@@ -33,12 +33,14 @@ type ProductOption = {
   name: string;
   price: number;
   inventoryId?: number | null;
+  category?: string | null;
 };
 
 type VendorDispatchItem = {
   id: number;
   inventoryId?: number | null;
   itemName: string;
+  itemCategory?: string | null;
   unitPrice?: number | null;
 };
 
@@ -52,6 +54,14 @@ const getToday = () => new Date().toISOString().split("T")[0];
 const dateOnly = (value?: string) => (value || "").split("T")[0];
 const clamp = (value: number, min: number, max: number) => Math.min(max, Math.max(min, value));
 const normalizeProductKey = (value?: string) => String(value || "").trim().toLowerCase();
+const normalizeCategoryKey = (value?: string | null) => String(value || "").trim().toLowerCase();
+const SELLABLE_VENDOR_CATEGORIES = new Set(["siomai", "menu", "product"]);
+const isSellableMenuProduct = (category?: string | null, name?: string) => {
+  const categoryKey = normalizeCategoryKey(category);
+  if (SELLABLE_VENDOR_CATEGORIES.has(categoryKey)) return true;
+  const productKey = normalizeProductKey(name);
+  return productKey.includes("siomai");
+};
 
 const calculateItemTotals = (qty: number, unitPrice: number, addOnPrice: number) => {
   const safeQty = clamp(Number(qty) || 1, 1, MAX_QTY_PER_ITEM);
@@ -87,8 +97,11 @@ export function Sales() {
         name: i.name,
         price: Number(i.price || 0),
         inventoryId: Number(i.id),
+        category: i.category || null,
       }))
       .filter((item) => Number.isFinite(item.id));
+
+    const sellableItems = items.filter((item) => isSellableMenuProduct(item.category, item.name));
 
     const dispatchOptions: ProductOption[] = vendorDispatchItems
       .filter((item) => item.itemName)
@@ -99,13 +112,15 @@ export function Sales() {
           name: item.itemName,
           price: Number(item.unitPrice || 0),
           inventoryId: invId,
+          category: item.itemCategory || null,
         };
-      });
+      })
+      .filter((item) => isSellableMenuProduct(item.category, item.name));
 
     if (isVendor) {
-      const merged: ProductOption[] = [...items];
+      const merged: ProductOption[] = [...sellableItems];
       const seen = new Set<string>(
-        items.map((item) => `${item.inventoryId ?? "name"}:${normalizeProductKey(item.name)}`)
+        sellableItems.map((item) => `${item.inventoryId ?? "name"}:${normalizeProductKey(item.name)}`)
       );
 
       for (const option of dispatchOptions) {
@@ -115,12 +130,14 @@ export function Sales() {
         merged.push(option);
       }
 
-      return merged;
+      return merged.length > 0
+        ? merged
+        : fallbackProducts.map((p) => ({ ...p, inventoryId: null, category: "siomai" }));
     }
 
     return items.length > 0
       ? items
-      : fallbackProducts.map((p) => ({ ...p, inventoryId: null }));
+      : fallbackProducts.map((p) => ({ ...p, inventoryId: null, category: "siomai" }));
   }, [inventory, isVendor, vendorDispatchItems]);
 
   const [selectedProduct, setSelectedProduct] = useState<number>(inventoryProducts[0]?.id ?? 0);
@@ -152,6 +169,7 @@ export function Sales() {
                 id: Number(item?.id || idx + 1),
                 inventoryId: Number.isFinite(Number(item?.inventoryId)) ? Number(item.inventoryId) : null,
                 itemName: String(item?.itemName || '').trim(),
+                itemCategory: typeof item?.itemCategory === "string" ? item.itemCategory : null,
                 unitPrice: Number(item?.unitPrice || 0),
               }))
               .filter((item) => item.itemName)

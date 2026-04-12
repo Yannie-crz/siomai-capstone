@@ -898,12 +898,20 @@ app.post('/api/sales', requireAuth, async (req, res) => {
       .toLowerCase()
       .replace(/[^a-z0-9]+/g, ' ')
       .trim();
+    const normalizeCategory = (value) => String(value || '').trim().toLowerCase();
+    const sellableCategories = new Set(['siomai', 'menu', 'product']);
+    const isSellableInventoryItem = (item) => {
+      const categoryKey = normalizeCategory(item?.category);
+      if (sellableCategories.has(categoryKey)) return true;
+      const nameKey = canonicalizeProduct(item?.name || item?.item_name);
+      return nameKey.includes('siomai');
+    };
 
     let invItem = null;
     if (normalizedInventoryId !== null) {
       const { data: byId, error: byIdErr } = await supabase
         .from('inventory')
-        .select('id, name, current_stock, price')
+        .select('id, name, category, current_stock, price')
         .eq('id', normalizedInventoryId)
         .maybeSingle();
       if (byIdErr) throw byIdErr;
@@ -913,7 +921,7 @@ app.post('/api/sales', requireAuth, async (req, res) => {
     if (!invItem) {
       const { data: byName, error: byNameErr } = await supabase
         .from('inventory')
-        .select('id, name, current_stock, price')
+        .select('id, name, category, current_stock, price')
         .ilike('name', normalizedProduct)
         .order('id', { ascending: true })
         .limit(1)
@@ -925,7 +933,7 @@ app.post('/api/sales', requireAuth, async (req, res) => {
     if (!invItem) {
       const { data: allInv, error: allInvErr } = await supabase
         .from('inventory')
-        .select('id, name, current_stock, price');
+        .select('id, name, category, current_stock, price');
       if (allInvErr) throw allInvErr;
       const normalizedKey = canonicalizeProduct(normalizedProduct);
       invItem = (allInv || []).find((row) => {
@@ -940,7 +948,7 @@ app.post('/api/sales', requireAuth, async (req, res) => {
     if (req.user.role !== 'admin' && !invItem) {
       const { data: dispatchWithItems, error: dispatchWithItemsErr } = await supabase
         .from('cart_dispatches')
-        .select('id, dispatch_items(id, inventory_id, item_name, unit_price)')
+        .select('id, dispatch_items(id, inventory_id, item_name, item_category, unit_price)')
         .eq('vendor_id', resolvedUserId)
         .eq('status', 'dispatched')
         .order('dispatch_time', { ascending: false })
@@ -961,7 +969,7 @@ app.post('/api/sales', requireAuth, async (req, res) => {
       if (matchedDispatchItem?.inventory_id) {
         const { data: invByDispatchId, error: invByDispatchIdErr } = await supabase
           .from('inventory')
-          .select('id, name, current_stock, price')
+          .select('id, name, category, current_stock, price')
           .eq('id', matchedDispatchItem.inventory_id)
           .maybeSingle();
         if (invByDispatchIdErr) throw invByDispatchIdErr;
@@ -972,6 +980,7 @@ app.post('/api/sales', requireAuth, async (req, res) => {
         invItem = {
           id: matchedDispatchItem.inventory_id || null,
           name: matchedDispatchItem.item_name || normalizedProduct,
+          category: matchedDispatchItem.item_category || null,
           current_stock: null,
           price: matchedDispatchItem.unit_price ?? unitPrice,
         };
@@ -984,6 +993,9 @@ app.post('/api/sales', requireAuth, async (req, res) => {
     if (req.user.role !== 'admin') {
       if (!invItem) {
         return res.status(400).json({ error: 'Unknown product. Vendors can only sell listed inventory items.' });
+      }
+      if (!isSellableInventoryItem(invItem)) {
+        return res.status(403).json({ error: 'Selected item is not allowed for vendor sales' });
       }
       const lockedPrice = Number(invItem.price || 0);
       if (Math.abs(Number(unitPrice) - lockedPrice) > 0.0001) {
