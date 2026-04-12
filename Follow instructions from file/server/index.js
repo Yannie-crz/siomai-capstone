@@ -1522,6 +1522,21 @@ app.post('/api/dispatches', requireAuth, async (req, res) => {
   if (!Number.isFinite(normalizedVendorId) || !Number.isFinite(normalizedCartId)) {
     return res.status(400).json({ error: 'vendorId and cartId must be valid numbers' });
   }
+
+  const normalizedItems = (Array.isArray(items) ? items : [])
+    .map((item) => ({
+      inventoryId: Number.isFinite(Number(item?.inventoryId)) ? Number(item.inventoryId) : null,
+      itemName: String(item?.itemName || '').trim(),
+      itemCategory: String(item?.itemCategory || '').trim(),
+      quantityOut: Number(item?.quantityOut || 0),
+      unit: String(item?.unit || '').trim(),
+      unitPrice: Number(item?.unitPrice || 0),
+    }))
+    .filter((item) => item.itemName && Number.isFinite(item.quantityOut) && item.quantityOut > 0);
+
+  if (!normalizedItems.length) {
+    return res.status(400).json({ error: 'At least one item with quantity greater than 0 is required' });
+  }
   
   try {
     const { data: cartInUse, error: cartInUseErr } = await supabase
@@ -1559,6 +1574,53 @@ app.post('/api/dispatches', requireAuth, async (req, res) => {
       });
     }
 
+    const unlinkedItems = normalizedItems
+      .filter((item) => !Number.isFinite(Number(item.inventoryId)))
+      .map((item) => item.itemName);
+    if (unlinkedItems.length > 0) {
+      return res.status(400).json({
+        error: `Dispatch items must be linked to inventory: ${unlinkedItems.join(', ')}`,
+      });
+    }
+
+    const requestedByInventoryId = new Map();
+    for (const item of normalizedItems) {
+      const inventoryId = Number(item.inventoryId);
+      requestedByInventoryId.set(
+        inventoryId,
+        Number(requestedByInventoryId.get(inventoryId) || 0) + Number(item.quantityOut)
+      );
+    }
+
+    const inventoryIds = Array.from(requestedByInventoryId.keys());
+    const { data: inventoryRows, error: inventoryErr } = await supabase
+      .from('inventory')
+      .select('id, name, current_stock')
+      .in('id', inventoryIds);
+    if (inventoryErr) throw inventoryErr;
+
+    const stockById = new Map((inventoryRows || []).map((row) => [Number(row.id), row]));
+    const missingInventoryIds = inventoryIds.filter((id) => !stockById.has(id));
+    if (missingInventoryIds.length > 0) {
+      return res.status(400).json({
+        error: `Some selected inventory items no longer exist: ${missingInventoryIds.join(', ')}`,
+      });
+    }
+
+    const insufficient = [];
+    for (const [inventoryId, requestedQty] of requestedByInventoryId.entries()) {
+      const row = stockById.get(inventoryId);
+      const available = Number(row?.current_stock || 0);
+      if (available < requestedQty) {
+        insufficient.push(`${row?.name || `Item ${inventoryId}`}: requested ${requestedQty}, available ${available}`);
+      }
+    }
+    if (insufficient.length > 0) {
+      return res.status(400).json({
+        error: `Insufficient inventory stock for dispatch: ${insufficient.join('; ')}`,
+      });
+    }
+
     // Create dispatch record
     const { data: dispatch, error: dErr } = await supabase
       .from('cart_dispatches')
@@ -1574,7 +1636,7 @@ app.post('/api/dispatches', requireAuth, async (req, res) => {
     if (dErr) throw dErr;
     
     // Create dispatch items
-    const itemsToInsert = items.map(i => ({
+    const itemsToInsert = normalizedItems.map(i => ({
       dispatch_id: dispatch.id,
       inventory_id: i.inventoryId || null,
       item_name: i.itemName,
@@ -1591,20 +1653,16 @@ app.post('/api/dispatches', requireAuth, async (req, res) => {
       .select();
     if (iErr) throw iErr;
     
-    // Deduct from inventory if inventory_id is provided
-    for (const item of items) {
-      if (item.inventoryId && item.quantityOut > 0) {
-        await supabase.rpc('decrement_stock', {
-          item_id: item.inventoryId,
-          amount: item.quantityOut
-        }).catch(() => {
-          // If RPC doesn't exist, fall back to manual update
-          return supabase
-            .from('inventory')
-            .update({ current_stock: supabase.raw(`current_stock - ${item.quantityOut}`) })
-            .eq('id', item.inventoryId);
-        });
-      }
+    // Deduct from inventory using validated quantities.
+    for (const [inventoryId, requestedQty] of requestedByInventoryId.entries()) {
+      const row = stockById.get(inventoryId);
+      const available = Number(row?.current_stock || 0);
+      const nextStock = Math.max(0, available - Number(requestedQty));
+      const { error: stockUpdateErr } = await supabase
+        .from('inventory')
+        .update({ current_stock: nextStock })
+        .eq('id', inventoryId);
+      if (stockUpdateErr) throw stockUpdateErr;
     }
     
     const { data: cartInfo } = await supabase

@@ -128,19 +128,22 @@ export function Dispatch() {
         const invItem = inventory.find(i => 
           i.name.toLowerCase() === item.name.toLowerCase()
         );
+        const availableStock = Number(invItem?.currentStock || 0);
+        const hasInventoryLink = Boolean(invItem?.id);
+        const suggestedQty = hasInventoryLink ? Math.min(item.defaultQty, Math.max(0, availableStock)) : 0;
         items.push({
           inventoryId: invItem?.id,
           itemName: item.name,
           itemCategory: cat.category,
-          quantityOut: item.defaultQty,
-          unit: item.unit,
+          quantityOut: suggestedQty,
+          unit: invItem?.unit || item.unit,
           unitPrice: invItem?.price || item.price
         });
       });
     });
     setDispatchItems(items);
     const checks: Record<string, boolean> = {};
-    items.forEach((i) => { checks[i.itemName] = true; });
+    items.forEach((i) => { checks[i.itemName] = Boolean(i.inventoryId) && Number(i.quantityOut) > 0; });
     setItemChecks(checks);
   };
 
@@ -634,17 +637,32 @@ export function Dispatch() {
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
                     {dispatchItems
                       .filter(i => i.itemCategory === cat.category)
-                      .map((item) => (
+                      .map((item) => {
+                        const linkedInventory = item.inventoryId
+                          ? inventory.find((inv) => Number(inv.id) === Number(item.inventoryId))
+                          : undefined;
+                        const maxQty = Number.isFinite(Number(linkedInventory?.currentStock))
+                          ? Number(linkedInventory?.currentStock)
+                          : 0;
+                        const isUnavailable = !item.inventoryId || maxQty <= 0;
+
+                        return (
                         <div key={item.itemName} className="flex flex-col sm:flex-row sm:items-center gap-3 p-3 border rounded-lg">
                           <input
                             type="checkbox"
                             checked={itemChecks[item.itemName] ?? true}
+                            disabled={isUnavailable}
                             onChange={(e) => {
                               const checked = e.target.checked;
                               setItemChecks((prev) => ({ ...prev, [item.itemName]: checked }));
                               setDispatchItems((prev) => prev.map((i) =>
                                 i.itemName === item.itemName
-                                  ? { ...i, quantityOut: checked ? Math.max(i.quantityOut, getDefaultQty(i.itemName)) : 0 }
+                                  ? {
+                                      ...i,
+                                      quantityOut: checked
+                                        ? Math.min(maxQty, Math.max(i.quantityOut, getDefaultQty(i.itemName)))
+                                        : 0,
+                                    }
                                   : i
                               ));
                             }}
@@ -655,12 +673,17 @@ export function Dispatch() {
                             <p className="text-sm text-muted-foreground">
                               ₱{item.unitPrice} per {item.unit}
                             </p>
+                            <p className={`text-xs ${isUnavailable ? 'text-red-500' : 'text-muted-foreground'}`}>
+                              {item.inventoryId
+                                ? `Available: ${maxQty} ${item.unit}`
+                                : 'Not linked to inventory'}
+                            </p>
                           </div>
                           <div className="flex flex-wrap items-center gap-2 justify-between sm:justify-end">
                             <Button
                               variant="outline"
                               size="icon"
-                              disabled={!itemChecks[item.itemName]}
+                              disabled={!itemChecks[item.itemName] || isUnavailable}
                               onClick={() => {
                                 setDispatchItems(prev => prev.map(i => 
                                   i.itemName === item.itemName 
@@ -673,12 +696,15 @@ export function Dispatch() {
                             </Button>
                             <Input
                               type="number"
+                              min={0}
+                              max={Math.max(0, maxQty)}
                               value={item.quantityOut}
-                              disabled={!itemChecks[item.itemName]}
+                              disabled={!itemChecks[item.itemName] || isUnavailable}
                               onChange={(e) => {
                                 const val = parseInt(e.target.value) || 0;
+                                const next = Math.min(Math.max(0, val), Math.max(0, maxQty));
                                 setDispatchItems(prev => prev.map(i =>
-                                  i.itemName === item.itemName ? { ...i, quantityOut: val } : i
+                                  i.itemName === item.itemName ? { ...i, quantityOut: next } : i
                                 ));
                               }}
                               className="w-20 text-center"
@@ -686,11 +712,11 @@ export function Dispatch() {
                             <Button
                               variant="outline"
                               size="icon"
-                              disabled={!itemChecks[item.itemName]}
+                              disabled={!itemChecks[item.itemName] || isUnavailable || item.quantityOut >= maxQty}
                               onClick={() => {
                                 setDispatchItems(prev => prev.map(i =>
                                   i.itemName === item.itemName 
-                                    ? { ...i, quantityOut: i.quantityOut + 10 }
+                                    ? { ...i, quantityOut: Math.min(maxQty, i.quantityOut + 10) }
                                     : i
                                 ));
                               }}
@@ -699,7 +725,8 @@ export function Dispatch() {
                             </Button>
                           </div>
                         </div>
-                      ))}
+                        );
+                      })}
                   </div>
                 </div>
               ))}
