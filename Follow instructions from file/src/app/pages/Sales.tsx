@@ -51,6 +51,7 @@ const BUNDLE_PRICE = 20;
 const getToday = () => new Date().toISOString().split("T")[0];
 const dateOnly = (value?: string) => (value || "").split("T")[0];
 const clamp = (value: number, min: number, max: number) => Math.min(max, Math.max(min, value));
+const normalizeProductKey = (value?: string) => String(value || "").trim().toLowerCase();
 
 const calculateItemTotals = (qty: number, unitPrice: number, addOnPrice: number) => {
   const safeQty = clamp(Number(qty) || 1, 1, MAX_QTY_PER_ITEM);
@@ -89,28 +90,32 @@ export function Sales() {
       }))
       .filter((item) => Number.isFinite(item.id));
 
+    const dispatchOptions: ProductOption[] = vendorDispatchItems
+      .filter((item) => item.itemName)
+      .map((item, idx) => {
+        const invId = Number.isFinite(Number(item.inventoryId)) ? Number(item.inventoryId) : null;
+        return {
+          id: invId ?? -Math.abs(Number(item.id || idx + 1)),
+          name: item.itemName,
+          price: Number(item.unitPrice || 0),
+          inventoryId: invId,
+        };
+      });
+
     if (isVendor) {
-      if (vendorDispatchItems.length > 0) {
-        const seen = new Set<string>();
-        return vendorDispatchItems
-          .filter((item) => item.itemName)
-          .map((item, idx) => {
-            const invId = Number.isFinite(Number(item.inventoryId)) ? Number(item.inventoryId) : null;
-            return {
-              id: invId ?? -Math.abs(Number(item.id || idx + 1)),
-              name: item.itemName,
-              price: Number(item.unitPrice || 0),
-              inventoryId: invId,
-            };
-          })
-          .filter((item) => {
-            const key = `${item.inventoryId ?? 'name'}:${item.name.toLowerCase()}`;
-            if (seen.has(key)) return false;
-            seen.add(key);
-            return true;
-          });
+      const merged: ProductOption[] = [...items];
+      const seen = new Set<string>(
+        items.map((item) => `${item.inventoryId ?? "name"}:${normalizeProductKey(item.name)}`)
+      );
+
+      for (const option of dispatchOptions) {
+        const key = `${option.inventoryId ?? "name"}:${normalizeProductKey(option.name)}`;
+        if (seen.has(key)) continue;
+        seen.add(key);
+        merged.push(option);
       }
-      return items;
+
+      return merged;
     }
 
     return items.length > 0
@@ -213,7 +218,7 @@ export function Sales() {
       return;
     }
     if (isVendor && inventoryProducts.length === 0) {
-      window.alert("No available products for your dispatched cart yet. Please refresh and try again.");
+      window.alert("No products available right now. Please refresh and try again.");
       return;
     }
     const product = inventoryProducts.find((p) => p.id === selectedProduct);
@@ -740,7 +745,7 @@ export function Sales() {
                 <label className="text-sm font-medium text-gray-600 block mb-1">Select Product</label>
                 {isVendor && inventoryProducts.length === 0 && (
                   <p className="text-xs text-amber-600 mb-2">
-                    No dispatched products found for your active cart yet.
+                    No products available right now.
                   </p>
                 )}
                 <div className="grid grid-cols-2 gap-2">
