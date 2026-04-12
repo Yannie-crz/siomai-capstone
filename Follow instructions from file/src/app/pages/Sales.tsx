@@ -104,8 +104,6 @@ export function Sales() {
       }))
       .filter((item) => Number.isFinite(item.id));
 
-    const sellableItems = items.filter((item) => isSellableMenuProduct(item.category, item.name));
-
     const dispatchOptions: ProductOption[] = vendorDispatchItems
       .filter((item) => item.itemName)
       .map((item, idx) => {
@@ -122,19 +120,7 @@ export function Sales() {
       .filter((item) => isSellableMenuProduct(item.category, item.name));
 
     if (isVendor) {
-      const merged: ProductOption[] = [...sellableItems];
-      const seen = new Set<string>(
-        sellableItems.map((item) => `${item.inventoryId ?? "name"}:${normalizeProductKey(item.name)}`)
-      );
-
-      for (const option of dispatchOptions) {
-        const key = `${option.inventoryId ?? "name"}:${normalizeProductKey(option.name)}`;
-        if (seen.has(key)) continue;
-        seen.add(key);
-        merged.push(option);
-      }
-
-      return merged;
+      return dispatchOptions;
     }
 
     return items;
@@ -772,21 +758,8 @@ export function Sales() {
                 <label className="text-sm font-medium text-gray-600 block mb-1">Select Product</label>
                 {inventoryProducts.length === 0 && (
                   <p className="text-xs text-amber-600 mb-2">
-                    No products available right now.
+                    {isVendor ? "No dispatched sellable products available for this cart." : "No products available right now."}
                   </p>
-                )}
-                {inventoryProducts.length > 0 && (
-                  <select
-                    value={String(selectedProductIndex)}
-                    onChange={(e) => selectProductByIndex(Number(e.target.value))}
-                    className="w-full mb-2 px-3 py-2 rounded-xl border border-gray-200 bg-white text-sm text-gray-700 focus:outline-none focus:ring-2 focus:ring-orange-400"
-                  >
-                    {inventoryProducts.map((p, idx) => (
-                      <option key={`${p.selectionKey}-opt-${idx}`} value={idx}>
-                        {p.name} (P{p.price})
-                      </option>
-                    ))}
-                  </select>
                 )}
                 <div className="grid grid-cols-2 gap-2">
                   {inventoryProducts.map((p, idx) => (
@@ -811,9 +784,6 @@ export function Sales() {
                     </button>
                   ))}
                 </div>
-                <p className="mt-1 text-xs text-gray-400">
-                  Selected: {inventoryProducts[selectedProductIndex]?.name || "None"}
-                </p>
               </div>
 
               <div>
