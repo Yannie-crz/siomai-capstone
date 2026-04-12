@@ -160,7 +160,7 @@ export function Sales() {
         }));
   }, [inventory, isVendor, vendorDispatchItems]);
 
-  const [selectedProductKey, setSelectedProductKey] = useState<string>(inventoryProducts[0]?.selectionKey ?? "");
+  const [selectedProductIndex, setSelectedProductIndex] = useState<number>(0);
   const [qty, setQty] = useState(1);
   const [selectedAddOns, setSelectedAddOns] = useState<number[]>([]);
   const [search, setSearch] = useState("");
@@ -205,13 +205,13 @@ export function Sales() {
 
   useEffect(() => {
     if (inventoryProducts.length === 0) {
-      setSelectedProductKey("");
+      setSelectedProductIndex(0);
       return;
     }
-    if (!inventoryProducts.find((p) => p.selectionKey === selectedProductKey)) {
-      setSelectedProductKey(inventoryProducts[0]?.selectionKey ?? "");
+    if (selectedProductIndex < 0 || selectedProductIndex >= inventoryProducts.length) {
+      setSelectedProductIndex(0);
     }
-  }, [inventoryProducts, selectedProductKey]);
+  }, [inventoryProducts.length, selectedProductIndex]);
 
   const canVendorRecordSales = !isVendor || !!activeCartId;
 
@@ -259,7 +259,7 @@ export function Sales() {
       window.alert("No products available right now. Please refresh and try again.");
       return;
     }
-    const product = inventoryProducts.find((p) => p.selectionKey === selectedProductKey);
+    const product = inventoryProducts[selectedProductIndex];
     if (!product) {
       window.alert("Select a valid product first.");
       return;
@@ -787,14 +787,14 @@ export function Sales() {
                   </p>
                 )}
                 <div className="grid grid-cols-2 gap-2">
-                  {inventoryProducts.map((p) => (
+                  {inventoryProducts.map((p, idx) => (
                     <button
-                      key={p.selectionKey}
+                      key={`${p.selectionKey}-${idx}`}
                       type="button"
-                      onClick={() => setSelectedProductKey(p.selectionKey)}
-                      aria-pressed={selectedProductKey === p.selectionKey}
+                      onClick={() => setSelectedProductIndex(idx)}
+                      aria-pressed={selectedProductIndex === idx}
                       className={`px-3 py-2.5 rounded-xl text-sm text-left transition-all border ${
-                        selectedProductKey === p.selectionKey
+                        selectedProductIndex === idx
                           ? "border-orange-400 bg-orange-50 text-orange-700"
                           : "border-gray-200 bg-gray-50 text-gray-700 hover:bg-gray-100"
                       }`}
@@ -857,7 +857,7 @@ export function Sales() {
               {/* Price Preview */}
               <div className="bg-orange-50 rounded-xl p-3 border border-orange-100">
                 {(() => {
-                  const product = inventoryProducts.find((p) => p.selectionKey === selectedProductKey);
+                  const product = inventoryProducts[selectedProductIndex];
                   const unitPrice = product?.price ?? 0;
                   const safeQty = Math.min(MAX_QTY_PER_ITEM, Math.max(1, qty));
                   const bundles = Math.floor(safeQty / BUNDLE_QTY);
