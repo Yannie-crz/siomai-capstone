@@ -3,12 +3,6 @@ import { Plus, Search, Filter, ShoppingCart, X, Trash2, TrendingUp, Clock } from
 import { useApp } from "../context/AppContext";
 import { Input } from "../components/ui/input";
 
-const fallbackProducts = [
-  { id: 1, name: "Pork Siomai", price: 8 },
-  { id: 2, name: "Shrimp Siomai", price: 10 },
-  { id: 3, name: "Beef Siomai", price: 10 },
-  { id: 4, name: "Special Siomai", price: 12 },
-];
 const addOns = [
   { id: 1, name: "Toasted Garlic", price: 5 },
   { id: 2, name: "Chili Sauce", price: 5 },
@@ -140,24 +134,10 @@ export function Sales() {
         merged.push(option);
       }
 
-      return merged.length > 0
-        ? merged
-        : fallbackProducts.map((p) => ({
-            ...p,
-            inventoryId: null,
-            category: "siomai",
-            selectionKey: buildSelectionKey(null, p.name, p.id),
-          }));
+      return merged;
     }
 
-    return items.length > 0
-      ? items
-      : fallbackProducts.map((p) => ({
-          ...p,
-          inventoryId: null,
-          category: "siomai",
-          selectionKey: buildSelectionKey(null, p.name, p.id),
-        }));
+    return items;
   }, [inventory, isVendor, vendorDispatchItems]);
 
   const [selectedProductIndex, setSelectedProductIndex] = useState<number>(0);
@@ -264,7 +244,7 @@ export function Sales() {
       alert(`Cart limit reached (${MAX_CART_ITEMS} items). Record the sale before adding more.`);
       return;
     }
-    if (isVendor && inventoryProducts.length === 0) {
+    if (inventoryProducts.length === 0) {
       window.alert("No products available right now. Please refresh and try again.");
       return;
     }
@@ -790,7 +770,7 @@ export function Sales() {
 
               <div>
                 <label className="text-sm font-medium text-gray-600 block mb-1">Select Product</label>
-                {isVendor && inventoryProducts.length === 0 && (
+                {inventoryProducts.length === 0 && (
                   <p className="text-xs text-amber-600 mb-2">
                     No products available right now.
                   </p>
