@@ -28,6 +28,20 @@ type CartItem = {
   bundleSummary?: string;
 };
 
+type ProductOption = {
+  id: number;
+  name: string;
+  price: number;
+  inventoryId?: number | null;
+};
+
+type VendorDispatchItem = {
+  id: number;
+  inventoryId?: number | null;
+  itemName: string;
+  unitPrice?: number | null;
+};
+
 const MAX_CART_ITEMS = 50;
 const MAX_QTY_PER_ITEM = 200;
 
@@ -61,14 +75,50 @@ export function Sales() {
   const [showForm, setShowForm] = useState(false);
   const [cart, setCart] = useState<CartItem[]>([]);
   const [activeCartId, setActiveCartId] = useState<number | null>(null);
-  const inventoryProducts = useMemo(() => {
-    const items = (inventory || [])
-      .filter((i) => i.name)
-      .map((i) => ({ id: i.id, name: i.name, price: i.price }));
-    return items.length > 0 ? items : fallbackProducts;
-  }, [inventory]);
+  const [activeCartName, setActiveCartName] = useState<string | null>(null);
+  const [vendorDispatchItems, setVendorDispatchItems] = useState<VendorDispatchItem[]>([]);
 
-  const [selectedProduct, setSelectedProduct] = useState(inventoryProducts[0].id);
+  const inventoryProducts = useMemo<ProductOption[]>(() => {
+    const items: ProductOption[] = (inventory || [])
+      .filter((i) => i.name)
+      .map((i) => ({
+        id: Number(i.id),
+        name: i.name,
+        price: Number(i.price || 0),
+        inventoryId: Number(i.id),
+      }))
+      .filter((item) => Number.isFinite(item.id));
+
+    if (isVendor) {
+      if (vendorDispatchItems.length > 0) {
+        const seen = new Set<string>();
+        return vendorDispatchItems
+          .filter((item) => item.itemName)
+          .map((item, idx) => {
+            const invId = Number.isFinite(Number(item.inventoryId)) ? Number(item.inventoryId) : null;
+            return {
+              id: invId ?? -Math.abs(Number(item.id || idx + 1)),
+              name: item.itemName,
+              price: Number(item.unitPrice || 0),
+              inventoryId: invId,
+            };
+          })
+          .filter((item) => {
+            const key = `${item.inventoryId ?? 'name'}:${item.name.toLowerCase()}`;
+            if (seen.has(key)) return false;
+            seen.add(key);
+            return true;
+          });
+      }
+      return items;
+    }
+
+    return items.length > 0
+      ? items
+      : fallbackProducts.map((p) => ({ ...p, inventoryId: null }));
+  }, [inventory, isVendor, vendorDispatchItems]);
+
+  const [selectedProduct, setSelectedProduct] = useState<number>(inventoryProducts[0]?.id ?? 0);
   const [qty, setQty] = useState(1);
   const [selectedAddOns, setSelectedAddOns] = useState<number[]>([]);
   const [search, setSearch] = useState("");
@@ -88,13 +138,35 @@ export function Sales() {
     if (!isVendor) return;
     fetch(`${import.meta.env.VITE_API_BASE || "http://localhost:4000"}/api/dispatches/today`, { credentials: "include" })
       .then((r) => r.ok ? r.json() : null)
-      .then((data) => setActiveCartId(data?.cartId ?? null))
-      .catch(() => setActiveCartId(null));
+      .then((data) => {
+        setActiveCartId(data?.cartId ?? null);
+        setActiveCartName(data?.cartName ?? null);
+        const dispatchItems: VendorDispatchItem[] = Array.isArray(data?.items)
+          ? data.items
+              .map((item: any, idx: number) => ({
+                id: Number(item?.id || idx + 1),
+                inventoryId: Number.isFinite(Number(item?.inventoryId)) ? Number(item.inventoryId) : null,
+                itemName: String(item?.itemName || '').trim(),
+                unitPrice: Number(item?.unitPrice || 0),
+              }))
+              .filter((item) => item.itemName)
+          : [];
+        setVendorDispatchItems(dispatchItems);
+      })
+      .catch(() => {
+        setActiveCartId(null);
+        setActiveCartName(null);
+        setVendorDispatchItems([]);
+      });
   }, [isVendor]);
 
   useEffect(() => {
+    if (inventoryProducts.length === 0) {
+      setSelectedProduct(0);
+      return;
+    }
     if (!inventoryProducts.find((p) => p.id === selectedProduct)) {
-      setSelectedProduct(inventoryProducts[0]?.id ?? fallbackProducts[0].id);
+      setSelectedProduct(inventoryProducts[0]?.id ?? 0);
     }
   }, [inventoryProducts, selectedProduct]);
 
@@ -140,6 +212,10 @@ export function Sales() {
       alert(`Cart limit reached (${MAX_CART_ITEMS} items). Record the sale before adding more.`);
       return;
     }
+    if (isVendor && inventoryProducts.length === 0) {
+      window.alert("No available products for your dispatched cart yet. Please refresh and try again.");
+      return;
+    }
     const product = inventoryProducts.find((p) => p.id === selectedProduct);
     if (!product) {
       window.alert("Select a valid product first.");
@@ -148,7 +224,7 @@ export function Sales() {
     const chosenAddOns = addOns.filter((a) => selectedAddOns.includes(a.id));
     const addOnPrice = chosenAddOns.reduce((s, a) => s + a.price, 0);
     const computed = calculateItemTotals(qty, product.price, addOnPrice);
-    const inventoryId = inventory.some((row) => row.id === product.id) ? product.id : null;
+    const inventoryId = Number.isFinite(Number(product.inventoryId)) ? Number(product.inventoryId) : null;
 
     setCart([...cart, {
       productId: product.id,
@@ -184,9 +260,7 @@ export function Sales() {
       product: item.name,
       quantity: item.qty,
       inventoryId: item.inventoryId ?? null,
-      unitPrice: isVendor
-        ? (inventoryProducts.find((p) => p.id === (item.inventoryId ?? item.productId))?.price ?? item.unitPrice)
-        : item.unitPrice,
+      unitPrice: item.unitPrice,
       total: item.total,
       paymentType: "cash",
       cartId: activeCartId,
@@ -657,13 +731,18 @@ export function Sales() {
               {isVendor && (
                 <div className="bg-blue-50 border border-blue-100 rounded-xl p-3 text-xs text-blue-700">
                   {activeCartId
-                    ? `Active Cart: Cart ${activeCartId}. GPS and cart assignment are required for every sale.`
+                    ? `Active Cart: ${activeCartName || `Cart ${activeCartId}`}. GPS and cart assignment are required for every sale.`
                     : "No active dispatched cart detected. You cannot record sales yet."}
                 </div>
               )}
 
               <div>
                 <label className="text-sm font-medium text-gray-600 block mb-1">Select Product</label>
+                {isVendor && inventoryProducts.length === 0 && (
+                  <p className="text-xs text-amber-600 mb-2">
+                    No dispatched products found for your active cart yet.
+                  </p>
+                )}
                 <div className="grid grid-cols-2 gap-2">
                   {inventoryProducts.map((p) => (
                     <button
@@ -775,6 +854,7 @@ export function Sales() {
 
               <button
                 onClick={addToCart}
+                disabled={isVendor && inventoryProducts.length === 0}
                 className="w-full py-2.5 rounded-xl bg-gray-100 hover:bg-gray-200 text-sm font-medium text-gray-700 transition-colors flex items-center justify-center gap-2"
               >
                 <Plus className="w-4 h-4" />

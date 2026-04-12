@@ -894,6 +894,10 @@ app.post('/api/sales', requireAuth, async (req, res) => {
     const normalizedCartId = Number.isFinite(Number(cartId)) ? Number(cartId) : null;
     const normalizedInventoryId = Number.isFinite(Number(inventoryId)) ? Number(inventoryId) : null;
     const dayKey = (date || new Date().toISOString()).split('T')[0];
+    const canonicalizeProduct = (value) => String(value || '')
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, ' ')
+      .trim();
 
     let invItem = null;
     if (normalizedInventoryId !== null) {
@@ -923,8 +927,55 @@ app.post('/api/sales', requireAuth, async (req, res) => {
         .from('inventory')
         .select('id, name, current_stock, price');
       if (allInvErr) throw allInvErr;
-      const normalizedKey = normalizedProduct.toLowerCase();
-      invItem = (allInv || []).find((row) => String(row.name || '').trim().toLowerCase() === normalizedKey) || null;
+      const normalizedKey = canonicalizeProduct(normalizedProduct);
+      invItem = (allInv || []).find((row) => {
+        const rowKey = canonicalizeProduct(row.name);
+        if (!rowKey) return false;
+        return rowKey === normalizedKey
+          || rowKey.includes(normalizedKey)
+          || normalizedKey.includes(rowKey);
+      }) || null;
+    }
+
+    if (req.user.role !== 'admin' && !invItem) {
+      const { data: dispatchWithItems, error: dispatchWithItemsErr } = await supabase
+        .from('cart_dispatches')
+        .select('id, dispatch_items(id, inventory_id, item_name, unit_price)')
+        .eq('vendor_id', resolvedUserId)
+        .eq('status', 'dispatched')
+        .order('dispatch_time', { ascending: false })
+        .limit(1)
+        .maybeSingle();
+      if (dispatchWithItemsErr) throw dispatchWithItemsErr;
+
+      const productKey = canonicalizeProduct(normalizedProduct);
+      const matchedDispatchItem = (dispatchWithItems?.dispatch_items || []).find((item) => {
+        const itemKey = canonicalizeProduct(item.item_name);
+        if (normalizedInventoryId && item.inventory_id === normalizedInventoryId) return true;
+        if (!itemKey || !productKey) return false;
+        return itemKey === productKey
+          || itemKey.includes(productKey)
+          || productKey.includes(itemKey);
+      }) || null;
+
+      if (matchedDispatchItem?.inventory_id) {
+        const { data: invByDispatchId, error: invByDispatchIdErr } = await supabase
+          .from('inventory')
+          .select('id, name, current_stock, price')
+          .eq('id', matchedDispatchItem.inventory_id)
+          .maybeSingle();
+        if (invByDispatchIdErr) throw invByDispatchIdErr;
+        invItem = invByDispatchId || null;
+      }
+
+      if (!invItem && matchedDispatchItem) {
+        invItem = {
+          id: matchedDispatchItem.inventory_id || null,
+          name: matchedDispatchItem.item_name || normalizedProduct,
+          current_stock: null,
+          price: matchedDispatchItem.unit_price ?? unitPrice,
+        };
+      }
     }
 
     const resolvedProductName = invItem?.name || normalizedProduct;
@@ -1016,7 +1067,7 @@ app.post('/api/sales', requireAuth, async (req, res) => {
     if (error) throw error;
     
     // Decrement inventory
-    if (invItem) {
+    if (invItem && Number.isFinite(Number(invItem.id)) && Number.isFinite(Number(invItem.current_stock))) {
       await supabase
         .from('inventory')
         .update({ current_stock: invItem.current_stock - quantity })
@@ -1082,10 +1133,10 @@ app.post('/api/sales', requireAuth, async (req, res) => {
           .eq('dispatch_id', dispatch.id);
 
         if (Array.isArray(dItems) && dItems.length > 0) {
-          const lowerName = String(resolvedProductName || '').toLowerCase();
+          const lowerName = canonicalizeProduct(resolvedProductName);
           const match = dItems.find((i) =>
             (invItem?.id && i.inventory_id === invItem.id) ||
-            (i.item_name && i.item_name.toLowerCase() === lowerName)
+            (i.item_name && canonicalizeProduct(i.item_name) === lowerName)
           );
 
           if (match) {
