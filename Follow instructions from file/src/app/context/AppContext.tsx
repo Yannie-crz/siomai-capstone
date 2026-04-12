@@ -83,6 +83,8 @@ export type LocationRecord = {
   status: string;
   quadrantKey?: string;
   updatedAt?: string;
+  vendorName?: string | null;
+  vendorEmail?: string | null;
 };
 
 // Dispatch types for cart load-out system
@@ -222,6 +224,8 @@ export function AppProvider({ children }: { children: ReactNode }) {
     status: l.status,
     quadrantKey: l.quadrantKey,
     updatedAt: l.updatedAt,
+    vendorName: l.vendorName ?? null,
+    vendorEmail: l.vendorEmail ?? null,
   });
 
   const logLocationSummary = (source: string, locations: any[]) => {
@@ -239,6 +243,13 @@ export function AppProvider({ children }: { children: ReactNode }) {
     // connect socket and fetch initial locations (send cookies)
     const socket = io(API_BASE, { withCredentials: true });
 
+    const refreshCarts = () => {
+      fetch(`${API_BASE}/api/carts`, { credentials: 'include' })
+        .then((r) => r.ok ? r.json() : [])
+        .then((data) => setCarts(data))
+        .catch(() => {});
+    };
+
     fetch(`${API_BASE}/api/locations`, { credentials: 'include' }).then((r) => r.ok ? r.json() : []).then((data) => {
       console.log('[AppContext] Fetched locations:', data);
       logLocationSummary('Initial fetch raw locations', data);
@@ -249,9 +260,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
     }).catch((err) => console.error('[AppContext] Fetch locations error:', err));
 
     // fetch carts (vendors + path history)
-    fetch(`${API_BASE}/api/carts`, { credentials: 'include' }).then((r) => r.ok ? r.json() : []).then((data) => {
-      setCarts(data);
-    }).catch(() => {});
+    refreshCarts();
 
     socket.on("location:update", (loc) => {
       // Skip if this update was already handled by the HTTP response
@@ -279,8 +288,13 @@ export function AppProvider({ children }: { children: ReactNode }) {
       // Only show notification for other users' updates (not own updates which were handled by HTTP)
       addNotification({ id: `loc-${mapped.id}-${Date.now()}`, type: 'location', text: `Location updated: ${mapped.location}` });
       // refresh carts list so admin sees path updates
-      fetch(`${API_BASE}/api/carts`, { credentials: 'include' }).then((r) => r.json()).then((data) => setCarts(data)).catch(() => {});
+      refreshCarts();
     });
+
+    socket.on('dispatch:created', refreshCarts);
+    socket.on('dispatch:returned', refreshCarts);
+    socket.on('dispatch:reconciled', refreshCarts);
+    socket.on('dispatch:deleted', refreshCarts);
 
     // inventory events
     socket.on('inventory:created', (row) => {

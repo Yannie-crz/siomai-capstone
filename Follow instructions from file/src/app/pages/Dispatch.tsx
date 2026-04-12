@@ -73,6 +73,14 @@ export function Dispatch() {
   const [selectedDispatch, setSelectedDispatch] = useState<CartDispatch | null>(null);
   const [returnItems, setReturnItems] = useState<Array<{itemId: number, quantityReturned: number}>>([]);
 
+  const activeCartIds = useMemo(() => {
+    return new Set(
+      dispatches
+        .filter(d => d.status === 'dispatched' && Number.isFinite(Number(d.cartId)))
+        .map(d => Number(d.cartId))
+    );
+  }, [dispatches]);
+
   // Fetch dispatches and vendors
   useEffect(() => {
     const fetchData = async () => {
@@ -147,6 +155,12 @@ export function Dispatch() {
   // Create new dispatch
   const handleCreateDispatch = async () => {
     if (!selectedVendor || !selectedCart || dispatchItems.length === 0) return;
+
+    const selectedCartId = Number(selectedCart);
+    if (activeCartIds.has(selectedCartId)) {
+      window.alert('This cart is currently assigned to an active dispatch. Please choose an available cart.');
+      return;
+    }
     
     try {
       const res = await fetch(`${API_BASE}/api/dispatches`, {
@@ -155,21 +169,25 @@ export function Dispatch() {
         credentials: 'include',
         body: JSON.stringify({
           vendorId: parseInt(selectedVendor),
-          cartId: parseInt(selectedCart),
+          cartId: selectedCartId,
           items: dispatchItems.filter(i => i.quantityOut > 0),
           notes: dispatchNotes
         })
       });
       
-      if (res.ok) {
-        const newDispatch = await res.json();
-        setDispatches(prev => [newDispatch, ...prev]);
-        setShowNewDispatch(false);
-        setSelectedVendor("");
-        setSelectedCart("");
-        setDispatchItems([]);
-        setDispatchNotes("");
+      if (!res.ok) {
+        const payload = await res.json().catch(() => ({}));
+        window.alert(payload?.error || 'Failed to create dispatch');
+        return;
       }
+
+      const newDispatch = await res.json();
+      setDispatches(prev => [newDispatch, ...prev]);
+      setShowNewDispatch(false);
+      setSelectedVendor("");
+      setSelectedCart("");
+      setDispatchItems([]);
+      setDispatchNotes("");
     } catch (err) {
       console.error('Failed to create dispatch:', err);
     }
@@ -220,6 +238,29 @@ export function Dispatch() {
       }
     } catch (err) {
       console.error('Failed to reconcile:', err);
+    }
+  };
+
+  const handleDeleteDispatch = async (dispatchId: number) => {
+    const confirmed = window.confirm(
+      "Delete this dispatch? This can only be undone by creating a new dispatch."
+    );
+    if (!confirmed) return;
+
+    try {
+      const res = await fetch(`${API_BASE}/api/dispatches/${dispatchId}`, {
+        method: 'DELETE',
+        credentials: 'include'
+      });
+
+      if (res.ok) {
+        setDispatches(prev => prev.filter(d => d.id !== dispatchId));
+      } else {
+        const payload = await res.json().catch(() => ({}));
+        console.error('Failed to delete dispatch:', payload?.error || res.statusText);
+      }
+    } catch (err) {
+      console.error('Failed to delete dispatch:', err);
     }
   };
 
@@ -543,11 +584,14 @@ export function Dispatch() {
                     <SelectValue placeholder="Choose a cart..." />
                   </SelectTrigger>
                   <SelectContent>
-                    {cartUnits.map(c => (
-                      <SelectItem key={c.id} value={c.id.toString()}>
-                        {c.name}
-                      </SelectItem>
-                    ))}
+                    {cartUnits.map(c => {
+                      const inUse = activeCartIds.has(Number(c.id));
+                      return (
+                        <SelectItem key={c.id} value={c.id.toString()} disabled={inUse}>
+                          {c.name}{inUse ? ' (In Use)' : ''}
+                        </SelectItem>
+                      );
+                    })}
                   </SelectContent>
                 </Select>
               </div>
@@ -668,7 +712,7 @@ export function Dispatch() {
             
             <DialogFooter>
               <Button variant="outline" onClick={() => setShowNewDispatch(false)}>Cancel</Button>
-              <Button onClick={handleCreateDispatch} disabled={!selectedVendor || !selectedCart}>
+              <Button onClick={handleCreateDispatch} disabled={!selectedVendor || !selectedCart || activeCartIds.has(Number(selectedCart))}>
                 <Truck className="h-4 w-4 mr-2" />
                 Dispatch Cart
               </Button>
@@ -809,6 +853,16 @@ export function Dispatch() {
                             Record Return
                           </Button>
                         )}
+                        {dispatch.status === 'dispatched' && (
+                          <Button
+                            variant="destructive"
+                            size="sm"
+                            className="flex-1 h-10"
+                            onClick={() => handleDeleteDispatch(dispatch.id)}
+                          >
+                            Delete Dispatch
+                          </Button>
+                        )}
                         {dispatch.status === 'returned' && (
                           <Button
                             variant="outline"
@@ -894,6 +948,15 @@ export function Dispatch() {
                               }}
                             >
                               Record Return
+                            </Button>
+                          )}
+                          {dispatch.status === 'dispatched' && (
+                            <Button
+                              variant="destructive"
+                              size="sm"
+                              onClick={() => handleDeleteDispatch(dispatch.id)}
+                            >
+                              Delete
                             </Button>
                           )}
                           {dispatch.status === 'returned' && (

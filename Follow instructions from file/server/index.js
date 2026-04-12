@@ -431,7 +431,12 @@ app.put('/api/notification-preferences', requireAuth, async (req, res) => {
 
 app.get("/api/locations", requireAuth, async (req, res) => {
   try {
-    let query = supabase.from('locations').select('*');
+    let query = supabase
+      .from('locations')
+      .select(`
+        id, user_id, lat, lng, location, coordinates, sales, status, quadrant_key, updated_at,
+        vendor:users!locations_user_id_fkey(id, name, email)
+      `);
     if (req.user.role !== 'admin') {
       query = query.eq('user_id', req.user.id);
     }
@@ -447,7 +452,9 @@ app.get("/api/locations", requireAuth, async (req, res) => {
       sales: row.sales,
       status: row.status,
       quadrantKey: row.quadrant_key,
-      updatedAt: row.updated_at
+      updatedAt: row.updated_at,
+      vendorName: row.vendor?.name || null,
+      vendorEmail: row.vendor?.email || null,
     }));
     res.json(mapped);
   } catch (err) {
@@ -516,6 +523,12 @@ app.post("/api/locations", requireAuth, async (req, res) => {
       quadrant_key,
       created_at: now
     });
+
+    const { data: vendor } = await supabase
+      .from('users')
+      .select('name, email')
+      .eq('id', userId)
+      .maybeSingle();
     
     const mapped = {
       id: result.id,
@@ -527,7 +540,9 @@ app.post("/api/locations", requireAuth, async (req, res) => {
       sales: result.sales,
       status: result.status,
       quadrantKey: result.quadrant_key,
-      updatedAt: result.updated_at
+      updatedAt: result.updated_at,
+      vendorName: vendor?.name || null,
+      vendorEmail: vendor?.email || null,
     };
     
     console.log('[locations] Response:', { id: mapped.id, userId: mapped.userId, status: mapped.status });
@@ -591,6 +606,32 @@ app.get('/api/carts', requireAuth, async (req, res) => {
     // Get location history for all vendors in ONE query (grouped by user_id)
     const vendorIds = (allVendors || []).map(v => v.id);
     if (vendorIds.length === 0) return res.json([]);
+
+    const { data: activeDispatches, error: adErr } = await supabase
+      .from('cart_dispatches')
+      .select(`
+        id,
+        vendor_id,
+        cart_id,
+        dispatch_time,
+        cart:carts!cart_dispatches_cart_id_fkey(id, name)
+      `)
+      .in('vendor_id', vendorIds)
+      .eq('status', 'dispatched')
+      .order('dispatch_time', { ascending: false });
+    if (adErr) throw adErr;
+
+    const activeDispatchByVendor = {};
+    for (const d of activeDispatches || []) {
+      if (activeDispatchByVendor[d.vendor_id]) continue;
+      activeDispatchByVendor[d.vendor_id] = {
+        dispatchId: d.id,
+        cartId: d.cart?.id || d.cart_id || null,
+        cartName: d.cart?.name || null,
+        dispatchTime: d.dispatch_time,
+      };
+    }
+
     const { data: allHistory, error: hErr } = await supabase
       .from('location_history')
       .select('user_id, lat, lng, location, coordinates, quadrant_key, created_at')
@@ -629,13 +670,20 @@ app.get('/api/carts', requireAuth, async (req, res) => {
     }
     
     // Build results
-    const results = (allVendors || []).map(v => ({
-      vendorId: v.id,
-      vendorName: v.name,
-      email: v.email,
-      lastLocation: locationByVendor[v.id] || null,
-      path: historyByVendor[v.id] || []
-    }));
+    const results = (allVendors || []).map(v => {
+      const activeDispatch = activeDispatchByVendor[v.id] || null;
+      return {
+        vendorId: v.id,
+        vendorName: v.name,
+        email: v.email,
+        assignedCartId: activeDispatch?.cartId || null,
+        assignedCartName: activeDispatch?.cartName || null,
+        activeDispatchId: activeDispatch?.dispatchId || null,
+        activeDispatchTime: activeDispatch?.dispatchTime || null,
+        lastLocation: locationByVendor[v.id] || null,
+        path: historyByVendor[v.id] || []
+      };
+    });
     
     res.json(results);
   } catch (err) {
@@ -1208,6 +1256,7 @@ app.get('/api/dispatches/today', requireAuth, async (req, res) => {
       .select(`*, cart:carts!cart_dispatches_cart_id_fkey(id, name), dispatch_items(*)`)
       .eq('vendor_id', vendorId)
       .eq('dispatch_date', today)
+      .eq('status', 'dispatched')
       .single();
     
     if (error && error.code !== 'PGRST116') throw error; // PGRST116 = no rows
@@ -1250,14 +1299,55 @@ app.post('/api/dispatches', requireAuth, async (req, res) => {
   if (!vendorId || !cartId || !items || !items.length) {
     return res.status(400).json({ error: 'vendorId, cartId, and items are required' });
   }
+
+  const normalizedVendorId = Number(vendorId);
+  const normalizedCartId = Number(cartId);
+  if (!Number.isFinite(normalizedVendorId) || !Number.isFinite(normalizedCartId)) {
+    return res.status(400).json({ error: 'vendorId and cartId must be valid numbers' });
+  }
   
   try {
+    const { data: cartInUse, error: cartInUseErr } = await supabase
+      .from('cart_dispatches')
+      .select(`
+        id,
+        vendor:users!cart_dispatches_vendor_id_fkey(name),
+        cart:carts!cart_dispatches_cart_id_fkey(name)
+      `)
+      .eq('cart_id', normalizedCartId)
+      .eq('status', 'dispatched')
+      .maybeSingle();
+    if (cartInUseErr) throw cartInUseErr;
+
+    if (cartInUse) {
+      return res.status(409).json({
+        error: `${cartInUse.cart?.name || 'Selected cart'} is already assigned to ${cartInUse.vendor?.name || 'another vendor'}`
+      });
+    }
+
+    const { data: vendorActiveDispatch, error: vendorActiveErr } = await supabase
+      .from('cart_dispatches')
+      .select(`
+        id,
+        cart:carts!cart_dispatches_cart_id_fkey(name)
+      `)
+      .eq('vendor_id', normalizedVendorId)
+      .eq('status', 'dispatched')
+      .maybeSingle();
+    if (vendorActiveErr) throw vendorActiveErr;
+
+    if (vendorActiveDispatch) {
+      return res.status(409).json({
+        error: `This vendor already has an active dispatch on ${vendorActiveDispatch.cart?.name || 'another cart'}`
+      });
+    }
+
     // Create dispatch record
     const { data: dispatch, error: dErr } = await supabase
       .from('cart_dispatches')
       .insert({
-        vendor_id: vendorId,
-        cart_id: cartId,
+        vendor_id: normalizedVendorId,
+        cart_id: normalizedCartId,
         dispatched_by: req.user.id,
         notes,
         status: 'dispatched'
@@ -1326,10 +1416,66 @@ app.post('/api/dispatches', requireAuth, async (req, res) => {
       }))
     };
     
-    emitToUserAndAdmin(vendorId, 'dispatch:created', result);
+    emitToUserAndAdmin(normalizedVendorId, 'dispatch:created', result);
     res.json(result);
   } catch (err) {
     console.error('[dispatch] create error:', err);
+    res.status(500).json({ error: err.message });
+  }
+});
+
+// Delete dispatch (admin only - for misclicks)
+app.delete('/api/dispatches/:id', requireAuth, async (req, res) => {
+  if (req.user.role !== 'admin') return res.status(403).json({ error: 'Admin only' });
+
+  const dispatchId = parseInt(req.params.id);
+  if (!Number.isFinite(dispatchId)) return res.status(400).json({ error: 'Invalid dispatch id' });
+
+  try {
+    const { data: dispatch, error: dErr } = await supabase
+      .from('cart_dispatches')
+      .select('*, dispatch_items(*)')
+      .eq('id', dispatchId)
+      .single();
+    if (dErr) throw dErr;
+
+    if (!dispatch) return res.status(404).json({ error: 'Dispatch not found' });
+    if (dispatch.status !== 'dispatched') {
+      return res.status(400).json({ error: 'Only dispatched carts can be deleted' });
+    }
+
+    for (const item of dispatch.dispatch_items || []) {
+      if (!item.inventory_id || !item.quantity_out) continue;
+
+      const { data: inv } = await supabase
+        .from('inventory')
+        .select('current_stock')
+        .eq('id', item.inventory_id)
+        .single();
+      if (inv) {
+        await supabase
+          .from('inventory')
+          .update({ current_stock: inv.current_stock + item.quantity_out })
+          .eq('id', item.inventory_id);
+      }
+    }
+
+    const { error: itemsErr } = await supabase
+      .from('dispatch_items')
+      .delete()
+      .eq('dispatch_id', dispatchId);
+    if (itemsErr) throw itemsErr;
+
+    const { error: dispatchErr } = await supabase
+      .from('cart_dispatches')
+      .delete()
+      .eq('id', dispatchId);
+    if (dispatchErr) throw dispatchErr;
+
+    emitToUserAndAdmin(dispatch.vendor_id, 'dispatch:deleted', { id: dispatchId });
+    res.json({ success: true, id: dispatchId });
+  } catch (err) {
+    console.error('[dispatch] delete error:', err);
     res.status(500).json({ error: err.message });
   }
 });

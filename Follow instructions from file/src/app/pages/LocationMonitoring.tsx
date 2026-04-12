@@ -371,23 +371,40 @@ export function LocationMonitoring() {
   const mapLng = liveCoords?.lng ?? activeCoords?.lng ?? 121.0322;
   const mapLabel = isGpsEnabled && liveCoords ? "Live GPS Position" : (activeLocation?.location ?? "Enable GPS to track location");
 
+  const vendorNameById = new Map(
+    (carts || []).map((cart: any) => [Number(cart.vendorId), cart.vendorName || null])
+  );
+
+  const assignedCartCount = isAdmin
+    ? (carts || []).filter((cart: any) => Boolean(cart.assignedCartId)).length
+    : 0;
+
   // Get all active cart locations for admin map view
   const activeCartLocations = isAdmin 
-    ? locationHistory
-        .filter((loc) => loc.status === 'active')
-        .map((loc) => {
-          const coords = parseCoords(loc.coordinates);
+    ? (carts || [])
+        .filter((cart: any) => Boolean(cart.assignedCartId) && cart.lastLocation?.status === 'active')
+        .map((cart: any) => {
+          const coords = parseCoords(cart.lastLocation?.coordinates);
+          if (!coords) return null;
+          const cartLabel = cart.assignedCartName || `Cart ${cart.assignedCartId}`;
+          const vendorLabel = cart.vendorName || 'Unknown Vendor';
           return {
-            lat: coords?.lat ?? 14.6565,
-            lng: coords?.lng ?? 121.0322,
-            label: loc.location,
-            id: loc.id,
+            lat: coords.lat,
+            lng: coords.lng,
+            label: `${cartLabel} - ${vendorLabel}`,
+            id: cart.vendorId,
           };
         })
+        .filter(Boolean) as Array<{ lat: number; lng: number; label: string; id?: number }>
     : [];
 
   // Revenue chart with live data from Supabase
-  const displayLocationHistory = locationHistory;
+  const displayLocationHistory = isAdmin
+    ? locationHistory.map((loc) => ({
+        ...loc,
+        vendorName: loc.vendorName || vendorNameById.get(Number(loc.userId)) || null,
+      }))
+    : locationHistory;
   const topLocations = [...displayLocationHistory]
     .reduce((acc: Record<string, number>, loc) => {
       acc[loc.location] = (acc[loc.location] || 0) + loc.sales;
@@ -494,25 +511,29 @@ export function LocationMonitoring() {
         <div className="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden">
           <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 p-4 border-b border-gray-100">
             <h3 className="font-semibold text-gray-800">Cart Locator Indicators</h3>
-            <span className="text-xs text-gray-400">{(carts || []).length} carts · online if active in last {CART_ONLINE_THRESHOLD_MINUTES} min</span>
+            <span className="text-xs text-gray-400">{assignedCartCount} assigned carts · online if active in last {CART_ONLINE_THRESHOLD_MINUTES} min</span>
           </div>
           <div className="divide-y divide-gray-50">
             {(carts || []).length === 0 ? (
               <div className="px-4 py-8 text-sm text-gray-400 text-center">No cart trackers available yet.</div>
             ) : (
-              (carts || []).map((cart: any, idx: number) => {
+              (carts || []).map((cart: any) => {
                 const lastSeen = getCartLastSeen(cart);
                 const online = isCartOnline(cart);
                 const cartLoc = cart.lastLocation;
                 const quadrantLabel = cartLoc ? getQuadrantLabel(cartLoc.quadrantKey, cartLoc.lat, cartLoc.lng) : "Unknown";
+                const hasAssignedCart = Boolean(cart.assignedCartId);
+                const cartLabel = cart.assignedCartName || "No Cart Assigned";
                 return (
-                  <div key={cart.vendorId || idx} className="px-4 py-3 flex flex-col sm:flex-row sm:items-start sm:justify-between gap-2">
+                  <div key={cart.vendorId} className="px-4 py-3 flex flex-col sm:flex-row sm:items-start sm:justify-between gap-2">
                     <div>
                       <p className="text-sm font-semibold text-gray-800">
-                        Cart No. {idx + 1} · {cart.vendorName}
+                        {cartLabel} · {cart.vendorName || "Unknown vendor"}
                       </p>
                       <p className="text-sm text-gray-600">
-                        Last seen on {cart.lastLocation?.location || "Unknown location"}
+                        {hasAssignedCart
+                          ? `Last seen on ${cart.lastLocation?.location || "Unknown location"}`
+                          : "No active cart assigned to this vendor"}
                       </p>
                       <div className="flex items-center gap-3 mt-1">
                         <p className="text-xs text-gray-400">
@@ -527,11 +548,17 @@ export function LocationMonitoring() {
                     </div>
                     <span
                       className={`mt-0.5 inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-medium self-start sm:self-auto ${
-                        online ? "bg-green-50 text-green-700" : "bg-gray-100 text-gray-500"
+                        !hasAssignedCart
+                          ? "bg-blue-50 text-blue-700"
+                          : online
+                            ? "bg-green-50 text-green-700"
+                            : "bg-gray-100 text-gray-500"
                       }`}
                     >
-                      <div className={`w-1.5 h-1.5 rounded-full ${online ? "bg-green-500 animate-pulse" : "bg-gray-400"}`} />
-                      {online ? "Online" : "Offline"}
+                      {hasAssignedCart && (
+                        <div className={`w-1.5 h-1.5 rounded-full ${online ? "bg-green-500 animate-pulse" : "bg-gray-400"}`} />
+                      )}
+                      {!hasAssignedCart ? "Unassigned" : online ? "Online" : "Offline"}
                     </span>
                   </div>
                 );
@@ -700,6 +727,9 @@ export function LocationMonitoring() {
               >
                 <div className="flex items-start justify-between gap-3">
                   <div className="min-w-0">
+                    {isAdmin && (
+                      <p className="text-[11px] text-gray-500 mb-0.5 truncate">{loc.vendorName || "Unknown vendor"}</p>
+                    )}
                     <p className="text-sm font-semibold text-gray-800 truncate">{loc.location}</p>
                     <p className="text-xs text-gray-400">{new Date(loc.date).toLocaleDateString()}</p>
                     <p className="text-xs text-gray-400 mt-1 font-mono truncate">{loc.coordinates}</p>
@@ -762,7 +792,12 @@ export function LocationMonitoring() {
                     <td className="px-4 py-3">
                       <div className="flex items-center gap-2">
                         <MapPin className={`w-4 h-4 flex-shrink-0 ${online ? "text-orange-500" : "text-gray-400"}`} />
-                        <span className="text-sm font-medium text-gray-800">{loc.location}</span>
+                        <div>
+                          <span className="text-sm font-medium text-gray-800">{loc.location}</span>
+                          {isAdmin && (
+                            <p className="text-xs text-gray-400">{loc.vendorName || "Unknown vendor"}</p>
+                          )}
+                        </div>
                       </div>
                     </td>
                     <td className="px-4 py-3 text-xs text-gray-400 font-mono">{loc.coordinates}</td>
@@ -802,7 +837,11 @@ export function LocationMonitoring() {
           <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 mb-3">
             <div>
               <h3 className="font-semibold text-gray-800">{selectedLoc.location}</h3>
-              <p className="text-xs text-gray-400">{selectedLoc.date} · Sales: ₱{selectedLoc.sales.toLocaleString()}</p>
+              <p className="text-xs text-gray-400">
+                {selectedLoc.date}
+                {isAdmin ? ` · ${selectedLoc.vendorName || "Unknown vendor"}` : ""}
+                {` · Sales: ₱${selectedLoc.sales.toLocaleString()}`}
+              </p>
             </div>
             <button onClick={() => setSelectedLoc(null)} className="p-1.5 rounded-lg hover:bg-gray-100">
               <X className="w-4 h-4 text-gray-500" />
@@ -811,7 +850,7 @@ export function LocationMonitoring() {
           <OSMMap
             lat={parseCoords(selectedLoc.coordinates)?.lat ?? 14.6565}
             lng={parseCoords(selectedLoc.coordinates)?.lng ?? 121.0322}
-            label={selectedLoc.location}
+            label={isAdmin ? `${selectedLoc.location} - ${selectedLoc.vendorName || "Unknown vendor"}` : selectedLoc.location}
             height="h-48 sm:h-56"
           />
         </div>
