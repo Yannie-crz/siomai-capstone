@@ -16,6 +16,10 @@ app.use(cors({ origin: process.env.FRONTEND_ORIGIN || 'http://localhost:5173', c
 app.use(cookieParser());
 app.use(express.json());
 
+app.get('/healthz', (req, res) => {
+  res.status(200).json({ status: 'ok', time: new Date().toISOString() });
+});
+
 const server = http.createServer(app);
 const io = new Server(server, { cors: { origin: "*" } });
 
