@@ -34,6 +34,7 @@ type ProductOption = {
   price: number;
   inventoryId?: number | null;
   category?: string | null;
+  selectionKey: string;
 };
 
 type VendorDispatchItem = {
@@ -56,6 +57,13 @@ const clamp = (value: number, min: number, max: number) => Math.min(max, Math.ma
 const normalizeProductKey = (value?: string) => String(value || "").trim().toLowerCase();
 const normalizeCategoryKey = (value?: string | null) => String(value || "").trim().toLowerCase();
 const SELLABLE_VENDOR_CATEGORIES = new Set(["siomai", "menu", "product"]);
+const buildSelectionKey = (inventoryId?: number | null, fallbackName?: string, fallbackId?: number | string) => {
+  const normalizedInvId = Number.isFinite(Number(inventoryId)) ? Number(inventoryId) : null;
+  if (normalizedInvId !== null) return `inv:${normalizedInvId}`;
+  const nameKey = normalizeProductKey(fallbackName);
+  const fallbackKey = String(fallbackId ?? "0");
+  return `name:${nameKey}:${fallbackKey}`;
+};
 const isSellableMenuProduct = (category?: string | null, name?: string) => {
   const categoryKey = normalizeCategoryKey(category);
   if (SELLABLE_VENDOR_CATEGORIES.has(categoryKey)) return true;
@@ -98,6 +106,7 @@ export function Sales() {
         price: Number(i.price || 0),
         inventoryId: Number(i.id),
         category: i.category || null,
+        selectionKey: buildSelectionKey(Number(i.id), i.name, i.id),
       }))
       .filter((item) => Number.isFinite(item.id));
 
@@ -113,6 +122,7 @@ export function Sales() {
           price: Number(item.unitPrice || 0),
           inventoryId: invId,
           category: item.itemCategory || null,
+          selectionKey: buildSelectionKey(invId, item.itemName, item.id || idx + 1),
         };
       })
       .filter((item) => isSellableMenuProduct(item.category, item.name));
@@ -132,15 +142,25 @@ export function Sales() {
 
       return merged.length > 0
         ? merged
-        : fallbackProducts.map((p) => ({ ...p, inventoryId: null, category: "siomai" }));
+        : fallbackProducts.map((p) => ({
+            ...p,
+            inventoryId: null,
+            category: "siomai",
+            selectionKey: buildSelectionKey(null, p.name, p.id),
+          }));
     }
 
     return items.length > 0
       ? items
-      : fallbackProducts.map((p) => ({ ...p, inventoryId: null, category: "siomai" }));
+      : fallbackProducts.map((p) => ({
+          ...p,
+          inventoryId: null,
+          category: "siomai",
+          selectionKey: buildSelectionKey(null, p.name, p.id),
+        }));
   }, [inventory, isVendor, vendorDispatchItems]);
 
-  const [selectedProduct, setSelectedProduct] = useState<number>(inventoryProducts[0]?.id ?? 0);
+  const [selectedProductKey, setSelectedProductKey] = useState<string>(inventoryProducts[0]?.selectionKey ?? "");
   const [qty, setQty] = useState(1);
   const [selectedAddOns, setSelectedAddOns] = useState<number[]>([]);
   const [search, setSearch] = useState("");
@@ -185,13 +205,13 @@ export function Sales() {
 
   useEffect(() => {
     if (inventoryProducts.length === 0) {
-      setSelectedProduct(0);
+      setSelectedProductKey("");
       return;
     }
-    if (!inventoryProducts.find((p) => p.id === selectedProduct)) {
-      setSelectedProduct(inventoryProducts[0]?.id ?? 0);
+    if (!inventoryProducts.find((p) => p.selectionKey === selectedProductKey)) {
+      setSelectedProductKey(inventoryProducts[0]?.selectionKey ?? "");
     }
-  }, [inventoryProducts, selectedProduct]);
+  }, [inventoryProducts, selectedProductKey]);
 
   const canVendorRecordSales = !isVendor || !!activeCartId;
 
@@ -239,7 +259,7 @@ export function Sales() {
       window.alert("No products available right now. Please refresh and try again.");
       return;
     }
-    const product = inventoryProducts.find((p) => p.id === selectedProduct);
+    const product = inventoryProducts.find((p) => p.selectionKey === selectedProductKey);
     if (!product) {
       window.alert("Select a valid product first.");
       return;
@@ -769,11 +789,12 @@ export function Sales() {
                 <div className="grid grid-cols-2 gap-2">
                   {inventoryProducts.map((p) => (
                     <button
-                      key={p.id}
+                      key={p.selectionKey}
                       type="button"
-                      onClick={() => setSelectedProduct(p.id)}
+                      onClick={() => setSelectedProductKey(p.selectionKey)}
+                      aria-pressed={selectedProductKey === p.selectionKey}
                       className={`px-3 py-2.5 rounded-xl text-sm text-left transition-all border ${
-                        selectedProduct === p.id
+                        selectedProductKey === p.selectionKey
                           ? "border-orange-400 bg-orange-50 text-orange-700"
                           : "border-gray-200 bg-gray-50 text-gray-700 hover:bg-gray-100"
                       }`}
@@ -836,7 +857,7 @@ export function Sales() {
               {/* Price Preview */}
               <div className="bg-orange-50 rounded-xl p-3 border border-orange-100">
                 {(() => {
-                  const product = inventoryProducts.find((p) => p.id === selectedProduct);
+                  const product = inventoryProducts.find((p) => p.selectionKey === selectedProductKey);
                   const unitPrice = product?.price ?? 0;
                   const safeQty = Math.min(MAX_QTY_PER_ITEM, Math.max(1, qty));
                   const bundles = Math.floor(safeQty / BUNDLE_QTY);
