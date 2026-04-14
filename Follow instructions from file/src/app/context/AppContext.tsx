@@ -256,6 +256,18 @@ export function AppProvider({ children }: { children: ReactNode }) {
     cartName: l.cartName ?? null,
   });
 
+  // Normalize inventory rows from the backend (Supabase may return numeric fields as strings)
+  const normalizeInventoryItem = (it: any): InventoryItem => ({
+    id: Number(it.id),
+    name: it.name,
+    category: it.category,
+    beginningStock: Number(it.beginningStock ?? it.beginning_stock ?? 0),
+    currentStock: Number(it.currentStock ?? it.current_stock ?? 0),
+    reorderLevel: Number(it.reorderLevel ?? it.reorder_level ?? 0),
+    unit: it.unit ?? 'pcs',
+    price: Number(it.price ?? 0),
+  });
+
   const logLocationSummary = (source: string, locations: any[]) => {
     const rows = Array.isArray(locations) ? locations : [];
     console.log(`[AppContext] ${source}:`, rows.map((l: any) => ({
@@ -325,13 +337,13 @@ export function AppProvider({ children }: { children: ReactNode }) {
     socket.on('dispatch:deleted', refreshCarts);
     socket.on('dispatch:archived', refreshCarts);
 
-    // inventory events
+    // inventory events - normalize numeric fields to ensure correct comparisons
     socket.on('inventory:created', (row) => {
-      setInventory((prev) => [row, ...prev]);
+      setInventory((prev) => [normalizeInventoryItem(row), ...prev]);
       addNotification({ id: `inv-created-${row.id}`, type: 'inventory', text: `New item added: ${row.name}` });
     });
     socket.on('inventory:updated', (row) => {
-      setInventory((prev) => prev.map((p) => (p.id === row.id ? row : p)));
+      setInventory((prev) => prev.map((p) => (p.id === row.id ? normalizeInventoryItem(row) : p)));
       addNotification({ id: `inv-updated-${row.id}`, type: 'inventory', text: `Item updated: ${row.name}` });
     });
     socket.on('inventory:deleted', ({ id }) => {
@@ -339,7 +351,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
       addNotification({ id: `inv-deleted-${id}`, type: 'inventory', text: `Item deleted (id:${id})` });
     });
     socket.on('inventory:bulk', (rows) => {
-      setInventory(rows);
+      setInventory(Array.isArray(rows) ? rows.map(normalizeInventoryItem) : []);
     });
 
     // sales
@@ -397,7 +409,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     if (!currentUser) return;
     // fetch inventory, sales, expenses after login (needs auth cookie)
-    fetch(`${API_BASE}/api/inventory`, { credentials: 'include' }).then((r) => r.ok ? r.json() : []).then((data) => setInventory(data)).catch(() => {});
+    fetch(`${API_BASE}/api/inventory`, { credentials: 'include' }).then((r) => r.ok ? r.json() : []).then((data) => setInventory(Array.isArray(data) ? data.map(normalizeInventoryItem) : [])).catch(() => {});
     fetch(`${API_BASE}/api/sales`, { credentials: 'include' }).then((r) => r.ok ? r.json() : []).then((data) => setSales(data)).catch(() => {});
     fetch(`${API_BASE}/api/expenses`, { credentials: 'include' }).then((r) => r.ok ? r.json() : []).then((data) => setExpenses(data)).catch(() => {});
   }, [currentUser]);
@@ -611,7 +623,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const todaySales = isVendor ? todaySalesByUser : todaySalesAll;
   const todayExpenses = isVendor ? todayExpensesByUser : todayExpensesAll;
   const todayTransactions = isVendor ? todayTransactionsByUser : todayTransactionsAll;
-  const lowStockItems = inventory.filter((i) => i.currentStock <= i.reorderLevel);
+  const lowStockItems = inventory.filter((i) => Number(i.currentStock) <= Number(i.reorderLevel || 0));
   // Prefer the current user's active location ONLY (no fallback to other users)
   // For vendors, only show their own location
   // For admin, show the first active location (for banner display)

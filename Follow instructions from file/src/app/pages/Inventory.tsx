@@ -11,15 +11,15 @@ const categoryColors: Record<string, string> = {
 };
 
 const StatusBadge = ({ item }: { item: InventoryItem }) => {
-  if (item.currentStock === 0)
+  if (Number(item.currentStock) === 0)
     return <span className="px-2 py-0.5 rounded-full text-xs bg-red-100 text-red-700 font-medium">Out of Stock</span>;
-  if (item.currentStock <= item.reorderLevel)
+  if (Number(item.currentStock) <= Number(item.reorderLevel))
     return (
       <span className="px-2 py-0.5 rounded-full text-xs bg-red-50 text-red-600 font-medium flex items-center gap-1 w-fit">
         <AlertTriangle className="w-3 h-3" /> Low Stock
       </span>
     );
-  if (item.currentStock <= item.reorderLevel * 2)
+  if (Number(item.currentStock) <= Number(item.reorderLevel) * 2)
     return <span className="px-2 py-0.5 rounded-full text-xs bg-yellow-50 text-yellow-600 font-medium">Monitor</span>;
   return <span className="px-2 py-0.5 rounded-full text-xs bg-green-50 text-green-600 font-medium">Good</span>;
 };
@@ -126,8 +126,8 @@ export function Inventory() {
         {[
           { label: "Total Items", value: inventory.length, color: "text-orange-500", bg: "bg-orange-50" },
           { label: "Low Stock", value: lowStockItems.length, color: "text-red-500", bg: "bg-red-50" },
-          { label: "Out of Stock", value: inventory.filter((i) => i.currentStock === 0).length, color: "text-gray-600", bg: "bg-gray-100" },
-          { label: "Good Stock", value: inventory.filter((i) => i.currentStock > i.reorderLevel).length, color: "text-green-600", bg: "bg-green-50" },
+          { label: "Out of Stock", value: inventory.filter((i) => Number(i.currentStock) === 0).length, color: "text-gray-600", bg: "bg-gray-100" },
+          { label: "Good Stock", value: inventory.filter((i) => Number(i.currentStock) > Number(i.reorderLevel)).length, color: "text-green-600", bg: "bg-green-50" },
         ].map((s) => (
           <div key={s.label} className={`${s.bg} rounded-2xl p-4`}>
             <p className={`text-2xl font-bold ${s.color}`}>{s.value}</p>
@@ -200,9 +200,9 @@ export function Inventory() {
               const isEditing = editId === item.id;
               const suggestion = getSuggestion(item);
               const currentItem = isEditing ? { ...item, ...editValues } as InventoryItem : item;
-              const pct = Math.min(100, Math.round((item.currentStock / item.beginningStock) * 100));
+              const pct = Math.min(100, Math.round((Number(item.currentStock) / Number(item.beginningStock || 1)) * 100));
               return (
-                <div key={item.id} className={`rounded-2xl border border-gray-100 p-4 ${item.currentStock <= item.reorderLevel ? "bg-red-50/30" : "bg-gray-50"}`}>
+                <div key={item.id} className={`rounded-2xl border border-gray-100 p-4 ${Number(item.currentStock) <= Number(item.reorderLevel) ? "bg-red-50/30" : "bg-gray-50"}`}>
                   <div className="flex items-start justify-between gap-3">
                     <div className="min-w-0">
                       <p className="text-sm font-semibold text-gray-800 truncate">{item.name}</p>
@@ -232,7 +232,7 @@ export function Inventory() {
                         />
                       ) : (
                         <div className="mt-1">
-                          <span className={`text-sm font-medium ${item.currentStock <= item.reorderLevel ? "text-red-600" : "text-gray-800"}`}>
+                          <span className={`text-sm font-medium ${Number(item.currentStock) <= Number(item.reorderLevel) ? "text-red-600" : "text-gray-800"}`}>
                             {item.currentStock}
                           </span>
                           <div className="mt-1 h-1.5 bg-gray-100 rounded-full overflow-hidden">
@@ -295,7 +295,7 @@ export function Inventory() {
                           <button onClick={() => removeItem(item)} className="flex-1 py-2.5 rounded-xl bg-red-50 text-red-600 hover:bg-red-100 text-xs font-medium">
                             Delete
                           </button>
-                          {item.currentStock <= item.reorderLevel && (
+                              {Number(item.currentStock) <= Number(item.reorderLevel) && (
                             <button onClick={() => restock(item)} className="flex-1 py-2.5 rounded-xl bg-blue-50 text-blue-600 hover:bg-blue-100 text-xs font-medium">
                               Quick Restock
                             </button>
@@ -330,7 +330,7 @@ export function Inventory() {
                 const pct = Math.min(100, Math.round((item.currentStock / item.beginningStock) * 100));
 
                 return (
-                  <tr key={item.id} className={`hover:bg-gray-50 transition-colors ${item.currentStock <= item.reorderLevel ? "bg-red-50/20" : ""}`}>
+                  <tr key={item.id} className={`hover:bg-gray-50 transition-colors ${Number(item.currentStock) <= Number(item.reorderLevel) ? "bg-red-50/20" : ""}`}>
                     <td className="px-4 py-3">
                       <div className="flex items-center gap-2">
                         <Package className="w-4 h-4 text-gray-400 flex-shrink-0" />
@@ -358,7 +358,7 @@ export function Inventory() {
                         />
                       ) : (
                         <div>
-                          <span className={`text-sm font-medium ${item.currentStock <= item.reorderLevel ? "text-red-600" : "text-gray-800"}`}>
+                          <span className={`text-sm font-medium ${Number(item.currentStock) <= Number(item.reorderLevel) ? "text-red-600" : "text-gray-800"}`}>
                             {item.currentStock}
                           </span>
                           <div className="mt-1 w-16 h-1.5 bg-gray-100 rounded-full overflow-hidden">
