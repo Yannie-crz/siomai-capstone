@@ -109,7 +109,7 @@ const DISPATCH_TEMPLATES: DispatchTemplateCategory[] = [
 ];
 
 export function Dispatch() {
-  const { currentUser, isAdmin, inventory } = useApp();
+  const { currentUser, isAdmin, inventory, carts } = useApp();
   const [dispatches, setDispatches] = useState<CartDispatch[]>([]);
   const [vendors, setVendors] = useState<Array<{id: number, name: string, email: string}>>([]);
   const [cartUnits, setCartUnits] = useState<Array<{id: number, name: string}>>([]);
@@ -183,7 +183,7 @@ export function Dispatch() {
     };
 
     fetchData();
-  }, [isAdmin]);
+  }, [isAdmin, carts]);
 
   useEffect(() => {
     localStorage.setItem("bcd_mobile_view", mobileView);
@@ -366,6 +366,30 @@ export function Dispatch() {
       }
     } catch (err) {
       console.error('Failed to archive dispatch:', err);
+    }
+  };
+
+  const handleUnarchiveDispatch = async (dispatchId: number) => {
+    const confirmed = window.confirm(
+      "Unarchive this dispatch? It will be returned to active operations."
+    );
+    if (!confirmed) return;
+
+    try {
+      const res = await fetch(`${API_BASE}/api/dispatches/${dispatchId}/unarchive`, {
+        method: 'PUT',
+        credentials: 'include'
+      });
+
+      if (res.ok) {
+        const updated = await res.json();
+        setDispatches(prev => prev.map(d => d.id === updated.id ? { ...d, ...updated } : d));
+      } else {
+        const payload = await res.json().catch(() => ({}));
+        console.error('Failed to unarchive dispatch:', payload?.error || res.statusText);
+      }
+    } catch (err) {
+      console.error('Failed to unarchive dispatch:', err);
     }
   };
 
@@ -601,7 +625,9 @@ export function Dispatch() {
                   <TableBody>
                     {selectedDispatch.items.map((item) => {
                       const returnQty = returnItems.find(r => r.itemId === item.id)?.quantityReturned || 0;
-                      const soldQty = item.quantityOut - returnQty;
+                      const soldQty = Number.isFinite(Number(item.quantitySold))
+                        ? Number(item.quantitySold)
+                        : (Number(item.quantityOut || 0) - Number(returnQty || 0));
                       return (
                         <TableRow key={item.id}>
                           <TableCell className="font-medium">{item.itemName}</TableCell>
@@ -1048,6 +1074,16 @@ export function Dispatch() {
                             Reconcile
                           </Button>
                         )}
+                        {dispatch.status === 'archived' && (
+                          <Button
+                            variant="secondary"
+                            size="sm"
+                            className="flex-1 h-10"
+                            onClick={() => handleUnarchiveDispatch(dispatch.id)}
+                          >
+                            Unarchive
+                          </Button>
+                        )}
                       </div>
                     </div>
                   );
@@ -1150,6 +1186,15 @@ export function Dispatch() {
                               onClick={() => handleReconcile(dispatch.id)}
                             >
                               Reconcile
+                            </Button>
+                          )}
+                          {dispatch.status === 'archived' && (
+                            <Button
+                              variant="secondary"
+                              size="sm"
+                              onClick={() => handleUnarchiveDispatch(dispatch.id)}
+                            >
+                              Unarchive
                             </Button>
                           )}
                         </div>

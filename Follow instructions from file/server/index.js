@@ -1160,12 +1160,20 @@ app.post('/api/sales', requireAuth, async (req, res) => {
       .single();
     if (error) throw error;
     
-    // Decrement inventory
+    // Decrement inventory.
+    // IMPORTANT: dispatched stock is already removed from warehouse inventory when a dispatch is created.
+    // To avoid double-decrement (dispatch -> sale), skip decrementing inventory for vendor sales
+    // since the sale consumes dispatched stock. Admin actions still decrement inventory directly.
     if (invItem && Number.isFinite(Number(invItem.id)) && Number.isFinite(Number(invItem.current_stock))) {
-      await supabase
-        .from('inventory')
-        .update({ current_stock: invItem.current_stock - quantity })
-        .eq('id', invItem.id);
+      const shouldDecrementInventory = (req.user && req.user.role === 'admin');
+      if (shouldDecrementInventory) {
+        const currentStockVal = Number(invItem.current_stock || 0);
+        const nextStock = Math.max(0, currentStockVal - Number(quantity || 0));
+        await supabase
+          .from('inventory')
+          .update({ current_stock: nextStock })
+          .eq('id', invItem.id);
+      }
     }
 
     // Update current location sales for this user (for revenue-by-location)
@@ -1387,7 +1395,7 @@ app.get('/api/cart-units', requireAuth, async (req, res) => {
   try {
     const { data, error } = await supabase
       .from('carts')
-      .select('id, name')
+      .select('id, name, created_at')
       .order('id', { ascending: true });
     if (error) throw error;
     res.json(data || []);
@@ -1429,6 +1437,42 @@ app.post('/api/cart-units', requireAuth, async (req, res) => {
 
     res.json(data || []);
   } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
+// Delete cart unit (admin only)
+app.delete('/api/cart-units/:id', requireAuth, async (req, res) => {
+  if (req.user.role !== 'admin') return res.status(403).json({ error: 'Admin only' });
+  const id = Number(req.params.id);
+  if (!Number.isFinite(id)) return res.status(400).json({ error: 'Invalid cart id' });
+
+  try {
+    // Ensure no active dispatch is assigned to this cart
+    const { data: active, error: aErr } = await supabase
+      .from('cart_dispatches')
+      .select('id')
+      .eq('cart_id', id)
+      .eq('status', 'dispatched')
+      .limit(1)
+      .maybeSingle();
+    if (aErr) throw aErr;
+    if (active) return res.status(409).json({ error: 'Cart is assigned to an active dispatch' });
+
+    // Null out historical references to this cart to preserve records
+    const { error: uErr } = await supabase
+      .from('cart_dispatches')
+      .update({ cart_id: null })
+      .eq('cart_id', id);
+    if (uErr) throw uErr;
+
+    // Delete the cart
+    const { error: delErr } = await supabase.from('carts').delete().eq('id', id);
+    if (delErr) throw delErr;
+
+    res.json({ success: true, id });
+  } catch (err) {
+    console.error('[cart-units] delete error:', err);
     res.status(500).json({ error: err.message });
   }
 });
@@ -1849,6 +1893,63 @@ app.put('/api/dispatches/:id/archive', requireAuth, async (req, res) => {
     res.json({ id: updated.id, status: updated.status });
   } catch (err) {
     console.error('[dispatch] archive error:', err);
+    res.status(500).json({ error: err.message });
+  }
+});
+
+// Unarchive dispatch (admin only) - revert archived dispatch back to dispatched
+app.put('/api/dispatches/:id/unarchive', requireAuth, async (req, res) => {
+  if (req.user.role !== 'admin') return res.status(403).json({ error: 'Admin only' });
+
+  const dispatchId = parseInt(req.params.id);
+  if (!Number.isFinite(dispatchId)) return res.status(400).json({ error: 'Invalid dispatch id' });
+
+  try {
+    const { data: updated, error: uErr } = await supabase
+      .from('cart_dispatches')
+      .update({ status: 'dispatched', return_time: null, dispatch_time: new Date().toISOString() })
+      .eq('id', dispatchId)
+      .neq('status', 'dispatched')
+      .select(`*, dispatch_items(*)`)
+      .maybeSingle();
+    if (uErr) throw uErr;
+    if (!updated) return res.status(404).json({ error: 'Dispatch not found or already dispatched' });
+
+    const result = {
+      id: updated.id,
+      cartId: updated.cart_id || null,
+      vendorId: updated.vendor_id,
+      dispatchDate: updated.dispatch_date,
+      dispatchTime: updated.dispatch_time,
+      returnTime: updated.return_time,
+      status: updated.status,
+      notes: updated.notes,
+      dispatchedBy: updated.dispatched_by,
+      items: (updated.dispatch_items || []).map(i => ({
+        id: i.id,
+        itemName: i.item_name,
+        itemCategory: i.item_category,
+        quantityOut: Number(i.quantity_out || 0),
+        quantityReturned: Number(i.quantity_returned || 0),
+        quantitySold: Number(i.quantity_sold || 0),
+        quantityUsed: Math.max(0, Number(i.quantity_out || 0) - Number(i.quantity_returned || 0)),
+        unit: i.unit,
+        unitPrice: i.unit_price,
+        expectedRevenue: i.expected_revenue,
+        actualRevenue: i.actual_revenue,
+        discrepancy: i.discrepancy
+      }))
+    };
+
+    try {
+      emitToUserAndAdmin(updated.vendor_id, 'dispatch:updated', result);
+    } catch (e) {
+      console.warn('[dispatch] emit dispatch:updated failed', e);
+    }
+
+    res.json(result);
+  } catch (err) {
+    console.error('[dispatch] unarchive error:', err);
     res.status(500).json({ error: err.message });
   }
 });
