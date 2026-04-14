@@ -19,7 +19,7 @@ export type AppUser = {
 const API_BASE = import.meta.env.VITE_API_BASE || "http://localhost:4000";
 
 // ---- Permission helpers ----
-export const ADMIN_ONLY_PAGES = ["/reports", "/suppliers", "/forecasting", "/expenses"];
+export const ADMIN_ONLY_PAGES = ["/reports", "/forecasting", "/expenses"];
 
 export const PAGE_PERMISSIONS: Record<string, UserRole[]> = {
   "/dashboard": ["admin", "vendor"],
@@ -30,7 +30,6 @@ export const PAGE_PERMISSIONS: Record<string, UserRole[]> = {
   "/dispatch": ["admin", "vendor"],
   "/settings": ["admin", "vendor"],
   "/forecasting": ["admin"],
-  "/suppliers": ["admin"],
   "/reports": ["admin"],
 };
 
@@ -204,6 +203,31 @@ export function AppProvider({ children }: { children: ReactNode }) {
       osc.stop(ctx.currentTime + 0.4);
     } catch (_) { /* audio not available */ }
   };
+
+  // Track which low-stock items we've already notified about to avoid repeat alerts
+  const lowStockNotifiedRef = useRef<Set<number>>(new Set());
+
+  useEffect(() => {
+    try {
+      const lowItems = inventory.filter((i) => Number(i.currentStock) <= Number(i.reorderLevel || 0));
+      const lowIds = new Set(lowItems.map((i) => Number(i.id)));
+
+      // Notify for new low-stock items
+      lowItems.forEach((item) => {
+        if (!lowStockNotifiedRef.current.has(Number(item.id))) {
+          addNotification({ id: `lowstock-${item.id}`, type: 'danger', text: `${item.name} is low: ${item.currentStock} ${item.unit}` });
+          lowStockNotifiedRef.current.add(Number(item.id));
+        }
+      });
+
+      // Clear notifications tracking for items that are no longer low
+      Array.from(lowStockNotifiedRef.current).forEach((id) => {
+        if (!lowIds.has(id)) lowStockNotifiedRef.current.delete(id);
+      });
+    } catch (e) {
+      // noop
+    }
+  }, [inventory]);
 
   const addNotification = (n: { id: string; type: string; text: string }) => {
     setNotifications((prev) => [{ ...n, time: new Date().toISOString() }, ...prev].slice(0, 50));

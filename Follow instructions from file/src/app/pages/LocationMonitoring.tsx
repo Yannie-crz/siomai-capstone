@@ -412,7 +412,7 @@ export function LocationMonitoring() {
   // Get all active cart locations for admin map view
   const activeCartLocations = isAdmin 
     ? (carts || [])
-        .filter((cart: any) => Boolean(cart.assignedCartId) && cart.lastLocation?.status === 'active')
+        .filter((cart: any) => cart.lastLocation?.status === 'active')
         .map((cart: any) => {
           const coords = parseCoords(cart.lastLocation?.coordinates);
           if (!coords) return null;

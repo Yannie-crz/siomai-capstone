@@ -40,7 +40,7 @@ const StatCard = ({
 );
 
 export function Dashboard() {
-  const { todaySales, todayExpenses, todayTransactions, lowStockItems, activeLocation, sales, expenses, isAdmin, isVendor, currentUser, carts } = useApp();
+  const { todaySales, todayExpenses, todayTransactions, lowStockItems, activeLocation, sales, expenses, isAdmin, isVendor, currentUser, carts, notifications } = useApp();
   const navigate = useNavigate();
 
   const dateOnly = (value?: string) => (value || "").split("T")[0];
@@ -51,24 +51,34 @@ export function Dashboard() {
   const yesterdaySales = sales.filter((s) => s.date.split('T')[0] === yesterdayStr).reduce((sum, s) => sum + s.total, 0);
   const salesTrend = yesterdaySales > 0 ? Math.abs(Math.round(((todaySales - yesterdaySales) / yesterdaySales) * 100)) : 0;
 
-  const recentActivity = [
-    ...todayTransactions.slice(0, 5).map((t) => ({
-      id: `sale-${t.id}`,
-      type: "sale" as const,
-      text: `${t.product} — ${t.quantity} pcs sold`,
-      amount: `+₱${t.total}`,
-      time: "Today",
-      positive: true,
-    })),
-    ...lowStockItems.slice(0, 3).map((item) => ({
-      id: `stock-${item.id}`,
-      type: "alert" as const,
-      text: `${item.name} is running low`,
-      amount: `${item.currentStock} left`,
-      time: "Alert",
-      positive: false,
-    })),
-  ].slice(0, 8);
+  // Prefer app-wide notifications (socket-driven) for Recent Activity. Fallback to local aggregation.
+  const recentActivity = (notifications && notifications.length > 0)
+    ? notifications.slice(0, 8).map((n) => ({
+        id: n.id,
+        type: (n.type === 'location' || n.type === 'inventory' || n.type === 'suppliers') ? 'alert' : (n.type === 'sales' ? 'sale' : 'info'),
+        text: n.text,
+        amount: n.type === 'sales' ? '' : '',
+        time: n.time ? new Date(n.time).toLocaleString() : 'Now',
+        positive: n.type === 'sales',
+      }))
+    : [
+        ...todayTransactions.slice(0, 5).map((t) => ({
+          id: `sale-${t.id}`,
+          type: "sale" as const,
+          text: `${t.product} — ${t.quantity} pcs sold`,
+          amount: `+₱${t.total}`,
+          time: "Today",
+          positive: true,
+        })),
+        ...lowStockItems.slice(0, 3).map((item) => ({
+          id: `stock-${item.id}`,
+          type: "alert" as const,
+          text: `${item.name} is running low`,
+          amount: `${item.currentStock} left`,
+          time: "Alert",
+          positive: false,
+        })),
+      ].slice(0, 8);
 
   const salesAgg: Record<string, number> = {};
   sales.forEach((s) => {

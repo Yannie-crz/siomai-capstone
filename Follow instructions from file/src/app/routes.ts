@@ -7,7 +7,6 @@ import { Sales } from "./pages/Sales";
 import { Expenses } from "./pages/Expenses";
 import { Forecasting } from "./pages/Forecasting";
 import { LocationMonitoring } from "./pages/LocationMonitoring";
-import { Suppliers } from "./pages/Suppliers";
 import { Reports } from "./pages/Reports";
 import { Settings } from "./pages/Settings";
 import { Dispatch } from "./pages/Dispatch";
@@ -28,7 +27,6 @@ export const router = createBrowserRouter([
       { path: "/forecasting", Component: Forecasting },
       { path: "/location", Component: LocationMonitoring },
       { path: "/dispatch", Component: Dispatch },
-      { path: "/suppliers", Component: Suppliers },
       { path: "/reports", Component: Reports },
       { path: "/settings", Component: Settings },
     ],

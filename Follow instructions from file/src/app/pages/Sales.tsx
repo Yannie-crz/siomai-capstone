@@ -123,7 +123,8 @@ export function Sales() {
       return dispatchOptions;
     }
 
-    return items;
+    // Admins should only see sellable menu/products (exclude consumables like LPG/cooking oil)
+    return items.filter((item) => isSellableMenuProduct(item.category, item.name));
   }, [inventory, isVendor, vendorDispatchItems]);
 
   const [selectedProductIndex, setSelectedProductIndex] = useState<number>(0);

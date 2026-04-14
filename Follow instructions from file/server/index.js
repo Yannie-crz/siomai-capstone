@@ -37,6 +37,40 @@ if (!supabaseUrl || !supabaseKey) {
 const supabase = createClient(supabaseUrl, supabaseKey);
 console.log('✅ Supabase client initialized');
 
+// Routing provider and in-memory cache for proxied route requests.
+// Use environment variable ROUTING_PROVIDER_URL to override the routing service (e.g. OSRM or other).
+const ROUTING_PROVIDER = process.env.ROUTING_PROVIDER_URL || 'https://router.project-osrm.org';
+const ROUTE_CACHE_TTL_MS = Number(process.env.ROUTE_CACHE_TTL_MS || 10 * 60 * 1000); // 10 minutes
+const ROUTE_CACHE_MAX = Number(process.env.ROUTE_CACHE_MAX || 1000);
+const routeCache = new Map(); // key -> { expires: number, data: any }
+
+function setRouteCache(key, data) {
+  try {
+    if (routeCache.size >= ROUTE_CACHE_MAX) {
+      // delete oldest
+      const firstKey = routeCache.keys().next().value;
+      routeCache.delete(firstKey);
+    }
+    routeCache.set(key, { expires: Date.now() + ROUTE_CACHE_TTL_MS, data });
+  } catch (e) {
+    // ignore cache errors
+  }
+}
+
+function getRouteCache(key) {
+  try {
+    const entry = routeCache.get(key);
+    if (!entry) return null;
+    if (entry.expires < Date.now()) {
+      routeCache.delete(key);
+      return null;
+    }
+    return entry.data;
+  } catch (e) {
+    return null;
+  }
+}
+
 const JWT_SECRET = process.env.JWT_SECRET || "dev-secret-change-me";
 
 const app = express();
@@ -1247,97 +1281,39 @@ app.delete('/api/expenses/:id', requireAuth, async (req, res) => {
   }
 });
 
-app.get('/api/suppliers', requireAuth, async (req, res) => {
+// Suppliers UI has been removed from the frontend. Keep the DB intact but disable
+// the suppliers REST endpoints on the backend to avoid accidental usage.
+app.use('/api/suppliers', requireAuth, (req, res) => {
   if (req.user.role !== 'admin') return res.status(403).json({ error: 'Admin only' });
-  try {
-    const { data, error } = await supabase.from('suppliers').select('*');
-    if (error) throw error;
-    // products and priceList are already JSONB in Supabase
-    const mapped = (data || []).map(row => ({
-      id: row.id,
-      name: row.name,
-      contact: row.contact,
-      email: row.email,
-      address: row.address,
-      products: row.products || [],
-      priceList: row.price_list || {},
-      lastOrderDate: row.last_order_date,
-      rating: row.rating
-    }));
-    res.json(mapped);
-  } catch (err) {
-    res.status(500).json({ error: err.message });
-  }
+  res.status(404).json({ error: 'Suppliers API is disabled by configuration' });
 });
 
-app.post('/api/suppliers', requireAuth, async (req, res) => {
-  if (req.user.role !== 'admin') return res.status(403).json({ error: 'Admin only' });
-  const { name, contact, email, address, products, priceList, lastOrderDate, rating } = req.body;
+// Route proxy for road-following polylines. Accepts `coords` query param in the form
+// "lng,lat;lng,lat;..." and returns routing provider's response (cached).
+app.get('/api/route', requireAuth, async (req, res) => {
   try {
-    const { data, error } = await supabase
-      .from('suppliers')
-      .insert({
-        name, contact, email, address,
-        products: products || [],
-        price_list: priceList || {},
-        last_order_date: lastOrderDate || new Date().toISOString(),
-        rating: rating || 4.0
-      })
-      .select()
-      .single();
-    if (error) throw error;
-    const mapped = {
-      id: data.id, name: data.name, contact: data.contact, email: data.email,
-      address: data.address, products: data.products, priceList: data.price_list,
-      lastOrderDate: data.last_order_date, rating: data.rating
-    };
-    io.to('admin').emit('suppliers:created', mapped);
-    res.json(mapped);
-  } catch (err) {
-    res.status(500).json({ error: err.message });
-  }
-});
+    const coords = String(req.query.coords || '').trim();
+    if (!coords) return res.status(400).json({ error: 'coords query parameter required (lng,lat;lng,lat;...)' });
 
-app.put('/api/suppliers/:id', requireAuth, async (req, res) => {
-  if (req.user.role !== 'admin') return res.status(403).json({ error: 'Admin only' });
-  const id = parseInt(req.params.id);
-  const { name, contact, email, address, products, priceList, lastOrderDate, rating } = req.body;
-  try {
-    const { data, error } = await supabase
-      .from('suppliers')
-      .update({
-        name, contact, email, address,
-        products: products || [],
-        price_list: priceList || {},
-        last_order_date: lastOrderDate,
-        rating
-      })
-      .eq('id', id)
-      .select()
-      .single();
-    if (error) throw error;
-    const mapped = {
-      id: data.id, name: data.name, contact: data.contact, email: data.email,
-      address: data.address, products: data.products, priceList: data.price_list,
-      lastOrderDate: data.last_order_date, rating: data.rating
-    };
-    io.to('admin').emit('suppliers:updated', mapped);
-    res.json(mapped);
-  } catch (err) {
-    res.status(500).json({ error: err.message });
-  }
-});
+    const cacheKey = coords;
+    const cached = getRouteCache(cacheKey);
+    if (cached) return res.json(cached);
 
-app.delete('/api/suppliers/:id', requireAuth, async (req, res) => {
-  if (req.user.role !== 'admin') return res.status(403).json({ error: 'Admin only' });
-  const id = parseInt(req.params.id);
-  try {
-    const { error } = await supabase.from('suppliers').delete().eq('id', id);
-    if (error) throw error;
-    io.to('admin').emit('suppliers:deleted', { id });
-    res.json({ success: true });
+    const provider = ROUTING_PROVIDER.replace(/\/$/, '');
+    const url = `${provider}/route/v1/driving/${encodeURIComponent(coords)}?overview=full&geometries=geojson`;
+    const r = await fetch(url);
+    if (!r.ok) {
+      const txt = await r.text().catch(() => '');
+      console.warn('[route] provider error', r.status, txt);
+      return res.status(502).json({ error: 'Routing provider error' });
+    }
+    const json = await r.json();
+    const responseData = { ok: true, routes: json.routes || [], raw: json };
+    setRouteCache(cacheKey, responseData);
+    return res.json(responseData);
   } catch (err) {
-    res.status(500).json({ error: err.message });
+    console.error('[route] error:', err);
+    return res.status(500).json({ error: String(err?.message || err) });
   }
 });
 

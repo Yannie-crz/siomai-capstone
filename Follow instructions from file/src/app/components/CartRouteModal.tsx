@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState } from "react";
+const API_BASE = import.meta.env.VITE_API_BASE || "http://localhost:4000";
 import { X, MapPin } from "lucide-react";
 
 // This component attempts to dynamically load react-leaflet at runtime.
@@ -8,6 +9,7 @@ export default function CartRouteModal({ open, onClose, cart, sales }: any) {
   const [playIndex, setPlayIndex] = useState(0);
   const [playing, setPlaying] = useState(false);
   const [RL, setRL] = useState<any>(null);
+  const [routeLatLngs, setRouteLatLngs] = useState<Array<[number, number]> | null>(null);
   const [leafletCssLoaded, setLeafletCssLoaded] = useState(false);
   const timerRef = useRef<number | null>(null);
 
@@ -76,6 +78,40 @@ export default function CartRouteModal({ open, onClose, cart, sales }: any) {
 
     const latlngs = path.map((p: any) => [Number(p.lat), Number(p.lng)]);
 
+    // Try to fetch a routed path from the server proxy which in turn calls a routing provider.
+    useEffect(() => {
+      let cancelled = false;
+      const fetchRoute = async () => {
+        if (!path || path.length < 2) {
+          setRouteLatLngs(null);
+          return;
+        }
+        try {
+          const coords = path.map((p: any) => `${Number(p.lng)},${Number(p.lat)}`).join(';');
+          const url = `${API_BASE}/api/route?coords=${encodeURIComponent(coords)}`;
+          const res = await fetch(url, { credentials: 'include' });
+          if (!res.ok) {
+            // fallback
+            if (!cancelled) setRouteLatLngs(null);
+            return;
+          }
+          const json = await res.json();
+          const coordsGeo = json?.routes?.[0]?.geometry?.coordinates || json?.raw?.routes?.[0]?.geometry?.coordinates;
+          if (Array.isArray(coordsGeo) && coordsGeo.length > 0) {
+            const latlng = coordsGeo.map((c: any) => [Number(c[1]), Number(c[0])]);
+            if (!cancelled) setRouteLatLngs(latlng);
+          } else {
+            if (!cancelled) setRouteLatLngs(null);
+          }
+        } catch (e) {
+          if (!cancelled) setRouteLatLngs(null);
+        }
+      };
+
+      fetchRoute();
+      return () => { cancelled = true; };
+    }, [path]);
+
     return (
       <div className="fixed inset-0 z-60 flex items-center justify-center p-4">
         <div className="absolute inset-0 bg-black/40" onClick={onClose} />
@@ -98,7 +134,12 @@ export default function CartRouteModal({ open, onClose, cart, sales }: any) {
               <MapContainer style={{ height: 320, width: '100%' }} center={latlngs[latlngs.length-1] || [14.6565, 121.0322]} zoom={13} scrollWheelZoom={false}>
                 <TileLayer url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png" />
                 <FitBounds path={path} />
-                <Polyline positions={latlngs.slice(0, playIndex+1)} pathOptions={{ color: '#f97316', weight: 4 }} />
+                {/* If a routed polyline is available, draw it; otherwise draw straight connections between recorded points. */}
+                {routeLatLngs ? (
+                  <Polyline positions={routeLatLngs} pathOptions={{ color: '#f97316', weight: 4 }} />
+                ) : (
+                  <Polyline positions={latlngs} pathOptions={{ color: '#f97316', weight: 4 }} />
+                )}
                 {latlngs.slice(0, playIndex+1).map((ll: any, i: number) => (
                   <CircleMarker key={i} center={ll} radius={i === playIndex ? 7 : 4} pathOptions={{ color: i === playIndex ? '#10b981' : '#f97316' }} />
                 ))}

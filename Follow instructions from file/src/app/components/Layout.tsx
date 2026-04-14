@@ -16,7 +16,6 @@ const ALL_NAV_ITEMS = [
   { path: "/dispatch", label: "Cart Dispatch", icon: ClipboardList, roles: ["admin", "vendor"] as const },
   { path: "/forecasting", label: "Forecasting", icon: TrendingUp, roles: ["admin"] as const },
   { path: "/location", label: "Location Monitor", icon: MapPin, roles: ["admin", "vendor"] as const },
-  { path: "/suppliers", label: "Suppliers", icon: Truck, roles: ["admin"] as const },
   { path: "/reports", label: "Reports", icon: FileBarChart, roles: ["admin"] as const },
   { path: "/settings", label: "Settings", icon: Settings, roles: ["admin", "vendor"] as const },
 ];
