@@ -1244,6 +1244,17 @@ app.post('/api/sales', requireAuth, async (req, res) => {
               .from('dispatch_items')
               .update({ quantity_sold: nextSold, actual_revenue: nextRevenue })
               .eq('id', match.id);
+            try {
+              // Notify vendor and admin that dispatch item was updated due to a sale
+              emitToUserAndAdmin(resolvedUserId, 'dispatch:updated', {
+                dispatchId: dispatch.id,
+                itemId: match.id,
+                quantitySold: nextSold,
+                actualRevenue: nextRevenue
+              });
+            } catch (e) {
+              console.warn('[sales] emit dispatch:updated failed', e);
+            }
           }
         }
       }
@@ -1468,10 +1479,9 @@ app.get('/api/dispatches', requireAuth, async (req, res) => {
         inventoryId: i.inventory_id,
         itemName: i.item_name,
         itemCategory: i.item_category,
-        quantityOut: i.quantity_out,
-        quantityReturned: i.quantity_returned,
-        quantitySold: i.quantity_sold,
-        quantityUsed: Math.max(0, Number(i.quantity_out || 0) - Number(i.quantity_returned || 0)),
+        quantityOut: Number(i.quantity_out || 0),
+        quantityReturned: Number(i.quantity_returned || 0),
+        quantitySold: Number(i.quantity_sold || 0),
         unit: i.unit,
         unitPrice: i.unit_price,
         expectedRevenue: i.expected_revenue,
@@ -1520,10 +1530,9 @@ app.get('/api/dispatches/today', requireAuth, async (req, res) => {
         inventoryId: i.inventory_id,
         itemName: i.item_name,
         itemCategory: i.item_category,
-        quantityOut: i.quantity_out,
-        quantityReturned: i.quantity_returned,
-        quantitySold: i.quantity_sold,
-        quantityUsed: Math.max(0, Number(i.quantity_out || 0) - Number(i.quantity_returned || 0)),
+        quantityOut: Number(i.quantity_out || 0),
+        quantityReturned: Number(i.quantity_returned || 0),
+        quantitySold: Number(i.quantity_sold || 0),
         unit: i.unit,
         unitPrice: i.unit_price,
         expectedRevenue: i.expected_revenue
@@ -1740,8 +1749,9 @@ app.post('/api/dispatches', requireAuth, async (req, res) => {
         id: i.id,
         itemName: i.item_name,
         itemCategory: i.item_category,
-        quantityOut: i.quantity_out,
-        quantityUsed: 0,
+        quantityOut: Number(i.quantity_out || 0),
+        quantityReturned: 0,
+        quantitySold: 0,
         unit: i.unit,
         unitPrice: i.unit_price,
         expectedRevenue: i.expected_revenue

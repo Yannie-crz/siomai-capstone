@@ -332,6 +332,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
     });
 
     socket.on('dispatch:created', refreshCarts);
+    socket.on('dispatch:updated', refreshCarts);
     socket.on('dispatch:returned', refreshCarts);
     socket.on('dispatch:reconciled', refreshCarts);
     socket.on('dispatch:deleted', refreshCarts);
