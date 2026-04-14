@@ -83,7 +83,7 @@ const calculateItemTotals = (qty: number, unitPrice: number, addOnPrice: number)
 };
 
 export function Sales() {
-  const { sales: transactions, addSales, deleteSales, todaySales, isAdmin, isVendor, currentUser, inventory } = useApp();
+  const { sales: transactions, addSales, deleteSales, todaySales, isAdmin, isVendor, currentUser, inventory, carts } = useApp();
   const TODAY = getToday();
   const [showForm, setShowForm] = useState(false);
   const [cart, setCart] = useState<CartItem[]>([]);
@@ -145,6 +145,7 @@ export function Sales() {
 
   useEffect(() => {
     if (!isVendor) return;
+    // Re-fetch vendor dispatch items when `carts` changes (AppContext updates carts on socket events)
     fetch(`${import.meta.env.VITE_API_BASE || "http://localhost:4000"}/api/dispatches/today`, { credentials: "include" })
       .then((r) => r.ok ? r.json() : null)
       .then((data) => {
@@ -168,7 +169,7 @@ export function Sales() {
         setActiveCartName(null);
         setVendorDispatchItems([]);
       });
-  }, [isVendor]);
+  }, [isVendor, carts]);
 
   useEffect(() => {
     if (inventoryProducts.length === 0) {
