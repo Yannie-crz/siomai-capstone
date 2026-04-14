@@ -7,6 +7,7 @@ const { Server } = require("socket.io");
 const jwt = require("jsonwebtoken");
 const bcrypt = require('bcryptjs');
 const { createClient } = require('@supabase/supabase-js');
+const crypto = require('crypto');
 
 const supabaseUrl = process.env.SUPABASE_URL;
 const supabaseKey = process.env.SUPABASE_ANON_KEY;
@@ -37,28 +38,74 @@ if (!supabaseUrl || !supabaseKey) {
 const supabase = createClient(supabaseUrl, supabaseKey);
 console.log('✅ Supabase client initialized');
 
-// Routing provider and in-memory cache for proxied route requests.
+// Routing provider and cache for proxied route requests.
 // Use environment variable ROUTING_PROVIDER_URL to override the routing service (e.g. OSRM or other).
 const ROUTING_PROVIDER = process.env.ROUTING_PROVIDER_URL || 'https://router.project-osrm.org';
 const ROUTE_CACHE_TTL_MS = Number(process.env.ROUTE_CACHE_TTL_MS || 10 * 60 * 1000); // 10 minutes
 const ROUTE_CACHE_MAX = Number(process.env.ROUTE_CACHE_MAX || 1000);
+
+// In-memory fallback cache (per-process)
 const routeCache = new Map(); // key -> { expires: number, data: any }
 
-function setRouteCache(key, data) {
+// Redis client (optional). If REDIS_URL is provided, we'll attempt to connect and use Redis as the
+// shared cache. If Redis is not available, we silently fall back to in-memory cache.
+let redisClient = null;
+if (process.env.REDIS_URL) {
   try {
+    const { createClient: createRedisClient } = require('redis');
+    redisClient = createRedisClient({ url: process.env.REDIS_URL });
+    redisClient.on('error', (err) => console.error('[redis] error', err));
+    // connect but don't block startup if it fails
+    redisClient.connect()
+      .then(() => console.log('[redis] connected'))
+      .catch((e) => {
+        console.error('[redis] connect failed', e);
+        redisClient = null;
+      });
+  } catch (e) {
+    console.error('[redis] init failed', e);
+    redisClient = null;
+  }
+}
+
+function routeKeyStr(key) {
+  // use a stable hashed key to avoid overly long Redis keys
+  return 'route:' + crypto.createHash('sha256').update(String(key)).digest('hex');
+}
+
+async function setRouteCache(key, data) {
+  try {
+    if (redisClient && redisClient.isOpen) {
+      const rkey = routeKeyStr(key);
+      // store JSON with TTL
+      await redisClient.set(rkey, JSON.stringify(data), { EX: Math.ceil(ROUTE_CACHE_TTL_MS / 1000) });
+      return;
+    }
+
+    // in-memory fallback with LRU-ish eviction by removing oldest
     if (routeCache.size >= ROUTE_CACHE_MAX) {
-      // delete oldest
       const firstKey = routeCache.keys().next().value;
       routeCache.delete(firstKey);
     }
     routeCache.set(key, { expires: Date.now() + ROUTE_CACHE_TTL_MS, data });
   } catch (e) {
-    // ignore cache errors
+    console.warn('[routecache] set error', e);
   }
 }
 
-function getRouteCache(key) {
+async function getRouteCache(key) {
   try {
+    if (redisClient && redisClient.isOpen) {
+      const rkey = routeKeyStr(key);
+      const v = await redisClient.get(rkey);
+      if (!v) return null;
+      try {
+        return JSON.parse(v);
+      } catch (e) {
+        return null;
+      }
+    }
+
     const entry = routeCache.get(key);
     if (!entry) return null;
     if (entry.expires < Date.now()) {
@@ -67,6 +114,7 @@ function getRouteCache(key) {
     }
     return entry.data;
   } catch (e) {
+    console.warn('[routecache] get error', e);
     return null;
   }
 }
@@ -1296,7 +1344,7 @@ app.get('/api/route', requireAuth, async (req, res) => {
     if (!coords) return res.status(400).json({ error: 'coords query parameter required (lng,lat;lng,lat;...)' });
 
     const cacheKey = coords;
-    const cached = getRouteCache(cacheKey);
+    const cached = await getRouteCache(cacheKey);
     if (cached) return res.json(cached);
 
     const provider = ROUTING_PROVIDER.replace(/\/$/, '');
@@ -1309,7 +1357,7 @@ app.get('/api/route', requireAuth, async (req, res) => {
     }
     const json = await r.json();
     const responseData = { ok: true, routes: json.routes || [], raw: json };
-    setRouteCache(cacheKey, responseData);
+    await setRouteCache(cacheKey, responseData);
     return res.json(responseData);
   } catch (err) {
     console.error('[route] error:', err);
