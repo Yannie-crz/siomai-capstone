@@ -163,17 +163,17 @@ export function Dispatch() {
 
         if (dispatchRes.ok) {
           const data = await dispatchRes.json();
-          setDispatches(data);
+          setDispatches(Array.isArray(data) ? data : []);
         }
 
         if (vendorRes?.ok) {
           const users = await vendorRes.json();
-          setVendors(users.filter((u: any) => u.role === 'vendor'));
+          setVendors(Array.isArray(users) ? users.filter((u: any) => u.role === 'vendor') : []);
         }
 
         if (cartRes?.ok) {
           const carts = await cartRes.json();
-          setCartUnits(carts || []);
+          setCartUnits(Array.isArray(carts) ? carts : []);
         }
       } catch (err) {
         console.error('Failed to fetch dispatches:', err);

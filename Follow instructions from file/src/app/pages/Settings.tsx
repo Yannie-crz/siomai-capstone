@@ -16,7 +16,10 @@ export function Settings() {
 
   useEffect(() => {
     if (!isAdmin) return;
-    fetch(`${API_BASE}/api/users`, { credentials: 'include' }).then((r) => r.json()).then((data) => setTeam(data)).catch(() => {});
+    fetch(`${API_BASE}/api/users`, { credentials: 'include' })
+      .then((r) => r.ok ? r.json() : [])
+      .then((data) => setTeam(Array.isArray(data) ? data : []))
+      .catch(() => {});
   }, [isAdmin]);
 
   const getDarkMode = () => localStorage.getItem('darkMode') === 'true';
@@ -259,7 +262,10 @@ export function Settings() {
       
       setTimeout(() => {
         setVendorSuccess("");
-        fetch(`${API_BASE}/api/users`, { credentials: 'include' }).then((r) => r.json()).then((data) => setTeam(data)).catch(() => {});
+        fetch(`${API_BASE}/api/users`, { credentials: 'include' })
+          .then((r) => r.ok ? r.json() : [])
+          .then((data) => setTeam(Array.isArray(data) ? data : []))
+          .catch(() => {});
       }, 2000);
     } catch (e) {
       setVendorError('Network error');
