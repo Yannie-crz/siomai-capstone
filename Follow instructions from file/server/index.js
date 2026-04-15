@@ -1761,6 +1761,9 @@ app.post('/api/dispatches', requireAuth, async (req, res) => {
       .insert(itemsToInsert)
       .select();
     if (iErr) throw iErr;
+    console.log('[dispatch:create] normalizedItems:', normalizedItems);
+    console.log('[dispatch:create] itemsToInsert:', itemsToInsert);
+    console.log('[dispatch:create] insertedItems:', insertedItems);
     
     // Deduct from inventory using validated quantities.
     for (const [inventoryId, requestedQty] of requestedByInventoryId.entries()) {
