@@ -1789,9 +1789,9 @@ app.post('/api/dispatches', requireAuth, async (req, res) => {
       dispatchTime: dispatch.dispatch_time,
       status: dispatch.status,
       notes: dispatch.notes,
-      items: (insertedItems || []).map(i => ({
+      items: (insertedItems || []).map((i, idx) => ({
         id: i.id,
-        inventoryId: i.inventory_id || null,
+        inventoryId: (i.inventory_id ?? (normalizedItems[idx]?.inventoryId ?? null)),
         itemName: i.item_name,
         itemCategory: i.item_category,
         quantityOut: Number(i.quantity_out || 0),
