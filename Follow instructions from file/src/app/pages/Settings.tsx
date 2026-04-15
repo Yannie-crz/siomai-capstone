@@ -259,6 +259,8 @@ export function Settings() {
       const created = await res.json();
       setVendorSuccess(`Vendor "${created.name}" created successfully!`);
       setNewVendor({ name: "", email: "", password: "", passwordConfirm: "" });
+      // Optimistically update the team list so the new vendor appears immediately
+      setTeam((prev) => Array.isArray(prev) ? [created, ...prev] : [created]);
       
       setTimeout(() => {
         setVendorSuccess("");
