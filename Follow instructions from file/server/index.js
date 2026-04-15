@@ -1791,6 +1791,7 @@ app.post('/api/dispatches', requireAuth, async (req, res) => {
       notes: dispatch.notes,
       items: (insertedItems || []).map(i => ({
         id: i.id,
+        inventoryId: i.inventory_id || null,
         itemName: i.item_name,
         itemCategory: i.item_category,
         quantityOut: Number(i.quantity_out || 0),
