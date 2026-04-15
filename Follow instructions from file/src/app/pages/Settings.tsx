@@ -293,7 +293,7 @@ export function Settings() {
         return;
       }
       setVendorSuccess(`Vendor "${vendor.name}" deleted successfully!`);
-      setTeam((prev) => prev.filter((u) => u.id !== vendor.id));
+      setTeam((prev) => Array.isArray(prev) ? prev.filter((u) => u.id !== vendor.id) : []);
     } catch (e) {
       setVendorError('Network error');
     } finally {
@@ -496,11 +496,11 @@ export function Settings() {
 
               <div className="space-y-3">
                 <h4 className="font-semibold text-gray-700 text-sm">Existing Vendors</h4>
-                {team.length === 0 ? (
+                {(!Array.isArray(team) || team.length === 0) ? (
                   <p className="text-sm text-gray-400">No vendor accounts yet</p>
                 ) : (
                   <div className="space-y-2 max-h-96 overflow-y-auto">
-                    {team.filter((u: any) => u.role === 'vendor').map((vendor: any) => (
+                    {(Array.isArray(team) ? team : []).filter((u: any) => u.role === 'vendor').map((vendor: any) => (
                       <div key={vendor.id} className="flex items-center justify-between p-3 bg-gray-50 rounded-xl border border-gray-100">
                         <div className="flex items-center gap-3">
                           <div className="w-8 h-8 bg-blue-100 rounded-lg flex items-center justify-center">
