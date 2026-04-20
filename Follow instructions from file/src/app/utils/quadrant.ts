@@ -87,7 +87,7 @@ export function getQuadrantsInBounds(bounds: QuadrantBounds): string[] {
 
   for (let row = startRow; row <= endRow; row++) {
     for (let col = startCol; col <= endCol; col++) {
-      keys.push(`Q${row}${col}`);
+      keys.push(`Q${String(row).padStart(2, '0')}${String(col).padStart(2, '0')}`);
     }
   }
 

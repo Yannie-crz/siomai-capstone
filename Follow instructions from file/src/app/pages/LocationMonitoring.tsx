@@ -124,7 +124,7 @@ const MultiCartMap = ({
 
         for (let row = 0; row < rows; row++) {
           for (let col = 0; col < cols; col++) {
-            const key = `Q${row}${col}`;
+            const key = `Q${String(row).padStart(2, '0')}${String(col).padStart(2, '0')}`;
             const bounds = getQuadrantBounds(key);
             if (!bounds) continue;
 
