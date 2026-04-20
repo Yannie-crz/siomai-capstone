@@ -36,7 +36,7 @@ export interface LocationPoint {
 
 /**
  * Calculate quadrant key from coordinates
- * Format: "Q{row}{col}" e.g., "Q2340" for row 23, col 40
+ * Format: "Q{row:2d}{col:2d}" e.g., "Q2340" for row 23, col 40
  */
 export function getQuadrantKey(lat: number, lng: number): string {
   const row = Math.floor((lat - GRID_CONFIG.minLat) / GRID_CONFIG.cellSize);
@@ -50,19 +50,19 @@ export function getQuadrantKey(lat: number, lng: number): string {
   const clampedRow = Math.max(0, Math.min(row, maxRow));
   const clampedCol = Math.max(0, Math.min(col, maxCol));
 
-  return `Q${clampedRow}${clampedCol}`;
+  return `Q${String(clampedRow).padStart(2, '0')}${String(clampedCol).padStart(2, '0')}`;
 }
 
 /**
  * Get the bounds of a quadrant from its key
  */
 export function getQuadrantBounds(key: string): QuadrantBounds | null {
-  const match = key.match(/^Q(\d)(\d)$/);
+  const match = key.match(/^Q(\d{2})(\d{2})$/);
   if (!match) return null;
-  
+
   const row = parseInt(match[1], 10);
   const col = parseInt(match[2], 10);
-  
+
   return {
     minLat: GRID_CONFIG.minLat + row * GRID_CONFIG.cellSize,
     maxLat: GRID_CONFIG.minLat + (row + 1) * GRID_CONFIG.cellSize,

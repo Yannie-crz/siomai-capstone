@@ -234,25 +234,25 @@ export function LocationMonitoring() {
   const getQuadrantLabel = (quadrantKey?: string, lat?: number, lng?: number): string => {
     const key = quadrantKey || (lat && lng ? getQuadrantKey(lat, lng) : null);
     if (!key) return "Unknown";
-    
+
     const bounds = getQuadrantBounds(key);
     if (!bounds) return key;
-    
+
     // Convert quadrant to approximate region name
-    const match = key.match(/^Q(\d)(\d)$/);
+    const match = key.match(/^Q(\d{2})(\d{2})$/);
     if (!match) return key;
-    
+
     const row = parseInt(match[1], 10);
     const col = parseInt(match[2], 10);
-    
-    // Row labels (South to North): row 0-1 = South, 2-3 = Central, 4+ = North
-    const rowLabels = ["South", "South", "Central", "Central", "North", "North"];
-    // Col labels (West to East): col 0-1 = West, 2-3 = Central, 4+ = East
-    const colLabels = ["West", "West", "Central", "Central", "East", "East"];
-    
-    const rowLabel = rowLabels[Math.min(row, 5)] || "Outer";
-    const colLabel = colLabels[Math.min(col, 5)] || "Outer";
-    
+
+    // Row labels (South to North): rows 0-10 = South, 11-40 = Central, 41+ = North
+    const rowLabels = ["South", "South", "South", "South", "South", "Central", "Central", "Central", "Central", "Central", "Central", "North", "North"];
+    // Col labels (West to East): cols 0-10 = West, 11-30 = Central, 31+ = East
+    const colLabels = ["West", "West", "West", "West", "West", "Central", "Central", "Central", "Central", "Central", "Central", "East", "East"];
+
+    const rowLabel = rowLabels[Math.min(row, rowLabels.length - 1)] || "Outer";
+    const colLabel = colLabels[Math.min(col, colLabels.length - 1)] || "Outer";
+
     // Return combined label with quadrant key
     if (rowLabel === colLabel) return `${rowLabel} (${key})`;
     return `${rowLabel}-${colLabel} (${key})`;
