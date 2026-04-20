@@ -112,8 +112,6 @@ export type CartDispatch = {
   vendorId: number;
   vendorName?: string;
   vendorEmail?: string;
-  cartId?: number | null;
-  cartName?: string | null;
   dispatchDate: string;
   dispatchTime: string;
   returnTime?: string | null;
@@ -186,6 +184,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const [notifications, setNotifications] = useState<Array<{ id: string; type: string; text: string; time?: string; readAt?: string }>>([]);
   // Track recently updated location IDs to avoid duplicate updates from socket
   const recentLocationUpdates = useRef<Set<string>>(new Set());
+  const locationUpdateTimeoutRef = useRef<NodeJS.Timeout | null>(null);
 
   const playDing = () => {
     try {
@@ -383,7 +382,10 @@ export function AppProvider({ children }: { children: ReactNode }) {
       addNotification({ id: `sup-deleted-${id}`, type: 'suppliers', text: `Supplier removed (id:${id})` });
     });
 
-    return () => socket.disconnect();
+    return () => {
+      socket.disconnect();
+      if (locationUpdateTimeoutRef.current) clearTimeout(locationUpdateTimeoutRef.current);
+    };
   }, []);
 
   // Refetch locations and carts when the authenticated user changes
@@ -565,8 +567,12 @@ export function AppProvider({ children }: { children: ReactNode }) {
       // Mark this update as handled so socket doesn't duplicate it
       const updateKey = `${saved.id}-${saved.updatedAt}`;
       recentLocationUpdates.current.add(updateKey);
-      // Clear after 3 seconds to prevent memory leak
-      setTimeout(() => recentLocationUpdates.current.delete(updateKey), 3000);
+      // Clear any previous timeout and set a new one to prevent memory leak
+      if (locationUpdateTimeoutRef.current) clearTimeout(locationUpdateTimeoutRef.current);
+      locationUpdateTimeoutRef.current = setTimeout(() => {
+        recentLocationUpdates.current.delete(updateKey);
+        locationUpdateTimeoutRef.current = null;
+      }, 3000);
       
       // Update local state immediately so UI reflects the change
       const mapped: LocationRecord = mapLocationRecord(saved);
@@ -625,13 +631,13 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const todayExpenses = isVendor ? todayExpensesByUser : todayExpensesAll;
   const todayTransactions = isVendor ? todayTransactionsByUser : todayTransactionsAll;
   const lowStockItems = inventory.filter((i) => Number(i.currentStock) <= Number(i.reorderLevel || 0));
-  // Prefer the current user's active location ONLY (no fallback to other users)
-  // For vendors, only show their own location
-  // For admin, show the first active location (for banner display)
+  // Prefer the current user's active location.
+  // For vendors, only show their own location (no fallback)
+  // For admin, show their own if available, otherwise show any active location (for banner display)
   const activeLocation = currentUser
-    ? (isVendor 
+    ? (isVendor
         ? locationHistory.find((l) => Number((l as any).userId) === Number(currentUser.id) && l.status === "active")
-        : locationHistory.find((l) => Number((l as any).userId) === Number(currentUser.id) && l.status === "active") 
+        : locationHistory.find((l) => Number((l as any).userId) === Number(currentUser.id) && l.status === "active")
           || locationHistory.find((l) => l.status === "active"))
     : undefined;
 
