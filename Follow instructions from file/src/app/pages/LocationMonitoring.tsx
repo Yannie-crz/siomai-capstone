@@ -245,10 +245,10 @@ export function LocationMonitoring() {
     const row = parseInt(match[1], 10);
     const col = parseInt(match[2], 10);
 
-    // Row labels (South to North): rows 0-5 = South, 6-11 = Central, 12+ = North
-    const rowLabels = ["South", "South", "South", "South", "South", "South", "Central", "Central", "Central", "Central", "Central", "Central", "North", "North", "North", "North", "North"];
-    // Col labels (West to East): cols 0-6 = West, 7-13 = Central, 14+ = East
-    const colLabels = ["West", "West", "West", "West", "West", "West", "West", "Central", "Central", "Central", "Central", "Central", "Central", "Central", "East", "East", "East", "East", "East", "East"];
+    // Row labels (South to North): 6 rows
+    const rowLabels = ["South", "South", "Central", "Central", "North", "North"];
+    // Col labels (West to East): 6 columns
+    const colLabels = ["West", "West", "Central", "Central", "East", "East"];
 
     const rowLabel = rowLabels[Math.min(row, rowLabels.length - 1)] || "Outer";
     const colLabel = colLabels[Math.min(col, colLabels.length - 1)] || "Outer";

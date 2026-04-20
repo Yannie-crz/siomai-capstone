@@ -7,17 +7,17 @@
  * Grid covers:
  * - Negros Occidental (Bacolod City): ~10.4° N, 123.9° E
  *
- * Grid bounds (expanded to cover all delivery routes):
- * - Latitude: 9.5° to 11.2° (17 rows of 0.1°)
- * - Longitude: 122.8° to 124.8° (20 columns of 0.1°)
+ * Grid bounds (precise coverage for Bacolod City delivery routes):
+ * - Latitude: 10.1° to 10.7° (6 rows of 0.1°)
+ * - Longitude: 123.6° to 124.2° (6 columns of 0.1°)
  */
 
-// Grid config focused on Negros Occidental (Bacolod City) with expanded coverage
+// Grid config focused exclusively on Negros Occidental (Bacolod City)
 export const GRID_CONFIG = {
-  minLat: 9.5,
-  maxLat: 11.2,
-  minLng: 122.8,
-  maxLng: 124.8,
+  minLat: 10.1,
+  maxLat: 10.7,
+  minLng: 123.6,
+  maxLng: 124.2,
   cellSize: 0.1, // ~11km
 };
 
