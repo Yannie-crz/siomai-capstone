@@ -1,20 +1,24 @@
 /**
  * Quadrant-based spatial indexing utilities
- * 
+ *
  * Divides the map into a grid of quadrants for efficient location filtering.
  * Each quadrant is approximately 11km x 11km (0.1° lat/lng).
- * 
- * Grid is centered around Manila, Philippines region:
- * - Latitude: 14.3° to 14.8° (5 rows)
- * - Longitude: 120.8° to 121.3° (5 columns)
+ *
+ * Grid covers multiple regions in Philippines:
+ * - Manila region (Quezon City): ~14.6° N, 121° E
+ * - Bacolod City (Negros Occidental): ~10.4° N, 123.9° E
+ *
+ * Grid bounds:
+ * - Latitude: 9.8° to 15.2° (55 rows of 0.1°)
+ * - Longitude: 120.5° to 124.5° (40 columns of 0.1°)
  */
 
-// Manila region bounds (expandable)
+// Expanded grid config to cover Manila AND Bacolod City regions
 export const GRID_CONFIG = {
-  minLat: 14.3,
-  maxLat: 14.8,
-  minLng: 120.8,
-  maxLng: 121.3,
+  minLat: 9.8,
+  maxLat: 15.2,
+  minLng: 120.5,
+  maxLng: 124.5,
   cellSize: 0.1, // ~11km
 };
 
@@ -32,16 +36,20 @@ export interface LocationPoint {
 
 /**
  * Calculate quadrant key from coordinates
- * Format: "Q{row}{col}" e.g., "Q23" for row 2, col 3
+ * Format: "Q{row}{col}" e.g., "Q2340" for row 23, col 40
  */
 export function getQuadrantKey(lat: number, lng: number): string {
   const row = Math.floor((lat - GRID_CONFIG.minLat) / GRID_CONFIG.cellSize);
   const col = Math.floor((lng - GRID_CONFIG.minLng) / GRID_CONFIG.cellSize);
-  
+
+  // Calculate max indices based on grid size
+  const maxRow = Math.ceil((GRID_CONFIG.maxLat - GRID_CONFIG.minLat) / GRID_CONFIG.cellSize) - 1;
+  const maxCol = Math.ceil((GRID_CONFIG.maxLng - GRID_CONFIG.minLng) / GRID_CONFIG.cellSize) - 1;
+
   // Clamp to valid range
-  const clampedRow = Math.max(0, Math.min(row, 9));
-  const clampedCol = Math.max(0, Math.min(col, 9));
-  
+  const clampedRow = Math.max(0, Math.min(row, maxRow));
+  const clampedCol = Math.max(0, Math.min(col, maxCol));
+
   return `Q${clampedRow}${clampedCol}`;
 }
 
@@ -68,18 +76,21 @@ export function getQuadrantBounds(key: string): QuadrantBounds | null {
  */
 export function getQuadrantsInBounds(bounds: QuadrantBounds): string[] {
   const keys: string[] = [];
-  
+
+  const maxRow = Math.ceil((GRID_CONFIG.maxLat - GRID_CONFIG.minLat) / GRID_CONFIG.cellSize) - 1;
+  const maxCol = Math.ceil((GRID_CONFIG.maxLng - GRID_CONFIG.minLng) / GRID_CONFIG.cellSize) - 1;
+
   const startRow = Math.max(0, Math.floor((bounds.minLat - GRID_CONFIG.minLat) / GRID_CONFIG.cellSize));
-  const endRow = Math.min(9, Math.floor((bounds.maxLat - GRID_CONFIG.minLat) / GRID_CONFIG.cellSize));
+  const endRow = Math.min(maxRow, Math.floor((bounds.maxLat - GRID_CONFIG.minLat) / GRID_CONFIG.cellSize));
   const startCol = Math.max(0, Math.floor((bounds.minLng - GRID_CONFIG.minLng) / GRID_CONFIG.cellSize));
-  const endCol = Math.min(9, Math.floor((bounds.maxLng - GRID_CONFIG.minLng) / GRID_CONFIG.cellSize));
-  
+  const endCol = Math.min(maxCol, Math.floor((bounds.maxLng - GRID_CONFIG.minLng) / GRID_CONFIG.cellSize));
+
   for (let row = startRow; row <= endRow; row++) {
     for (let col = startCol; col <= endCol; col++) {
       keys.push(`Q${row}${col}`);
     }
   }
-  
+
   return keys;
 }
 
