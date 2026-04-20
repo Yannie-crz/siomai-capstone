@@ -206,6 +206,16 @@ export function AppProvider({ children }: { children: ReactNode }) {
   // Track which low-stock items we've already notified about to avoid repeat alerts
   const lowStockNotifiedRef = useRef<Set<number>>(new Set());
 
+  const addNotification = (n: { id: string; type: string; text: string }) => {
+    setNotifications((prev) => [{ ...n, time: new Date().toISOString() }, ...prev].slice(0, 50));
+    playDing();
+  };
+
+  const markAllNotificationsRead = () => {
+    const now = new Date().toISOString();
+    setNotifications((prev) => prev.map((n) => (n.readAt ? n : { ...n, readAt: now })));
+  };
+
   useEffect(() => {
     try {
       const lowItems = inventory.filter((i) => Number(i.currentStock) <= Number(i.reorderLevel || 0));
@@ -227,16 +237,6 @@ export function AppProvider({ children }: { children: ReactNode }) {
       // noop
     }
   }, [inventory]);
-
-  const addNotification = (n: { id: string; type: string; text: string }) => {
-    setNotifications((prev) => [{ ...n, time: new Date().toISOString() }, ...prev].slice(0, 50));
-    playDing();
-  };
-
-  const markAllNotificationsRead = () => {
-    const now = new Date().toISOString();
-    setNotifications((prev) => prev.map((n) => (n.readAt ? n : { ...n, readAt: now })));
-  };
 
   const mapLocationRecord = (l: any): LocationRecord => ({
     id: l.id,
