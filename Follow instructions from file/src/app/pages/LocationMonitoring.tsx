@@ -247,8 +247,8 @@ export function LocationMonitoring() {
 
     // Row labels (South to North): 5 rows
     const rowLabels = ["South", "South-Central", "Central", "Central-North", "North"];
-    // Col labels (West to East): 4 columns
-    const colLabels = ["West", "West-Central", "Central-East", "East"];
+    // Col labels (West to East): 5 columns
+    const colLabels = ["West", "West-Central", "Central", "Central-East", "East"];
 
     const rowLabel = rowLabels[Math.min(row, rowLabels.length - 1)] || "Outer";
     const colLabel = colLabels[Math.min(col, colLabels.length - 1)] || "Outer";
