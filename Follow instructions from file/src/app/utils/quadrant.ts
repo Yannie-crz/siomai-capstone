@@ -4,20 +4,19 @@
  * Divides the map into a grid of quadrants for efficient location filtering.
  * Each quadrant is approximately 11km x 11km (0.1° lat/lng).
  *
- * Grid covers multiple regions in Philippines:
- * - Manila region (Quezon City): ~14.6° N, 121° E
- * - Bacolod City (Negros Occidental): ~10.4° N, 123.9° E
+ * Grid covers:
+ * - Negros Occidental (Bacolod City): ~10.4° N, 123.9° E
  *
  * Grid bounds:
- * - Latitude: 9.8° to 15.2° (55 rows of 0.1°)
- * - Longitude: 120.5° to 124.5° (40 columns of 0.1°)
+ * - Latitude: 9.8° to 11.0° (12 rows of 0.1°)
+ * - Longitude: 123.0° to 124.5° (15 columns of 0.1°)
  */
 
-// Expanded grid config to cover Manila AND Bacolod City regions
+// Grid config focused on Negros Occidental (Bacolod City) only
 export const GRID_CONFIG = {
   minLat: 9.8,
-  maxLat: 15.2,
-  minLng: 120.5,
+  maxLat: 11.0,
+  minLng: 123.0,
   maxLng: 124.5,
   cellSize: 0.1, // ~11km
 };
