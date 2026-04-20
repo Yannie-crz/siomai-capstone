@@ -5,19 +5,21 @@
  * Each quadrant is approximately 1.1km x 1.1km (0.01° lat/lng).
  *
  * Grid covers:
- * - Bacolod City only (Negros Occidental): 10.6676° N, 122.9456° E
+ * - Victorias: 10.90154° N, 123.0705° E
+ * - Bacolod City: 10.6676° N, 122.9456° E
+ * - Talisay: 10.7483° N, 122.9801° E
  *
- * Grid bounds (very tight coverage for Bacolod City proper):
- * - Latitude: 10.6176 to 10.7176 (10 rows of 0.01°)
- * - Longitude: 122.8956 to 123.0056 (10 columns of 0.01°)
+ * Grid bounds (covers all three cities):
+ * - Latitude: 10.60 to 10.91 (31 rows of 0.01°)
+ * - Longitude: 122.84 to 123.08 (24 columns of 0.01°)
  */
 
-// Grid config focused exclusively on Bacolod City with very small cells
+// Grid config covering Victorias, Bacolod, and Talisay delivery areas
 export const GRID_CONFIG = {
-  minLat: 10.6176,
-  maxLat: 10.7176,
-  minLng: 122.8956,
-  maxLng: 123.0056,
+  minLat: 10.60,
+  maxLat: 10.91,
+  minLng: 122.84,
+  maxLng: 123.08,
   cellSize: 0.01, // ~1.1km (very small grids)
 };
 
