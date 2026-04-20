@@ -2,23 +2,23 @@
  * Quadrant-based spatial indexing utilities
  *
  * Divides the map into a grid of quadrants for efficient location filtering.
- * Each quadrant is approximately 2.2km x 2.2km (0.02° lat/lng).
+ * Each quadrant is approximately 1.1km x 1.1km (0.01° lat/lng).
  *
  * Grid covers:
  * - Bacolod City only (Negros Occidental): 10.6676° N, 122.9456° E
  *
- * Grid bounds (tight coverage for Bacolod City proper):
- * - Latitude: 10.62° to 10.72° (5 rows of 0.02°)
- * - Longitude: 122.90° to 123.00° (5 columns of 0.02°)
+ * Grid bounds (very tight coverage for Bacolod City proper):
+ * - Latitude: 10.6176 to 10.7176 (10 rows of 0.01°)
+ * - Longitude: 122.8956 to 123.0056 (10 columns of 0.01°)
  */
 
 // Grid config focused exclusively on Bacolod City with very small cells
 export const GRID_CONFIG = {
-  minLat: 10.62,
-  maxLat: 10.72,
-  minLng: 122.90,
-  maxLng: 123.00,
-  cellSize: 0.02, // ~2.2km (much smaller grids)
+  minLat: 10.6176,
+  maxLat: 10.7176,
+  minLng: 122.8956,
+  maxLng: 123.0056,
+  cellSize: 0.01, // ~1.1km (very small grids)
 };
 
 export interface QuadrantBounds {
