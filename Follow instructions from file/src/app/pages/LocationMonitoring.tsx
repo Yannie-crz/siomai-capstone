@@ -226,8 +226,8 @@ export function LocationMonitoring() {
     location: "",
     date: new Date().toISOString().split("T")[0],
     sales: "",
-    lat: "10.4",
-    lng: "123.9",
+    lat: "10.41667",
+    lng: "123.0",
   });
 
   // Helper to get human-readable quadrant label
@@ -357,8 +357,8 @@ export function LocationMonitoring() {
         const coords = parseCoords(activeLocation.coordinates);
         await addLocation({
           userId: currentUser?.id,
-          lat: coords?.lat ?? 10.4,
-          lng: coords?.lng ?? 123.9,
+          lat: coords?.lat ?? 10.41667,
+          lng: coords?.lng ?? 123.0,
           location: activeLocation.location,
           coordinates: activeLocation.coordinates,
           sales: activeLocation.sales,
@@ -387,14 +387,14 @@ export function LocationMonitoring() {
       status: "active",
     });
     setShowModal(false);
-    setForm({ location: "", date: new Date().toISOString().split("T")[0], sales: "", lat: "10.4", lng: "123.9" });
+    setForm({ location: "", date: new Date().toISOString().split("T")[0], sales: "", lat: "10.41667", lng: "123.0" });
   };
 
   // Map center: prefer live GPS, then last-known active location coordinates
   const activeCoords = parseCoords(activeLocation?.coordinates);
   const hasLocation = liveCoords || activeCoords;
-  const mapLat = liveCoords?.lat ?? activeCoords?.lat ?? 10.4;
-  const mapLng = liveCoords?.lng ?? activeCoords?.lng ?? 123.9;
+  const mapLat = liveCoords?.lat ?? activeCoords?.lat ?? 10.41667;
+  const mapLng = liveCoords?.lng ?? activeCoords?.lng ?? 123.0;
   const mapLabel = isGpsEnabled && liveCoords ? "Live GPS Position" : (activeLocation?.location ?? "Enable GPS to track location");
 
   const vendorNameById = new Map(
@@ -889,8 +889,8 @@ export function LocationMonitoring() {
             </button>
           </div>
           <OSMMap
-            lat={parseCoords(selectedLoc.coordinates)?.lat ?? 10.4}
-            lng={parseCoords(selectedLoc.coordinates)?.lng ?? 123.9}
+            lat={parseCoords(selectedLoc.coordinates)?.lat ?? 10.41667}
+            lng={parseCoords(selectedLoc.coordinates)?.lng ?? 123.0}
             label={isAdmin
               ? `${selectedLoc.location} - ${selectedLoc.vendorName || "Unknown vendor"}${selectedLoc.cartName ? ` (${selectedLoc.cartName})` : ""}`
               : selectedLoc.location}

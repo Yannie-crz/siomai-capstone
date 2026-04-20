@@ -5,20 +5,20 @@
  * Each quadrant is approximately 11km x 11km (0.1° lat/lng).
  *
  * Grid covers:
- * - Negros Occidental delivery routes: Victorias → Silay → Bacolod → Talisay
- * - Center: ~10.4° N, 123.9° E
+ * - Negros Occidental (Bacolod City): 10°25′ N, 123°00′ E
+ * - Delivery routes: Victorias → Silay → Bacolod → Talisay
  *
- * Grid bounds (precise coverage for actual delivery area):
- * - Latitude: 10.2° to 10.95° (8 rows of 0.1°)
- * - Longitude: 123.55° to 124.1° (6 columns of 0.1°)
+ * Grid bounds (precise coverage for Bacolod delivery area):
+ * - Latitude: 10.1° to 10.9° (8 rows of 0.1°)
+ * - Longitude: 122.9° to 123.8° (9 columns of 0.1°)
  */
 
-// Grid config focused exclusively on Negros Occidental delivery routes
+// Grid config focused exclusively on Negros Occidental (Bacolod City) delivery area
 export const GRID_CONFIG = {
-  minLat: 10.2,
-  maxLat: 10.95,
-  minLng: 123.55,
-  maxLng: 124.1,
+  minLat: 10.1,
+  maxLat: 10.9,
+  minLng: 122.9,
+  maxLng: 123.8,
   cellSize: 0.1, // ~11km
 };
 
