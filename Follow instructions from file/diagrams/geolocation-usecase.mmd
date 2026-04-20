@@ -1,0 +1,20 @@
+%%{init: {"theme":"default"}}%%
+flowchart LR
+  V[Vendor]
+  A[Admin]
+  RP[Routing Provider]
+
+  subgraph UC[Use Cases]
+    UL((Update location))
+    VM((View map))
+    NB((Find nearby vendors))
+    HM((View heatmap))
+    AL((Receive alerts))
+  end
+
+  V --> UL
+  V --> VM
+  A --> VM
+  A --> HM
+  RP --> NB
+  UL --> RP

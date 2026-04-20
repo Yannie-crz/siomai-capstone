@@ -1,0 +1,41 @@
+%%{init: {"theme":"default"}}%%
+flowchart TB
+  %% Level 1 DFD - Sales & Forecasting
+  Admin[Admin]
+  Vendor[Vendor]
+
+  subgraph Ingest [Ingestion]
+    API[Sales API]
+    UI[Vendor App / Admin App]
+  end
+
+  subgraph Processes [Core Processes]
+    RS((Record Sale))
+    IA((Inventory Adjustment))
+    FR((Forecast Request))
+    RP((Reporting & Alerts))
+  end
+
+  SDB[Sales DB]
+  IDB[Inventory DB]
+  DDB[Dispatch DB]
+  FDB[Forecast DB]
+
+  UI --> API
+  API --> RS
+  RS --> SDB
+  RS --> IA
+  IA --> IDB
+  RS --> DDB
+
+  SDB --> FR
+  IDB --> FR
+  DDB --> FR
+  FR --> FDB
+
+  FDB --> RP
+  SDB --> RP
+  RP --> API
+
+  Admin --> RP
+  Vendor --> API

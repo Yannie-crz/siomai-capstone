@@ -1,0 +1,20 @@
+%%{init: {"theme":"default"}}%%
+flowchart LR
+  Owner[Owner/Admin]
+  Vendor[Vendor]
+
+  subgraph UC[Use Cases]
+    RN((Register New Item))
+    SP((Set Stock Parameters))
+    MP((Manage Pricing))
+    SC((Sync Current Stock Status))
+    VI((View Inventory))
+  end
+
+  Owner --> RN
+  Owner --> SP
+  Owner --> MP
+  Owner --> SC
+  Vendor --> VI
+
+  VI --> D1[(Inventory Table)]

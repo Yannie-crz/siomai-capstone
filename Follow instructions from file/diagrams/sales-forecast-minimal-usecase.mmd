@@ -1,0 +1,16 @@
+%%{init: {"theme":"default"}}%%
+flowchart LR
+  %% Minimal Use Case (simulated with flowchart for simplicity)
+  Customer(Customer)
+  Vendor(Vendor)
+  Admin(Admin)
+
+  UC1(Record Sale)
+  UC2(Aggregate Sales)
+  UC3(Forecast Demand)
+
+  Customer --> UC1
+  Vendor --> UC1
+  UC1 --> UC2
+  UC2 --> UC3
+  Admin --> UC3

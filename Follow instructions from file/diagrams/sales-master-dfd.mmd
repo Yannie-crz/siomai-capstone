@@ -1,0 +1,57 @@
+%%{init: {"theme":"default"}}%%
+flowchart LR
+  Owner[Owner Admin]
+  Vendor[Vendor]
+
+  %% Stacked data stores (top)
+  DispatchDB[(Dispatch DB)]
+  SalesDB[(Sales DB)]
+  InventoryDB[(Inventory DB)]
+
+  ForecastDB[(Forecast DB)]
+
+  subgraph System["Cart Sales & Location Tracking System"]
+    P20((2.0 Record Sale))
+    VS((View Sales))
+    FE((Forecast Engine))
+    CartDB[(Cart DB)]
+    LocationDB[(Location DB)]
+  end
+
+  %% External flows into system
+  Vendor -->|Record sale - vendor| P20
+  Owner -->|View reports and forecasts| VS
+  Auth[Auth - role check]
+  Vendor -.-> Auth
+  Owner -.-> Auth
+
+  %% Process -> Data Store flows (labeled)
+  P20 -->|Store sale| SalesDB
+  P20 -->|Update inventory - admin only| InventoryDB
+  P20 -->|Update dispatch items - vendor sales| DispatchDB
+  P20 -->|Update cart activity| CartDB
+  P20 -->|Update location record| LocationDB
+  P20 -->|Emit realtime events| RT[Realtime notifications]
+
+  %% Data stores -> Forecast Engine
+  SalesDB -->|Historical sales data| FE
+  InventoryDB -->|Stock and price| FE
+  CartDB -->|Cart location| FE
+  LocationDB -->|Location history| FE
+  FE -->|Forecast output| ForecastDB
+
+  %% Support flows and monitoring
+  DispatchDB -->|Dispatch records| SalesDB
+  SalesDB -->|Sales summary| InventoryDB
+
+  VS -->|View sales| SalesDB
+  VS -->|View forecasts| ForecastDB
+
+  %% Monitoring and reporting
+  InventoryDB -->|Stock data| P20
+  SalesDB -->|Today's total sales| FE
+  FE -->|Profitable insights| Owner
+
+  RT -->|Notify vendor & admin| Vendor
+  RT -->|Notify vendor & admin| Owner
+

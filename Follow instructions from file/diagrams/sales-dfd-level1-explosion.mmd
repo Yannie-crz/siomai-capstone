@@ -1,0 +1,66 @@
+%%{init: {"theme":"default"}}%%
+flowchart LR
+  %% External Entities (rounded)
+  Customer(Customer)
+  POS("Point of Sale - POS")
+  Vendor(Vendor)
+  Admin(Admin)
+  Dashboard("Dashboard / UI")
+  Auth("Auth - role check")
+
+  %% Data Stores (stacked / subroutine style)
+  DispatchDB[[Dispatch DB]]
+  SalesDB[[Sales DB]]
+  InventoryDB[[Inventory DB]]
+  ForecastDB[[Forecast DB]]
+  ConfigDB[[Business Settings]]
+
+  subgraph System["Sales & Forecasting System"]
+    P1(1.0 Record Sale)
+    P2(2.0 Process Dispatch)
+    P3(3.0 Aggregate Sales Data)
+    P4(4.0 Forecast Demand)
+    P5(5.0 Publish Forecasts & Alerts)
+    P6(6.0 Inventory Management)
+    RT("Realtime notifications")
+  end
+
+  %% External flows
+  Customer -->|Place order| POS
+  POS -->|Orders to process| P1
+  Vendor -->|Record sale - vendor| P1
+  Admin -->|Record sale - admin| P1
+  Vendor -.-> Auth
+  Admin -.-> Auth
+
+  %% Process -> DataStore flows
+  P1 -->|Store sale| SalesDB
+  P1 -->|Update dispatch items - vendor sales| DispatchDB
+  P1 -->|Update inventory - admin only| InventoryDB
+  P1 -->|Emit sale.created| RT
+  RT -->|Notify vendor and admin| Vendor
+  RT -->|Notify vendor and admin| Admin
+  P1 -->|Stream transactions to aggregates| P3
+
+  P2 -->|Update dispatch status| DispatchDB
+  DispatchDB -->|Dispatch items| P6
+  P2 -->|Emit dispatch.updated| RT
+
+  P3 -->|Aggregate hourly and daily sales| SalesDB
+  P3 -->|Push aggregates to forecasting engine| P4
+
+  P4 -->|Train score model using historical sales| SalesDB
+  P4 -->|Write forecasts and confidence| ForecastDB
+  P4 -->|Produce forecast metrics| P5
+
+  P5 -->|Publish forecasts| Dashboard
+  P5 -->|Alert low stock reorder suggestions| Admin
+  P5 -->|Trigger reorder workflow| P6
+
+  P6 -->|Adjust stock create restock orders| InventoryDB
+  Admin -->|Approve restock override| P6
+  ConfigDB -->|Business rules lead time safety stock| P4
+  ConfigDB -->|Stock thresholds reorder points| P6
+
+  classDef datastore fill:#f2f7ff,stroke:#2b6cb0,stroke-width:1px;
+  class DispatchDB,SalesDB,InventoryDB,ForecastDB,ConfigDB datastore;

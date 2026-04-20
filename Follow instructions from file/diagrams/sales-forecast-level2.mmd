@@ -1,0 +1,32 @@
+%%{init: {"theme":"default"}}%%
+flowchart LR
+  AggDB[[Aggregates DB]]
+  SalesDB[[Sales DB]]
+  InventoryDB[[Inventory DB]]
+  ConfigDB[[Business Settings]]
+  ForecastDB[[Forecast DB]]
+  Dashboard(Dashboard)
+
+  subgraph Forecast["3.0 Forecast Demand - Level 2"]
+    F21(3.1 Ingest aggregates)
+    F22(3.2 Feature engineering)
+    F23(3.3 Train model)
+    F24(3.4 Score and generate forecasts)
+    F25(3.5 Evaluate and store results)
+    F26(3.6 Publish forecasts and alerts)
+  end
+
+  AggDB -->|"Aggregated sales data"| F21
+  F21 -->|Clean aggregates| F22
+  F22 -->|"Feature set"| F23
+  SalesDB -->|Historical sales| F23
+  InventoryDB -->|Stock and price features| F23
+  ConfigDB -->|Business rules params| F23
+  F23 -->|"Trained model artifact"| F24
+  F24 -->|Forecasts and confidence| F25
+  F25 -->|Write forecasts| ForecastDB
+  F26 -->|Push forecasts to dashboard| Dashboard
+  F26 -->|Trigger alerts and reorder suggestions| InventoryDB
+
+  classDef datastore fill:#f2f7ff,stroke:#2b6cb0,stroke-width:1px;
+  class AggDB,SalesDB,InventoryDB,ConfigDB,ForecastDB datastore;

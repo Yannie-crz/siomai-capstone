@@ -1,0 +1,36 @@
+%%{init: {"theme":"default"}}%%
+flowchart TB
+  V[Vendor]
+  A[Admin]
+  UI[Vendor / Admin App]
+  API[Location API]
+
+  subgraph Processes
+    CL((Collect Location))
+    QM((Quadrant mapping))
+    SI((Spatial indexing))
+    RH((Record history))
+    RT((Real-time broadcast))
+    QS((Query service))
+    RP((Reports & alerts))
+  end
+
+  LOC[locations]
+  LH[location_history]
+  RC[Route Cache]
+
+  UI --> API
+  API --> CL
+  CL --> QM
+  QM --> SI
+  SI --> RH
+  RH --> LH
+  SI --> LOC
+  QM --> RC
+  SI --> RT
+  RT --> UI
+  UI --> QS
+  QS --> LOC
+  QS --> RC
+  RP --> UI
+  A --> RP

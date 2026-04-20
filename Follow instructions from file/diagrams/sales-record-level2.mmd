@@ -1,0 +1,38 @@
+%%{init: {"theme":"default"}}%%
+flowchart LR
+  POS("Point of Sale - POS")
+  Vendor(Vendor)
+  Admin(Admin)
+
+  subgraph RecordSale["1.0 Record Sale - Level 2"]
+    R11(1.1 Receive order)
+    R12(1.2 Authorize payment and auth)
+    R13(1.3 Persist sale record)
+    R14(1.4 Update dispatch and inventory)
+    R15(1.5 Emit notifications and stream)
+    R16(1.6 Update cart and location)
+  end
+
+  SalesDB[[Sales DB]]
+  DispatchDB[[Dispatch DB]]
+  InventoryDB[[Inventory DB]]
+  CartDB[[Cart DB]]
+  LocationDB[[Location DB]]
+  RT("Realtime notifications")
+
+  POS -->|Order payload| R11
+  R11 -->|Validate payload| R12
+  R12 -->|"Payment authorized"| R13
+  R12 -->|"Payment declined"| POS
+  R13 -->|"Insert sale record"| SalesDB
+  R13 -->|"Vendor sale: update dispatch items"| DispatchDB
+  R13 -->|"Admin sale: decrement inventory"| InventoryDB
+  R13 -->|Update cart| CartDB
+  R13 -->|Record location| LocationDB
+  R13 -->|"Queue notification"| R15
+  R15 -->|"Emit event: sale.created"| RT
+  RT -->|Notify vendor and admin| Vendor
+  RT -->|Notify dashboard| Admin
+
+  classDef datastore fill:#f2f7ff,stroke:#2b6cb0,stroke-width:1px;
+  class SalesDB,DispatchDB,InventoryDB,CartDB,LocationDB datastore;

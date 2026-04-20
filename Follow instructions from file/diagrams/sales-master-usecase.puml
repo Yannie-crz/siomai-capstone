@@ -1,0 +1,21 @@
+@startuml
+actor Vendor
+actor Owner
+
+rectangle "Sales System" {
+  ("Record Sale") as RS
+  ("View Sales") as VS
+  ("Request Forecast") as RF
+  ("View Profit Report") as PR
+  ("Reconcile Dispatch") as RM
+}
+
+Vendor --> RS
+Vendor --> VS
+Owner --> VS
+Owner --> RF
+Owner --> PR
+Owner --> RM
+
+RS --> D2 : "D2 Sales Records"
+@enduml

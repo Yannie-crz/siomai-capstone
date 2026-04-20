@@ -1,0 +1,19 @@
+@startuml
+actor Vendor
+actor Admin
+actor RoutingProvider as RP
+
+rectangle "Geospatial Tracking System" {
+  ("Update location") as UL
+  ("View map") as VM
+  ("Find nearby vendors") as NB
+  ("View heatmap") as HM
+  ("Receive alerts") as AL
+}
+
+Vendor --> UL
+Vendor --> VM
+Admin --> VM
+Admin --> HM
+RP --> NB
+@enduml

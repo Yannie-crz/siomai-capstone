@@ -1,0 +1,26 @@
+%%{init: {"theme":"default"}}%%
+flowchart LR
+  %% Sources and stores
+  StreamSource("Transactions stream")
+  SalesDB[[Sales DB]]
+  AggDB[[Aggregates DB]]
+  ForecastEngine("Forecast Engine (P4)")
+
+  subgraph Aggregate["3.0 Aggregate Sales Data - Level 2"]
+    A31(3.1 Stream ingest)
+    A32(3.2 Batch aggregation)
+    A33(3.3 Store aggregates)
+    A34(3.4 Serve aggregates)
+  end
+
+  %% Flows
+  StreamSource -->|Stream events| A31
+  A31 -->|Write raw transactions| SalesDB
+  SalesDB -->|Daily and hourly dataset| A32
+  A32 -->|Produce aggregates| A33
+  A33 -->|Write aggregates| AggDB
+  AggDB -->|Provide aggregates| ForecastEngine
+  A34 -->|Serve aggregates to dashboard and forecasting| ForecastEngine
+
+  classDef datastore fill:#f2f7ff,stroke:#2b6cb0,stroke-width:1px;
+  class SalesDB,AggDB datastore;

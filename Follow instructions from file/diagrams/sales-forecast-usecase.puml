@@ -1,0 +1,38 @@
+@startuml
+left to right direction
+actor Customer
+actor Vendor
+actor Admin
+
+rectangle "Sales & Demand Forecasting" {
+  usecase "Record Sale" as UC1
+  usecase "Aggregate Sales" as UC2
+  usecase "Forecast Demand" as UC3
+  usecase "Publish Forecasts" as UC4
+}
+
+Customer -> UC1
+Vendor -> UC1
+UC1 --> UC2
+UC2 --> UC3
+UC3 --> UC4
+Admin -> UC4
+
+@enduml
+@startuml
+actor Vendor
+actor Admin
+
+rectangle "Sales Forecasting System" {
+  ("Record Sale") as RS
+  ("View Sales") as VS
+  ("Generate Forecast") as GF
+  ("View Forecast") as VF
+}
+
+Vendor --> RS
+Vendor --> VS
+Admin --> GF
+Admin --> VF
+Admin --> VS
+@enduml

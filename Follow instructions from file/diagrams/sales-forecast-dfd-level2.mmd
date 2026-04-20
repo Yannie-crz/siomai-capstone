@@ -1,0 +1,33 @@
+%%{init: {"theme":"default"}}%%
+flowchart LR
+  %% Level 2 - Explosion of Forecast Demand process
+  subgraph Forecast[Forecast Demand Process]
+    CS((Collect Historical Sales))
+    AG((Aggregate & Rollup))
+    FE((Feature Engineering))
+    TM((Train/Update Model))
+    GP((Generate Predictions))
+    ST((Store Forecasts))
+  end
+
+  SDB[Sales DB]
+  IDB[Inventory DB]
+  DDB[Dispatch DB]
+  FDB[Forecast DB]
+
+  SalesDB --> CS
+  DispatchDB --> CS
+  InventoryDB --> FE
+
+  CS --> AG
+  AG --> FE
+  FE --> TM
+  TM --> GP
+  GP --> ST
+  ST --> FDB
+
+  FR[Forecast Request]
+  API[Forecast API]
+
+  FDB -->|Provide| FR
+  FR -->|serve| API

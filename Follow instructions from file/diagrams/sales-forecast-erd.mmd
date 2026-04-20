@@ -1,0 +1,70 @@
+%%{init: {"theme":"default"}}%%
+erDiagram
+  USERS ||--o{ SALES : places
+  SALES ||--o{ DISPATCH_ITEMS : contains
+  SALES ||--o{ CART_DISPATCHES : "creates"
+  DISPATCH_ITEMS }o--|| INVENTORY : references
+  SALES ||--o{ SALES_LOCATION : "logged_at"
+  FORECASTS }o--|| SALES : based_on
+
+  %% Notes: focus on sales/dispatch/forecast tables used by forecasting module
+erDiagram
+  USERS {
+    int id PK
+    text name
+    text email
+    text role
+  }
+
+  SALES {
+    int id PK
+    text date
+    text product
+    int quantity
+    double unit_price
+    double total
+    int user_id FK
+  }
+
+  INVENTORY {
+    int id PK
+    text name
+    text category
+    int beginning_stock
+    int current_stock
+    int reorder_level
+    text unit
+    double price
+  }
+
+  CARTS {
+    int id PK
+    text name
+  }
+
+  CART_DISPATCHES {
+    int id PK
+    int vendor_id FK
+    date dispatch_date
+    text status
+    int dispatched_by FK
+  }
+
+  DISPATCH_ITEMS {
+    int id PK
+    int dispatch_id FK
+    int inventory_id FK
+    text item_name
+    int quantity_out
+    int quantity_returned
+    int quantity_sold
+    double expected_revenue
+    double actual_revenue
+  }
+
+  USERS ||--o{ SALES : "places"
+  USERS ||--o{ CART_DISPATCHES : "vendor"
+  CARTS ||--o{ CART_DISPATCHES : "assigned_to"
+  CART_DISPATCHES ||--o{ DISPATCH_ITEMS : "contains"
+  INVENTORY ||--o{ DISPATCH_ITEMS : "source_for"
+  SALES }o--|| INVENTORY : "references (optional)"

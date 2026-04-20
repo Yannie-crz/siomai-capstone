@@ -1,0 +1,32 @@
+erDiagram
+  USERS {
+    int id PK
+    text name
+    text email
+    text role
+  }
+
+  INVENTORY {
+    int id PK
+    text name
+    text category
+    int beginning_stock
+    int current_stock
+    int reorder_level
+    text unit
+    double price
+  }
+
+  SALES {
+    int id PK
+    text date
+    text product
+    int quantity
+    double unit_price
+    double total
+    int user_id FK
+  }
+
+  USERS ||--o{ SALES : "places"
+  INVENTORY ||--o{ SALES : "referenced_by"
+  USERS ||--o{ INVENTORY : "maintains"

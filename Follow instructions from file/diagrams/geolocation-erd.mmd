@@ -1,0 +1,64 @@
+erDiagram
+  USERS {
+    int id PK
+    text name
+    text email
+    text role
+  }
+
+  LOCATIONS {
+    int id PK
+    int user_id FK
+    double lat
+    double lng
+    text location
+    text coordinates
+    double sales
+    text status
+    text quadrant_key
+    timestamp updated_at
+  }
+
+  LOCATION_HISTORY {
+    int id PK
+    int user_id FK
+    double lat
+    double lng
+    text location
+    text coordinates
+    double sales
+    text status
+    text quadrant_key
+    timestamp created_at
+  }
+
+  CARTS {
+    int id PK
+    text name
+  }
+
+  CART_DISPATCHES {
+    int id PK
+    int vendor_id FK
+    int cart_id FK
+    text status
+    timestamp dispatch_time
+  }
+
+  DISPATCH_ITEMS {
+    int id PK
+    int dispatch_id FK
+    int inventory_id FK
+    text item_name
+    int quantity_out
+    int quantity_returned
+    int quantity_sold
+    double actual_revenue
+  }
+
+  USERS ||--o{ LOCATIONS : "has"
+  USERS ||--o{ LOCATION_HISTORY : "records"
+  USERS ||--o{ CART_DISPATCHES : "vendor"
+  CARTS ||--o{ CART_DISPATCHES : "assigned_to"
+  CART_DISPATCHES ||--o{ DISPATCH_ITEMS : "contains"
+  LOCATIONS ||--o{ CART_DISPATCHES : "related_to"

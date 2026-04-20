@@ -1,0 +1,25 @@
+%%{init: {"theme":"default"}}%%
+flowchart LR
+  V[Vendor]
+  A[Admin]
+  R[Routing Provider]
+  G[Geospatial Tracking System]
+
+  CL((Collect Location))
+  PM((Process and map quadrant))
+  PS((Persist Location))
+  FE((Real-time Feed))
+
+  LOC[locations]
+  LH[location_history]
+  RC[Route Cache]
+
+  V --> CL
+  CL --> PM
+  PM --> PS
+  PS --> LOC
+  PS --> LH
+  PM --> RC
+  PM --> FE
+  R --> RC
+  FE --> A

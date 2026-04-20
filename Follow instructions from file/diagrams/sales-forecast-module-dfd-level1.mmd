@@ -1,0 +1,50 @@
+%%{init: {"theme":"default"}}%%
+flowchart LR
+  %% External entities (rounded)
+  Customer(Customer)
+  POS("Point of Sale - POS")
+  Vendor(Vendor)
+  Admin(Admin)
+  Dashboard("Dashboard / UI")
+
+  %% Data Stores (stacked)
+  DispatchDB[[Dispatch DB]]
+  SalesDB[[Sales DB]]
+  InventoryDB[[Inventory DB]]
+  ForecastDB[[Forecast DB]]
+  ConfigDB[[Business Settings]]
+
+  subgraph SalesModule["Sales & Demand Forecasting Module"]
+    R1(1.0 Record Sale)
+    A1(2.0 Aggregate Sales)
+    F1(3.0 Forecast Demand)
+    P1(4.0 Publish Forecasts)
+    RT("Realtime notifications")
+  end
+
+  Customer -->|Place order| POS
+  POS -->|Order data| R1
+  Vendor -->|Submit sale| R1
+  Admin -->|Approve override| R1
+
+  R1 -->|Store sale| SalesDB
+  R1 -->|Update dispatch items| DispatchDB
+  R1 -->|Update inventory (admin)| InventoryDB
+  R1 -->|Emit sale.created| RT
+  RT -->|Notify vendor/admin| Vendor
+  RT -->|Notify vendor/admin| Admin
+  R1 -->|Stream to aggregator| A1
+
+  A1 -->|Aggregate hourly daily| SalesDB
+  A1 -->|Push aggregates| F1
+
+  F1 -->|Train score model| SalesDB
+  F1 -->|Write forecasts| ForecastDB
+  F1 -->|Trigger alerts reorder suggestions| InventoryDB
+  F1 -->|Publish forecast| P1
+
+  P1 -->|Display forecasts| Dashboard
+  P1 -->|Send alerts| Admin
+
+  classDef datastore fill:#f2f7ff,stroke:#2b6cb0,stroke-width:1px;
+  class DispatchDB,SalesDB,InventoryDB,ForecastDB,ConfigDB datastore;

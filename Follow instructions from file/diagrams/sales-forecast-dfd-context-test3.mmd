@@ -1,0 +1,7 @@
+flowchart LR
+  V[Vendor]
+  RS((Record Sale))
+  SDB[Sales DB]
+
+  V -->|Record sale (API)| RS
+  RS -->|Store sale| SDB

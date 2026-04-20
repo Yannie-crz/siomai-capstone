@@ -1,0 +1,23 @@
+%%{init: {"theme":"default"}}%%
+flowchart LR
+  Owner[Owner/Admin]
+  Vendor[Vendor]
+
+  subgraph UC[Use Cases]
+    RS((Record Sale))
+    VS((View Sales))
+    RF((Request Forecast))
+    PR((View Profit Report))
+    RM((Reconcile Dispatch))
+  end
+
+  Vendor --> RS
+  Vendor --> VS
+  Owner --> VS
+  Owner --> RF
+  Owner --> PR
+  Owner --> RM
+
+  RS --> D2[(D2 Sales Records)]
+  RF --> D2
+  PR --> D2

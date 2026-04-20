@@ -1,0 +1,11 @@
+flowchart LR
+  V[Vendor]
+  A[Admin]
+  subgraph System["Sales Forecasting System"]
+    RS((Record Sale))
+  end
+  SDB[Sales DB]
+
+  V --> RS
+  RS --> SDB
+  A --> RS

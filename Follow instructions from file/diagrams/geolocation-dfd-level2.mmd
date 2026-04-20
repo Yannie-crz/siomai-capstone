@@ -1,0 +1,18 @@
+%%{init: {"theme":"default"}}%%
+flowchart LR
+  %% Explosion: Quadrant mapping subprocess
+  subgraph QuadrantMapping[Quadrant mapping]
+    GQ[getQuadrantKey]
+    BU[Bucket to grid]
+    UP[Update vendor quadrant]
+  end
+
+  LOC[locations]
+  LH[location_history]
+  GRID[Quadrant grid]
+
+  GQ --> BU
+  BU --> UP
+  UP --> LOC
+  UP --> LH
+  BU --> GRID

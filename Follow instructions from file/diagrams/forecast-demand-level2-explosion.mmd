@@ -1,0 +1,34 @@
+%%{init: {"theme":"default"}}%%
+flowchart LR
+  %% Data stores and endpoints (stacked datastores, rounded endpoints)
+  AggDB[[Aggregates DB]]
+  SalesDB[[Sales DB]]
+  InventoryDB[[Inventory DB]]
+  ConfigDB[[Business Settings]]
+  ForecastDB[[Forecast DB]]
+  Dashboard(Dashboard)
+
+  subgraph Forecast["4.0 Forecast Demand - Level 2"]
+    F41(4.1 Ingest aggregates)
+    F42(4.2 Preprocess and feature engineering)
+    F43(4.3 Train model)
+    F44(4.4 Score model and generate forecasts)
+    F45(4.5 Evaluate and store results)
+    F46(4.6 Publish forecasts and alerts)
+  end
+
+  %% Flows
+  AggDB -->|"Aggregated sales data"| F41
+  F41 -->|Clean aggregates| F42
+  F42 -->|"Feature set"| F43
+  SalesDB -->|Historical sales| F43
+  InventoryDB -->|Stock and price features| F43
+  ConfigDB -->|Business rules and params| F43
+  F43 -->|"Trained model artifact"| F44
+  F44 -->|Forecasts and confidence| F45
+  F45 -->|Write forecasts| ForecastDB
+  F46 -->|Push forecasts to dashboard| Dashboard
+  F46 -->|Trigger alerts and reorder suggestions| InventoryDB
+
+  classDef datastore fill:#f2f7ff,stroke:#2b6cb0,stroke-width:1px;
+  class AggDB,SalesDB,InventoryDB,ConfigDB,ForecastDB datastore;

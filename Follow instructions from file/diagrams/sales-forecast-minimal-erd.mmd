@@ -1,0 +1,13 @@
+%%{init: {"theme":"default"}}%%
+flowchart LR
+  %% Minimal ERD-like diagram using simple boxes (keeps it minimal)
+  Users[Users]
+  Sales[Sales]
+  DispatchItems[Dispatch_Items]
+  Inventory[Inventory]
+  Forecasts[Forecasts]
+
+  Users -->|places| Sales
+  Sales -->|contains| DispatchItems
+  Sales -->|references| Inventory
+  Forecasts -->|based_on| Sales

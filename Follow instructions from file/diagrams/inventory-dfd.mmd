@@ -1,0 +1,24 @@
+%%{init: {"theme":"default"}}%%
+flowchart LR
+  Owner[Owner/Admin]
+  P1((1.1 Register New Item))
+  P2((1.2 Set Stock Parameters))
+  P3((1.3 Manage Pricing))
+  P4((1.4 Sync Current Stock Status))
+  D1[(D1 Inventory Table)]
+  Vendor[Vendor]
+
+  Owner -->|Product Details| P1
+  P1 -->|New Record| D1
+
+  Owner -->|Stock Limits| P2
+  P2 -->|Reorder Levels| D1
+
+  Owner -->|Price per Unit| P3
+  P3 -->|Price Data| D1
+
+  Owner -->|Sync Request| P4
+
+  P4 -->|Current Stock & Prices| Vendor
+  D1 -->|Inventory Table Display| Vendor
+  P4 -->|Sync current stock and prices| D1

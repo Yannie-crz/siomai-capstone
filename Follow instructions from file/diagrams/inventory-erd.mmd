@@ -1,0 +1,60 @@
+erDiagram
+  USERS {
+    int id PK
+    text name
+    text email
+    text role
+  }
+
+  INVENTORY {
+    int id PK
+    text name
+    text category
+    int beginning_stock
+    int current_stock
+    int reorder_level
+    text unit
+    double price
+    timestamp created_at
+  }
+
+  SUPPLIERS {
+    int id PK
+    text name
+    text contact
+    text email
+    text address
+    jsonb products
+    jsonb price_list
+  }
+
+  CARTS {
+    int id PK
+    text name
+  }
+
+  CART_DISPATCHES {
+    int id PK
+    int vendor_id FK
+    int cart_id FK
+    date dispatch_date
+    text status
+  }
+
+  DISPATCH_ITEMS {
+    int id PK
+    int dispatch_id FK
+    int inventory_id FK
+    text item_name
+    int quantity_out
+    int quantity_returned
+    int quantity_sold
+    double actual_revenue
+  }
+
+  USERS ||--o{ INVENTORY : "maintains"
+  USERS ||--o{ CART_DISPATCHES : "vendor"
+  CARTS ||--o{ CART_DISPATCHES : "assigned_to"
+  CART_DISPATCHES ||--o{ DISPATCH_ITEMS : "contains"
+  INVENTORY ||--o{ DISPATCH_ITEMS : "source_for"
+  SUPPLIERS ||--o{ INVENTORY : "supplies"

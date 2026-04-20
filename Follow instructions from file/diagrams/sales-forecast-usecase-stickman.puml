@@ -1,0 +1,57 @@
+@startuml sales_forecast_usecase_stickman
+left to right direction
+skinparam actorStyle stick
+skinparam shadowing false
+skinparam usecase {
+  BackgroundColor #F7F8FA
+  BorderColor #334155
+  FontSize 12
+}
+title Sales / Forecasting — Use Case Diagram (Stickman actors)
+
+actor Customer
+actor Vendor
+actor Admin
+actor "Inventory Planner" as Planner
+
+package "Sales Module" {
+  usecase "Record Sale" as RS
+  usecase "Validate Payment" as VP
+  usecase "Write Sale" as WS
+  usecase "Update Dispatch Items" as UDI
+  usecase "Decrement Inventory" as DI
+  usecase "Emit Notification" as EN
+}
+
+package "Forecasting Module" {
+  usecase "Aggregate Historical Sales" as AHS
+  usecase "Compute Features" as CF
+  usecase "Run ML Forecast Model" as RFM
+  usecase "Store Forecasts" as SF
+  usecase "Notify Inventory Planner" as NP
+}
+
+Customer --> RS
+Vendor --> RS
+RS --> VP : <<include>>
+RS --> WS : <<include>>
+WS --> UDI : "vendor-only"
+WS --> DI : "admin-only"
+WS --> EN : <<include>>
+Admin --> DI
+Admin --> RFM
+Planner --> NP
+AHS --> CF
+CF --> RFM
+RFM --> SF
+
+note right of DI
+  Inventory decrement is performed only by Admin
+end note
+
+note left of UDI
+  Vendor flows update dispatch items instead of inventory
+end note
+
+footer Generated from workspace: diagrams/sales-forecast-usecase-stickman.puml
+@enduml

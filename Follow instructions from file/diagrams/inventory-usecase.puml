@@ -1,0 +1,18 @@
+@startuml
+actor Owner
+actor Vendor
+
+rectangle "Inventory System" {
+  ("Register New Item") as RN
+  ("Set Stock Parameters") as SP
+  ("Manage Pricing") as MP
+  ("Sync Current Stock Status") as SC
+  ("View Inventory") as VI
+}
+
+Owner --> RN
+Owner --> SP
+Owner --> MP
+Owner --> SC
+Vendor --> VI
+@enduml

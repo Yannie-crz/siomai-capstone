@@ -55,6 +55,42 @@ export default function CartRouteModal({ open, onClose, cart, sales }: any) {
 
   useEffect(() => { setPlayIndex(0); setPlaying(false); }, [cart]);
 
+  // Try to fetch a routed path from the server proxy which in turn calls a routing provider.
+  // This effect must be at component level, not conditionally inside the RL block
+  useEffect(() => {
+    if (!RL || !cart?.path || cart.path.length < 2) {
+      setRouteLatLngs(null);
+      return;
+    }
+    let cancelled = false;
+    const fetchRoute = async () => {
+      const path = cart.path;
+      try {
+        const coords = path.map((p: any) => `${Number(p.lng)},${Number(p.lat)}`).join(';');
+        const url = `${API_BASE}/api/route?coords=${encodeURIComponent(coords)}`;
+        const res = await fetch(url, { credentials: 'include' });
+        if (!res.ok) {
+          // fallback
+          if (!cancelled) setRouteLatLngs(null);
+          return;
+        }
+        const json = await res.json();
+        const coordsGeo = json?.routes?.[0]?.geometry?.coordinates || json?.raw?.routes?.[0]?.geometry?.coordinates;
+        if (Array.isArray(coordsGeo) && coordsGeo.length > 0) {
+          const latlng = coordsGeo.map((c: any) => [Number(c[1]), Number(c[0])]);
+          if (!cancelled) setRouteLatLngs(latlng);
+        } else {
+          if (!cancelled) setRouteLatLngs(null);
+        }
+      } catch (e) {
+        if (!cancelled) setRouteLatLngs(null);
+      }
+    };
+
+    fetchRoute();
+    return () => { cancelled = true; };
+  }, [RL, cart]);
+
   if (!open || !cart) return null;
   const path = cart.path || [];
 
@@ -77,40 +113,6 @@ export default function CartRouteModal({ open, onClose, cart, sales }: any) {
     }
 
     const latlngs = path.map((p: any) => [Number(p.lat), Number(p.lng)]);
-
-    // Try to fetch a routed path from the server proxy which in turn calls a routing provider.
-    useEffect(() => {
-      let cancelled = false;
-      const fetchRoute = async () => {
-        if (!path || path.length < 2) {
-          setRouteLatLngs(null);
-          return;
-        }
-        try {
-          const coords = path.map((p: any) => `${Number(p.lng)},${Number(p.lat)}`).join(';');
-          const url = `${API_BASE}/api/route?coords=${encodeURIComponent(coords)}`;
-          const res = await fetch(url, { credentials: 'include' });
-          if (!res.ok) {
-            // fallback
-            if (!cancelled) setRouteLatLngs(null);
-            return;
-          }
-          const json = await res.json();
-          const coordsGeo = json?.routes?.[0]?.geometry?.coordinates || json?.raw?.routes?.[0]?.geometry?.coordinates;
-          if (Array.isArray(coordsGeo) && coordsGeo.length > 0) {
-            const latlng = coordsGeo.map((c: any) => [Number(c[1]), Number(c[0])]);
-            if (!cancelled) setRouteLatLngs(latlng);
-          } else {
-            if (!cancelled) setRouteLatLngs(null);
-          }
-        } catch (e) {
-          if (!cancelled) setRouteLatLngs(null);
-        }
-      };
-
-      fetchRoute();
-      return () => { cancelled = true; };
-    }, [path]);
 
     return (
       <div className="fixed inset-0 z-60 flex items-center justify-center p-4">

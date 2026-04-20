@@ -1,0 +1,9 @@
+flowchart LR
+  V[Vendor]
+  A[Admin]
+  RS((Record Sale))
+  SDB[Sales DB]
+
+  V --> RS
+  RS --> SDB
+  A --> RS

@@ -1,0 +1,29 @@
+%%{init: {"theme":"default"}}%%
+flowchart LR
+  %% Use Case (Mermaid approximation)
+  V[Vendor]
+  A[Admin]
+
+  subgraph UC [Use Cases]
+    RS((Record Sale))
+    VS((View Sales))
+    GF((Generate Forecast))
+    VF((View Forecast))
+    MA((Manage Inventory))
+  end
+
+  Vendor --> RS
+  Vendor --> VS
+  Vendor --> MA
+
+  Admin --> VS
+  Admin --> GF
+  Admin --> VF
+  Admin --> MA
+
+  SDB[Sales DB]
+  FDB[Forecast DB]
+
+  RS --> SDB
+  GF --> FDB
+  VF --> FDB

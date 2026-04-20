@@ -1,0 +1,33 @@
+%%{init: {"theme":"default"}}%%
+flowchart LR
+  %% Context diagram for Sales Forecasting
+  V[Vendor]
+  A[Admin]
+
+  subgraph System["Sales Forecasting System"]
+    RS((Record Sale))
+    VS((View Sales))
+    SF((Forecast Engine))
+  end
+
+  SDB[Sales DB]
+  IDB[Inventory DB]
+  DDB[Dispatch DB]
+  FDB[Forecast DB]
+
+  V -->|Record sale| RS
+  RS -->|Store sale| SDB
+  RS -->|Update dispatch items| DDB
+  RS -->|decrement inventory| IDB
+
+  SDB -->|historical data| SF
+  IDB -->|stock & price| SF
+  DDB -->|load-out & returns| SF
+  SF -->|forecast output| FDB
+
+  A -->|View reports and forecasts| VS
+  VS --> SDB
+  A -->|View forecast| SF
+  V -->|View own sales| VS
+
+  
