@@ -226,8 +226,8 @@ export function LocationMonitoring() {
     location: "",
     date: new Date().toISOString().split("T")[0],
     sales: "",
-    lat: "10.41667",
-    lng: "123.0",
+    lat: "10.6676",
+    lng: "122.9456",
   });
 
   // Helper to get human-readable quadrant label
@@ -245,10 +245,10 @@ export function LocationMonitoring() {
     const row = parseInt(match[1], 10);
     const col = parseInt(match[2], 10);
 
-    // Row labels (South to North): 6 rows
-    const rowLabels = ["South", "South", "Central", "Central", "North", "North"];
-    // Col labels (West to East): 6 columns
-    const colLabels = ["West", "West", "Central", "Central", "East", "East"];
+    // Row labels (South to North): 5 rows
+    const rowLabels = ["South", "South-Central", "Central", "Central-North", "North"];
+    // Col labels (West to East): 4 columns
+    const colLabels = ["West", "West-Central", "Central-East", "East"];
 
     const rowLabel = rowLabels[Math.min(row, rowLabels.length - 1)] || "Outer";
     const colLabel = colLabels[Math.min(col, colLabels.length - 1)] || "Outer";
@@ -357,8 +357,8 @@ export function LocationMonitoring() {
         const coords = parseCoords(activeLocation.coordinates);
         await addLocation({
           userId: currentUser?.id,
-          lat: coords?.lat ?? 10.41667,
-          lng: coords?.lng ?? 123.0,
+          lat: coords?.lat ?? 10.6676,
+          lng: coords?.lng ?? 122.9456,
           location: activeLocation.location,
           coordinates: activeLocation.coordinates,
           sales: activeLocation.sales,
@@ -387,14 +387,14 @@ export function LocationMonitoring() {
       status: "active",
     });
     setShowModal(false);
-    setForm({ location: "", date: new Date().toISOString().split("T")[0], sales: "", lat: "10.41667", lng: "123.0" });
+    setForm({ location: "", date: new Date().toISOString().split("T")[0], sales: "", lat: "10.6676", lng: "122.9456" });
   };
 
   // Map center: prefer live GPS, then last-known active location coordinates
   const activeCoords = parseCoords(activeLocation?.coordinates);
   const hasLocation = liveCoords || activeCoords;
-  const mapLat = liveCoords?.lat ?? activeCoords?.lat ?? 10.41667;
-  const mapLng = liveCoords?.lng ?? activeCoords?.lng ?? 123.0;
+  const mapLat = liveCoords?.lat ?? activeCoords?.lat ?? 10.6676;
+  const mapLng = liveCoords?.lng ?? activeCoords?.lng ?? 122.9456;
   const mapLabel = isGpsEnabled && liveCoords ? "Live GPS Position" : (activeLocation?.location ?? "Enable GPS to track location");
 
   const vendorNameById = new Map(
@@ -889,8 +889,8 @@ export function LocationMonitoring() {
             </button>
           </div>
           <OSMMap
-            lat={parseCoords(selectedLoc.coordinates)?.lat ?? 10.41667}
-            lng={parseCoords(selectedLoc.coordinates)?.lng ?? 123.0}
+            lat={parseCoords(selectedLoc.coordinates)?.lat ?? 10.6676}
+            lng={parseCoords(selectedLoc.coordinates)?.lng ?? 122.9456}
             label={isAdmin
               ? `${selectedLoc.location} - ${selectedLoc.vendorName || "Unknown vendor"}${selectedLoc.cartName ? ` (${selectedLoc.cartName})` : ""}`
               : selectedLoc.location}
