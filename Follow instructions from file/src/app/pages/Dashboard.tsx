@@ -148,14 +148,6 @@ export function Dashboard() {
               <p className="text-sm font-medium text-gray-600 mt-0.5">Transactions</p>
               <p className="text-xs text-gray-400">Served today</p>
             </div>
-            <div className={`rounded-2xl p-4 sm:p-5 border ${lowStockItems.length > 0 ? "bg-red-50 border-red-100" : "bg-green-50 border-green-100"}`}>
-              <div className={`w-9 h-9 sm:w-10 sm:h-10 rounded-xl flex items-center justify-center mb-3 ${lowStockItems.length > 0 ? "bg-red-500" : "bg-green-500"}`}>
-                <Package className="w-4 h-4 sm:w-5 sm:h-5 text-white" />
-              </div>
-              <p className={`text-xl sm:text-2xl font-bold ${lowStockItems.length > 0 ? "text-red-700" : "text-green-700"}`}>{lowStockItems.length}</p>
-              <p className="text-sm font-medium text-gray-600 mt-0.5">Low Stock Items</p>
-              <p className="text-xs text-gray-400">{lowStockItems.length > 0 ? "Inform your owner" : "All stocked up!"}</p>
-            </div>
             <div className="bg-purple-50 rounded-2xl p-4 sm:p-5 border border-purple-100">
               <div className="w-9 h-9 sm:w-10 sm:h-10 bg-purple-500 rounded-xl flex items-center justify-center mb-3">
                 <MapPin className="w-4 h-4 sm:w-5 sm:h-5 text-white" />
@@ -206,22 +198,6 @@ export function Dashboard() {
             )}
           </div>
 
-          {/* Low stock notice for vendor */}
-          {lowStockItems.length > 0 && (
-            <div className="bg-red-50 border border-red-100 rounded-2xl p-4">
-              <div className="flex items-center gap-2 mb-2">
-                <AlertTriangle className="w-4 h-4 text-red-500" />
-                <h3 className="font-semibold text-red-700 text-sm">Low Stock — Notify Your Owner</h3>
-              </div>
-              <div className="flex flex-wrap gap-2">
-                {lowStockItems.map((item) => (
-                  <span key={item.id} className="px-3 py-1 bg-white border border-red-100 rounded-full text-xs text-red-600 font-medium">
-                    {item.name} ({item.currentStock} left)
-                  </span>
-                ))}
-              </div>
-            </div>
-          )}
         </>
       )}
 

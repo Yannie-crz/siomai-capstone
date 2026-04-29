@@ -1,0 +1,1541 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>BCD Siomai - Data Dictionary</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        body {
+            font-family: 'Calibri', 'Segoe UI', Arial, sans-serif;
+            line-height: 1.6;
+            color: #333;
+            background-color: #f5f5f5;
+            padding: 20px;
+        }
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            background-color: white;
+            padding: 40px;
+            box-shadow: 0 0 10px rgba(0,0,0,0.1);
+        }
+        .header {
+            text-align: center;
+            border-bottom: 3px solid #2c3e50;
+            padding-bottom: 20px;
+            margin-bottom: 30px;
+        }
+        .header h1 {
+            color: #2c3e50;
+            font-size: 28px;
+            margin-bottom: 10px;
+        }
+        .header p {
+            color: #666;
+            font-size: 12px;
+            margin: 5px 0;
+        }
+        .table-section {
+            margin-bottom: 40px;
+            page-break-inside: avoid;
+        }
+        .table-title {
+            background-color: #34495e;
+            color: white;
+            padding: 12px 15px;
+            font-size: 14px;
+            font-weight: bold;
+            margin-bottom: 15px;
+            border-radius: 4px;
+        }
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-bottom: 20px;
+            font-size: 11px;
+        }
+        th {
+            background-color: #ecf0f1;
+            color: #2c3e50;
+            padding: 10px;
+            text-align: left;
+            font-weight: bold;
+            border: 1px solid #bdc3c7;
+        }
+        td {
+            padding: 8px 10px;
+            border: 1px solid #ecf0f1;
+            vertical-align: top;
+        }
+        tr:nth-child(even) {
+            background-color: #f9f9f9;
+        }
+        tr:hover {
+            background-color: #f0f0f0;
+        }
+        .note {
+            background-color: #d5e8f4;
+            border-left: 4px solid #2196F3;
+            padding: 12px 15px;
+            margin: 15px 0;
+            font-size: 11px;
+        }
+        .reference-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin: 15px 0;
+            font-size: 10px;
+        }
+        .reference-table th {
+            background-color: #d5e8f4;
+            color: #2c3e50;
+            padding: 8px;
+            text-align: left;
+            font-weight: bold;
+            border: 1px solid #b3d9e8;
+        }
+        .reference-table td {
+            padding: 6px 8px;
+            border: 1px solid #e0e0e0;
+        }
+        .footer {
+            text-align: center;
+            padding-top: 20px;
+            border-top: 2px solid #ecf0f1;
+            font-size: 10px;
+            color: #999;
+            margin-top: 40px;
+        }
+        h2 {
+            color: #2c3e50;
+            font-size: 16px;
+            margin-top: 30px;
+            margin-bottom: 15px;
+        }
+        .status-flow {
+            background-color: #fff3cd;
+            border: 1px solid #ffc107;
+            padding: 10px;
+            margin: 10px 0;
+            font-family: 'Courier New', monospace;
+            font-size: 11px;
+            border-radius: 4px;
+        }
+        @media print {
+            body {
+                background: white;
+            }
+            .container {
+                box-shadow: none;
+                padding: 20px;
+            }
+            .table-section {
+                page-break-inside: avoid;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <!-- Header -->
+        <div class="header">
+            <h1>BCD SIOMAI DATA DICTIONARY</h1>
+            <p><strong>System:</strong> Bacolod City Delivery (BCD) Siomai - Fleet Dispatch & Inventory Management</p>
+            <p><strong>Version:</strong> 1.0 | <strong>Database:</strong> Supabase (PostgreSQL)</p>
+            <p><strong>Last Updated:</strong> 2026-04-28</p>
+        </div>
+
+        <!-- TABLE I: Users -->
+        <div class="table-section">
+            <div class="table-title">TABLE I: USERS</div>
+            <table>
+                <thead>
+                    <tr>
+                        <th>Field Name</th>
+                        <th>Data Type</th>
+                        <th>Data Format</th>
+                        <th>Field Size</th>
+                        <th>Description</th>
+                        <th>Example</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td>user_id</td>
+                        <td>UUID</td>
+                        <td>Alphanumeric</td>
+                        <td>36</td>
+                        <td>Unique user identifier (Primary Key)</td>
+                        <td>550e8400-e29b-41d4-a716-446655440000</td>
+                    </tr>
+                    <tr>
+                        <td>email</td>
+                        <td>VARCHAR</td>
+                        <td>String</td>
+                        <td>255</td>
+                        <td>Email address for login (UNIQUE)</td>
+                        <td>john.doe@example.com</td>
+                    </tr>
+                    <tr>
+                        <td>password</td>
+                        <td>VARCHAR</td>
+                        <td>String (Hashed)</td>
+                        <td>255</td>
+                        <td>bcrypt hashed password</td>
+                        <td>$2b$10$abcd1234...</td>
+                    </tr>
+                    <tr>
+                        <td>full_name</td>
+                        <td>VARCHAR</td>
+                        <td>String</td>
+                        <td>255</td>
+                        <td>User's full name</td>
+                        <td>John Doe</td>
+                    </tr>
+                    <tr>
+                        <td>phone</td>
+                        <td>VARCHAR</td>
+                        <td>String</td>
+                        <td>20</td>
+                        <td>Phone number for notifications</td>
+                        <td>+63-917-123-4567</td>
+                    </tr>
+                    <tr>
+                        <td>role</td>
+                        <td>ENUM</td>
+                        <td>String</td>
+                        <td>10</td>
+                        <td>User role: 'admin' or 'vendor'</td>
+                        <td>admin</td>
+                    </tr>
+                    <tr>
+                        <td>vendor_tier</td>
+                        <td>VARCHAR</td>
+                        <td>String</td>
+                        <td>50</td>
+                        <td>Vendor classification</td>
+                        <td>gold</td>
+                    </tr>
+                    <tr>
+                        <td>status</td>
+                        <td>ENUM</td>
+                        <td>String</td>
+                        <td>15</td>
+                        <td>Account status: active, inactive, suspended</td>
+                        <td>active</td>
+                    </tr>
+                    <tr>
+                        <td>last_login</td>
+                        <td>TIMESTAMP</td>
+                        <td>DateTime</td>
+                        <td>-</td>
+                        <td>Last login timestamp</td>
+                        <td>2026-04-28 14:30:45</td>
+                    </tr>
+                    <tr>
+                        <td>created_at</td>
+                        <td>TIMESTAMP</td>
+                        <td>DateTime</td>
+                        <td>-</td>
+                        <td>Account creation timestamp</td>
+                        <td>2026-01-15 09:00:00</td>
+                    </tr>
+                    <tr>
+                        <td>updated_at</td>
+                        <td>TIMESTAMP</td>
+                        <td>DateTime</td>
+                        <td>-</td>
+                        <td>Last update timestamp</td>
+                        <td>2026-04-28 10:00:00</td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+
+        <!-- TABLE II: Inventory -->
+        <div class="table-section">
+            <div class="table-title">TABLE II: INVENTORY (PRODUCTS)</div>
+            <table>
+                <thead>
+                    <tr>
+                        <th>Field Name</th>
+                        <th>Data Type</th>
+                        <th>Data Format</th>
+                        <th>Field Size</th>
+                        <th>Description</th>
+                        <th>Example</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td>product_id</td>
+                        <td>UUID</td>
+                        <td>Alphanumeric</td>
+                        <td>36</td>
+                        <td>Unique product identifier (Primary Key)</td>
+                        <td>123e4567-e89b-12d3-a456-426614174000</td>
+                    </tr>
+                    <tr>
+                        <td>product_code</td>
+                        <td>VARCHAR</td>
+                        <td>String (SKU)</td>
+                        <td>50</td>
+                        <td>Stock Keeping Unit (UNIQUE)</td>
+                        <td>SKU-HAK-001</td>
+                    </tr>
+                    <tr>
+                        <td>product_name</td>
+                        <td>VARCHAR</td>
+                        <td>String</td>
+                        <td>255</td>
+                        <td>Product name</td>
+                        <td>Hakao Fried Siomai</td>
+                    </tr>
+                    <tr>
+                        <td>description</td>
+                        <td>TEXT</td>
+                        <td>String</td>
+                        <td>2000</td>
+                        <td>Detailed product description</td>
+                        <td>Fried siomai with tasty hakao filling</td>
+                    </tr>
+                    <tr>
+                        <td>category</td>
+                        <td>VARCHAR</td>
+                        <td>String</td>
+                        <td>100</td>
+                        <td>Category: siomai, noodles, drinks, sides</td>
+                        <td>siomai</td>
+                    </tr>
+                    <tr>
+                        <td>unit</td>
+                        <td>VARCHAR</td>
+                        <td>String</td>
+                        <td>50</td>
+                        <td>Unit of measurement</td>
+                        <td>piece</td>
+                    </tr>
+                    <tr>
+                        <td>unit_price</td>
+                        <td>DECIMAL</td>
+                        <td>Numeric</td>
+                        <td>10,2</td>
+                        <td>Selling price per unit (PHP)</td>
+                        <td>8.00</td>
+                    </tr>
+                    <tr>
+                        <td>cost_price</td>
+                        <td>DECIMAL</td>
+                        <td>Numeric</td>
+                        <td>10,2</td>
+                        <td>Cost/wholesale price</td>
+                        <td>4.50</td>
+                    </tr>
+                    <tr>
+                        <td>current_stock</td>
+                        <td>INT</td>
+                        <td>Numeric</td>
+                        <td>11</td>
+                        <td>Current quantity in stock</td>
+                        <td>250</td>
+                    </tr>
+                    <tr>
+                        <td>min_stock_threshold</td>
+                        <td>INT</td>
+                        <td>Numeric</td>
+                        <td>11</td>
+                        <td>Reorder threshold</td>
+                        <td>50</td>
+                    </tr>
+                    <tr>
+                        <td>reorder_quantity</td>
+                        <td>INT</td>
+                        <td>Numeric</td>
+                        <td>11</td>
+                        <td>Quantity to order when below threshold</td>
+                        <td>500</td>
+                    </tr>
+                    <tr>
+                        <td>status</td>
+                        <td>ENUM</td>
+                        <td>String</td>
+                        <td>15</td>
+                        <td>Status: active, discontinued, seasonal</td>
+                        <td>active</td>
+                    </tr>
+                    <tr>
+                        <td>is_bestseller</td>
+                        <td>BOOLEAN</td>
+                        <td>Boolean</td>
+                        <td>1</td>
+                        <td>Popular items flag</td>
+                        <td>True</td>
+                    </tr>
+                    <tr>
+                        <td>created_at</td>
+                        <td>TIMESTAMP</td>
+                        <td>DateTime</td>
+                        <td>-</td>
+                        <td>Product added date</td>
+                        <td>2026-01-20 08:00:00</td>
+                    </tr>
+                    <tr>
+                        <td>updated_at</td>
+                        <td>TIMESTAMP</td>
+                        <td>DateTime</td>
+                        <td>-</td>
+                        <td>Last stock update timestamp</td>
+                        <td>2026-04-28 12:30:00</td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+
+        <!-- TABLE III: Sales -->
+        <div class="table-section">
+            <div class="table-title">TABLE III: SALES</div>
+            <table>
+                <thead>
+                    <tr>
+                        <th>Field Name</th>
+                        <th>Data Type</th>
+                        <th>Data Format</th>
+                        <th>Field Size</th>
+                        <th>Description</th>
+                        <th>Example</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td>sale_id</td>
+                        <td>UUID</td>
+                        <td>Alphanumeric</td>
+                        <td>36</td>
+                        <td>Unique sale transaction ID</td>
+                        <td>789a1234-5678-90ab-cdef-1234567890ab</td>
+                    </tr>
+                    <tr>
+                        <td>vendor_id</td>
+                        <td>UUID</td>
+                        <td>Alphanumeric</td>
+                        <td>36</td>
+                        <td>Vendor who made the sale (FK)</td>
+                        <td>550e8400-e29b-41d4-a716-446655440000</td>
+                    </tr>
+                    <tr>
+                        <td>cart_id</td>
+                        <td>UUID</td>
+                        <td>Alphanumeric</td>
+                        <td>36</td>
+                        <td>Cart used for the sale (FK)</td>
+                        <td>a1b2c3d4-e5f6-47g8-h9i0-j1k2l3m4n5o6</td>
+                    </tr>
+                    <tr>
+                        <td>dispatch_id</td>
+                        <td>UUID</td>
+                        <td>Alphanumeric</td>
+                        <td>36</td>
+                        <td>Associated dispatch record (FK)</td>
+                        <td>d1e2f3g4-h5i6-78j9-k0l1-m2n3o4p5q6r7</td>
+                    </tr>
+                    <tr>
+                        <td>product_id</td>
+                        <td>UUID</td>
+                        <td>Alphanumeric</td>
+                        <td>36</td>
+                        <td>Product sold (FK)</td>
+                        <td>123e4567-e89b-12d3-a456-426614174000</td>
+                    </tr>
+                    <tr>
+                        <td>quantity_sold</td>
+                        <td>INT</td>
+                        <td>Numeric</td>
+                        <td>11</td>
+                        <td>Number of units sold</td>
+                        <td>10</td>
+                    </tr>
+                    <tr>
+                        <td>unit_price</td>
+                        <td>DECIMAL</td>
+                        <td>Numeric</td>
+                        <td>10,2</td>
+                        <td>Price per unit at time of sale</td>
+                        <td>8.00</td>
+                    </tr>
+                    <tr>
+                        <td>total_amount</td>
+                        <td>DECIMAL</td>
+                        <td>Numeric</td>
+                        <td>12,2</td>
+                        <td>Revenue (qty × price)</td>
+                        <td>80.00</td>
+                    </tr>
+                    <tr>
+                        <td>payment_method</td>
+                        <td>VARCHAR</td>
+                        <td>String</td>
+                        <td>50</td>
+                        <td>Payment method: cash, card, wallet</td>
+                        <td>cash</td>
+                    </tr>
+                    <tr>
+                        <td>customer_name</td>
+                        <td>VARCHAR</td>
+                        <td>String</td>
+                        <td>255</td>
+                        <td>Customer name</td>
+                        <td>Maria Santos</td>
+                    </tr>
+                    <tr>
+                        <td>customer_phone</td>
+                        <td>VARCHAR</td>
+                        <td>String</td>
+                        <td>20</td>
+                        <td>Customer phone</td>
+                        <td>+63-917-987-6543</td>
+                    </tr>
+                    <tr>
+                        <td>location_lat</td>
+                        <td>DECIMAL</td>
+                        <td>Numeric</td>
+                        <td>10,8</td>
+                        <td>Sale location latitude</td>
+                        <td>14.567890</td>
+                    </tr>
+                    <tr>
+                        <td>location_lng</td>
+                        <td>DECIMAL</td>
+                        <td>Numeric</td>
+                        <td>11,8</td>
+                        <td>Sale location longitude</td>
+                        <td>120.987654</td>
+                    </tr>
+                    <tr>
+                        <td>is_confirmed</td>
+                        <td>BOOLEAN</td>
+                        <td>Boolean</td>
+                        <td>1</td>
+                        <td>Confirmation status</td>
+                        <td>True</td>
+                    </tr>
+                    <tr>
+                        <td>notes</td>
+                        <td>TEXT</td>
+                        <td>String</td>
+                        <td>500</td>
+                        <td>Transaction notes</td>
+                        <td>Customer ordered extra sauce</td>
+                    </tr>
+                    <tr>
+                        <td>created_at</td>
+                        <td>TIMESTAMP</td>
+                        <td>DateTime</td>
+                        <td>-</td>
+                        <td>Sale timestamp</td>
+                        <td>2026-04-28 10:15:30</td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+
+        <!-- TABLE IV: Carts -->
+        <div class="table-section">
+            <div class="table-title">TABLE IV: CARTS</div>
+            <table>
+                <thead>
+                    <tr>
+                        <th>Field Name</th>
+                        <th>Data Type</th>
+                        <th>Data Format</th>
+                        <th>Field Size</th>
+                        <th>Description</th>
+                        <th>Example</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td>cart_id</td>
+                        <td>UUID</td>
+                        <td>Alphanumeric</td>
+                        <td>36</td>
+                        <td>Unique cart identifier (Primary Key)</td>
+                        <td>a1b2c3d4-e5f6-47g8-h9i0-j1k2l3m4n5o6</td>
+                    </tr>
+                    <tr>
+                        <td>vendor_id</td>
+                        <td>UUID</td>
+                        <td>Alphanumeric</td>
+                        <td>36</td>
+                        <td>Reference to vendor owner (FK)</td>
+                        <td>550e8400-e29b-41d4-a716-446655440000</td>
+                    </tr>
+                    <tr>
+                        <td>cart_number</td>
+                        <td>VARCHAR</td>
+                        <td>String</td>
+                        <td>50</td>
+                        <td>Physical cart number/plate (UNIQUE)</td>
+                        <td>CART-001</td>
+                    </tr>
+                    <tr>
+                        <td>cart_name</td>
+                        <td>VARCHAR</td>
+                        <td>String</td>
+                        <td>100</td>
+                        <td>Custom cart name</td>
+                        <td>Main Cart - Downtown</td>
+                    </tr>
+                    <tr>
+                        <td>capacity_items</td>
+                        <td>INT</td>
+                        <td>Numeric</td>
+                        <td>11</td>
+                        <td>Maximum items cart can hold</td>
+                        <td>500</td>
+                    </tr>
+                    <tr>
+                        <td>capacity_weight_kg</td>
+                        <td>DECIMAL</td>
+                        <td>Numeric</td>
+                        <td>8,2</td>
+                        <td>Maximum weight capacity in kg</td>
+                        <td>50.00</td>
+                    </tr>
+                    <tr>
+                        <td>current_location_lat</td>
+                        <td>DECIMAL</td>
+                        <td>Numeric</td>
+                        <td>10,8</td>
+                        <td>Current latitude (cached)</td>
+                        <td>14.567890</td>
+                    </tr>
+                    <tr>
+                        <td>current_location_lng</td>
+                        <td>DECIMAL</td>
+                        <td>Numeric</td>
+                        <td>11,8</td>
+                        <td>Current longitude (cached)</td>
+                        <td>120.987654</td>
+                    </tr>
+                    <tr>
+                        <td>current_quadrant</td>
+                        <td>VARCHAR</td>
+                        <td>String</td>
+                        <td>10</td>
+                        <td>Current grid quadrant</td>
+                        <td>Q0305</td>
+                    </tr>
+                    <tr>
+                        <td>status</td>
+                        <td>ENUM</td>
+                        <td>String</td>
+                        <td>15</td>
+                        <td>Status: active, inactive, maintenance</td>
+                        <td>active</td>
+                    </tr>
+                    <tr>
+                        <td>last_sync</td>
+                        <td>TIMESTAMP</td>
+                        <td>DateTime</td>
+                        <td>-</td>
+                        <td>Last data synchronization time</td>
+                        <td>2026-04-28 14:30:45</td>
+                    </tr>
+                    <tr>
+                        <td>created_at</td>
+                        <td>TIMESTAMP</td>
+                        <td>DateTime</td>
+                        <td>-</td>
+                        <td>Cart registration timestamp</td>
+                        <td>2026-02-01 08:00:00</td>
+                    </tr>
+                    <tr>
+                        <td>updated_at</td>
+                        <td>TIMESTAMP</td>
+                        <td>DateTime</td>
+                        <td>-</td>
+                        <td>Last update timestamp</td>
+                        <td>2026-04-28 14:30:45</td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+
+        <!-- TABLE V: Dispatches -->
+        <div class="table-section">
+            <div class="table-title">TABLE V: DISPATCHES</div>
+            <table>
+                <thead>
+                    <tr>
+                        <th>Field Name</th>
+                        <th>Data Type</th>
+                        <th>Data Format</th>
+                        <th>Field Size</th>
+                        <th>Description</th>
+                        <th>Example</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td>dispatch_id</td>
+                        <td>UUID</td>
+                        <td>Alphanumeric</td>
+                        <td>36</td>
+                        <td>Unique dispatch record ID (Primary Key)</td>
+                        <td>d1e2f3g4-h5i6-78j9-k0l1-m2n3o4p5q6r7</td>
+                    </tr>
+                    <tr>
+                        <td>cart_id</td>
+                        <td>UUID</td>
+                        <td>Alphanumeric</td>
+                        <td>36</td>
+                        <td>Cart being dispatched (FK)</td>
+                        <td>a1b2c3d4-e5f6-47g8-h9i0-j1k2l3m4n5o6</td>
+                    </tr>
+                    <tr>
+                        <td>vendor_id</td>
+                        <td>UUID</td>
+                        <td>Alphanumeric</td>
+                        <td>36</td>
+                        <td>Vendor operating cart (FK)</td>
+                        <td>550e8400-e29b-41d4-a716-446655440000</td>
+                    </tr>
+                    <tr>
+                        <td>dispatch_date</td>
+                        <td>DATE</td>
+                        <td>Date</td>
+                        <td>-</td>
+                        <td>Date of dispatch</td>
+                        <td>2026-04-28</td>
+                    </tr>
+                    <tr>
+                        <td>dispatch_time</td>
+                        <td>TIME</td>
+                        <td>Time</td>
+                        <td>-</td>
+                        <td>Specific time of dispatch</td>
+                        <td>08:30:00</td>
+                    </tr>
+                    <tr>
+                        <td>admin_approver_id</td>
+                        <td>UUID</td>
+                        <td>Alphanumeric</td>
+                        <td>36</td>
+                        <td>Admin who approved dispatch</td>
+                        <td>123admin-uuid-here</td>
+                    </tr>
+                    <tr>
+                        <td>status</td>
+                        <td>ENUM</td>
+                        <td>String</td>
+                        <td>15</td>
+                        <td>Current state: pending, approved, dispatched, etc.</td>
+                        <td>pending</td>
+                    </tr>
+                    <tr>
+                        <td>expected_return_time</td>
+                        <td>DATETIME</td>
+                        <td>DateTime</td>
+                        <td>-</td>
+                        <td>When vendor is expected to return</td>
+                        <td>2026-04-28 17:00:00</td>
+                    </tr>
+                    <tr>
+                        <td>actual_return_time</td>
+                        <td>DATETIME</td>
+                        <td>DateTime</td>
+                        <td>-</td>
+                        <td>When vendor actually returned</td>
+                        <td>2026-04-28 16:45:00</td>
+                    </tr>
+                    <tr>
+                        <td>total_expected_revenue</td>
+                        <td>DECIMAL</td>
+                        <td>Numeric</td>
+                        <td>12,2</td>
+                        <td>Estimated revenue from dispatch</td>
+                        <td>1500.00</td>
+                    </tr>
+                    <tr>
+                        <td>total_actual_revenue</td>
+                        <td>DECIMAL</td>
+                        <td>Numeric</td>
+                        <td>12,2</td>
+                        <td>Actual revenue realized</td>
+                        <td>1485.50</td>
+                    </tr>
+                    <tr>
+                        <td>revenue_variance</td>
+                        <td>DECIMAL</td>
+                        <td>Numeric</td>
+                        <td>12,2</td>
+                        <td>Difference: expected - actual</td>
+                        <td>14.50</td>
+                    </tr>
+                    <tr>
+                        <td>variance_reason</td>
+                        <td>VARCHAR</td>
+                        <td>String</td>
+                        <td>255</td>
+                        <td>Reason for variance</td>
+                        <td>damaged</td>
+                    </tr>
+                    <tr>
+                        <td>notes</td>
+                        <td>TEXT</td>
+                        <td>String</td>
+                        <td>1000</td>
+                        <td>Admin or vendor notes</td>
+                        <td>2 items damaged during transport</td>
+                    </tr>
+                    <tr>
+                        <td>created_at</td>
+                        <td>TIMESTAMP</td>
+                        <td>DateTime</td>
+                        <td>-</td>
+                        <td>Dispatch creation timestamp</td>
+                        <td>2026-04-28 08:00:00</td>
+                    </tr>
+                    <tr>
+                        <td>updated_at</td>
+                        <td>TIMESTAMP</td>
+                        <td>DateTime</td>
+                        <td>-</td>
+                        <td>Last status update</td>
+                        <td>2026-04-28 16:45:00</td>
+                    </tr>
+                </tbody>
+            </table>
+            <div class="status-flow">
+                <strong>Status Flow:</strong> pending → approved → dispatched → returned → reconciled → archived
+            </div>
+        </div>
+
+        <!-- TABLE VI: Dispatch Items -->
+        <div class="table-section">
+            <div class="table-title">TABLE VI: DISPATCH ITEMS</div>
+            <table>
+                <thead>
+                    <tr>
+                        <th>Field Name</th>
+                        <th>Data Type</th>
+                        <th>Data Format</th>
+                        <th>Field Size</th>
+                        <th>Description</th>
+                        <th>Example</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td>dispatch_item_id</td>
+                        <td>UUID</td>
+                        <td>Alphanumeric</td>
+                        <td>36</td>
+                        <td>Unique record ID (Primary Key)</td>
+                        <td>di-1234-5678-90ab-cdef</td>
+                    </tr>
+                    <tr>
+                        <td>dispatch_id</td>
+                        <td>UUID</td>
+                        <td>Alphanumeric</td>
+                        <td>36</td>
+                        <td>Parent dispatch (FK)</td>
+                        <td>d1e2f3g4-h5i6-78j9-k0l1-m2n3o4p5q6r7</td>
+                    </tr>
+                    <tr>
+                        <td>product_id</td>
+                        <td>UUID</td>
+                        <td>Alphanumeric</td>
+                        <td>36</td>
+                        <td>Product item (FK)</td>
+                        <td>123e4567-e89b-12d3-a456-426614174000</td>
+                    </tr>
+                    <tr>
+                        <td>quantity_loaded</td>
+                        <td>INT</td>
+                        <td>Numeric</td>
+                        <td>11</td>
+                        <td>Qty given to vendor at start</td>
+                        <td>100</td>
+                    </tr>
+                    <tr>
+                        <td>quantity_sold</td>
+                        <td>INT</td>
+                        <td>Numeric</td>
+                        <td>11</td>
+                        <td>Qty confirmed sold by system</td>
+                        <td>95</td>
+                    </tr>
+                    <tr>
+                        <td>quantity_returned</td>
+                        <td>INT</td>
+                        <td>Numeric</td>
+                        <td>11</td>
+                        <td>Qty returned unsold</td>
+                        <td>3</td>
+                    </tr>
+                    <tr>
+                        <td>quantity_used_personal</td>
+                        <td>INT</td>
+                        <td>Numeric</td>
+                        <td>11</td>
+                        <td>Qty used for personal/samples</td>
+                        <td>1</td>
+                    </tr>
+                    <tr>
+                        <td>quantity_lost</td>
+                        <td>INT</td>
+                        <td>Numeric</td>
+                        <td>11</td>
+                        <td>Qty lost/damaged</td>
+                        <td>1</td>
+                    </tr>
+                    <tr>
+                        <td>expected_revenue</td>
+                        <td>DECIMAL</td>
+                        <td>Numeric</td>
+                        <td>12,2</td>
+                        <td>quantity_loaded × unit_price</td>
+                        <td>800.00</td>
+                    </tr>
+                    <tr>
+                        <td>actual_revenue</td>
+                        <td>DECIMAL</td>
+                        <td>Numeric</td>
+                        <td>12,2</td>
+                        <td>quantity_sold × unit_price</td>
+                        <td>760.00</td>
+                    </tr>
+                    <tr>
+                        <td>discrepancy_qty</td>
+                        <td>INT</td>
+                        <td>Numeric</td>
+                        <td>11</td>
+                        <td>Unaccounted quantity</td>
+                        <td>0</td>
+                    </tr>
+                    <tr>
+                        <td>reconciliation_status</td>
+                        <td>ENUM</td>
+                        <td>String</td>
+                        <td>15</td>
+                        <td>Status: pending, verified, flagged</td>
+                        <td>verified</td>
+                    </tr>
+                    <tr>
+                        <td>admin_notes</td>
+                        <td>TEXT</td>
+                        <td>String</td>
+                        <td>500</td>
+                        <td>Admin review notes</td>
+                        <td>All items accounted for</td>
+                    </tr>
+                    <tr>
+                        <td>created_at</td>
+                        <td>TIMESTAMP</td>
+                        <td>DateTime</td>
+                        <td>-</td>
+                        <td>Record creation timestamp</td>
+                        <td>2026-04-28 08:00:00</td>
+                    </tr>
+                    <tr>
+                        <td>reconciled_at</td>
+                        <td>TIMESTAMP</td>
+                        <td>DateTime</td>
+                        <td>-</td>
+                        <td>When reconciliation completed</td>
+                        <td>2026-04-28 17:30:00</td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+
+        <!-- TABLE VII: Locations -->
+        <div class="table-section">
+            <div class="table-title">TABLE VII: LOCATIONS (GPS TRACKING)</div>
+            <table>
+                <thead>
+                    <tr>
+                        <th>Field Name</th>
+                        <th>Data Type</th>
+                        <th>Data Format</th>
+                        <th>Field Size</th>
+                        <th>Description</th>
+                        <th>Example</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td>location_id</td>
+                        <td>UUID</td>
+                        <td>Alphanumeric</td>
+                        <td>36</td>
+                        <td>Unique location record (Primary Key)</td>
+                        <td>l1m2n3o4-p5q6-78r9-s0t1-u2v3w4x5y6z7</td>
+                    </tr>
+                    <tr>
+                        <td>vendor_id</td>
+                        <td>UUID</td>
+                        <td>Alphanumeric</td>
+                        <td>36</td>
+                        <td>Vendor sending location (FK)</td>
+                        <td>550e8400-e29b-41d4-a716-446655440000</td>
+                    </tr>
+                    <tr>
+                        <td>cart_id</td>
+                        <td>UUID</td>
+                        <td>Alphanumeric</td>
+                        <td>36</td>
+                        <td>Associated cart (FK)</td>
+                        <td>a1b2c3d4-e5f6-47g8-h9i0-j1k2l3m4n5o6</td>
+                    </tr>
+                    <tr>
+                        <td>latitude</td>
+                        <td>DECIMAL</td>
+                        <td>Numeric</td>
+                        <td>10,8</td>
+                        <td>GPS latitude (-90 to +90)</td>
+                        <td>14.567890</td>
+                    </tr>
+                    <tr>
+                        <td>longitude</td>
+                        <td>DECIMAL</td>
+                        <td>Numeric</td>
+                        <td>11,8</td>
+                        <td>GPS longitude (-180 to +180)</td>
+                        <td>120.987654</td>
+                    </tr>
+                    <tr>
+                        <td>accuracy_meters</td>
+                        <td>FLOAT</td>
+                        <td>Numeric</td>
+                        <td>-</td>
+                        <td>GPS accuracy radius in meters</td>
+                        <td>8.5</td>
+                    </tr>
+                    <tr>
+                        <td>altitude_meters</td>
+                        <td>FLOAT</td>
+                        <td>Numeric</td>
+                        <td>-</td>
+                        <td>Altitude/elevation in meters</td>
+                        <td>45.3</td>
+                    </tr>
+                    <tr>
+                        <td>speed_kmh</td>
+                        <td>FLOAT</td>
+                        <td>Numeric</td>
+                        <td>-</td>
+                        <td>Current speed in km/h</td>
+                        <td>25.3</td>
+                    </tr>
+                    <tr>
+                        <td>bearing_degrees</td>
+                        <td>FLOAT</td>
+                        <td>Numeric</td>
+                        <td>-</td>
+                        <td>Direction heading (0-360 degrees)</td>
+                        <td>145.6</td>
+                    </tr>
+                    <tr>
+                        <td>quadrant_code</td>
+                        <td>VARCHAR</td>
+                        <td>String</td>
+                        <td>10</td>
+                        <td>Calculated grid quadrant</td>
+                        <td>Q0305</td>
+                    </tr>
+                    <tr>
+                        <td>is_active</td>
+                        <td>BOOLEAN</td>
+                        <td>Boolean</td>
+                        <td>1</td>
+                        <td>Tracking active flag</td>
+                        <td>True</td>
+                    </tr>
+                    <tr>
+                        <td>timestamp</td>
+                        <td>TIMESTAMP</td>
+                        <td>DateTime</td>
+                        <td>-</td>
+                        <td>When location was recorded</td>
+                        <td>2026-04-28 14:30:45</td>
+                    </tr>
+                    <tr>
+                        <td>received_at</td>
+                        <td>TIMESTAMP</td>
+                        <td>DateTime</td>
+                        <td>-</td>
+                        <td>When server received data</td>
+                        <td>2026-04-28 14:30:47</td>
+                    </tr>
+                    <tr>
+                        <td>sync_status</td>
+                        <td>ENUM</td>
+                        <td>String</td>
+                        <td>15</td>
+                        <td>Status: pending, confirmed, error</td>
+                        <td>confirmed</td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+
+        <!-- TABLE VIII: Expenses -->
+        <div class="table-section">
+            <div class="table-title">TABLE VIII: EXPENSES</div>
+            <table>
+                <thead>
+                    <tr>
+                        <th>Field Name</th>
+                        <th>Data Type</th>
+                        <th>Data Format</th>
+                        <th>Field Size</th>
+                        <th>Description</th>
+                        <th>Example</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td>expense_id</td>
+                        <td>UUID</td>
+                        <td>Alphanumeric</td>
+                        <td>36</td>
+                        <td>Unique expense record (Primary Key)</td>
+                        <td>e1x2p3e4-n5s6-78e9-a0b1-c2d3e4f5g6h7</td>
+                    </tr>
+                    <tr>
+                        <td>vendor_id</td>
+                        <td>UUID</td>
+                        <td>Alphanumeric</td>
+                        <td>36</td>
+                        <td>Vendor reporting expense (FK)</td>
+                        <td>550e8400-e29b-41d4-a716-446655440000</td>
+                    </tr>
+                    <tr>
+                        <td>category</td>
+                        <td>VARCHAR</td>
+                        <td>String</td>
+                        <td>100</td>
+                        <td>Category: fuel, maintenance, supplies</td>
+                        <td>fuel</td>
+                    </tr>
+                    <tr>
+                        <td>amount_php</td>
+                        <td>DECIMAL</td>
+                        <td>Numeric</td>
+                        <td>10,2</td>
+                        <td>Amount in Philippine Peso</td>
+                        <td>500.00</td>
+                    </tr>
+                    <tr>
+                        <td>currency</td>
+                        <td>VARCHAR</td>
+                        <td>String</td>
+                        <td>3</td>
+                        <td>Currency code</td>
+                        <td>PHP</td>
+                    </tr>
+                    <tr>
+                        <td>description</td>
+                        <td>TEXT</td>
+                        <td>String</td>
+                        <td>2000</td>
+                        <td>Detailed description</td>
+                        <td>Gasoline for morning route</td>
+                    </tr>
+                    <tr>
+                        <td>receipt_url</td>
+                        <td>VARCHAR</td>
+                        <td>String</td>
+                        <td>500</td>
+                        <td>S3 path to receipt image</td>
+                        <td>s3://bcd-bucket/receipts/exp-001.jpg</td>
+                    </tr>
+                    <tr>
+                        <td>receipt_date</td>
+                        <td>DATE</td>
+                        <td>Date</td>
+                        <td>-</td>
+                        <td>Date of expense transaction</td>
+                        <td>2026-04-28</td>
+                    </tr>
+                    <tr>
+                        <td>approval_status</td>
+                        <td>ENUM</td>
+                        <td>String</td>
+                        <td>15</td>
+                        <td>Status: pending, approved, rejected</td>
+                        <td>pending</td>
+                    </tr>
+                    <tr>
+                        <td>admin_approver_id</td>
+                        <td>UUID</td>
+                        <td>Alphanumeric</td>
+                        <td>36</td>
+                        <td>Admin who approved (FK)</td>
+                        <td>123admin-uuid-here</td>
+                    </tr>
+                    <tr>
+                        <td>approved_at</td>
+                        <td>TIMESTAMP</td>
+                        <td>DateTime</td>
+                        <td>-</td>
+                        <td>When approved</td>
+                        <td>2026-04-28 15:00:00</td>
+                    </tr>
+                    <tr>
+                        <td>reimbursement_date</td>
+                        <td>DATE</td>
+                        <td>Date</td>
+                        <td>-</td>
+                        <td>When vendor received reimbursement</td>
+                        <td>2026-04-29</td>
+                    </tr>
+                    <tr>
+                        <td>payment_method</td>
+                        <td>VARCHAR</td>
+                        <td>String</td>
+                        <td>50</td>
+                        <td>Method: bank_transfer, cash</td>
+                        <td>bank_transfer</td>
+                    </tr>
+                    <tr>
+                        <td>notes</td>
+                        <td>TEXT</td>
+                        <td>String</td>
+                        <td>500</td>
+                        <td>Additional notes</td>
+                        <td>Fuel for downtown route</td>
+                    </tr>
+                    <tr>
+                        <td>created_at</td>
+                        <td>TIMESTAMP</td>
+                        <td>DateTime</td>
+                        <td>-</td>
+                        <td>Submission timestamp</td>
+                        <td>2026-04-28 10:30:00</td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+
+        <!-- TABLE IX: Suppliers -->
+        <div class="table-section">
+            <div class="table-title">TABLE IX: SUPPLIERS</div>
+            <table>
+                <thead>
+                    <tr>
+                        <th>Field Name</th>
+                        <th>Data Type</th>
+                        <th>Data Format</th>
+                        <th>Field Size</th>
+                        <th>Description</th>
+                        <th>Example</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td>supplier_id</td>
+                        <td>UUID</td>
+                        <td>Alphanumeric</td>
+                        <td>36</td>
+                        <td>Unique supplier identifier (Primary Key)</td>
+                        <td>s1u2p3p4-l5i6-78e9-r0s1-u2p3p4l5i6e7</td>
+                    </tr>
+                    <tr>
+                        <td>supplier_name</td>
+                        <td>VARCHAR</td>
+                        <td>String</td>
+                        <td>255</td>
+                        <td>Business name of supplier</td>
+                        <td>Quality Food Suppliers Inc.</td>
+                    </tr>
+                    <tr>
+                        <td>contact_person</td>
+                        <td>VARCHAR</td>
+                        <td>String</td>
+                        <td>255</td>
+                        <td>Main contact person name</td>
+                        <td>Mr. Ramon Cruz</td>
+                    </tr>
+                    <tr>
+                        <td>phone</td>
+                        <td>VARCHAR</td>
+                        <td>String</td>
+                        <td>20</td>
+                        <td>Contact phone number</td>
+                        <td>+63-924-567-8901</td>
+                    </tr>
+                    <tr>
+                        <td>email</td>
+                        <td>VARCHAR</td>
+                        <td>String</td>
+                        <td>255</td>
+                        <td>Contact email</td>
+                        <td>ramon@qualityfood.com.ph</td>
+                    </tr>
+                    <tr>
+                        <td>address</td>
+                        <td>TEXT</td>
+                        <td>String</td>
+                        <td>500</td>
+                        <td>Full supplier address</td>
+                        <td>123 Industrial Ave, Bacolod</td>
+                    </tr>
+                    <tr>
+                        <td>city</td>
+                        <td>VARCHAR</td>
+                        <td>String</td>
+                        <td>100</td>
+                        <td>City location</td>
+                        <td>Bacolod</td>
+                    </tr>
+                    <tr>
+                        <td>payment_terms</td>
+                        <td>VARCHAR</td>
+                        <td>String</td>
+                        <td>100</td>
+                        <td>Payment terms</td>
+                        <td>Net 30</td>
+                    </tr>
+                    <tr>
+                        <td>status</td>
+                        <td>ENUM</td>
+                        <td>String</td>
+                        <td>15</td>
+                        <td>Status: active, inactive, blacklisted</td>
+                        <td>active</td>
+                    </tr>
+                    <tr>
+                        <td>rating</td>
+                        <td>DECIMAL</td>
+                        <td>Numeric</td>
+                        <td>3,2</td>
+                        <td>Supplier rating (1-5 stars)</td>
+                        <td>4.50</td>
+                    </tr>
+                    <tr>
+                        <td>created_at</td>
+                        <td>TIMESTAMP</td>
+                        <td>DateTime</td>
+                        <td>-</td>
+                        <td>Supplier record creation date</td>
+                        <td>2025-12-15 09:00:00</td>
+                    </tr>
+                    <tr>
+                        <td>updated_at</td>
+                        <td>TIMESTAMP</td>
+                        <td>DateTime</td>
+                        <td>-</td>
+                        <td>Last update timestamp</td>
+                        <td>2026-04-28 10:00:00</td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+
+        <!-- TABLE X: Dispatch Routes -->
+        <div class="table-section">
+            <div class="table-title">TABLE X: DISPATCH ROUTES</div>
+            <table>
+                <thead>
+                    <tr>
+                        <th>Field Name</th>
+                        <th>Data Type</th>
+                        <th>Data Format</th>
+                        <th>Field Size</th>
+                        <th>Description</th>
+                        <th>Example</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td>route_id</td>
+                        <td>UUID</td>
+                        <td>Alphanumeric</td>
+                        <td>36</td>
+                        <td>Unique route ID (Primary Key)</td>
+                        <td>r1o2u3t4-e5i6-78d9-a0b1-c2d3e4f5g6h7</td>
+                    </tr>
+                    <tr>
+                        <td>dispatch_id</td>
+                        <td>UUID</td>
+                        <td>Alphanumeric</td>
+                        <td>36</td>
+                        <td>Associated dispatch (FK)</td>
+                        <td>d1e2f3g4-h5i6-78j9-k0l1-m2n3o4p5q6r7</td>
+                    </tr>
+                    <tr>
+                        <td>waypoints</td>
+                        <td>JSONB</td>
+                        <td>JSON</td>
+                        <td>-</td>
+                        <td>Array of waypoints with lat, lng, order</td>
+                        <td>[{"lat": 14.56, "lng": 120.98, "order": 1}]</td>
+                    </tr>
+                    <tr>
+                        <td>total_distance_km</td>
+                        <td>DECIMAL</td>
+                        <td>Numeric</td>
+                        <td>8,2</td>
+                        <td>Total route distance in km</td>
+                        <td>25.50</td>
+                    </tr>
+                    <tr>
+                        <td>estimated_duration_minutes</td>
+                        <td>INT</td>
+                        <td>Numeric</td>
+                        <td>11</td>
+                        <td>Estimated completion time</td>
+                        <td>120</td>
+                    </tr>
+                    <tr>
+                        <td>actual_duration_minutes</td>
+                        <td>INT</td>
+                        <td>Numeric</td>
+                        <td>11</td>
+                        <td>Actual completion time</td>
+                        <td>115</td>
+                    </tr>
+                    <tr>
+                        <td>optimization_score</td>
+                        <td>DECIMAL</td>
+                        <td>Numeric</td>
+                        <td>3,2</td>
+                        <td>Route efficiency (0-1)</td>
+                        <td>0.85</td>
+                    </tr>
+                    <tr>
+                        <td>osrm_provider</td>
+                        <td>VARCHAR</td>
+                        <td>String</td>
+                        <td>100</td>
+                        <td>Which OSRM provider was used</td>
+                        <td>project-osrm</td>
+                    </tr>
+                    <tr>
+                        <td>optimized_at</td>
+                        <td>TIMESTAMP</td>
+                        <td>DateTime</td>
+                        <td>-</td>
+                        <td>When route was optimized</td>
+                        <td>2026-04-28 08:15:00</td>
+                    </tr>
+                    <tr>
+                        <td>created_at</td>
+                        <td>TIMESTAMP</td>
+                        <td>DateTime</td>
+                        <td>-</td>
+                        <td>Route creation timestamp</td>
+                        <td>2026-04-28 08:00:00</td>
+                    </tr>
+                    <tr>
+                        <td>updated_at</td>
+                        <td>TIMESTAMP</td>
+                        <td>DateTime</td>
+                        <td>-</td>
+                        <td>Last update timestamp</td>
+                        <td>2026-04-28 17:30:00</td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+
+        <!-- Reference Section -->
+        <h2>DATA TYPES & RANGES</h2>
+        <table class="reference-table">
+            <thead>
+                <tr>
+                    <th>Type</th>
+                    <th>Range/Size</th>
+                    <th>Example</th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr>
+                    <td>UUID</td>
+                    <td>36 characters</td>
+                    <td>550e8400-e29b-41d4-a716-446655440000</td>
+                </tr>
+                <tr>
+                    <td>VARCHAR(n)</td>
+                    <td>n characters</td>
+                    <td>'John Doe', 'CART-001'</td>
+                </tr>
+                <tr>
+                    <td>TEXT</td>
+                    <td>Up to 2GB</td>
+                    <td>Long descriptions, notes</td>
+                </tr>
+                <tr>
+                    <td>INT</td>
+                    <td>-2.1B to +2.1B</td>
+                    <td>100, 5000</td>
+                </tr>
+                <tr>
+                    <td>DECIMAL(p,s)</td>
+                    <td>p digits, s decimal places</td>
+                    <td>1234.56 (p=6, s=2)</td>
+                </tr>
+                <tr>
+                    <td>FLOAT</td>
+                    <td>32-bit floating point</td>
+                    <td>9.753, 25.3</td>
+                </tr>
+                <tr>
+                    <td>BOOLEAN</td>
+                    <td>TRUE/FALSE</td>
+                    <td>True, False</td>
+                </tr>
+                <tr>
+                    <td>DATE</td>
+                    <td>YYYY-MM-DD</td>
+                    <td>2026-04-28</td>
+                </tr>
+                <tr>
+                    <td>TIME</td>
+                    <td>HH:MM:SS</td>
+                    <td>14:30:45</td>
+                </tr>
+                <tr>
+                    <td>TIMESTAMP</td>
+                    <td>YYYY-MM-DD HH:MM:SS</td>
+                    <td>2026-04-28 14:30:45Z</td>
+                </tr>
+                <tr>
+                    <td>ENUM</td>
+                    <td>Predefined values</td>
+                    <td>'admin', 'pending', 'active'</td>
+                </tr>
+                <tr>
+                    <td>JSONB</td>
+                    <td>JSON-ified binary</td>
+                    <td>{"lat": 14.5, "lng": 120.9}</td>
+                </tr>
+            </tbody>
+        </table>
+
+        <h2>QUADRANT GRID SYSTEM</h2>
+        <div class="note">
+            <strong>Coverage:</strong> Bacolod City, Negros Occidental, Philippines<br>
+            <strong>Bounds:</strong> 14.3°N - 14.8°N, 120.8°E - 121.3°E<br>
+            <strong>Cell Size:</strong> 0.1° (~1.1km × 1.15km)<br>
+            <strong>Format:</strong> Q{row:2d}{col:2d} (e.g., Q0305)<br>
+            <strong>Usage:</strong> Spatial indexing, map heatmaps, batch queries
+        </div>
+
+        <!-- Footer -->
+        <div class="footer">
+            <p><strong>BCD Siomai Data Dictionary v1.0</strong></p>
+            <p>Last Updated: 2026-04-28 | Next Review: 2026-05-28</p>
+            <p>Database: Supabase (PostgreSQL) | System: Real-time Fleet Dispatch & Inventory Management</p>
+        </div>
+    </div>
+</body>
+</html>

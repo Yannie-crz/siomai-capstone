@@ -1,0 +1,188 @@
+╔════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════╗
+║                            BCD SIOMAI - SIMPLIFIED ERD (PK & VARIABLE NAMES ONLY)                                                                                                                                    ║
+╚════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════╝
+
+┌─────────────────────────┐
+│       Users             │
+├─────────────────────────┤
+│ PK: user_id             │
+│ email                   │
+│ password                │
+│ full_name               │
+│ phone                   │
+│ role                    │
+│ vendor_tier             │
+│ status                  │
+│ last_login              │
+│ created_at              │
+└─────────────────────────┘
+         │       │
+         │       └───────────────────────────────────────────────────────────────────┐
+         │                                                                           │
+         ├─────────────────────────────┐                                             │
+         │                             │                                             │
+    ┌────▼───────────────┐     ┌──────▼──────────────┐     ┌───────────────────────┐
+    │      Carts          │     │    Expenses         │     │    Locations          │
+    ├─────────────────────┤     ├─────────────────────┤     ├───────────────────────┤
+    │ PK: cart_id         │     │ PK: expense_id      │     │ PK: location_id       │
+    │ FK: vendor_id       │     │ FK: vendor_id       │     │ FK: vendor_id         │
+    │ cart_number         │     │ category            │     │ FK: cart_id           │
+    │ cart_name           │     │ amount_php          │     │ latitude              │
+    │ capacity_items      │     │ currency            │     │ longitude             │
+    │ current_location_lat│     │ description         │     │ accuracy_meters       │
+    │ current_location_lng│     │ receipt_url         │     │ altitude_meters       │
+    │ current_quadrant    │     │ receipt_date        │     │ speed_kmh             │
+    │ status              │     │ approval_status     │     │ bearing_degrees       │
+    │ last_sync           │     │ admin_approver_id   │     │ quadrant_code         │
+    │ created_at          │     │ approved_at         │     │ is_active             │
+    └────┬───────────────┘     │ reimbursement_date  │     │ timestamp             │
+         │                     │ payment_method      │     │ received_at           │
+         │                     └─────────────────────┘     │ sync_status           │
+         │                                                  └───────────────────────┘
+         │
+    ┌────▼────────────────────┐
+    │     Dispatches          │
+    ├─────────────────────────┤
+    │ PK: dispatch_id         │
+    │ FK: cart_id             │
+    │ FK: vendor_id           │
+    │ dispatch_date           │
+    │ dispatch_time           │
+    │ admin_approver_id       │
+    │ status                  │
+    │ expected_return_time    │
+    │ actual_return_time      │
+    │ total_expected_revenue  │
+    │ total_actual_revenue    │
+    │ revenue_variance        │
+    │ variance_reason         │
+    │ notes                   │
+    │ created_at              │
+    └────┬────────────────────┘
+         │
+    ┌────▼──────────────────────┐
+    │   Dispatch_Items          │
+    ├──────────────────────────┤
+    │ PK: dispatch_item_id      │
+    │ FK: dispatch_id           │
+    │ FK: product_id            │
+    │ quantity_loaded           │
+    │ quantity_sold             │
+    │ quantity_returned         │
+    │ quantity_used_personal    │
+    │ quantity_lost             │
+    │ expected_revenue          │
+    │ actual_revenue            │
+    │ discrepancy_qty           │
+    │ discrepancy_reason        │
+    │ reconciliation_status     │
+    │ admin_notes               │
+    │ created_at                │
+    │ reconciled_at             │
+    └──────────────────────────┘
+             │
+             ├─────────────────────┐
+             │                     │
+    ┌────────▼──────────────────┐  │
+    │   Dispatch_Routes         │  │
+    ├───────────────────────────┤  │
+    │ PK: route_id              │  │
+    │ FK: dispatch_id           │  │
+    │ waypoints                 │  │
+    │ total_distance_km         │  │
+    │ estimated_duration_minutes│  │
+    │ actual_duration_minutes   │  │
+    │ optimization_score        │  │
+    │ osrm_provider             │  │
+    │ optimized_at              │  │
+    │ created_at                │  │
+    └───────────────────────────┘  │
+                                   │
+    ┌──────────────────────────────▼──────┐
+    │      Inventory                      │
+    ├─────────────────────────────────────┤
+    │ PK: product_id                      │
+    │ FK: reorder_supplier_id (optional)  │
+    │ product_code                        │
+    │ product_name                        │
+    │ description                         │
+    │ category                            │
+    │ unit                                │
+    │ unit_price                          │
+    │ cost_price                          │
+    │ current_stock                       │
+    │ min_stock_threshold                 │
+    │ reorder_quantity                    │
+    │ supplier_lead_time_days             │
+    │ status                              │
+    │ is_bestseller                       │
+    │ created_at                          │
+    └────────────────────────────────────┘
+
+┌─────────────────────────────────────┐
+│      Suppliers                      │
+├─────────────────────────────────────┤
+│ PK: supplier_id                     │
+│ supplier_name                       │
+│ contact_person                      │
+│ phone                               │
+│ email                               │
+│ address                             │
+│ city                                │
+│ payment_terms                       │
+│ status                              │
+│ rating                              │
+│ created_at                          │
+└─────────────────────────────────────┘
+
+┌──────────────────────────────────────┐
+│          Sales                       │
+├──────────────────────────────────────┤
+│ PK: sale_id                          │
+│ FK: vendor_id                        │
+│ FK: cart_id                          │
+│ FK: product_id                       │
+│ FK: dispatch_id (optional)           │
+│ quantity_sold                        │
+│ unit_price                           │
+│ total_amount                         │
+│ payment_method                       │
+│ customer_name                        │
+│ customer_phone                       │
+│ location_lat                         │
+│ location_lng                         │
+│ is_confirmed                         │
+│ notes                                │
+│ created_at                           │
+└──────────────────────────────────────┘
+
+
+═══════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════
+
+KEY RELATIONSHIPS:
+
+users.user_id
+├─→ carts.vendor_id (1:M)
+├─→ sales.vendor_id (1:M)
+├─→ dispatches.vendor_id (1:M)
+├─→ dispatches.admin_approver_id (1:M)
+├─→ locations.vendor_id (1:M)
+├─→ expenses.vendor_id (1:M)
+└─→ expenses.admin_approver_id (1:M)
+
+carts.cart_id
+├─→ sales.cart_id (1:M)
+├─→ dispatches.cart_id (1:M)
+└─→ locations.cart_id (1:M)
+
+inventory.product_id
+├─→ sales.product_id (1:M)
+└─→ dispatch_items.product_id (1:M)
+
+suppliers.supplier_id
+└─→ inventory.reorder_supplier_id (1:M)
+
+dispatches.dispatch_id
+├─→ dispatch_items.dispatch_id (1:M)
+├─→ dispatch_routes.dispatch_id (1:1)
+└─→ sales.dispatch_id (1:M, optional)

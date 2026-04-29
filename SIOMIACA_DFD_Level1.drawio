@@ -1,0 +1,246 @@
+<?xml version="1.0" ?>
+<mxfile host="app.diagrams.net" modified="2026-04-23T00:00:00.000Z" agent="Claude Code" version="14.0.1" etag="SIOMIACA_DFD_L1">
+  <diagram name="SIOMIACA DFD Level 1" id="SIOMIACA_DFD_L1">
+    <mxGraphModel dx="1200" dy="800" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1200" pageHeight="900" background="#ffffff" math="0" shadow="0">
+      <root>
+        <mxCell id="0"/>
+        <mxCell id="1" parent="0"/>
+        <mxCell id="admin1" value="Owner/Admin" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#E1D5E7;strokeColor=#9673A6;strokeWidth=2;fontSize=11;fontStyle=1" vertex="1" parent="1">
+          <mxGeometry x="20" y="50" width="120" height="60" as="geometry"/>
+        </mxCell>
+        <mxCell id="vendor1" value="Vendor" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#E1D5E7;strokeColor=#9673A6;strokeWidth=2;fontSize=11;fontStyle=1" vertex="1" parent="1">
+          <mxGeometry x="1050" y="50" width="120" height="60" as="geometry"/>
+        </mxCell>
+        <mxCell id="admin2" value="Owner/Admin" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#E1D5E7;strokeColor=#9673A6;strokeWidth=2;fontSize=11;fontStyle=1" vertex="1" parent="1">
+          <mxGeometry x="20" y="750" width="120" height="60" as="geometry"/>
+        </mxCell>
+        <mxCell id="p1" value="P1: Manage User
+Access &amp;
+Authentication" style="ellipse;whiteSpace=wrap;html=1;fillColor=#D4E6F1;strokeColor=#3498DB;strokeWidth=2;fontSize=11;fontStyle=1" vertex="1" parent="1">
+          <mxGeometry x="450" y="40" width="150" height="90" as="geometry"/>
+        </mxCell>
+        <mxCell id="p2" value="P2: Process Sales &amp;
+Update Inventory" style="ellipse;whiteSpace=wrap;html=1;fillColor=#D4E6F1;strokeColor=#3498DB;strokeWidth=2;fontSize=11;fontStyle=1" vertex="1" parent="1">
+          <mxGeometry x="450" y="180" width="150" height="90" as="geometry"/>
+        </mxCell>
+        <mxCell id="p3" value="P3: Manage Dispatches
+&amp; Locations" style="ellipse;whiteSpace=wrap;html=1;fillColor=#D4E6F1;strokeColor=#3498DB;strokeWidth=2;fontSize=11;fontStyle=1" vertex="1" parent="1">
+          <mxGeometry x="450" y="320" width="150" height="90" as="geometry"/>
+        </mxCell>
+        <mxCell id="p4" value="P4: Real-time Location
+Tracking &amp; Quadrant
+Grid Monitoring" style="ellipse;whiteSpace=wrap;html=1;fillColor=#D4E6F1;strokeColor=#3498DB;strokeWidth=2;fontSize=11;fontStyle=1" vertex="1" parent="1">
+          <mxGeometry x="450" y="470" width="150" height="100" as="geometry"/>
+        </mxCell>
+        <mxCell id="p5" value="P5: Generate Reports
+&amp; Forecasting" style="ellipse;whiteSpace=wrap;html=1;fillColor=#D4E6F1;strokeColor=#3498DB;strokeWidth=2;fontSize=11;fontStyle=1" vertex="1" parent="1">
+          <mxGeometry x="450" y="640" width="150" height="90" as="geometry"/>
+        </mxCell>
+        <mxCell id="d1" value="D1: User
+Profiles" style="shape=rectangle;whiteSpace=wrap;html=1;fillColor=#FCE4D6;strokeColor=#D68910;strokeWidth=2;fontSize=10;fontStyle=0" vertex="1" parent="1">
+          <mxGeometry x="750" y="60" width="100" height="70" as="geometry"/>
+        </mxCell>
+        <mxCell id="d2" value="D2: Sales &amp;
+Inventory
+Records" style="shape=rectangle;whiteSpace=wrap;html=1;fillColor=#FCE4D6;strokeColor=#D68910;strokeWidth=2;fontSize=10;fontStyle=0" vertex="1" parent="1">
+          <mxGeometry x="750" y="190" width="100" height="80" as="geometry"/>
+        </mxCell>
+        <mxCell id="d3" value="D3: Supplier
+Catalog" style="shape=rectangle;whiteSpace=wrap;html=1;fillColor=#FCE4D6;strokeColor=#D68910;strokeWidth=2;fontSize=10;fontStyle=0" vertex="1" parent="1">
+          <mxGeometry x="900" y="190" width="100" height="80" as="geometry"/>
+        </mxCell>
+        <mxCell id="d4" value="D4: Dispatch
+Logs &amp; Routes" style="shape=rectangle;whiteSpace=wrap;html=1;fillColor=#FCE4D6;strokeColor=#D68910;strokeWidth=2;fontSize=10;fontStyle=0" vertex="1" parent="1">
+          <mxGeometry x="750" y="350" width="100" height="80" as="geometry"/>
+        </mxCell>
+        <mxCell id="d5" value="D5: Location
+History" style="shape=rectangle;whiteSpace=wrap;html=1;fillColor=#FCE4D6;strokeColor=#D68910;strokeWidth=2;fontSize=10;fontStyle=0" vertex="1" parent="1">
+          <mxGeometry x="900" y="350" width="100" height="80" as="geometry"/>
+        </mxCell>
+        <mxCell id="d6" value="D6: Quadrant
+Cache" style="shape=rectangle;whiteSpace=wrap;html=1;fillColor=#FCE4D6;strokeColor=#D68910;strokeWidth=2;fontSize=10;fontStyle=0" vertex="1" parent="1">
+          <mxGeometry x="750" y="510" width="100" height="80" as="geometry"/>
+        </mxCell>
+        <mxCell id="admin1_to_p1" value="User Credentials
+User Setup" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;" edge="1" parent="1" source="admin1" target="p1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint as="sourcePoint"/>
+            <mxPoint as="targetPoint"/>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="vendor1_to_p1" value="User Credentials" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;" edge="1" parent="1" source="vendor1" target="p1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint as="sourcePoint"/>
+            <mxPoint as="targetPoint"/>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="p1_to_d1" value="User Profile
+Details" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;" edge="1" parent="1" source="p1" target="d1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint as="sourcePoint"/>
+            <mxPoint as="targetPoint"/>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="p1_to_admin1" value="Authentication
+Status" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;" edge="1" parent="1" source="p1" target="admin1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint as="sourcePoint"/>
+            <mxPoint as="targetPoint"/>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="p1_to_vendor1" value="Authentication
+Status" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;" edge="1" parent="1" source="p1" target="vendor1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint as="sourcePoint"/>
+            <mxPoint as="targetPoint"/>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="admin1_to_p2" value="Pricing &amp; Product
+Updates" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;" edge="1" parent="1" source="admin1" target="p2">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint as="sourcePoint"/>
+            <mxPoint as="targetPoint"/>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="vendor1_to_p2" value="Sales Entries" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;" edge="1" parent="1" source="vendor1" target="p2">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint as="sourcePoint"/>
+            <mxPoint as="targetPoint"/>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="p2_to_d2" value="Calculated Total
+Deducted Items" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;" edge="1" parent="1" source="p2" target="d2">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint as="sourcePoint"/>
+            <mxPoint as="targetPoint"/>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="p2_to_d3" value="Product/Category
+Data" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;" edge="1" parent="1" source="p2" target="d3">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint as="sourcePoint"/>
+            <mxPoint as="targetPoint"/>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="p2_to_admin1" value="Inventory
+Notifications" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;" edge="1" parent="1" source="p2" target="admin1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint as="sourcePoint"/>
+            <mxPoint as="targetPoint"/>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="admin1_to_p3" value="Dispatch
+Approvals" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;" edge="1" parent="1" source="admin1" target="p3">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint as="sourcePoint"/>
+            <mxPoint as="targetPoint"/>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="vendor1_to_p3" value="Dispatch Lifecycle
+Updates" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;" edge="1" parent="1" source="vendor1" target="p3">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint as="sourcePoint"/>
+            <mxPoint as="targetPoint"/>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="p3_to_d2" value="Load-out
+Allocation" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;" edge="1" parent="1" source="p3" target="d2">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint as="sourcePoint"/>
+            <mxPoint as="targetPoint"/>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="p3_to_d4" value="Dispatch Records
+Reconciliation" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;" edge="1" parent="1" source="p3" target="d4">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint as="sourcePoint"/>
+            <mxPoint as="targetPoint"/>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="p3_to_d5" value="Route Data" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;" edge="1" parent="1" source="p3" target="d5">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint as="sourcePoint"/>
+            <mxPoint as="targetPoint"/>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="vendor1_to_p4" value="Location Updates
+(GPS)" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;" edge="1" parent="1" source="vendor1" target="p4">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint as="sourcePoint"/>
+            <mxPoint as="targetPoint"/>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="p4_to_d5" value="Location History
+Log Coordinates" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;" edge="1" parent="1" source="p4" target="d5">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint as="sourcePoint"/>
+            <mxPoint as="targetPoint"/>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="p4_to_d6" value="Quadrant
+Assignment" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;" edge="1" parent="1" source="p4" target="d6">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint as="sourcePoint"/>
+            <mxPoint as="targetPoint"/>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="admin1_to_p4" value="Live Location
+Monitoring" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;" edge="1" parent="1" source="admin1" target="p4">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint as="sourcePoint"/>
+            <mxPoint as="targetPoint"/>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="d2_to_p5" value="Revenue Data
+Itemized Sales
+Current Stock Levels" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;" edge="1" parent="1" source="d2" target="p5">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint as="sourcePoint"/>
+            <mxPoint as="targetPoint"/>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="d4_to_p5" value="Shift Times
+Location History" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;" edge="1" parent="1" source="d4" target="p5">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint as="sourcePoint"/>
+            <mxPoint as="targetPoint"/>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="d5_to_p5" value="Location Data" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;" edge="1" parent="1" source="d5" target="p5">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint as="sourcePoint"/>
+            <mxPoint as="targetPoint"/>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="p5_to_admin2" value="Daily Summaries
+Deployment History
+Forecasting &amp;
+Status Summaries" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;" edge="1" parent="1" source="p5" target="admin2">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint as="sourcePoint"/>
+            <mxPoint as="targetPoint"/>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="p2_to_p3" value="Sold Items Data" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;" edge="1" parent="1" source="p2" target="p3">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint as="sourcePoint"/>
+            <mxPoint as="targetPoint"/>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="p4_to_p3" value="Location Updates" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;" edge="1" parent="1" source="p4" target="p3">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint as="sourcePoint"/>
+            <mxPoint as="targetPoint"/>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="p3_to_p4" value="Dispatch
+Assignments" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;" edge="1" parent="1" source="p3" target="p4">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint as="sourcePoint"/>
+            <mxPoint as="targetPoint"/>
+          </mxGeometry>
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

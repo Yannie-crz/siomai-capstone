@@ -1,0 +1,282 @@
+<mxfile host="app.diagrams.net" modified="2026-04-28" agent="5.0" version="24.0">
+  <diagram name="BCD Siomai ERD - Simplified (PK & Fields)" id="ER-v57pqrqfVEtV0zniS">
+    <mxGraphModel dx="1200" dy="800" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1600" pageHeight="900" background="#ffffff" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+
+        <!-- USERS TABLE -->
+        <mxCell id="users_bg" value="Users" style="shape=rectangle;strokeWidth=2;strokeColor=#154360;fillColor=#d4e6f1;" vertex="1" parent="1">
+          <mxGeometry x="50" y="50" width="160" height="200" as="geometry" />
+        </mxCell>
+        <mxCell id="users_pk" value="PK: user_id" style="text;html=1;fontStyle=1;fontSize=10;fillColor=#f9e79f;padding=2;" vertex="1" parent="1">
+          <mxGeometry x="50" y="50" width="160" height="20" as="geometry" />
+        </mxCell>
+        <mxCell id="users_f1" value="email" style="text;html=1;fontSize=9;padding=2;" vertex="1" parent="1">
+          <mxGeometry x="50" y="70" width="160" height="18" as="geometry" />
+        </mxCell>
+        <mxCell id="users_f2" value="full_name" style="text;html=1;fontSize=9;padding=2;" vertex="1" parent="1">
+          <mxGeometry x="50" y="88" width="160" height="18" as="geometry" />
+        </mxCell>
+        <mxCell id="users_f3" value="phone" style="text;html=1;fontSize=9;padding=2;" vertex="1" parent="1">
+          <mxGeometry x="50" y="106" width="160" height="18" as="geometry" />
+        </mxCell>
+        <mxCell id="users_f4" value="role" style="text;html=1;fontSize=9;padding=2;" vertex="1" parent="1">
+          <mxGeometry x="50" y="124" width="160" height="18" as="geometry" />
+        </mxCell>
+        <mxCell id="users_f5" value="status" style="text;html=1;fontSize=9;padding=2;" vertex="1" parent="1">
+          <mxGeometry x="50" y="142" width="160" height="18" as="geometry" />
+        </mxCell>
+        <mxCell id="users_f6" value="last_login" style="text;html=1;fontSize=9;padding=2;" vertex="1" parent="1">
+          <mxGeometry x="50" y="160" width="160" height="18" as="geometry" />
+        </mxCell>
+        <mxCell id="users_f7" value="created_at" style="text;html=1;fontSize=9;padding=2;" vertex="1" parent="1">
+          <mxGeometry x="50" y="178" width="160" height="18" as="geometry" />
+        </mxCell>
+
+        <!-- CARTS TABLE -->
+        <mxCell id="carts_bg" value="Carts" style="shape=rectangle;strokeWidth=2;strokeColor=#154360;fillColor=#d4e6f1;" vertex="1" parent="1">
+          <mxGeometry x="50" y="320" width="160" height="180" as="geometry" />
+        </mxCell>
+        <mxCell id="carts_pk" value="PK: cart_id" style="text;html=1;fontStyle=1;fontSize=10;fillColor=#f9e79f;padding=2;" vertex="1" parent="1">
+          <mxGeometry x="50" y="320" width="160" height="20" as="geometry" />
+        </mxCell>
+        <mxCell id="carts_fk1" value="FK: vendor_id" style="text;html=1;fontStyle=1;fontSize=9;fillColor=#f5b7b1;padding=2;" vertex="1" parent="1">
+          <mxGeometry x="50" y="340" width="160" height="18" as="geometry" />
+        </mxCell>
+        <mxCell id="carts_f1" value="cart_number" style="text;html=1;fontSize=9;padding=2;" vertex="1" parent="1">
+          <mxGeometry x="50" y="358" width="160" height="18" as="geometry" />
+        </mxCell>
+        <mxCell id="carts_f2" value="cart_name" style="text;html=1;fontSize=9;padding=2;" vertex="1" parent="1">
+          <mxGeometry x="50" y="376" width="160" height="18" as="geometry" />
+        </mxCell>
+        <mxCell id="carts_f3" value="capacity_items" style="text;html=1;fontSize=9;padding=2;" vertex="1" parent="1">
+          <mxGeometry x="50" y="394" width="160" height="18" as="geometry" />
+        </mxCell>
+        <mxCell id="carts_f4" value="current_quadrant" style="text;html=1;fontSize=9;padding=2;" vertex="1" parent="1">
+          <mxGeometry x="50" y="412" width="160" height="18" as="geometry" />
+        </mxCell>
+        <mxCell id="carts_f5" value="status" style="text;html=1;fontSize=9;padding=2;" vertex="1" parent="1">
+          <mxGeometry x="50" y="430" width="160" height="18" as="geometry" />
+        </mxCell>
+
+        <!-- INVENTORY TABLE -->
+        <mxCell id="inv_bg" value="Inventory" style="shape=rectangle;strokeWidth=2;strokeColor=#154360;fillColor=#d4e6f1;" vertex="1" parent="1">
+          <mxGeometry x="300" y="50" width="160" height="200" as="geometry" />
+        </mxCell>
+        <mxCell id="inv_pk" value="PK: product_id" style="text;html=1;fontStyle=1;fontSize=10;fillColor=#f9e79f;padding=2;" vertex="1" parent="1">
+          <mxGeometry x="300" y="50" width="160" height="20" as="geometry" />
+        </mxCell>
+        <mxCell id="inv_f1" value="product_code" style="text;html=1;fontSize=9;padding=2;" vertex="1" parent="1">
+          <mxGeometry x="300" y="70" width="160" height="18" as="geometry" />
+        </mxCell>
+        <mxCell id="inv_f2" value="product_name" style="text;html=1;fontSize=9;padding=2;" vertex="1" parent="1">
+          <mxGeometry x="300" y="88" width="160" height="18" as="geometry" />
+        </mxCell>
+        <mxCell id="inv_f3" value="unit_price" style="text;html=1;fontSize=9;padding=2;" vertex="1" parent="1">
+          <mxGeometry x="300" y="106" width="160" height="18" as="geometry" />
+        </mxCell>
+        <mxCell id="inv_f4" value="current_stock" style="text;html=1;fontSize=9;padding=2;" vertex="1" parent="1">
+          <mxGeometry x="300" y="124" width="160" height="18" as="geometry" />
+        </mxCell>
+        <mxCell id="inv_f5" value="min_stock_threshold" style="text;html=1;fontSize=9;padding=2;" vertex="1" parent="1">
+          <mxGeometry x="300" y="142" width="160" height="18" as="geometry" />
+        </mxCell>
+        <mxCell id="inv_f6" value="category" style="text;html=1;fontSize=9;padding=2;" vertex="1" parent="1">
+          <mxGeometry x="300" y="160" width="160" height="18" as="geometry" />
+        </mxCell>
+        <mxCell id="inv_f7" value="status" style="text;html=1;fontSize=9;padding=2;" vertex="1" parent="1">
+          <mxGeometry x="300" y="178" width="160" height="18" as="geometry" />
+        </mxCell>
+
+        <!-- SUPPLIERS TABLE -->
+        <mxCell id="supp_bg" value="Suppliers" style="shape=rectangle;strokeWidth=2;strokeColor=#154360;fillColor=#d4e6f1;" vertex="1" parent="1">
+          <mxGeometry x="300" y="320" width="160" height="140" as="geometry" />
+        </mxCell>
+        <mxCell id="supp_pk" value="PK: supplier_id" style="text;html=1;fontStyle=1;fontSize=10;fillColor=#f9e79f;padding=2;" vertex="1" parent="1">
+          <mxGeometry x="300" y="320" width="160" height="20" as="geometry" />
+        </mxCell>
+        <mxCell id="supp_f1" value="supplier_name" style="text;html=1;fontSize=9;padding=2;" vertex="1" parent="1">
+          <mxGeometry x="300" y="340" width="160" height="18" as="geometry" />
+        </mxCell>
+        <mxCell id="supp_f2" value="contact_person" style="text;html=1;fontSize=9;padding=2;" vertex="1" parent="1">
+          <mxGeometry x="300" y="358" width="160" height="18" as="geometry" />
+        </mxCell>
+        <mxCell id="supp_f3" value="phone" style="text;html=1;fontSize=9;padding=2;" vertex="1" parent="1">
+          <mxGeometry x="300" y="376" width="160" height="18" as="geometry" />
+        </mxCell>
+        <mxCell id="supp_f4" value="status" style="text;html=1;fontSize=9;padding=2;" vertex="1" parent="1">
+          <mxGeometry x="300" y="394" width="160" height="18" as="geometry" />
+        </mxCell>
+        <mxCell id="supp_f5" value="rating" style="text;html=1;fontSize=9;padding=2;" vertex="1" parent="1">
+          <mxGeometry x="300" y="412" width="160" height="18" as="geometry" />
+        </mxCell>
+
+        <!-- SALES TABLE -->
+        <mxCell id="sales_bg" value="Sales" style="shape=rectangle;strokeWidth=2;strokeColor:#154360;fillColor=#d4e6f1;" vertex="1" parent="1">
+          <mxGeometry x="550" y="50" width="160" height="220" as="geometry" />
+        </mxCell>
+        <mxCell id="sales_pk" value="PK: sale_id" style="text;html=1;fontStyle=1;fontSize=10;fillColor=#f9e79f;padding=2;" vertex="1" parent="1">
+          <mxGeometry x="550" y="50" width="160" height="20" as="geometry" />
+        </mxCell>
+        <mxCell id="sales_fk1" value="FK: vendor_id" style="text;html=1;fontStyle=1;fontSize=9;fillColor=#f5b7b1;padding=2;" vertex="1" parent="1">
+          <mxGeometry x="550" y="70" width="160" height="18" as="geometry" />
+        </mxCell>
+        <mxCell id="sales_fk2" value="FK: cart_id" style="text;html=1;fontStyle=1;fontSize=9;fillColor=#f5b7b1;padding=2;" vertex="1" parent="1">
+          <mxGeometry x="550" y="88" width="160" height="18" as="geometry" />
+        </mxCell>
+        <mxCell id="sales_fk3" value="FK: product_id" style="text;html=1;fontStyle=1;fontSize=9;fillColor=#f5b7b1;padding=2;" vertex="1" parent="1">
+          <mxGeometry x="550" y="106" width="160" height="18" as="geometry" />
+        </mxCell>
+        <mxCell id="sales_fk4" value="FK: dispatch_id" style="text;html=1;fontStyle=1;fontSize=9;fillColor:#f5b7b1;padding=2;" vertex="1" parent="1">
+          <mxGeometry x="550" y="124" width="160" height="18" as="geometry" />
+        </mxCell>
+        <mxCell id="sales_f1" value="quantity_sold" style="text;html=1;fontSize=9;padding=2;" vertex="1" parent="1">
+          <mxGeometry x="550" y="142" width="160" height="18" as="geometry" />
+        </mxCell>
+        <mxCell id="sales_f2" value="unit_price" style="text;html=1;fontSize=9;padding=2;" vertex="1" parent="1">
+          <mxGeometry x="550" y="160" width="160" height="18" as="geometry" />
+        </mxCell>
+        <mxCell id="sales_f3" value="total_amount" style="text;html=1;fontSize=9;padding=2;" vertex="1" parent="1">
+          <mxGeometry x="550" y="178" width="160" height="18" as="geometry" />
+        </mxCell>
+        <mxCell id="sales_f4" value="payment_method" style="text;html=1;fontSize=9;padding=2;" vertex="1" parent="1">
+          <mxGeometry x="550" y="196" width="160" height="18" as="geometry" />
+        </mxCell>
+        <mxCell id="sales_f5" value="is_confirmed" style="text;html=1;fontSize=9;padding=2;" vertex="1" parent="1">
+          <mxGeometry x="550" y="214" width="160" height="18" as="geometry" />
+        </mxCell>
+
+        <!-- DISPATCHES TABLE -->
+        <mxCell id="disp_bg" value="Dispatches" style="shape=rectangle;strokeWidth=2;strokeColor:#154360;fillColor=#d4e6f1;" vertex="1" parent="1">
+          <mxGeometry x="550" y="340" width="160" height="200" as="geometry" />
+        </mxCell>
+        <mxCell id="disp_pk" value="PK: dispatch_id" style="text;html=1;fontStyle=1;fontSize=10;fillColor=#f9e79f;padding=2;" vertex="1" parent="1">
+          <mxGeometry x="550" y="340" width="160" height="20" as="geometry" />
+        </mxCell>
+        <mxCell id="disp_fk1" value="FK: cart_id" style="text;html=1;fontStyle=1;fontSize=9;fillColor=#f5b7b1;padding=2;" vertex="1" parent="1">
+          <mxGeometry x="550" y="360" width="160" height="18" as="geometry" />
+        </mxCell>
+        <mxCell id="disp_fk2" value="FK: vendor_id" style="text;html=1;fontStyle=1;fontSize=9;fillColor=#f5b7b1;padding=2;" vertex="1" parent="1">
+          <mxGeometry x="550" y="378" width="160" height="18" as="geometry" />
+        </mxCell>
+        <mxCell id="disp_f1" value="dispatch_date" style="text;html=1;fontSize=9;padding=2;" vertex="1" parent="1">
+          <mxGeometry x="550" y="396" width="160" height="18" as="geometry" />
+        </mxCell>
+        <mxCell id="disp_f2" value="status" style="text;html=1;fontSize=9;padding=2;" vertex="1" parent="1">
+          <mxGeometry x="550" y="414" width="160" height="18" as="geometry" />
+        </mxCell>
+        <mxCell id="disp_f3" value="expected_return_time" style="text;html=1;fontSize=9;padding=2;" vertex="1" parent="1">
+          <mxGeometry x="550" y="432" width="160" height="18" as="geometry" />
+        </mxCell>
+        <mxCell id="disp_f4" value="total_expected_revenue" style="text;html=1;fontSize=9;padding=2;" vertex="1" parent="1">
+          <mxGeometry x="550" y="450" width="160" height="18" as="geometry" />
+        </mxCell>
+        <mxCell id="disp_f5" value="total_actual_revenue" style="text;html=1;fontSize=9;padding=2;" vertex="1" parent="1">
+          <mxGeometry x="550" y="468" width="160" height="18" as="geometry" />
+        </mxCell>
+        <mxCell id="disp_f6" value="revenue_variance" style="text;html=1;fontSize=9;padding=2;" vertex="1" parent="1">
+          <mxGeometry x="550" y="486" width="160" height="18" as="geometry" />
+        </mxCell>
+
+        <!-- DISPATCH_ITEMS TABLE -->
+        <mxCell id="di_bg" value="Dispatch_Items" style="shape=rectangle;strokeWidth=2;strokeColor:#154360;fillColor=#d4e6f1;" vertex="1" parent="1">
+          <mxGeometry x="800" y="340" width="160" height="180" as="geometry" />
+        </mxCell>
+        <mxCell id="di_pk" value="PK: dispatch_item_id" style="text;html=1;fontStyle=1;fontSize=9;fillColor:#f9e79f;padding=2;" vertex="1" parent="1">
+          <mxGeometry x="800" y="340" width="160" height="20" as="geometry" />
+        </mxCell>
+        <mxCell id="di_fk1" value="FK: dispatch_id" style="text;html=1;fontStyle=1;fontSize=9;fillColor=#f5b7b1;padding=2;" vertex="1" parent="1">
+          <mxGeometry x="800" y="360" width="160" height="18" as="geometry" />
+        </mxCell>
+        <mxCell id="di_fk2" value="FK: product_id" style="text;html=1;fontStyle=1;fontSize=9;fillColor=#f5b7b1;padding=2;" vertex="1" parent="1">
+          <mxGeometry x="800" y="378" width="160" height="18" as="geometry" />
+        </mxCell>
+        <mxCell id="di_f1" value="quantity_loaded" style="text;html=1;fontSize=9;padding=2;" vertex="1" parent="1">
+          <mxGeometry x="800" y="396" width="160" height="18" as="geometry" />
+        </mxCell>
+        <mxCell id="di_f2" value="quantity_sold" style="text;html=1;fontSize=9;padding=2;" vertex="1" parent="1">
+          <mxGeometry x="800" y="414" width="160" height="18" as="geometry" />
+        </mxCell>
+        <mxCell id="di_f3" value="quantity_returned" style="text;html=1;fontSize=9;padding=2;" vertex="1" parent="1">
+          <mxGeometry x="800" y="432" width="160" height="18" as="geometry" />
+        </mxCell>
+        <mxCell id="di_f4" value="discrepancy_qty" style="text;html=1;fontSize=9;padding=2;" vertex="1" parent="1">
+          <mxGeometry x="800" y="450" width="160" height="18" as="geometry" />
+        </mxCell>
+        <mxCell id="di_f5" value="reconciliation_status" style="text;html=1;fontSize=9;padding=2;" vertex="1" parent="1">
+          <mxGeometry x="800" y="468" width="160" height="18" as="geometry" />
+        </mxCell>
+
+        <!-- LOCATIONS TABLE -->
+        <mxCell id="loc_bg" value="Locations" style="shape=rectangle;strokeWidth=2;strokeColor:#154360;fillColor=#d4e6f1;" vertex="1" parent="1">
+          <mxGeometry x="800" y="50" width="160" height="200" as="geometry" />
+        </mxCell>
+        <mxCell id="loc_pk" value="PK: location_id" style="text;html=1;fontStyle=1;fontSize=10;fillColor=#f9e79f;padding=2;" vertex="1" parent="1">
+          <mxGeometry x="800" y="50" width="160" height="20" as="geometry" />
+        </mxCell>
+        <mxCell id="loc_fk1" value="FK: vendor_id" style="text;html=1;fontStyle=1;fontSize=9;fillColor=#f5b7b1;padding=2;" vertex="1" parent="1">
+          <mxGeometry x="800" y="70" width="160" height="18" as="geometry" />
+        </mxCell>
+        <mxCell id="loc_fk2" value="FK: cart_id" style="text;html=1;fontStyle=1;fontSize=9;fillColor=#f5b7b1;padding=2;" vertex="1" parent="1">
+          <mxGeometry x="800" y="88" width="160" height="18" as="geometry" />
+        </mxCell>
+        <mxCell id="loc_f1" value="latitude" style="text;html=1;fontSize=9;padding=2;" vertex="1" parent="1">
+          <mxGeometry x="800" y="106" width="160" height="18" as="geometry" />
+        </mxCell>
+        <mxCell id="loc_f2" value="longitude" style="text;html=1;fontSize=9;padding=2;" vertex="1" parent="1">
+          <mxGeometry x="800" y="124" width="160" height="18" as="geometry" />
+        </mxCell>
+        <mxCell id="loc_f3" value="accuracy_meters" style="text;html=1;fontSize=9;padding=2;" vertex="1" parent="1">
+          <mxGeometry x="800" y="142" width="160" height="18" as="geometry" />
+        </mxCell>
+        <mxCell id="loc_f4" value="quadrant_code" style="text;html=1;fontSize=9;padding=2;" vertex="1" parent="1">
+          <mxGeometry x="800" y="160" width="160" height="18" as="geometry" />
+        </mxCell>
+        <mxCell id="loc_f5" value="speed_kmh" style="text;html=1;fontSize=9;padding=2;" vertex="1" parent="1">
+          <mxGeometry x="800" y="178" width="160" height="18" as="geometry" />
+        </mxCell>
+        <mxCell id="loc_f6" value="timestamp" style="text;html=1;fontSize=9;padding=2;" vertex="1" parent="1">
+          <mxGeometry x="800" y="196" width="160" height="18" as="geometry" />
+        </mxCell>
+
+        <!-- EXPENSES TABLE -->
+        <mxCell id="exp_bg" value="Expenses" style="shape=rectangle;strokeWidth=2;strokeColor:#154360;fillColor=#d4e6f1;" vertex="1" parent="1">
+          <mxGeometry x="1050" y="50" width="160" height="160" as="geometry" />
+        </mxCell>
+        <mxCell id="exp_pk" value="PK: expense_id" style="text;html=1;fontStyle=1;fontSize=10;fillColor=#f9e79f;padding=2;" vertex="1" parent="1">
+          <mxGeometry x="1050" y="50" width="160" height="20" as="geometry" />
+        </mxCell>
+        <mxCell id="exp_fk1" value="FK: vendor_id" style="text;html=1;fontStyle=1;fontSize=9;fillColor=#f5b7b1;padding=2;" vertex="1" parent="1">
+          <mxGeometry x="1050" y="70" width="160" height="18" as="geometry" />
+        </mxCell>
+        <mxCell id="exp_f1" value="category" style="text;html=1;fontSize=9;padding=2;" vertex="1" parent="1">
+          <mxGeometry x="1050" y="88" width="160" height="18" as="geometry" />
+        </mxCell>
+        <mxCell id="exp_f2" value="amount_php" style="text;html=1;fontSize=9;padding=2;" vertex="1" parent="1">
+          <mxGeometry x="1050" y="106" width="160" height="18" as="geometry" />
+        </mxCell>
+        <mxCell id="exp_f3" value="approval_status" style="text;html=1;fontSize=9;padding=2;" vertex="1" parent="1">
+          <mxGeometry x="1050" y="124" width="160" height="18" as="geometry" />
+        </mxCell>
+        <mxCell id="exp_f4" value="receipt_date" style="text;html=1;fontSize=9;padding=2;" vertex="1" parent="1">
+          <mxGeometry x="1050" y="142" width="160" height="18" as="geometry" />
+        </mxCell>
+        <mxCell id="exp_f5" value="created_at" style="text;html=1;fontSize=9;padding=2;" vertex="1" parent="1">
+          <mxGeometry x="1050" y="160" width="160" height="18" as="geometry" />
+        </mxCell>
+
+        <!-- COLOR LEGEND -->
+        <mxCell id="legend_pk" value="PK: Primary Key" style="text;html=1;fontStyle=1;fontSize=10;fillColor=#f9e79f;strokeColor=#7d6608;padding=4;" vertex="1" parent="1">
+          <mxGeometry x="50" y="600" width="140" height="25" as="geometry" />
+        </mxCell>
+        <mxCell id="legend_fk" value="FK: Foreign Key" style="text;html=1;fontStyle=1;fontSize=10;fillColor=#f5b7b1;strokeColor=#78281f;padding=4;" vertex="1" parent="1">
+          <mxGeometry x="200" y="600" width="140" height="25" as="geometry" />
+        </mxCell>
+        <mxCell id="legend_field" value="Regular Field" style="text;html=1;fontSize=10;fillColor=#ffffff;strokeColor=#000000;padding=4;" vertex="1" parent="1">
+          <mxGeometry x="350" y="600" width="140" height="25" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>
