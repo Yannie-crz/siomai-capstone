@@ -218,6 +218,11 @@ export function AppProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     try {
+      // Only admins get warehouse low stock notifications
+      if (currentUser?.role !== "admin") {
+        return;
+      }
+
       const lowItems = inventory.filter((i) => Number(i.currentStock) <= Number(i.reorderLevel || 0));
       const lowIds = new Set(lowItems.map((i) => Number(i.id)));
 
@@ -236,7 +241,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
     } catch (e) {
       // noop
     }
-  }, [inventory]);
+  }, [inventory, currentUser?.role, addNotification]);
 
   const mapLocationRecord = (l: any): LocationRecord => ({
     id: l.id,
@@ -337,20 +342,24 @@ export function AppProvider({ children }: { children: ReactNode }) {
     socket.on('dispatch:deleted', refreshCarts);
     socket.on('dispatch:archived', refreshCarts);
 
-    // inventory events - normalize numeric fields to ensure correct comparisons
+    // inventory events (admins only) - normalize numeric fields to ensure correct comparisons
     socket.on('inventory:created', (row) => {
+      if (currentUser?.role !== 'admin') return;
       setInventory((prev) => [normalizeInventoryItem(row), ...prev]);
       addNotification({ id: `inv-created-${row.id}`, type: 'inventory', text: `New item added: ${row.name}` });
     });
     socket.on('inventory:updated', (row) => {
+      if (currentUser?.role !== 'admin') return;
       setInventory((prev) => prev.map((p) => (p.id === row.id ? normalizeInventoryItem(row) : p)));
       addNotification({ id: `inv-updated-${row.id}`, type: 'inventory', text: `Item updated: ${row.name}` });
     });
     socket.on('inventory:deleted', ({ id }) => {
+      if (currentUser?.role !== 'admin') return;
       setInventory((prev) => prev.filter((p) => p.id !== id));
       addNotification({ id: `inv-deleted-${id}`, type: 'inventory', text: `Item deleted (id:${id})` });
     });
     socket.on('inventory:bulk', (rows) => {
+      if (currentUser?.role !== 'admin') return;
       setInventory(Array.isArray(rows) ? rows.map(normalizeInventoryItem) : []);
     });
 
