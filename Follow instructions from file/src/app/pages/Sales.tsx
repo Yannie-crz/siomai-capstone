@@ -117,7 +117,11 @@ export function Sales() {
           selectionKey: buildSelectionKey(invId, item.itemName, item.id || idx + 1),
         };
       })
-      .filter((item) => isSellableMenuProduct(item.category, item.name));
+      .filter((item) => {
+        // Exclude sauces from sellable products (they're tracked by admin, not sold by vendor)
+        if (normalizeCategoryKey(item.category) === 'sauce') return false;
+        return isSellableMenuProduct(item.category, item.name);
+      });
 
     if (isVendor) {
       return dispatchOptions;

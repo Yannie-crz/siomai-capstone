@@ -25,12 +25,13 @@ const StatusBadge = ({ item }: { item: InventoryItem }) => {
 };
 
 export function Inventory() {
-  const { inventory, setInventory, lowStockItems, isAdmin, addInventory, updateInventory, deleteInventory } = useApp();
+  const { inventory, setInventory, lowStockItems, isAdmin, isVendor, addInventory, updateInventory, deleteInventory } = useApp();
   const [search, setSearch] = useState("");
   const [filterCategory, setFilterCategory] = useState("all");
   const [editId, setEditId] = useState<number | null>(null);
   const [editValues, setEditValues] = useState<Partial<InventoryItem>>({});
   const [showAddModal, setShowAddModal] = useState(false);
+  const [vendorDispatchItems, setVendorDispatchItems] = useState<any[]>([]);
   const [mobileView, setMobileView] = useState<"cards" | "table">(() => {
     if (typeof window === "undefined") return "cards";
     return (localStorage.getItem("bcd_mobile_view") as "cards" | "table") || "cards";
@@ -44,7 +45,37 @@ export function Inventory() {
     localStorage.setItem("bcd_mobile_view", mobileView);
   }, [mobileView]);
 
-  const filtered = inventory.filter((i) => {
+  // Fetch vendor dispatch items
+  useEffect(() => {
+    if (!isVendor) return;
+    fetch(`${import.meta.env.VITE_API_BASE || "http://localhost:4000"}/api/dispatches/today`, { credentials: "include" })
+      .then((r) => r.ok ? r.json() : null)
+      .then((data) => {
+        const dispatchItems = Array.isArray(data?.items)
+          ? data.items
+              .map((item: any, idx: number) => ({
+                id: Number(item?.id || idx + 1),
+                name: String(item?.itemName || '').trim(),
+                category: typeof item?.itemCategory === "string" ? item.itemCategory : null,
+                currentStock: Number(item?.quantityOut || 0),
+                beginningStock: Number(item?.quantityOut || 0),
+                reorderLevel: 0,
+                unit: String(item?.unit || 'pcs'),
+                price: Number(item?.unitPrice || 0),
+              }))
+              .filter((item) => item.name)
+          : [];
+        setVendorDispatchItems(dispatchItems);
+      })
+      .catch(() => {
+        setVendorDispatchItems([]);
+      });
+  }, [isVendor]);
+
+  // Use dispatch items for vendors, warehouse inventory for admins
+  const displayInventory = isVendor ? vendorDispatchItems : inventory;
+
+  const filtered = displayInventory.filter((i) => {
     const matchSearch = i.name.toLowerCase().includes(search.toLowerCase());
     const matchCat = filterCategory === "all" || i.category === filterCategory;
     return matchSearch && matchCat;
@@ -101,7 +132,7 @@ export function Inventory() {
         <div>
           <h2 className="text-xl font-bold text-gray-800">Inventory</h2>
           <p className="text-sm text-gray-400">
-            {isAdmin ? "Manage your stock levels and items" : "View current stock levels — contact admin to make changes"}
+            {isAdmin ? "Manage your stock levels and items" : isVendor ? "Your dispatched cart inventory" : "View current stock levels — contact admin to make changes"}
           </p>
         </div>
         {isAdmin && (
@@ -113,21 +144,15 @@ export function Inventory() {
             Add New Item
           </button>
         )}
-        {!isAdmin && (
-          <div className="flex items-center gap-2 px-3 py-1.5 bg-blue-50 border border-blue-100 rounded-xl">
-            <Eye className="w-3.5 h-3.5 text-blue-500" />
-            <span className="text-xs text-blue-700 font-medium">View Only</span>
-          </div>
-        )}
       </div>
 
       {/* Stats Row */}
       <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-4">
         {[
-          { label: "Total Items", value: inventory.length, color: "text-orange-500", bg: "bg-orange-50" },
-          { label: "Low Stock", value: lowStockItems.length, color: "text-red-500", bg: "bg-red-50" },
-          { label: "Out of Stock", value: inventory.filter((i) => Number(i.currentStock) === 0).length, color: "text-gray-600", bg: "bg-gray-100" },
-          { label: "Good Stock", value: inventory.filter((i) => Number(i.currentStock) > Number(i.reorderLevel)).length, color: "text-green-600", bg: "bg-green-50" },
+          { label: "Total Items", value: displayInventory.length, color: "text-orange-500", bg: "bg-orange-50" },
+          { label: "Low Stock", value: isVendor ? 0 : lowStockItems.length, color: "text-red-500", bg: "bg-red-50" },
+          { label: "Out of Stock", value: displayInventory.filter((i) => Number(i.currentStock) === 0).length, color: "text-gray-600", bg: "bg-gray-100" },
+          { label: "Good Stock", value: displayInventory.filter((i) => Number(i.currentStock) > Number(i.reorderLevel)).length, color: "text-green-600", bg: "bg-green-50" },
         ].map((s) => (
           <div key={s.label} className={`${s.bg} rounded-2xl p-4`}>
             <p className={`text-2xl font-bold ${s.color}`}>{s.value}</p>
@@ -179,6 +204,7 @@ export function Inventory() {
                 className={`px-3 py-2 rounded-xl text-sm font-medium capitalize transition-colors ${
                   filterCategory === cat ? "bg-orange-500 text-white" : "bg-gray-100 text-gray-600 hover:bg-gray-200"
                 }`}
+                disabled={isVendor && cat === 'sauce'} // Disable sauce filter for vendors
               >
                 {cat}
               </button>
@@ -436,8 +462,8 @@ export function Inventory() {
           </table>
         </div>
         <div className="px-4 py-3 border-t border-gray-100 bg-gray-50 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
-          <p className="text-xs text-gray-400">Showing {filtered.length} of {inventory.length} items</p>
-          {lowStockItems.length > 0 && (
+          <p className="text-xs text-gray-400">Showing {filtered.length} of {displayInventory.length} items</p>
+          {!isVendor && lowStockItems.length > 0 && (
             <span className="text-xs text-red-500 font-medium flex items-center gap-1">
               <AlertTriangle className="w-3 h-3" />
               {lowStockItems.length} items need restocking
