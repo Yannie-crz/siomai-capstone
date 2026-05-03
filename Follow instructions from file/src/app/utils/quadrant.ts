@@ -8,18 +8,18 @@
  * - Bacolod City: 10.6676° N, 122.9456° E (center)
  * - Talisay: 10.7483° N, 122.9801° E
  * - Victorias: 10.90154° N, 123.0705° E (north)
- * - Focused on landmass (Negros Island), shifted east to avoid water
+ * - Focused on landmass (Negros Island), expanded for full coverage
  *
- * Grid bounds (Bacolod to Victorias, shifted east):
+ * Grid bounds (Bacolod to Victorias, expanded west-east for landmass):
  * - Latitude: 10.58 to 10.92 (34 rows of 0.01°)
- * - Longitude: 122.95 to 123.15 (20 columns of 0.01°)
+ * - Longitude: 122.85 to 123.15 (30 columns of 0.01°)
  */
 
-// Grid config covering Bacolod to Victorias, shifted east for landmass focus
+// Grid config covering full Bacolod to Victorias landmass, expanded west
 export const GRID_CONFIG = {
   minLat: 10.58,
   maxLat: 10.92,
-  minLng: 122.95,
+  minLng: 122.85,
   maxLng: 123.15,
   cellSize: 0.01, // ~1.1km (very small grids)
 };
