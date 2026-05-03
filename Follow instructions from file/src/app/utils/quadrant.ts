@@ -10,16 +10,16 @@
  * - Victorias: 10.90154° N, 123.0705° E (north)
  * - Focused on landmass (Negros Island), expanded for full coverage
  *
- * Grid bounds (Bacolod to Victorias, expanded west-east for landmass):
+ * Grid bounds (Bacolod to Victorias, optimized landmass coverage):
  * - Latitude: 10.58 to 10.92 (34 rows of 0.01°)
- * - Longitude: 122.85 to 123.15 (30 columns of 0.01°)
+ * - Longitude: 122.90 to 123.15 (25 columns of 0.01°)
  */
 
-// Grid config covering full Bacolod to Victorias landmass, expanded west
+// Grid config covering Bacolod to Victorias landmass, optimized
 export const GRID_CONFIG = {
   minLat: 10.58,
   maxLat: 10.92,
-  minLng: 122.85,
+  minLng: 122.90,
   maxLng: 123.15,
   cellSize: 0.01, // ~1.1km (very small grids)
 };
