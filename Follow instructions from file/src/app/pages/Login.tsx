@@ -74,16 +74,10 @@ export function Login() {
   };
 
   return (
-    <div className={`min-h-screen ${isDark ? 'bg-gradient-to-br from-slate-900 via-slate-800 to-slate-900' : 'bg-gradient-to-br from-orange-50 via-white to-red-50'} flex items-center justify-center p-4`}>
+    <div className={`min-h-screen ${isDark ? 'dark bg-gray-50' : 'bg-gradient-to-br from-orange-50 via-white to-red-50'} flex items-center justify-center p-4`}>
       {/* Background blobs */}
       <div className="absolute inset-0 overflow-hidden pointer-events-none">
-        {isDark ? (
-          <>
-            <div className="absolute -top-32 -left-32 w-96 h-96 bg-slate-700 rounded-full opacity-20 blur-3xl" />
-            <div className="absolute -bottom-32 -right-32 w-96 h-96 bg-slate-700 rounded-full opacity-20 blur-3xl" />
-            <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[600px] h-[600px] bg-slate-800 rounded-full opacity-10 blur-3xl" />
-          </>
-        ) : (
+        {!isDark && (
           <>
             <div className="absolute -top-32 -left-32 w-96 h-96 bg-orange-100 rounded-full opacity-40 blur-3xl" />
             <div className="absolute -bottom-32 -right-32 w-96 h-96 bg-red-100 rounded-full opacity-40 blur-3xl" />
@@ -100,15 +94,15 @@ export function Login() {
           {/* Logo */}
           <div className="text-center mb-6">
             <img src="/siomai-logo.png" alt="BCD Siomai" className="w-24 h-24 mx-auto mb-3" />
-            <h1 className={`text-2xl font-bold ${isDark ? 'text-white' : 'text-gray-800'}`}>BCD Siomai</h1>
-            <p className={`${isDark ? 'text-gray-400' : 'text-gray-400'} text-sm mt-1`}>Food Cart Management System</p>
+            <h1 className="text-2xl font-bold text-gray-800">BCD Siomai</h1>
+            <p className="text-gray-400 text-sm mt-1">Food Cart Management System</p>
           </div>
 
-          <div className={`${isDark ? 'bg-slate-700 shadow-2xl shadow-slate-900' : 'bg-white shadow-xl shadow-gray-100'} rounded-3xl p-8 border ${isDark ? 'border-slate-600' : 'border-gray-100'}`}>
+          <div className="bg-white rounded-3xl shadow-xl shadow-gray-100 p-8 border border-gray-100">
             <div className="flex items-center justify-between mb-6">
               <div>
-                <h2 className={`text-lg font-semibold ${isDark ? 'text-white' : 'text-gray-800'}`}>Log-In</h2>
-                <p className={`text-sm ${isDark ? 'text-gray-400' : 'text-gray-400'} mt-0.5`}>
+                <h2 className="text-lg font-semibold text-gray-800">Log-In</h2>
+                <p className="text-sm text-gray-400 mt-0.5">
                   {selectedDemo ? `Logging in as ${ROLE_INFO[selectedDemo].label}` : ""}
                 </p>
               </div>
@@ -123,43 +117,43 @@ export function Login() {
             </div>
 
             {error && (
-              <div className={`mb-4 px-4 py-3 ${isDark ? 'bg-red-900 border-red-700' : 'bg-red-50 border-red-100'} border rounded-xl text-sm ${isDark ? 'text-red-200' : 'text-red-600'}`}>
+              <div className="mb-4 px-4 py-3 bg-red-50 border border-red-100 rounded-xl text-sm text-red-600">
                 {error}
               </div>
             )}
 
             <form onSubmit={handleLogin} className="space-y-4">
               <div>
-                <label className={`text-sm font-medium ${isDark ? 'text-gray-300' : 'text-gray-700'} mb-1.5 block`}>Email Address</label>
+                <label className="text-sm font-medium text-gray-700 mb-1.5 block">Email Address</label>
                 <div className="relative">
-                  <Mail className={`absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 ${isDark ? 'text-gray-500' : 'text-gray-400'}`} />
+                  <Mail className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" />
                   <input
                     type="email"
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
                     placeholder="you@example.com"
-                    className={`w-full pl-10 pr-4 py-3 rounded-xl border ${isDark ? 'border-slate-600 bg-slate-600 text-white placeholder-gray-400' : 'border-gray-200 bg-gray-50 text-gray-700'} text-sm focus:outline-none focus:ring-2 ${isDark ? 'focus:ring-indigo-500' : 'focus:ring-orange-400'} focus:border-transparent transition-all`}
+                    className="w-full pl-10 pr-4 py-3 rounded-xl border border-gray-200 bg-gray-50 text-sm text-gray-700 focus:outline-none focus:ring-2 focus:ring-orange-400 focus:border-transparent transition-all"
                     required
                   />
                 </div>
               </div>
 
               <div>
-                <label className={`text-sm font-medium ${isDark ? 'text-gray-300' : 'text-gray-700'} mb-1.5 block`}>Password</label>
+                <label className="text-sm font-medium text-gray-700 mb-1.5 block">Password</label>
                 <div className="relative">
-                  <Lock className={`absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 ${isDark ? 'text-gray-500' : 'text-gray-400'}`} />
+                  <Lock className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" />
                   <input
                     type={showPassword ? "text" : "password"}
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
                     placeholder="Enter your password"
-                    className={`w-full pl-10 pr-10 py-3 rounded-xl border ${isDark ? 'border-slate-600 bg-slate-600 text-white placeholder-gray-400' : 'border-gray-200 bg-gray-50 text-gray-700'} text-sm focus:outline-none focus:ring-2 ${isDark ? 'focus:ring-indigo-500' : 'focus:ring-orange-400'} focus:border-transparent transition-all`}
+                    className="w-full pl-10 pr-10 py-3 rounded-xl border border-gray-200 bg-gray-50 text-sm text-gray-700 focus:outline-none focus:ring-2 focus:ring-orange-400 focus:border-transparent transition-all"
                     required
                   />
                   <button
                     type="button"
                     onClick={() => setShowPassword(!showPassword)}
-                    className={`absolute right-3.5 top-1/2 -translate-y-1/2 ${isDark ? 'text-gray-400 hover:text-gray-300' : 'text-gray-400 hover:text-gray-600'}`}
+                    className="absolute right-3.5 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600"
                   >
                     {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
                   </button>
@@ -169,7 +163,7 @@ export function Login() {
               <button
                 type="submit"
                 disabled={loading || !email || !password}
-                className={`w-full py-3 ${isDark ? 'bg-indigo-600 hover:bg-indigo-700 shadow-indigo-900' : 'bg-orange-500 hover:bg-orange-600 shadow-orange-200'} text-white rounded-xl font-medium text-sm transition-all shadow-md disabled:opacity-60 disabled:cursor-not-allowed mt-2`}
+                className="w-full py-3 bg-orange-500 hover:bg-orange-600 text-white rounded-xl font-medium text-sm transition-all shadow-md shadow-orange-200 disabled:opacity-60 disabled:cursor-not-allowed mt-2"
               >
                 {loading ? (
                   <span className="flex items-center justify-center gap-2">
@@ -188,7 +182,7 @@ export function Login() {
                 <button
                   type="button"
                   onClick={() => alert('Please contact your administrator to reset your password.')}
-                  className={`text-sm ${isDark ? 'text-indigo-400 hover:text-indigo-300' : 'text-orange-500 hover:text-orange-600'} font-medium`}
+                  className="text-sm text-orange-500 hover:text-orange-600 font-medium"
                 >
                   Forgot password?
                 </button>
@@ -198,7 +192,7 @@ export function Login() {
             {/* Demo credentials removed from UI. Use provided demo accounts instead. */}
           </div>
 
-          <p className={`text-center text-xs ${isDark ? 'text-gray-500' : 'text-gray-400'} mt-4`}>
+          <p className="text-center text-xs text-gray-400 mt-4">
             © 2026 BCD Siomai · All rights reserved
           </p>
         </div>
