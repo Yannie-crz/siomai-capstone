@@ -422,6 +422,25 @@ export function Settings() {
                   </div>
                 ))}
               </div>
+              <div className="pt-4 border-t border-gray-100">
+                <h4 className="text-sm font-semibold text-gray-700 mb-3">Preferences</h4>
+                <div className="flex items-center justify-between py-3 border-b border-gray-50">
+                  <div className="flex items-center gap-3">
+                    {getDarkMode() ? <Moon className="w-5 h-5 text-indigo-500" /> : <Sun className="w-5 h-5 text-amber-500" />}
+                    <div>
+                      <p className="text-sm font-medium text-gray-700">Dark Mode</p>
+                      <p className="text-xs text-gray-400">Easy on the eyes for night usage</p>
+                    </div>
+                  </div>
+                  <button
+                    onClick={toggleDarkMode}
+                    className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors ${getDarkMode() ? "bg-indigo-600" : "bg-gray-300"}`}
+                  >
+                    <span className={`inline-block h-4 w-4 transform rounded-full bg-white shadow transition-transform ${getDarkMode() ? "translate-x-6" : "translate-x-1"}`} />
+                  </button>
+                </div>
+              </div>
+
               <button onClick={handleSaveProfile}
                 className="flex items-center gap-2 px-5 py-2.5 bg-orange-500 hover:bg-orange-600 text-white rounded-xl text-sm font-medium transition-colors">
                 <Save className="w-4 h-4" /> Save Changes
@@ -660,25 +679,8 @@ export function Settings() {
           {activeTab === "security" && (
             <div className="bg-white rounded-2xl p-4 sm:p-6 shadow-sm border border-gray-100 space-y-5">
               <h3 className="font-semibold text-gray-800 pb-3 border-b border-gray-100">Security Settings</h3>
-              
-              {/* Dark Mode Toggle */}
-              <div className="flex items-center justify-between py-3 border-b border-gray-50">
-                <div className="flex items-center gap-3">
-                  {getDarkMode() ? <Moon className="w-5 h-5 text-purple-500" /> : <Sun className="w-5 h-5 text-yellow-500" />}
-                  <div>
-                    <p className="text-sm font-medium text-gray-700">Dark Mode</p>
-                    <p className="text-xs text-gray-400">Toggle dark theme for the application</p>
-                  </div>
-                </div>
-                <button
-                  onClick={toggleDarkMode}
-                  className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors ${getDarkMode() ? "bg-purple-500" : "bg-gray-200"}`}
-                >
-                  <span className={`inline-block h-4 w-4 transform rounded-full bg-white shadow transition-transform ${getDarkMode() ? "translate-x-6" : "translate-x-1"}`} />
-                </button>
-              </div>
 
-              <div className="space-y-4 pt-2">
+              <div className="space-y-4">
                 <div>
                   <label className="text-sm font-medium text-gray-600 block mb-1">Current Password</label>
                   <input type="password" placeholder="Enter current password"
