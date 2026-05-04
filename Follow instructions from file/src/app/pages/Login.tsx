@@ -1,6 +1,6 @@
 import { useState, useEffect } from "react";
 import { useNavigate } from "react-router";
-import { ChefHat, Eye, EyeOff, Lock, Mail, Shield, ShoppingCart, CheckCircle } from "lucide-react";
+import { Eye, EyeOff, Lock, Mail, Shield, ShoppingCart, CheckCircle } from "lucide-react";
 import { useApp } from "../context/AppContext";
 
 const API_BASE = import.meta.env.VITE_API_BASE || "http://localhost:4000";
@@ -99,9 +99,7 @@ export function Login() {
         <div className="flex-1 w-full">
           {/* Logo */}
           <div className="text-center mb-6">
-            <div className={`inline-flex items-center justify-center w-14 h-14 ${isDark ? 'bg-indigo-600' : 'bg-orange-500'} rounded-2xl mb-3 shadow-lg ${isDark ? 'shadow-indigo-900' : 'shadow-orange-200'}`}>
-              <ChefHat className="w-7 h-7 text-white" />
-            </div>
+            <img src="/siomai-logo.png" alt="BCD Siomai" className="w-24 h-24 mx-auto mb-3" />
             <h1 className={`text-2xl font-bold ${isDark ? 'text-white' : 'text-gray-800'}`}>BCD Siomai</h1>
             <p className={`${isDark ? 'text-gray-400' : 'text-gray-400'} text-sm mt-1`}>Food Cart Management System</p>
           </div>
