@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react";
-import { User, Bell, Shield, Store, ChefHat, Save, Eye, EyeOff, Lock, Moon, Sun, UserPlus, Trash2 } from "lucide-react";
+import { User, Bell, Shield, Store, Save, Eye, EyeOff, Lock, Moon, Sun, UserPlus, Trash2 } from "lucide-react";
 import { useApp } from "../context/AppContext";
 
 const API_BASE = import.meta.env.VITE_API_BASE || 'http://localhost:4000';
@@ -553,9 +553,7 @@ export function Settings() {
           {activeTab === "business" && isAdmin && (
             <div className="bg-white rounded-2xl p-4 sm:p-6 shadow-sm border border-gray-100 space-y-5">
               <div className="flex items-center gap-3 pb-4 border-b border-gray-100">
-                <div className="w-10 h-10 bg-orange-500 rounded-xl flex items-center justify-center">
-                  <ChefHat className="w-5 h-5 text-white" />
-                </div>
+                <img src="/siomai-logo.png" alt="BCD Siomai" className="w-10 h-10" />
                 <div>
                   <h3 className="font-semibold text-gray-800">Business Configuration</h3>
                   <p className="text-xs text-gray-400">Manage your cart business settings</p>

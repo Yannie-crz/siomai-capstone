@@ -3,7 +3,7 @@ import { NavLink, Outlet, useNavigate, useLocation } from "react-router";
 import {
   LayoutDashboard, Package, ShoppingCart, Receipt, TrendingUp,
   MapPin, Truck, FileBarChart, Settings, Bell, ChevronDown,
-  LogOut, User, Menu, ChefHat, AlertTriangle, Shield, ShoppingBag,
+  LogOut, User, Menu, AlertTriangle, Shield, ShoppingBag,
   Lock, ClipboardList,
 } from "lucide-react";
 import { useApp, canAccess, ADMIN_ONLY_PAGES } from "../context/AppContext";
@@ -87,9 +87,7 @@ export function Layout() {
       >
         {/* Logo */}
         <div className="h-16 flex items-center px-4 border-b border-gray-100 gap-3 flex-shrink-0">
-          <div className="w-9 h-9 bg-orange-500 rounded-xl flex items-center justify-center flex-shrink-0 shadow-sm shadow-orange-200">
-            <ChefHat className="w-5 h-5 text-white" />
-          </div>
+          <img src="/siomai-logo.png" alt="BCD Siomai" className="w-9 h-9 flex-shrink-0" />
           {sidebarOpen && (
             <div className="overflow-hidden">
               <p className="text-sm font-semibold text-gray-800 whitespace-nowrap">BCD Siomai</p>
@@ -201,7 +199,7 @@ export function Layout() {
 
           {/* Breadcrumb */}
           <div className="flex items-center gap-2 flex-1 min-w-0">
-            <ChefHat className="w-4 h-4 text-orange-400 flex-shrink-0" />
+            <img src="/siomai-logo.png" alt="BCD Siomai" className="w-4 h-4 flex-shrink-0" />
             <span className="text-xs text-gray-400 hidden sm:block">BCD Siomai</span>
             <span className="text-gray-300 hidden sm:block">/</span>
             <span className="text-sm font-semibold text-gray-800 truncate">{currentPage}</span>
