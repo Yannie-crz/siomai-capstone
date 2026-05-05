@@ -20,7 +20,7 @@ const StatCard = ({
 }) => (
   <div
     onClick={onClick}
-    className={`bg-white dark:bg-slate-900 dark:bg-slate-900 rounded-2xl p-4 sm:p-5 shadow-sm dark:shadow-slate-950 border border-gray-100 dark:border-slate-800 dark:border-slate-800 h-fit ${onClick ? "cursor-pointer hover:shadow-md dark:hover:shadow-lg transition-shadow" : ""}`}
+    className={`bg-white dark:bg-slate-900 rounded-2xl p-4 sm:p-5 shadow-sm dark:shadow-slate-950 border border-gray-100 dark:border-slate-800 h-fit ${onClick ? "cursor-pointer hover:shadow-md dark:hover:shadow-lg transition-shadow" : ""}`}
   >
     <div className="flex items-start justify-between mb-3">
       <div className={`w-9 h-9 sm:w-10 sm:h-10 rounded-xl flex items-center justify-center ${color}`}>
@@ -33,8 +33,8 @@ const StatCard = ({
         </span>
       )}
     </div>
-    <p className="text-xl sm:text-2xl font-bold text-gray-800 dark:text-white dark:text-white mt-1 leading-tight">{value}</p>
-    <p className="text-sm font-medium text-gray-600 dark:text-gray-400 dark:text-gray-400 mt-0.5">{title}</p>
+    <p className="text-xl sm:text-2xl font-bold text-gray-800 dark:text-white mt-1 leading-tight">{value}</p>
+    <p className="text-sm font-medium text-gray-600 dark:text-gray-400 mt-0.5">{title}</p>
     <p className="text-xs text-gray-400 dark:text-gray-500 mt-0.5">{subtitle}</p>
   </div>
 );

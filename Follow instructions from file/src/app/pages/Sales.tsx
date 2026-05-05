@@ -416,7 +416,7 @@ export function Sales() {
         ].map((s) => (
           <div key={s.label} className={`${s.bg} rounded-2xl p-4`}>
             <p className={`text-xl font-bold ${s.color}`}>{s.value}</p>
-            <p className="text-sm text-gray-500 dark:text-gray-400 dark:text-gray-500 mt-0.5">{s.label}</p>
+            <p className="text-sm text-gray-500 dark:text-gray-400 mt-0.5">{s.label}</p>
           </div>
         ))}
       </div>
@@ -444,10 +444,10 @@ export function Sales() {
                     </div>
                     <div className="text-right">
                       <p className="text-sm font-bold text-orange-600">₱{day.gross.toLocaleString()}</p>
-                      <p className="text-xs text-gray-500 dark:text-gray-400 dark:text-gray-500">Avg ₱{Math.round(day.averageSale).toLocaleString()}</p>
+                      <p className="text-xs text-gray-500 dark:text-gray-400">Avg ₱{Math.round(day.averageSale).toLocaleString()}</p>
                     </div>
                   </div>
-                  <div className="mt-3 grid grid-cols-2 gap-2 text-xs text-gray-500 dark:text-gray-400 dark:text-gray-500">
+                  <div className="mt-3 grid grid-cols-2 gap-2 text-xs text-gray-500 dark:text-gray-400">
                     <div className="rounded-lg bg-white dark:bg-slate-900 border border-gray-100 dark:border-slate-800 p-2">
                       <p className="text-[11px]">Items Sold</p>
                       <p className="text-sm text-gray-800 dark:text-white">{day.quantity}</p>
@@ -472,7 +472,7 @@ export function Sales() {
                     "Gross Sales",
                     "Avg Sale",
                   ].map((h) => (
-                    <th key={h} className="text-left px-4 py-3 text-xs font-semibold text-gray-500 dark:text-gray-400 dark:text-gray-500 uppercase tracking-wide whitespace-nowrap">
+                    <th key={h} className="text-left px-4 py-3 text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wide whitespace-nowrap">
                       {h}
                     </th>
                   ))}
@@ -488,11 +488,11 @@ export function Sales() {
                 ) : (
                   dailySalesHistory.map((day) => (
                     <tr key={day.date} className="hover:bg-gray-50 dark:hover:bg-slate-800 dark:bg-slate-950 transition-colors">
-                      <td className="px-4 py-3 text-sm text-gray-600 dark:text-gray-400 dark:text-gray-500">{day.date}</td>
-                      <td className="px-4 py-3 text-sm text-gray-600 dark:text-gray-400 dark:text-gray-500">{day.transactions}</td>
-                      <td className="px-4 py-3 text-sm text-gray-600 dark:text-gray-400 dark:text-gray-500">{day.quantity}</td>
+                      <td className="px-4 py-3 text-sm text-gray-600 dark:text-gray-400">{day.date}</td>
+                      <td className="px-4 py-3 text-sm text-gray-600 dark:text-gray-400">{day.transactions}</td>
+                      <td className="px-4 py-3 text-sm text-gray-600 dark:text-gray-400">{day.quantity}</td>
                       <td className="px-4 py-3 text-sm font-semibold text-orange-600">₱{day.gross.toLocaleString()}</td>
-                      <td className="px-4 py-3 text-sm text-gray-600 dark:text-gray-400 dark:text-gray-500">₱{Math.round(day.averageSale).toLocaleString()}</td>
+                      <td className="px-4 py-3 text-sm text-gray-600 dark:text-gray-400">₱{Math.round(day.averageSale).toLocaleString()}</td>
                     </tr>
                   ))
                 )}
@@ -523,7 +523,7 @@ export function Sales() {
                   type="button"
                   onClick={() => setMobileView("cards")}
                   className={`px-2.5 py-1.5 text-xs font-medium rounded-lg transition-colors ${
-                    mobileView === "cards" ? "bg-white dark:bg-slate-900 text-gray-800 dark:text-white shadow" : "text-gray-500 dark:text-gray-400 dark:text-gray-500"
+                    mobileView === "cards" ? "bg-white dark:bg-slate-900 text-gray-800 dark:text-white shadow" : "text-gray-500 dark:text-gray-400"
                   }`}
                 >
                   Cards
@@ -532,7 +532,7 @@ export function Sales() {
                   type="button"
                   onClick={() => setMobileView("table")}
                   className={`px-2.5 py-1.5 text-xs font-medium rounded-lg transition-colors ${
-                    mobileView === "table" ? "bg-white dark:bg-slate-900 text-gray-800 dark:text-white shadow" : "text-gray-500 dark:text-gray-400 dark:text-gray-500"
+                    mobileView === "table" ? "bg-white dark:bg-slate-900 text-gray-800 dark:text-white shadow" : "text-gray-500 dark:text-gray-400"
                   }`}
                 >
                   Table
@@ -555,7 +555,7 @@ export function Sales() {
               {(filterDate || filterDateTo || search) && (
                 <button
                   onClick={() => { setFilterDate(""); setFilterDateTo(""); setSearch(""); }}
-                  className="px-3 py-2 rounded-xl bg-gray-100 dark:bg-slate-800 text-xs text-gray-500 dark:text-gray-400 dark:text-gray-500 hover:bg-gray-200"
+                  className="px-3 py-2 rounded-xl bg-gray-100 dark:bg-slate-800 text-xs text-gray-500 dark:text-gray-400 hover:bg-gray-200"
                 >
                   Clear
                 </button>
@@ -612,10 +612,10 @@ export function Sales() {
                   </div>
                   <div className="text-right">
                     <p className="text-sm font-bold text-orange-600">₱{t.total}</p>
-                    <p className="text-xs text-gray-500 dark:text-gray-400 dark:text-gray-500">{t.quantity} pcs</p>
+                    <p className="text-xs text-gray-500 dark:text-gray-400">{t.quantity} pcs</p>
                   </div>
                 </div>
-                <div className="mt-3 flex flex-wrap items-center gap-2 text-xs text-gray-500 dark:text-gray-400 dark:text-gray-500">
+                <div className="mt-3 flex flex-wrap items-center gap-2 text-xs text-gray-500 dark:text-gray-400">
                   <span className="px-2 py-1 rounded-full bg-white dark:bg-slate-900 border border-gray-200 dark:border-slate-800">Unit ₱{t.unitPrice}</span>
                   {isAdmin && (
                     <label className="flex items-center gap-2 px-2 py-1 rounded-full bg-white dark:bg-slate-900 border border-gray-200 dark:border-slate-800">
@@ -656,7 +656,7 @@ export function Sales() {
             <thead>
               <tr className="border-b border-gray-100 dark:border-slate-800 bg-gray-50 dark:bg-slate-950">
                 {isAdmin && (
-                  <th className="text-left px-4 py-3 text-xs font-semibold text-gray-500 dark:text-gray-400 dark:text-gray-500 uppercase tracking-wide whitespace-nowrap">
+                  <th className="text-left px-4 py-3 text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wide whitespace-nowrap">
                     <input
                       type="checkbox"
                       checked={filtered.length > 0 && filtered.every((t) => selectedTxnIds.has(t.id))}
@@ -671,7 +671,7 @@ export function Sales() {
                   </th>
                 )}
                 {["Date", "Product", "Quantity", "Unit Price", "Total Amount", ...(isAdmin ? ["Actions"] : [])].map((h) => (
-                  <th key={h} className="text-left px-4 py-3 text-xs font-semibold text-gray-500 dark:text-gray-400 dark:text-gray-500 uppercase tracking-wide whitespace-nowrap">
+                  <th key={h} className="text-left px-4 py-3 text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wide whitespace-nowrap">
                     {h}
                   </th>
                 ))}
@@ -697,7 +697,7 @@ export function Sales() {
                       </td>
                     )}
                     <td className="px-4 py-3">
-                      <span className="text-sm text-gray-600 dark:text-gray-400 dark:text-gray-500">{dateOnly(t.date)}</span>
+                      <span className="text-sm text-gray-600 dark:text-gray-400">{dateOnly(t.date)}</span>
                       {dateOnly(t.date) === TODAY && <span className="ml-1.5 text-xs bg-orange-100 text-orange-600 px-1.5 py-0.5 rounded-full">Today</span>}
                     </td>
                     <td className="px-4 py-3">
@@ -706,8 +706,8 @@ export function Sales() {
                         <span className="text-sm font-medium text-gray-800 dark:text-white">{t.product}</span>
                       </div>
                     </td>
-                    <td className="px-4 py-3 text-sm text-gray-600 dark:text-gray-400 dark:text-gray-500">{t.quantity} pcs</td>
-                    <td className="px-4 py-3 text-sm text-gray-600 dark:text-gray-400 dark:text-gray-500">₱{t.unitPrice}</td>
+                    <td className="px-4 py-3 text-sm text-gray-600 dark:text-gray-400">{t.quantity} pcs</td>
+                    <td className="px-4 py-3 text-sm text-gray-600 dark:text-gray-400">₱{t.unitPrice}</td>
                     <td className="px-4 py-3 text-sm font-semibold text-orange-600">₱{t.total}</td>
                     {isAdmin && (
                       <td className="px-4 py-3">
@@ -747,7 +747,7 @@ export function Sales() {
             <div className="flex items-center justify-between mb-5">
               <h3 className="font-bold text-gray-800 dark:text-white">New Transaction</h3>
               <button onClick={() => setShowForm(false)} className="p-2 rounded-xl hover:bg-gray-100 dark:hover:bg-slate-800 dark:bg-slate-800">
-                <X className="w-4 h-4 text-gray-500 dark:text-gray-400 dark:text-gray-500" />
+                <X className="w-4 h-4 text-gray-500 dark:text-gray-400" />
               </button>
             </div>
 
@@ -761,7 +761,7 @@ export function Sales() {
               )}
 
               <div>
-                <label className="text-sm font-medium text-gray-600 dark:text-gray-400 dark:text-gray-500 block mb-1">Select Product</label>
+                <label className="text-sm font-medium text-gray-600 dark:text-gray-400 block mb-1">Select Product</label>
                 {inventoryProducts.length === 0 && (
                   <p className="text-xs text-amber-600 mb-2">
                     {isVendor ? "No dispatched sellable products available for this cart." : "No products available right now."}
@@ -793,7 +793,7 @@ export function Sales() {
               </div>
 
               <div>
-                <label className="text-sm font-medium text-gray-600 dark:text-gray-400 dark:text-gray-500 block mb-1">Quantity</label>
+                <label className="text-sm font-medium text-gray-600 dark:text-gray-400 block mb-1">Quantity</label>
                 <div className="flex items-center gap-2">
                   <button
                     type="button"
@@ -821,7 +821,7 @@ export function Sales() {
               </div>
 
               <div>
-                <label className="text-sm font-medium text-gray-600 dark:text-gray-400 dark:text-gray-500 block mb-2">Add-ons (per order)</label>
+                <label className="text-sm font-medium text-gray-600 dark:text-gray-400 block mb-2">Add-ons (per order)</label>
                 <div className="flex flex-wrap gap-2">
                   {addOns.map((a) => (
                     <button
@@ -831,7 +831,7 @@ export function Sales() {
                       className={`px-3 py-1.5 rounded-xl text-sm font-medium transition-colors border ${
                         selectedAddOns.includes(a.id)
                           ? "bg-orange-500 text-white border-orange-500"
-                          : "bg-gray-50 dark:bg-slate-950 text-gray-600 dark:text-gray-400 dark:text-gray-500 border-gray-200 dark:border-slate-800 hover:bg-gray-100 dark:hover:bg-slate-800 dark:bg-slate-800"
+                          : "bg-gray-50 dark:bg-slate-950 text-gray-600 dark:text-gray-400 border-gray-200 dark:border-slate-800 hover:bg-gray-100 dark:hover:bg-slate-800 dark:bg-slate-800"
                       }`}
                     >
                       +{a.name} (₱{a.price})
@@ -854,7 +854,7 @@ export function Sales() {
                   return (
                     <>
                       <div className="flex justify-between text-sm">
-                        <span className="text-gray-600 dark:text-gray-400 dark:text-gray-500">
+                        <span className="text-gray-600 dark:text-gray-400">
                           {product?.name} × {safeQty}
                         </span>
                         <span className="font-semibold text-orange-700">₱{total}</span>
@@ -908,7 +908,7 @@ export function Sales() {
                           <p className="text-xs text-orange-500 mt-0.5">{item.bundleSummary}</p>
                         )}
                         <div className="mt-2 flex items-center gap-2">
-                          <label className="text-[11px] text-gray-500 dark:text-gray-400 dark:text-gray-500">Qty</label>
+                          <label className="text-[11px] text-gray-500 dark:text-gray-400">Qty</label>
                           <Input
                             type="number"
                             min={1}
@@ -917,7 +917,7 @@ export function Sales() {
                             onChange={(e) => updateCartItem(idx, { qty: Number(e.target.value) || 1 })}
                             className="h-8 w-20"
                           />
-                          <label className="text-[11px] text-gray-500 dark:text-gray-400 dark:text-gray-500">Unit</label>
+                          <label className="text-[11px] text-gray-500 dark:text-gray-400">Unit</label>
                           {isAdmin ? (
                             <Input
                               type="number"
@@ -928,7 +928,7 @@ export function Sales() {
                               className="h-8 w-24"
                             />
                           ) : (
-                            <span className="text-xs text-gray-600 dark:text-gray-400 dark:text-gray-500 bg-gray-100 dark:bg-slate-800 rounded-md px-2 py-1">
+                            <span className="text-xs text-gray-600 dark:text-gray-400 bg-gray-100 dark:bg-slate-800 rounded-md px-2 py-1">
                               ₱{item.unitPrice}
                             </span>
                           )}
@@ -951,7 +951,7 @@ export function Sales() {
             )}
 
             <div className="flex gap-3">
-              <button onClick={() => { setShowForm(false); setCart([]); }} className="flex-1 py-2.5 rounded-xl border border-gray-200 dark:border-slate-800 text-sm font-medium text-gray-600 dark:text-gray-400 dark:text-gray-500 hover:bg-gray-50 dark:hover:bg-slate-800 dark:bg-slate-950">
+              <button onClick={() => { setShowForm(false); setCart([]); }} className="flex-1 py-2.5 rounded-xl border border-gray-200 dark:border-slate-800 text-sm font-medium text-gray-600 dark:text-gray-400 hover:bg-gray-50 dark:hover:bg-slate-800 dark:bg-slate-950">
                 Cancel
               </button>
               <button

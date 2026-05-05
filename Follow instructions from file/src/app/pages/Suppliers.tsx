@@ -81,7 +81,7 @@ export function Suppliers() {
               type="button"
               onClick={() => setMobileView("cards")}
               className={`px-2.5 py-1.5 text-xs font-medium rounded-lg transition-colors ${
-                mobileView === "cards" ? "bg-white dark:bg-slate-900 text-gray-800 dark:text-white shadow" : "text-gray-500 dark:text-gray-400 dark:text-gray-500"
+                mobileView === "cards" ? "bg-white dark:bg-slate-900 text-gray-800 dark:text-white shadow" : "text-gray-500 dark:text-gray-400"
               }`}
             >
               Cards
@@ -90,7 +90,7 @@ export function Suppliers() {
               type="button"
               onClick={() => setMobileView("table")}
               className={`px-2.5 py-1.5 text-xs font-medium rounded-lg transition-colors ${
-                mobileView === "table" ? "bg-white dark:bg-slate-900 text-gray-800 dark:text-white shadow" : "text-gray-500 dark:text-gray-400 dark:text-gray-500"
+                mobileView === "table" ? "bg-white dark:bg-slate-900 text-gray-800 dark:text-white shadow" : "text-gray-500 dark:text-gray-400"
               }`}
             >
               Table
@@ -135,7 +135,7 @@ export function Suppliers() {
         ].map((s) => (
           <div key={s.label} className={`${s.bg} rounded-2xl p-4`}>
             <p className={`text-2xl font-bold ${s.color}`}>{s.value}</p>
-            <p className="text-sm text-gray-500 dark:text-gray-400 dark:text-gray-500 mt-0.5">{s.label}</p>
+            <p className="text-sm text-gray-500 dark:text-gray-400 mt-0.5">{s.label}</p>
           </div>
         ))}
       </div>
@@ -159,7 +159,7 @@ export function Suppliers() {
                           className={`w-3 h-3 ${i < Math.floor(supplier.rating) ? "text-yellow-400 fill-yellow-400" : "text-gray-200 fill-gray-200"}`}
                         />
                       ))}
-                      <span className="text-xs text-gray-500 dark:text-gray-400 dark:text-gray-500 ml-1">{supplier.rating}</span>
+                      <span className="text-xs text-gray-500 dark:text-gray-400 ml-1">{supplier.rating}</span>
                     </div>
                   </div>
                 </div>
@@ -174,25 +174,25 @@ export function Suppliers() {
                     onClick={() => setExpanded(expanded === supplier.id ? null : supplier.id)}
                     className="p-1.5 rounded-xl hover:bg-gray-100 dark:hover:bg-slate-800 dark:bg-slate-800"
                   >
-                    {expanded === supplier.id ? <ChevronUp className="w-4 h-4 text-gray-500 dark:text-gray-400 dark:text-gray-500" /> : <ChevronDown className="w-4 h-4 text-gray-500 dark:text-gray-400 dark:text-gray-500" />}
+                    {expanded === supplier.id ? <ChevronUp className="w-4 h-4 text-gray-500 dark:text-gray-400" /> : <ChevronDown className="w-4 h-4 text-gray-500 dark:text-gray-400" />}
                   </button>
                 </div>
               </div>
 
               <div className="mt-4 grid grid-cols-2 md:grid-cols-4 gap-3">
-                <div className="flex items-center gap-2 text-sm text-gray-500 dark:text-gray-400 dark:text-gray-500">
+                <div className="flex items-center gap-2 text-sm text-gray-500 dark:text-gray-400">
                   <Phone className="w-3.5 h-3.5 text-gray-400 dark:text-gray-500" />
                   <span>{supplier.contact}</span>
                 </div>
-                <div className="flex items-center gap-2 text-sm text-gray-500 dark:text-gray-400 dark:text-gray-500">
+                <div className="flex items-center gap-2 text-sm text-gray-500 dark:text-gray-400">
                   <Mail className="w-3.5 h-3.5 text-gray-400 dark:text-gray-500" />
                   <span className="truncate">{supplier.email}</span>
                 </div>
-                <div className="flex items-center gap-2 text-sm text-gray-500 dark:text-gray-400 dark:text-gray-500">
+                <div className="flex items-center gap-2 text-sm text-gray-500 dark:text-gray-400">
                   <Package className="w-3.5 h-3.5 text-gray-400 dark:text-gray-500" />
                   <span>{supplier.products.length} products</span>
                 </div>
-                <div className="text-sm text-gray-500 dark:text-gray-400 dark:text-gray-500">
+                <div className="text-sm text-gray-500 dark:text-gray-400">
                   Last order: <span className="text-gray-700 dark:text-gray-300 font-medium">{supplier.lastOrderDate}</span>
                 </div>
               </div>
@@ -216,7 +216,7 @@ export function Suppliers() {
                     const isLowest = competitors.length > 1 && Math.min(...competitors.map((c) => c.price)) === price;
                     return (
                       <div key={product} className={`flex items-center justify-between rounded-xl px-3 py-2 ${isLowest ? "bg-green-50 border border-green-100" : "bg-white dark:bg-slate-900 border border-gray-100 dark:border-slate-800"}`}>
-                        <span className="text-sm text-gray-600 dark:text-gray-400 dark:text-gray-500">{product}</span>
+                        <span className="text-sm text-gray-600 dark:text-gray-400">{product}</span>
                         <div className="flex items-center gap-2">
                           <span className="text-sm font-semibold text-gray-800 dark:text-white">₱{price}</span>
                           {isLowest && <span className="text-xs bg-green-100 text-green-700 px-1.5 py-0.5 rounded-full font-medium">Best Price</span>}
@@ -249,7 +249,7 @@ export function Suppliers() {
                     <p className="text-sm font-semibold text-gray-800 dark:text-white">{product}</p>
                     <span className="text-xs text-gray-400 dark:text-gray-500">Best: ₱{minPrice}</span>
                   </div>
-                  <div className="mt-3 grid grid-cols-2 gap-2 text-xs text-gray-600 dark:text-gray-400 dark:text-gray-500">
+                  <div className="mt-3 grid grid-cols-2 gap-2 text-xs text-gray-600 dark:text-gray-400">
                     {suppliers.map((s) => {
                       const price = s.priceList[product];
                       return (
@@ -275,9 +275,9 @@ export function Suppliers() {
           <table className="w-full text-sm">
             <thead>
               <tr className="border-b border-gray-100 dark:border-slate-800">
-                <th className="text-left py-2 px-3 text-xs font-semibold text-gray-500 dark:text-gray-400 dark:text-gray-500 uppercase">Product</th>
+                <th className="text-left py-2 px-3 text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase">Product</th>
                 {suppliers.map((s) => (
-                  <th key={s.id} className="text-left py-2 px-3 text-xs font-semibold text-gray-500 dark:text-gray-400 dark:text-gray-500 uppercase whitespace-nowrap">{s.name.split(" ")[0]}</th>
+                  <th key={s.id} className="text-left py-2 px-3 text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase whitespace-nowrap">{s.name.split(" ")[0]}</th>
                 ))}
               </tr>
             </thead>
@@ -292,7 +292,7 @@ export function Suppliers() {
                       return (
                         <td key={s.id} className="py-2.5 px-3">
                           {price !== undefined ? (
-                            <span className={`font-medium ${price === minPrice ? "text-green-600" : "text-gray-600 dark:text-gray-400 dark:text-gray-500"}`}>
+                            <span className={`font-medium ${price === minPrice ? "text-green-600" : "text-gray-600 dark:text-gray-400"}`}>
                               ₱{price} {price === minPrice && <span className="text-xs">✓</span>}
                             </span>
                           ) : (
@@ -316,7 +316,7 @@ export function Suppliers() {
             <div className="flex items-center justify-between mb-5">
               <h3 className="font-bold text-gray-800 dark:text-white">Add Supplier</h3>
               <button onClick={() => setShowModal(false)} className="p-2 rounded-xl hover:bg-gray-100 dark:hover:bg-slate-800 dark:bg-slate-800">
-                <X className="w-4 h-4 text-gray-500 dark:text-gray-400 dark:text-gray-500" />
+                <X className="w-4 h-4 text-gray-500 dark:text-gray-400" />
               </button>
             </div>
             <div className="space-y-3">
@@ -329,7 +329,7 @@ export function Suppliers() {
                 { label: "Last Order Date", key: "lastOrderDate", type: "date" },
               ].map((f) => (
                 <div key={f.key}>
-                  <label className="text-sm font-medium text-gray-600 dark:text-gray-400 dark:text-gray-500 block mb-1">{f.label}</label>
+                  <label className="text-sm font-medium text-gray-600 dark:text-gray-400 block mb-1">{f.label}</label>
                   <input
                     type={f.type}
                     value={(form as Record<string, string | number>)[f.key] as string}
@@ -340,7 +340,7 @@ export function Suppliers() {
               ))}
             </div>
             <div className="flex gap-3 mt-5">
-              <button onClick={() => setShowModal(false)} className="flex-1 py-2.5 rounded-xl border border-gray-200 dark:border-slate-800 text-sm font-medium text-gray-600 dark:text-gray-400 dark:text-gray-500 hover:bg-gray-50 dark:hover:bg-slate-800 dark:bg-slate-950">Cancel</button>
+              <button onClick={() => setShowModal(false)} className="flex-1 py-2.5 rounded-xl border border-gray-200 dark:border-slate-800 text-sm font-medium text-gray-600 dark:text-gray-400 hover:bg-gray-50 dark:hover:bg-slate-800 dark:bg-slate-950">Cancel</button>
               <button onClick={addSupplier} className="flex-1 py-2.5 rounded-xl bg-orange-500 hover:bg-orange-600 text-white text-sm font-medium">Add Supplier</button>
             </div>
           </div>
@@ -354,7 +354,7 @@ export function Suppliers() {
             <div className="flex items-center justify-between mb-5">
               <h3 className="font-bold text-gray-800 dark:text-white">Purchase Order — {showPO.name}</h3>
               <button onClick={() => setShowPO(null)} className="p-2 rounded-xl hover:bg-gray-100 dark:hover:bg-slate-800 dark:bg-slate-800">
-                <X className="w-4 h-4 text-gray-500 dark:text-gray-400 dark:text-gray-500" />
+                <X className="w-4 h-4 text-gray-500 dark:text-gray-400" />
               </button>
             </div>
             <div className="bg-orange-50 rounded-xl p-3 mb-4 text-sm text-orange-700">
@@ -387,11 +387,11 @@ export function Suppliers() {
                 </div>
               ))}
             </div>
-            <button onClick={() => setPoItems([...poItems, { item: "", qty: 0 }])} className="w-full py-2 rounded-xl border-2 border-dashed border-gray-200 dark:border-slate-800 text-sm text-gray-500 dark:text-gray-400 dark:text-gray-500 hover:border-orange-300 hover:text-orange-500 mb-4">
+            <button onClick={() => setPoItems([...poItems, { item: "", qty: 0 }])} className="w-full py-2 rounded-xl border-2 border-dashed border-gray-200 dark:border-slate-800 text-sm text-gray-500 dark:text-gray-400 hover:border-orange-300 hover:text-orange-500 mb-4">
               + Add Item
             </button>
             <div className="flex gap-3">
-              <button onClick={() => setShowPO(null)} className="flex-1 py-2.5 rounded-xl border border-gray-200 dark:border-slate-800 text-sm font-medium text-gray-600 dark:text-gray-400 dark:text-gray-500">Cancel</button>
+              <button onClick={() => setShowPO(null)} className="flex-1 py-2.5 rounded-xl border border-gray-200 dark:border-slate-800 text-sm font-medium text-gray-600 dark:text-gray-400">Cancel</button>
               <button onClick={() => { alert("Purchase Order submitted!"); setShowPO(null); }} className="flex-1 py-2.5 rounded-xl bg-orange-500 hover:bg-orange-600 text-white text-sm font-medium">
                 Submit PO
               </button>

@@ -67,7 +67,7 @@ export function Expenses() {
               type="button"
               onClick={() => setMobileView("cards")}
               className={`px-2.5 py-1.5 text-xs font-medium rounded-lg transition-colors ${
-                mobileView === "cards" ? "bg-white dark:bg-slate-900 text-gray-800 dark:text-white shadow" : "text-gray-500 dark:text-gray-400 dark:text-gray-500"
+                mobileView === "cards" ? "bg-white dark:bg-slate-900 text-gray-800 dark:text-white shadow" : "text-gray-500 dark:text-gray-400"
               }`}
             >
               Cards
@@ -76,7 +76,7 @@ export function Expenses() {
               type="button"
               onClick={() => setMobileView("table")}
               className={`px-2.5 py-1.5 text-xs font-medium rounded-lg transition-colors ${
-                mobileView === "table" ? "bg-white dark:bg-slate-900 text-gray-800 dark:text-white shadow" : "text-gray-500 dark:text-gray-400 dark:text-gray-500"
+                mobileView === "table" ? "bg-white dark:bg-slate-900 text-gray-800 dark:text-white shadow" : "text-gray-500 dark:text-gray-400"
               }`}
             >
               Table
@@ -97,7 +97,7 @@ export function Expenses() {
         <div className="bg-red-50 rounded-2xl p-4">
           <div className="flex items-center gap-2 mb-2">
             <TrendingDown className="w-4 h-4 text-red-500" />
-            <p className="text-xs text-gray-500 dark:text-gray-400 dark:text-gray-500">Today's Expenses</p>
+            <p className="text-xs text-gray-500 dark:text-gray-400">Today's Expenses</p>
           </div>
           <p className="text-2xl font-bold text-red-600">₱{todayExpenses.toLocaleString()}</p>
         </div>
@@ -106,14 +106,14 @@ export function Expenses() {
             <div className="bg-orange-50 rounded-2xl p-4">
               <div className="flex items-center gap-2 mb-2">
                 <DollarSign className="w-4 h-4 text-orange-500" />
-                <p className="text-xs text-gray-500 dark:text-gray-400 dark:text-gray-500">Total (All Records)</p>
+                <p className="text-xs text-gray-500 dark:text-gray-400">Total (All Records)</p>
               </div>
               <p className="text-2xl font-bold text-orange-600">₱{totalExpenses.toLocaleString()}</p>
             </div>
             <div className={`${netProfit >= 0 ? "bg-green-50" : "bg-red-50"} rounded-2xl p-4`}>
               <div className="flex items-center gap-2 mb-2">
                 <TrendingUp className={`w-4 h-4 ${netProfit >= 0 ? "text-green-500" : "text-red-500"}`} />
-                <p className="text-xs text-gray-500 dark:text-gray-400 dark:text-gray-500">Net Profit (Today)</p>
+                <p className="text-xs text-gray-500 dark:text-gray-400">Net Profit (Today)</p>
               </div>
               <p className={`text-2xl font-bold ${netProfit >= 0 ? "text-green-600" : "text-red-600"}`}>
                 {netProfit >= 0 ? "+" : ""}₱{netProfit.toLocaleString()}
@@ -122,7 +122,7 @@ export function Expenses() {
             <div className="bg-blue-50 rounded-2xl p-4">
               <div className="flex items-center gap-2 mb-2">
                 <CalendarDays className="w-4 h-4 text-blue-500" />
-                <p className="text-xs text-gray-500 dark:text-gray-400 dark:text-gray-500">Today's Sales</p>
+                <p className="text-xs text-gray-500 dark:text-gray-400">Today's Sales</p>
               </div>
               <p className="text-2xl font-bold text-blue-600">₱{todaySales.toLocaleString()}</p>
             </div>
@@ -173,7 +173,7 @@ export function Expenses() {
                     <p className="text-sm font-bold text-red-600">₱{e.amount.toLocaleString()}</p>
                   </div>
                   <div className="mt-3 flex items-center justify-between">
-                    <span className={`px-2.5 py-1 rounded-full text-xs font-medium ${categoryColors[e.category] || "bg-gray-100 dark:bg-slate-800 text-gray-600 dark:text-gray-400 dark:text-gray-500"}`}>
+                    <span className={`px-2.5 py-1 rounded-full text-xs font-medium ${categoryColors[e.category] || "bg-gray-100 dark:bg-slate-800 text-gray-600 dark:text-gray-400"}`}>
                       {e.category}
                     </span>
                     <button
@@ -201,7 +201,7 @@ export function Expenses() {
               <thead>
                 <tr className="bg-gray-50 dark:bg-slate-950 border-b border-gray-100 dark:border-slate-800">
                   {["Date", "Category", "Description", "Amount", ""].map((h) => (
-                    <th key={h} className="text-left px-4 py-3 text-xs font-semibold text-gray-500 dark:text-gray-400 dark:text-gray-500 uppercase tracking-wide whitespace-nowrap">
+                    <th key={h} className="text-left px-4 py-3 text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wide whitespace-nowrap">
                       {h}
                     </th>
                   ))}
@@ -217,12 +217,12 @@ export function Expenses() {
                 ) : (
                   filtered.map((e) => (
                     <tr key={e.id} className={`hover:bg-gray-50 dark:hover:bg-slate-800 dark:bg-slate-950 transition-colors ${e.date.split('T')[0] === TODAY ? "bg-orange-50/20" : ""}`}>
-                      <td className="px-4 py-3 text-sm text-gray-500 dark:text-gray-400 dark:text-gray-500">
+                      <td className="px-4 py-3 text-sm text-gray-500 dark:text-gray-400">
                         {e.date.split('T')[0]}
                         {e.date.split('T')[0] === TODAY && <span className="ml-1.5 text-xs bg-orange-100 text-orange-600 px-1.5 py-0.5 rounded-full">Today</span>}
                       </td>
                       <td className="px-4 py-3">
-                        <span className={`px-2.5 py-1 rounded-full text-xs font-medium ${categoryColors[e.category] || "bg-gray-100 dark:bg-slate-800 text-gray-600 dark:text-gray-400 dark:text-gray-500"}`}>
+                        <span className={`px-2.5 py-1 rounded-full text-xs font-medium ${categoryColors[e.category] || "bg-gray-100 dark:bg-slate-800 text-gray-600 dark:text-gray-400"}`}>
                           {e.category}
                         </span>
                       </td>
@@ -269,7 +269,7 @@ export function Expenses() {
                   return (
                     <div key={cat}>
                       <div className="flex items-center justify-between mb-1">
-                        <span className="text-sm text-gray-600 dark:text-gray-400 dark:text-gray-500">{cat}</span>
+                        <span className="text-sm text-gray-600 dark:text-gray-400">{cat}</span>
                         <span className="text-sm font-medium text-gray-800 dark:text-white">₱{total.toLocaleString()}</span>
                       </div>
                       <div className="h-2 bg-gray-100 dark:bg-slate-800 rounded-full overflow-hidden">
@@ -322,17 +322,17 @@ export function Expenses() {
             <div className="flex items-center justify-between mb-5">
               <h3 className="font-bold text-gray-800 dark:text-white">Record Expense</h3>
               <button onClick={() => setShowModal(false)} className="p-2 rounded-xl hover:bg-gray-100 dark:hover:bg-slate-800 dark:bg-slate-800">
-                <X className="w-4 h-4 text-gray-500 dark:text-gray-400 dark:text-gray-500" />
+                <X className="w-4 h-4 text-gray-500 dark:text-gray-400" />
               </button>
             </div>
             <div className="space-y-3">
               <div>
-                <label className="text-sm font-medium text-gray-600 dark:text-gray-400 dark:text-gray-500 block mb-1">Date</label>
+                <label className="text-sm font-medium text-gray-600 dark:text-gray-400 block mb-1">Date</label>
                 <input type="date" value={form.date} onChange={(e) => setForm({ ...form, date: e.target.value })}
                   className="w-full px-3 py-2.5 rounded-xl border border-gray-200 dark:border-slate-800 bg-gray-50 dark:bg-slate-950 text-sm focus:outline-none focus:ring-2 focus:ring-orange-400" />
               </div>
               <div>
-                <label className="text-sm font-medium text-gray-600 dark:text-gray-400 dark:text-gray-500 block mb-2">Category</label>
+                <label className="text-sm font-medium text-gray-600 dark:text-gray-400 block mb-2">Category</label>
                 <div className="flex flex-wrap gap-2">
                   {categories.map((c) => (
                     <button
@@ -340,7 +340,7 @@ export function Expenses() {
                       type="button"
                       onClick={() => setForm({ ...form, category: c })}
                       className={`px-3 py-1.5 rounded-xl text-xs font-medium transition-colors ${
-                        form.category === c ? "bg-orange-500 text-white" : "bg-gray-100 dark:bg-slate-800 text-gray-600 dark:text-gray-400 dark:text-gray-500 hover:bg-gray-200"
+                        form.category === c ? "bg-orange-500 text-white" : "bg-gray-100 dark:bg-slate-800 text-gray-600 dark:text-gray-400 hover:bg-gray-200"
                       }`}
                     >
                       {c}
@@ -349,20 +349,20 @@ export function Expenses() {
                 </div>
               </div>
               <div>
-                <label className="text-sm font-medium text-gray-600 dark:text-gray-400 dark:text-gray-500 block mb-1">Description</label>
+                <label className="text-sm font-medium text-gray-600 dark:text-gray-400 block mb-1">Description</label>
                 <input type="text" placeholder="e.g. Pork ingredients from market" value={form.description}
                   onChange={(e) => setForm({ ...form, description: e.target.value })}
                   className="w-full px-3 py-2.5 rounded-xl border border-gray-200 dark:border-slate-800 bg-gray-50 dark:bg-slate-950 text-sm focus:outline-none focus:ring-2 focus:ring-orange-400" />
               </div>
               <div>
-                <label className="text-sm font-medium text-gray-600 dark:text-gray-400 dark:text-gray-500 block mb-1">Amount (₱)</label>
+                <label className="text-sm font-medium text-gray-600 dark:text-gray-400 block mb-1">Amount (₱)</label>
                 <input type="number" placeholder="0.00" value={form.amount}
                   onChange={(e) => setForm({ ...form, amount: e.target.value })}
                   className="w-full px-3 py-2.5 rounded-xl border border-gray-200 dark:border-slate-800 bg-gray-50 dark:bg-slate-950 text-sm focus:outline-none focus:ring-2 focus:ring-orange-400" />
               </div>
             </div>
             <div className="flex gap-3 mt-5">
-              <button onClick={() => setShowModal(false)} className="flex-1 py-2.5 rounded-xl border border-gray-200 dark:border-slate-800 text-sm font-medium text-gray-600 dark:text-gray-400 dark:text-gray-500 hover:bg-gray-50 dark:hover:bg-slate-800 dark:bg-slate-950">
+              <button onClick={() => setShowModal(false)} className="flex-1 py-2.5 rounded-xl border border-gray-200 dark:border-slate-800 text-sm font-medium text-gray-600 dark:text-gray-400 hover:bg-gray-50 dark:hover:bg-slate-800 dark:bg-slate-950">
                 Cancel
               </button>
               <button

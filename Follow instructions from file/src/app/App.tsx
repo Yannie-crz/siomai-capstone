@@ -8,7 +8,7 @@ export default function App() {
   return (
     <AppProvider>
       <ErrorBoundary>
-        <Suspense fallback={<div className="p-6">Loading...</div>}>
+        <Suspense fallback={<div className="-">Loading...</div>}>
           <RouterProvider router={router} />
         </Suspense>
       </ErrorBoundary>

@@ -132,7 +132,7 @@ export function Forecasting() {
         ].map((c) => (
           <div key={c.label} className={`${c.color.split(" ")[0]} rounded-2xl p-4`}>
             <p className={`text-xl font-bold ${c.color.split(" ")[1]}`}>{c.value}</p>
-            <p className="text-sm text-gray-600 dark:text-gray-400 dark:text-gray-500 mt-0.5">{c.label}</p>
+            <p className="text-sm text-gray-600 dark:text-gray-400 mt-0.5">{c.label}</p>
             <p className="text-xs text-gray-400 dark:text-gray-500 mt-0.5">{c.sub}</p>
           </div>
         ))}
@@ -214,7 +214,7 @@ export function Forecasting() {
                     {urgent && <AlertTriangle className="w-4 h-4 text-red-500 flex-shrink-0" />}
                     <p className="font-medium text-gray-800 dark:text-white text-sm truncate">{s.item}</p>
                   </div>
-                  <div className="space-y-1 text-xs text-gray-500 dark:text-gray-400 dark:text-gray-500">
+                  <div className="space-y-1 text-xs text-gray-500 dark:text-gray-400">
                     <div className="flex justify-between">
                       <span>Current Stock</span>
                       <span className="font-medium text-gray-700 dark:text-gray-300">{s.currentStock} pcs</span>
@@ -237,7 +237,7 @@ export function Forecasting() {
                   </div>
                   <div className="mt-3 pt-3 border-t border-dashed border-gray-200 dark:border-slate-800">
                     <div className="flex items-center justify-between">
-                      <span className="text-xs text-gray-500 dark:text-gray-400 dark:text-gray-500">Suggested Order</span>
+                      <span className="text-xs text-gray-500 dark:text-gray-400">Suggested Order</span>
                       <span className={`text-sm font-bold ${urgent ? "text-red-600" : "text-orange-600"}`}>+{s.suggestedOrder} pcs</span>
                     </div>
                   </div>

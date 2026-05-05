@@ -151,12 +151,12 @@ export function Inventory() {
         {[
           { label: "Total Items", value: displayInventory.length, color: "text-orange-500", bg: "bg-orange-50" },
           { label: "Low Stock", value: isVendor ? 0 : lowStockItems.length, color: "text-red-500", bg: "bg-red-50" },
-          { label: "Out of Stock", value: displayInventory.filter((i) => Number(i.currentStock) === 0).length, color: "text-gray-600 dark:text-gray-400 dark:text-gray-500", bg: "bg-gray-100 dark:bg-slate-800" },
+          { label: "Out of Stock", value: displayInventory.filter((i) => Number(i.currentStock) === 0).length, color: "text-gray-600 dark:text-gray-400", bg: "bg-gray-100 dark:bg-slate-800" },
           { label: "Good Stock", value: displayInventory.filter((i) => Number(i.currentStock) > Number(i.reorderLevel)).length, color: "text-green-600", bg: "bg-green-50" },
         ].map((s) => (
           <div key={s.label} className={`${s.bg} rounded-2xl p-4`}>
             <p className={`text-2xl font-bold ${s.color}`}>{s.value}</p>
-            <p className="text-sm text-gray-500 dark:text-gray-400 dark:text-gray-500 mt-0.5">{s.label}</p>
+            <p className="text-sm text-gray-500 dark:text-gray-400 mt-0.5">{s.label}</p>
           </div>
         ))}
       </div>
@@ -181,7 +181,7 @@ export function Inventory() {
                   type="button"
                   onClick={() => setMobileView("cards")}
                   className={`px-2.5 py-1.5 text-xs font-medium rounded-lg transition-colors ${
-                    mobileView === "cards" ? "bg-white dark:bg-slate-900 text-gray-800 dark:text-white shadow" : "text-gray-500 dark:text-gray-400 dark:text-gray-500"
+                    mobileView === "cards" ? "bg-white dark:bg-slate-900 text-gray-800 dark:text-white shadow" : "text-gray-500 dark:text-gray-400"
                   }`}
                 >
                   Cards
@@ -190,7 +190,7 @@ export function Inventory() {
                   type="button"
                   onClick={() => setMobileView("table")}
                   className={`px-2.5 py-1.5 text-xs font-medium rounded-lg transition-colors ${
-                    mobileView === "table" ? "bg-white dark:bg-slate-900 text-gray-800 dark:text-white shadow" : "text-gray-500 dark:text-gray-400 dark:text-gray-500"
+                    mobileView === "table" ? "bg-white dark:bg-slate-900 text-gray-800 dark:text-white shadow" : "text-gray-500 dark:text-gray-400"
                   }`}
                 >
                   Table
@@ -202,7 +202,7 @@ export function Inventory() {
                 key={cat}
                 onClick={() => setFilterCategory(cat)}
                 className={`px-3 py-2 rounded-xl text-sm font-medium capitalize transition-colors ${
-                  filterCategory === cat ? "bg-orange-500 text-white" : "bg-gray-100 dark:bg-slate-800 text-gray-600 dark:text-gray-400 dark:text-gray-500 hover:bg-gray-200"
+                  filterCategory === cat ? "bg-orange-500 text-white" : "bg-gray-100 dark:bg-slate-800 text-gray-600 dark:text-gray-400 hover:bg-gray-200"
                 }`}
                 disabled={isVendor && cat === 'sauce'} // Disable sauce filter for vendors
               >
@@ -233,7 +233,7 @@ export function Inventory() {
                     <div className="min-w-0">
                       <p className="text-sm font-semibold text-gray-800 dark:text-white truncate">{item.name}</p>
                       <div className="mt-1">
-                        <span className={`px-2.5 py-1 rounded-full text-xs font-medium capitalize ${categoryColors[item.category] || "bg-gray-100 dark:bg-slate-800 text-gray-600 dark:text-gray-400 dark:text-gray-500"}`}>
+                        <span className={`px-2.5 py-1 rounded-full text-xs font-medium capitalize ${categoryColors[item.category] || "bg-gray-100 dark:bg-slate-800 text-gray-600 dark:text-gray-400"}`}>
                           {item.category}
                         </span>
                       </div>
@@ -246,7 +246,7 @@ export function Inventory() {
                     </div>
                   </div>
 
-                  <div className="mt-3 grid grid-cols-2 gap-3 text-xs text-gray-600 dark:text-gray-400 dark:text-gray-500">
+                  <div className="mt-3 grid grid-cols-2 gap-3 text-xs text-gray-600 dark:text-gray-400">
                     <div>
                       <p className="text-[11px] text-gray-400 dark:text-gray-500">Current</p>
                       {isEditing ? (
@@ -309,7 +309,7 @@ export function Inventory() {
                           <button onClick={() => saveEdit(item.id)} className="flex-1 py-2.5 rounded-xl bg-green-100 text-green-600 hover:bg-green-200 text-xs font-medium">
                             Save
                           </button>
-                          <button onClick={() => setEditId(null)} className="flex-1 py-2.5 rounded-xl bg-gray-100 dark:bg-slate-800 text-gray-600 dark:text-gray-400 dark:text-gray-500 hover:bg-gray-200 text-xs font-medium">
+                          <button onClick={() => setEditId(null)} className="flex-1 py-2.5 rounded-xl bg-gray-100 dark:bg-slate-800 text-gray-600 dark:text-gray-400 hover:bg-gray-200 text-xs font-medium">
                             Cancel
                           </button>
                         </>
@@ -342,7 +342,7 @@ export function Inventory() {
             <thead>
               <tr className="border-b border-gray-100 dark:border-slate-800 bg-gray-50 dark:bg-slate-950">
                 {["Item Name", "Category", "Beg. Stock", "Current Stock", "Reorder Level", "Unit Price", "Status", "Actions"].map((h) => (
-                  <th key={h} className="text-left px-4 py-3 text-xs font-semibold text-gray-500 dark:text-gray-400 dark:text-gray-500 uppercase tracking-wide whitespace-nowrap">
+                  <th key={h} className="text-left px-4 py-3 text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wide whitespace-nowrap">
                     {h}
                   </th>
                 ))}
@@ -369,11 +369,11 @@ export function Inventory() {
                       </div>
                     </td>
                     <td className="px-4 py-3">
-                      <span className={`px-2.5 py-1 rounded-full text-xs font-medium capitalize ${categoryColors[item.category] || "bg-gray-100 dark:bg-slate-800 text-gray-600 dark:text-gray-400 dark:text-gray-500"}`}>
+                      <span className={`px-2.5 py-1 rounded-full text-xs font-medium capitalize ${categoryColors[item.category] || "bg-gray-100 dark:bg-slate-800 text-gray-600 dark:text-gray-400"}`}>
                         {item.category}
                       </span>
                     </td>
-                    <td className="px-4 py-3 text-sm text-gray-600 dark:text-gray-400 dark:text-gray-500">{item.beginningStock}</td>
+                    <td className="px-4 py-3 text-sm text-gray-600 dark:text-gray-400">{item.beginningStock}</td>
                     <td className="px-4 py-3">
                       {isEditing ? (
                         <input
@@ -405,7 +405,7 @@ export function Inventory() {
                           className="w-20 px-2 py-1 rounded-lg border border-orange-300 text-sm focus:outline-none focus:ring-2 focus:ring-orange-400"
                         />
                       ) : (
-                        <span className="text-sm text-gray-600 dark:text-gray-400 dark:text-gray-500">{item.reorderLevel}</span>
+                        <span className="text-sm text-gray-600 dark:text-gray-400">{item.reorderLevel}</span>
                       )}
                     </td>
                     <td className="px-4 py-3">
@@ -417,7 +417,7 @@ export function Inventory() {
                           className="w-20 px-2 py-1 rounded-lg border border-orange-300 text-sm focus:outline-none focus:ring-2 focus:ring-orange-400"
                         />
                       ) : (
-                        <span className="text-sm text-gray-600 dark:text-gray-400 dark:text-gray-500">₱{item.price}/{item.unit}</span>
+                        <span className="text-sm text-gray-600 dark:text-gray-400">₱{item.price}/{item.unit}</span>
                       )}
                     </td>
                     <td className="px-4 py-3">
@@ -431,7 +431,7 @@ export function Inventory() {
                               <button onClick={() => saveEdit(item.id)} className="p-1.5 rounded-lg bg-green-100 text-green-600 hover:bg-green-200 transition-colors" title="Save">
                                 <Check className="w-4 h-4" />
                               </button>
-                              <button onClick={() => setEditId(null)} className="p-1.5 rounded-lg bg-gray-100 dark:bg-slate-800 text-gray-600 dark:text-gray-400 dark:text-gray-500 hover:bg-gray-200 transition-colors" title="Cancel">
+                              <button onClick={() => setEditId(null)} className="p-1.5 rounded-lg bg-gray-100 dark:bg-slate-800 text-gray-600 dark:text-gray-400 hover:bg-gray-200 transition-colors" title="Cancel">
                                 <X className="w-4 h-4" />
                               </button>
                             </>
@@ -479,7 +479,7 @@ export function Inventory() {
             <div className="flex items-center justify-between mb-5">
               <h3 className="font-bold text-gray-800 dark:text-white">Add New Item</h3>
               <button onClick={() => setShowAddModal(false)} className="p-2 rounded-xl hover:bg-gray-100 dark:hover:bg-slate-800 dark:bg-slate-800">
-                <X className="w-4 h-4 text-gray-500 dark:text-gray-400 dark:text-gray-500" />
+                <X className="w-4 h-4 text-gray-500 dark:text-gray-400" />
               </button>
             </div>
             <div className="space-y-3">
@@ -492,7 +492,7 @@ export function Inventory() {
                 { label: "Unit Price (₱)", key: "price", type: "number", placeholder: "0" },
               ].map((field) => (
                 <div key={field.key}>
-                  <label className="text-sm font-medium text-gray-600 dark:text-gray-400 dark:text-gray-500 block mb-1">{field.label}</label>
+                  <label className="text-sm font-medium text-gray-600 dark:text-gray-400 block mb-1">{field.label}</label>
                   <input
                     type={field.type}
                     placeholder={field.placeholder}
@@ -503,7 +503,7 @@ export function Inventory() {
                 </div>
               ))}
               <div>
-                <label className="text-sm font-medium text-gray-600 dark:text-gray-400 dark:text-gray-500 block mb-2">Category</label>
+                <label className="text-sm font-medium text-gray-600 dark:text-gray-400 block mb-2">Category</label>
                 <div className="flex flex-wrap gap-2">
                   {["siomai", "sauce", "add-ons", "supplies"].map((c) => (
                     <button
@@ -511,7 +511,7 @@ export function Inventory() {
                       type="button"
                       onClick={() => setNewItem({ ...newItem, category: c })}
                       className={`px-3 py-1.5 rounded-xl text-sm font-medium capitalize transition-colors ${
-                        newItem.category === c ? "bg-orange-500 text-white" : "bg-gray-100 dark:bg-slate-800 text-gray-600 dark:text-gray-400 dark:text-gray-500 hover:bg-gray-200"
+                        newItem.category === c ? "bg-orange-500 text-white" : "bg-gray-100 dark:bg-slate-800 text-gray-600 dark:text-gray-400 hover:bg-gray-200"
                       }`}
                     >
                       {c}
@@ -521,7 +521,7 @@ export function Inventory() {
               </div>
             </div>
             <div className="flex gap-3 mt-5">
-              <button onClick={() => setShowAddModal(false)} className="flex-1 py-2.5 rounded-xl border border-gray-200 dark:border-slate-800 text-sm font-medium text-gray-600 dark:text-gray-400 dark:text-gray-500 hover:bg-gray-50 dark:hover:bg-slate-800 dark:bg-slate-950">
+              <button onClick={() => setShowAddModal(false)} className="flex-1 py-2.5 rounded-xl border border-gray-200 dark:border-slate-800 text-sm font-medium text-gray-600 dark:text-gray-400 hover:bg-gray-50 dark:hover:bg-slate-800 dark:bg-slate-950">
                 Cancel
               </button>
               <button

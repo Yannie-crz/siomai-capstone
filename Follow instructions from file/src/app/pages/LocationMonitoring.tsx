@@ -51,7 +51,7 @@ const OSMMap = ({
         className="absolute top-3 right-3 bg-white dark:bg-slate-900/90 backdrop-blur-sm rounded-lg p-1.5 shadow hover:bg-white dark:bg-slate-900 transition-colors"
         title="Open in OpenStreetMap"
       >
-        <ExternalLink className="w-3.5 h-3.5 text-gray-600 dark:text-gray-400 dark:text-gray-500" />
+        <ExternalLink className="w-3.5 h-3.5 text-gray-600 dark:text-gray-400" />
       </a>
     </div>
   );
@@ -476,7 +476,7 @@ export function LocationMonitoring() {
                 type="button"
                 onClick={() => setMobileView("cards")}
                 className={`px-2.5 py-1.5 text-xs font-medium rounded-lg transition-colors ${
-                  mobileView === "cards" ? "bg-white dark:bg-slate-900 text-gray-800 dark:text-white shadow" : "text-gray-500 dark:text-gray-400 dark:text-gray-500"
+                  mobileView === "cards" ? "bg-white dark:bg-slate-900 text-gray-800 dark:text-white shadow" : "text-gray-500 dark:text-gray-400"
                 }`}
               >
                 Cards
@@ -485,7 +485,7 @@ export function LocationMonitoring() {
                 type="button"
                 onClick={() => setMobileView("table")}
                 className={`px-2.5 py-1.5 text-xs font-medium rounded-lg transition-colors ${
-                  mobileView === "table" ? "bg-white dark:bg-slate-900 text-gray-800 dark:text-white shadow" : "text-gray-500 dark:text-gray-400 dark:text-gray-500"
+                  mobileView === "table" ? "bg-white dark:bg-slate-900 text-gray-800 dark:text-white shadow" : "text-gray-500 dark:text-gray-400"
                 }`}
               >
                 Table
@@ -499,7 +499,7 @@ export function LocationMonitoring() {
               className={`flex items-center gap-2 px-3 py-2 rounded-xl text-xs font-medium border transition-colors ${
                 showQuadrantGrid
                   ? "bg-orange-50 border-orange-200 text-orange-700"
-                  : "bg-gray-100 dark:bg-slate-800 border-gray-200 dark:border-slate-800 text-gray-600 dark:text-gray-400 dark:text-gray-500"
+                  : "bg-gray-100 dark:bg-slate-800 border-gray-200 dark:border-slate-800 text-gray-600 dark:text-gray-400"
               }`}
             >
               <Grid3X3 className="w-3.5 h-3.5" />
@@ -513,7 +513,7 @@ export function LocationMonitoring() {
                 disabled={isToggling}
                 className={`flex w-full sm:w-auto items-center justify-center gap-2 px-4 py-2.5 rounded-xl text-sm font-medium transition-all ${
                   isToggling
-                    ? "bg-gray-300 text-gray-500 dark:text-gray-400 dark:text-gray-500 cursor-not-allowed"
+                    ? "bg-gray-300 text-gray-500 dark:text-gray-400 cursor-not-allowed"
                     : isGpsEnabled
                       ? "bg-red-500 hover:bg-red-600 text-white shadow-sm dark:shadow-slate-950 shadow-red-200"
                       : "bg-green-500 hover:bg-green-600 text-white shadow-sm dark:shadow-slate-950 shadow-green-200"
@@ -564,7 +564,7 @@ export function LocationMonitoring() {
                       <p className="text-sm font-semibold text-gray-800 dark:text-white">
                         {cartLabel} · {cart.vendorName || "Unknown vendor"}
                       </p>
-                      <p className="text-sm text-gray-600 dark:text-gray-400 dark:text-gray-500">
+                      <p className="text-sm text-gray-600 dark:text-gray-400">
                         {hasAssignedCart
                           ? `Last seen on ${cart.lastLocation?.location || "Unknown location"}`
                           : "No active cart assigned to this vendor"}
@@ -586,7 +586,7 @@ export function LocationMonitoring() {
                           ? "bg-blue-50 text-blue-700"
                           : online
                             ? "bg-green-50 text-green-700"
-                            : "bg-gray-100 dark:bg-slate-800 text-gray-500 dark:text-gray-400 dark:text-gray-500"
+                            : "bg-gray-100 dark:bg-slate-800 text-gray-500 dark:text-gray-400"
                       }`}
                     >
                       {hasAssignedCart && (
@@ -718,14 +718,14 @@ export function LocationMonitoring() {
           {/* Location stats */}
           <div className="mt-4 grid grid-cols-2 gap-2">
             <div className="bg-orange-50 rounded-xl p-3">
-              <p className="text-xs text-gray-500 dark:text-gray-400 dark:text-gray-500">Best Location</p>
+              <p className="text-xs text-gray-500 dark:text-gray-400">Best Location</p>
               <p className="text-sm font-semibold text-orange-700 truncate">
                 {revenueChart[0]?.location ?? "No data yet"}
               </p>
               <p className="text-xs text-orange-500">₱{(revenueChart[0]?.revenue ?? 0).toLocaleString()}</p>
             </div>
             <div className="bg-blue-50 rounded-xl p-3">
-              <p className="text-xs text-gray-500 dark:text-gray-400 dark:text-gray-500">Total Deployments</p>
+              <p className="text-xs text-gray-500 dark:text-gray-400">Total Deployments</p>
               <p className="text-sm font-semibold text-blue-700">{displayLocationHistory.length} days</p>
               <p className="text-xs text-blue-500">
                 {displayLocationHistory.length > 0 
@@ -762,10 +762,10 @@ export function LocationMonitoring() {
                 <div className="flex items-start justify-between gap-3">
                   <div className="min-w-0">
                     {isAdmin && (
-                      <p className="text-[11px] text-gray-500 dark:text-gray-400 dark:text-gray-500 mb-0.5 truncate">{loc.vendorName || "Unknown vendor"}</p>
+                      <p className="text-[11px] text-gray-500 dark:text-gray-400 mb-0.5 truncate">{loc.vendorName || "Unknown vendor"}</p>
                     )}
                     {isAdmin && loc.cartName && (
-                      <p className="text-[11px] text-gray-500 dark:text-gray-400 dark:text-gray-500 mb-0.5 truncate">{loc.cartName}</p>
+                      <p className="text-[11px] text-gray-500 dark:text-gray-400 mb-0.5 truncate">{loc.cartName}</p>
                     )}
                     <p className="text-sm font-semibold text-gray-800 dark:text-white truncate">{loc.location}</p>
                     <p className="text-xs text-gray-400 dark:text-gray-500">{new Date(loc.date).toLocaleDateString()}</p>
@@ -774,7 +774,7 @@ export function LocationMonitoring() {
                   <div className="text-right">
                     <p className="text-sm font-bold text-orange-600">₱{loc.sales.toLocaleString()}</p>
                     <span className={`mt-1 inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-medium ${
-                      online ? "bg-green-50 text-green-700" : "bg-gray-100 dark:bg-slate-800 text-gray-500 dark:text-gray-400 dark:text-gray-500"
+                      online ? "bg-green-50 text-green-700" : "bg-gray-100 dark:bg-slate-800 text-gray-500 dark:text-gray-400"
                     }`}>
                       {online && <div className="w-1.5 h-1.5 rounded-full bg-green-500 animate-pulse" />}
                       <Clock className="w-3 h-3" />
@@ -803,7 +803,7 @@ export function LocationMonitoring() {
             <thead>
               <tr className="bg-gray-50 dark:bg-slate-950 border-b border-gray-100 dark:border-slate-800">
                 {["Date", "Location", "Coordinates", "Sales", "Status", ""].map((h) => (
-                  <th key={h} className="text-left px-4 py-3 text-xs font-semibold text-gray-500 dark:text-gray-400 dark:text-gray-500 uppercase tracking-wide whitespace-nowrap">
+                  <th key={h} className="text-left px-4 py-3 text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wide whitespace-nowrap">
                     {h}
                   </th>
                 ))}
@@ -825,7 +825,7 @@ export function LocationMonitoring() {
                     className={`hover:bg-gray-50 dark:hover:bg-slate-800 dark:bg-slate-950 transition-colors cursor-pointer ${online ? "bg-orange-50/30" : ""}`}
                     onClick={() => setSelectedLoc(selectedLoc?.id === loc.id ? null : loc)}
                   >
-                    <td className="px-4 py-3 text-sm text-gray-500 dark:text-gray-400 dark:text-gray-500">{new Date(loc.date).toLocaleDateString()}</td>
+                    <td className="px-4 py-3 text-sm text-gray-500 dark:text-gray-400">{new Date(loc.date).toLocaleDateString()}</td>
                     <td className="px-4 py-3">
                       <div className="flex items-center gap-2">
                         <MapPin className={`w-4 h-4 flex-shrink-0 ${online ? "text-orange-500" : "text-gray-400 dark:text-gray-500"}`} />
@@ -844,7 +844,7 @@ export function LocationMonitoring() {
                     <td className="px-4 py-3 text-sm font-semibold text-orange-600">₱{loc.sales.toLocaleString()}</td>
                     <td className="px-4 py-3">
                       <span className={`flex items-center gap-1 w-fit px-2.5 py-1 rounded-full text-xs font-medium ${
-                        online ? "bg-green-50 text-green-700" : "bg-gray-100 dark:bg-slate-800 text-gray-500 dark:text-gray-400 dark:text-gray-500"
+                        online ? "bg-green-50 text-green-700" : "bg-gray-100 dark:bg-slate-800 text-gray-500 dark:text-gray-400"
                       }`}>
                         {online && <div className="w-1.5 h-1.5 rounded-full bg-green-500 animate-pulse" />}
                         <Clock className="w-3 h-3" />
@@ -885,7 +885,7 @@ export function LocationMonitoring() {
               </p>
             </div>
             <button onClick={() => setSelectedLoc(null)} className="p-1.5 rounded-lg hover:bg-gray-100 dark:hover:bg-slate-800 dark:bg-slate-800">
-              <X className="w-4 h-4 text-gray-500 dark:text-gray-400 dark:text-gray-500" />
+              <X className="w-4 h-4 text-gray-500 dark:text-gray-400" />
             </button>
           </div>
           <OSMMap
@@ -906,7 +906,7 @@ export function LocationMonitoring() {
             <div className="flex items-center justify-between mb-5">
               <h3 className="font-bold text-gray-800 dark:text-white">Log Deployment Location</h3>
               <button onClick={() => setShowModal(false)} className="p-2 rounded-xl hover:bg-gray-100 dark:hover:bg-slate-800 dark:bg-slate-800">
-                <X className="w-4 h-4 text-gray-500 dark:text-gray-400 dark:text-gray-500" />
+                <X className="w-4 h-4 text-gray-500 dark:text-gray-400" />
               </button>
             </div>
 
@@ -922,32 +922,32 @@ export function LocationMonitoring() {
 
             <div className="space-y-3">
               <div>
-                <label className="text-sm font-medium text-gray-600 dark:text-gray-400 dark:text-gray-500 block mb-1">Location Name</label>
+                <label className="text-sm font-medium text-gray-600 dark:text-gray-400 block mb-1">Location Name</label>
                 <input type="text" placeholder="e.g. SM North EDSA, Trinoma Mall"
                   value={form.location} onChange={(e) => setForm({ ...form, location: e.target.value })}
                   className="w-full px-3 py-2.5 rounded-xl border border-gray-200 dark:border-slate-800 bg-gray-50 dark:bg-slate-950 text-sm focus:outline-none focus:ring-2 focus:ring-orange-400" />
               </div>
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="text-sm font-medium text-gray-600 dark:text-gray-400 dark:text-gray-500 block mb-1">Latitude</label>
+                  <label className="text-sm font-medium text-gray-600 dark:text-gray-400 block mb-1">Latitude</label>
                   <input type="number" step="0.0001" value={form.lat}
                     onChange={(e) => setForm({ ...form, lat: e.target.value })}
                     className="w-full px-3 py-2.5 rounded-xl border border-gray-200 dark:border-slate-800 bg-gray-50 dark:bg-slate-950 text-sm focus:outline-none focus:ring-2 focus:ring-orange-400" />
                 </div>
                 <div>
-                  <label className="text-sm font-medium text-gray-600 dark:text-gray-400 dark:text-gray-500 block mb-1">Longitude</label>
+                  <label className="text-sm font-medium text-gray-600 dark:text-gray-400 block mb-1">Longitude</label>
                   <input type="number" step="0.0001" value={form.lng}
                     onChange={(e) => setForm({ ...form, lng: e.target.value })}
                     className="w-full px-3 py-2.5 rounded-xl border border-gray-200 dark:border-slate-800 bg-gray-50 dark:bg-slate-950 text-sm focus:outline-none focus:ring-2 focus:ring-orange-400" />
                 </div>
               </div>
               <div>
-                <label className="text-sm font-medium text-gray-600 dark:text-gray-400 dark:text-gray-500 block mb-1">Date</label>
+                <label className="text-sm font-medium text-gray-600 dark:text-gray-400 block mb-1">Date</label>
                 <input type="date" value={form.date} onChange={(e) => setForm({ ...form, date: e.target.value })}
                   className="w-full px-3 py-2.5 rounded-xl border border-gray-200 dark:border-slate-800 bg-gray-50 dark:bg-slate-950 text-sm focus:outline-none focus:ring-2 focus:ring-orange-400" />
               </div>
               <div>
-                <label className="text-sm font-medium text-gray-600 dark:text-gray-400 dark:text-gray-500 block mb-1">Daily Sales (₱)</label>
+                <label className="text-sm font-medium text-gray-600 dark:text-gray-400 block mb-1">Daily Sales (₱)</label>
                 <input type="number" placeholder="0" value={form.sales}
                   onChange={(e) => setForm({ ...form, sales: e.target.value })}
                   className="w-full px-3 py-2.5 rounded-xl border border-gray-200 dark:border-slate-800 bg-gray-50 dark:bg-slate-950 text-sm focus:outline-none focus:ring-2 focus:ring-orange-400" />
@@ -959,14 +959,14 @@ export function LocationMonitoring() {
                     () => {}
                   );
                 }}
-                className="w-full py-2 rounded-xl border-2 border-dashed border-gray-200 dark:border-slate-800 text-sm text-gray-500 dark:text-gray-400 dark:text-gray-500 hover:border-orange-300 hover:text-orange-500 flex items-center justify-center gap-2"
+                className="w-full py-2 rounded-xl border-2 border-dashed border-gray-200 dark:border-slate-800 text-sm text-gray-500 dark:text-gray-400 hover:border-orange-300 hover:text-orange-500 flex items-center justify-center gap-2"
               >
                 <Navigation className="w-4 h-4" />
                 Use Current GPS Location
               </button>
             </div>
             <div className="flex gap-3 mt-5">
-              <button onClick={() => setShowModal(false)} className="flex-1 py-2.5 rounded-xl border border-gray-200 dark:border-slate-800 text-sm font-medium text-gray-600 dark:text-gray-400 dark:text-gray-500 hover:bg-gray-50 dark:hover:bg-slate-800 dark:bg-slate-950">
+              <button onClick={() => setShowModal(false)} className="flex-1 py-2.5 rounded-xl border border-gray-200 dark:border-slate-800 text-sm font-medium text-gray-600 dark:text-gray-400 hover:bg-gray-50 dark:hover:bg-slate-800 dark:bg-slate-950">
                 Cancel
               </button>
               <button
