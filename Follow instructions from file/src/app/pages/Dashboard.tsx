@@ -11,6 +11,7 @@ import CartRouteModal from "../components/CartRouteModal";
 import { useApp } from "../context/AppContext";
 import { useNavigate } from "react-router";
 import { isCartOnline } from "../data/cartStatus";
+import { useEffect } from "react";
 
 const StatCard = ({
   title, value, subtitle, icon: Icon, color, trend, onClick,
@@ -42,6 +43,17 @@ const StatCard = ({
 export function Dashboard() {
   const { todaySales, todayExpenses, todayTransactions, lowStockItems, activeLocation, sales, expenses, isAdmin, isVendor, currentUser, carts, notifications } = useApp();
   const navigate = useNavigate();
+  const [isDark, setIsDark] = useState(false);
+
+  useEffect(() => {
+    const darkMode = localStorage.getItem('darkMode') === 'true';
+    setIsDark(darkMode);
+    const handleDarkModeChange = (e: any) => {
+      setIsDark(e.detail.isDark);
+    };
+    window.addEventListener('darkModeChange', handleDarkModeChange);
+    return () => window.removeEventListener('darkModeChange', handleDarkModeChange);
+  }, []);
 
   const dateOnly = (value?: string) => (value || "").split("T")[0];
 
@@ -132,29 +144,29 @@ export function Dashboard() {
       {isVendor && (
         <>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <div className="bg-blue-50 rounded-2xl p-4 sm:p-5 border border-blue-100">
-              <div className="w-9 h-9 sm:w-10 sm:h-10 bg-blue-500 rounded-xl flex items-center justify-center mb-3">
+            <div className={`${isDark ? 'bg-slate-800 border-slate-700' : 'bg-blue-50 border-blue-100'} rounded-2xl p-4 sm:p-5 border`}>
+              <div className={`w-9 h-9 sm:w-10 sm:h-10 ${isDark ? 'bg-blue-600' : 'bg-blue-500'} rounded-xl flex items-center justify-center mb-3`}>
                 <ShoppingBag className="w-4 h-4 sm:w-5 sm:h-5 text-white" />
               </div>
-              <p className="text-xl sm:text-2xl font-bold text-blue-700">₱{todaySales.toLocaleString()}</p>
-              <p className="text-sm font-medium text-gray-600 dark:text-gray-400 mt-0.5">Today's Sales</p>
-              <p className="text-xs text-gray-400">{todayTransactions.length} transactions recorded</p>
+              <p className={`text-xl sm:text-2xl font-bold ${isDark ? 'text-blue-400' : 'text-blue-700'}`}>₱{todaySales.toLocaleString()}</p>
+              <p className={`text-sm font-medium ${isDark ? 'text-gray-300' : 'text-gray-600'} mt-0.5`}>Today's Sales</p>
+              <p className={`text-xs ${isDark ? 'text-gray-400' : 'text-gray-400'}`}>{todayTransactions.length} transactions recorded</p>
             </div>
-            <div className="bg-orange-50 rounded-2xl p-4 sm:p-5 border border-orange-100">
-              <div className="w-9 h-9 sm:w-10 sm:h-10 bg-orange-500 rounded-xl flex items-center justify-center mb-3">
+            <div className={`${isDark ? 'bg-slate-800 border-slate-700' : 'bg-orange-50 border-orange-100'} rounded-2xl p-4 sm:p-5 border`}>
+              <div className={`w-9 h-9 sm:w-10 sm:h-10 ${isDark ? 'bg-orange-600' : 'bg-orange-500'} rounded-xl flex items-center justify-center mb-3`}>
                 <ShoppingCart className="w-4 h-4 sm:w-5 sm:h-5 text-white" />
               </div>
-              <p className="text-xl sm:text-2xl font-bold text-orange-700">{todayTransactions.length}</p>
-              <p className="text-sm font-medium text-gray-600 dark:text-gray-400 mt-0.5">Transactions</p>
-              <p className="text-xs text-gray-400">Served today</p>
+              <p className={`text-xl sm:text-2xl font-bold ${isDark ? 'text-orange-400' : 'text-orange-700'}`}>{todayTransactions.length}</p>
+              <p className={`text-sm font-medium ${isDark ? 'text-gray-300' : 'text-gray-600'} mt-0.5`}>Transactions</p>
+              <p className={`text-xs ${isDark ? 'text-gray-400' : 'text-gray-400'}`}>Served today</p>
             </div>
-            <div className="bg-purple-50 rounded-2xl p-4 sm:p-5 border border-purple-100">
-              <div className="w-9 h-9 sm:w-10 sm:h-10 bg-purple-500 rounded-xl flex items-center justify-center mb-3">
+            <div className={`${isDark ? 'bg-slate-800 border-slate-700' : 'bg-purple-50 border-purple-100'} rounded-2xl p-4 sm:p-5 border`}>
+              <div className={`w-9 h-9 sm:w-10 sm:h-10 ${isDark ? 'bg-purple-600' : 'bg-purple-500'} rounded-xl flex items-center justify-center mb-3`}>
                 <MapPin className="w-4 h-4 sm:w-5 sm:h-5 text-white" />
               </div>
-              <p className="text-sm font-bold text-purple-700 mt-1 leading-tight">{activeLocation?.location ?? "Not set"}</p>
-              <p className="text-sm font-medium text-gray-600 dark:text-gray-400 mt-0.5">Current Location</p>
-              <p className="text-xs text-gray-400">Tap to update</p>
+              <p className={`text-sm font-bold ${isDark ? 'text-purple-400' : 'text-purple-700'} mt-1 leading-tight`}>{activeLocation?.location ?? "Not set"}</p>
+              <p className={`text-sm font-medium ${isDark ? 'text-gray-300' : 'text-gray-600'} mt-0.5`}>Current Location</p>
+              <p className={`text-xs ${isDark ? 'text-gray-400' : 'text-gray-400'}`}>Tap to update</p>
             </div>
           </div>
 
@@ -306,11 +318,11 @@ export function Dashboard() {
               ) : (
               <ResponsiveContainer width="100%" height={200}>
                 <LineChart data={liveChartData}>
-                  <CartesianGrid strokeDasharray="3 3" stroke="#f3f4f6" />
-                  <XAxis dataKey="date" tick={{ fontSize: 11, fill: "#9ca3af" }} />
-                  <YAxis tick={{ fontSize: 11, fill: "#9ca3af" }} tickFormatter={(v) => `₱${v}`} />
+                  <CartesianGrid strokeDasharray="3 3" stroke={isDark ? "#475569" : "#f3f4f6"} />
+                  <XAxis dataKey="date" tick={{ fontSize: 11, fill: isDark ? "#9ca3af" : "#9ca3af" }} />
+                  <YAxis tick={{ fontSize: 11, fill: isDark ? "#9ca3af" : "#9ca3af" }} tickFormatter={(v) => `₱${v}`} />
                   <Tooltip
-                    contentStyle={{ borderRadius: "12px", border: "none", boxShadow: "0 4px 20px rgba(0,0,0,0.1)", fontSize: 12 }}
+                    contentStyle={{ borderRadius: "12px", border: "none", boxShadow: "0 4px 20px rgba(0,0,0,0.1)", fontSize: 12, backgroundColor: isDark ? "#1e293b" : "#ffffff", color: isDark ? "#f1f5f9" : "#1f2937" }}
                     formatter={(val) => [`₱${Number(val).toLocaleString()}`, "Sales"]}
                   />
                   <Line
@@ -340,7 +352,7 @@ export function Dashboard() {
                     ))}
                   </Pie>
                   <Tooltip
-                    contentStyle={{ borderRadius: "12px", border: "none", boxShadow: "0 4px 20px rgba(0,0,0,0.1)", fontSize: 12 }}
+                    contentStyle={{ borderRadius: "12px", border: "none", boxShadow: "0 4px 20px rgba(0,0,0,0.1)", fontSize: 12, backgroundColor: isDark ? "#1e293b" : "#ffffff", color: isDark ? "#f1f5f9" : "#1f2937" }}
                     formatter={(val) => [`₱${val}`, ""]}
                   />
                   <Legend iconType="circle" iconSize={8} wrapperStyle={{ fontSize: 11 }} />

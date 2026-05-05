@@ -22,10 +22,21 @@ export function Expenses() {
   const [showModal, setShowModal] = useState(false);
   const [form, setForm] = useState({ date: TODAY, category: "Ingredients", description: "", amount: "" });
   const [filterDate, setFilterDate] = useState("");
+  const [isDark, setIsDark] = useState(false);
   const [mobileView, setMobileView] = useState<"cards" | "table">(() => {
     if (typeof window === "undefined") return "cards";
     return (localStorage.getItem("bcd_mobile_view") as "cards" | "table") || "cards";
   });
+
+  useEffect(() => {
+    const darkMode = localStorage.getItem('darkMode') === 'true';
+    setIsDark(darkMode);
+    const handleDarkModeChange = (e: any) => {
+      setIsDark(e.detail.isDark);
+    };
+    window.addEventListener('darkModeChange', handleDarkModeChange);
+    return () => window.removeEventListener('darkModeChange', handleDarkModeChange);
+  }, []);
 
   useEffect(() => {
     localStorage.setItem("bcd_mobile_view", mobileView);
@@ -94,37 +105,37 @@ export function Expenses() {
 
       {/* Summary Cards */}
       <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-4">
-        <div className="bg-red-50 dark:bg-slate-800 rounded-2xl p-4 border border-gray-100 dark:border-slate-700">
+        <div className={`${isDark ? 'bg-slate-800 border-slate-700' : 'bg-red-50 border-gray-100'} dark:bg-slate-800 rounded-2xl p-4 border`}>
           <div className="flex items-center gap-2 mb-2">
-            <TrendingDown className="w-4 h-4 text-red-600 dark:text-red-400" />
-            <p className="text-xs text-gray-500 dark:text-gray-400">Today's Expenses</p>
+            <TrendingDown className={`w-4 h-4 ${isDark ? 'text-red-400' : 'text-red-600'}`} />
+            <p className={`text-xs ${isDark ? 'text-gray-400' : 'text-gray-500'}`}>Today's Expenses</p>
           </div>
-          <p className="text-2xl font-bold text-red-600 dark:text-red-400">₱{todayExpenses.toLocaleString()}</p>
+          <p className={`text-2xl font-bold ${isDark ? 'text-red-400' : 'text-red-600'}`}>₱{todayExpenses.toLocaleString()}</p>
         </div>
         {isAdmin && (
           <>
-            <div className="bg-orange-50 dark:bg-slate-800 rounded-2xl p-4 border border-gray-100 dark:border-slate-700">
+            <div className={`${isDark ? 'bg-slate-800 border-slate-700' : 'bg-orange-50 border-gray-100'} rounded-2xl p-4 border`}>
               <div className="flex items-center gap-2 mb-2">
-                <DollarSign className="w-4 h-4 text-orange-600 dark:text-orange-400" />
-                <p className="text-xs text-gray-500 dark:text-gray-400">Total (All Records)</p>
+                <DollarSign className={`w-4 h-4 ${isDark ? 'text-orange-400' : 'text-orange-600'}`} />
+                <p className={`text-xs ${isDark ? 'text-gray-400' : 'text-gray-500'}`}>Total (All Records)</p>
               </div>
-              <p className="text-2xl font-bold text-orange-600 dark:text-orange-400">₱{totalExpenses.toLocaleString()}</p>
+              <p className={`text-2xl font-bold ${isDark ? 'text-orange-400' : 'text-orange-600'}`}>₱{totalExpenses.toLocaleString()}</p>
             </div>
-            <div className={`${netProfit >= 0 ? "bg-green-50 dark:bg-slate-800" : "bg-red-50 dark:bg-slate-800"} rounded-2xl p-4 border border-gray-100 dark:border-slate-700`}>
+            <div className={`${netProfit >= 0 ? (isDark ? 'bg-slate-800 border-slate-700' : 'bg-green-50 border-gray-100') : (isDark ? 'bg-slate-800 border-slate-700' : 'bg-red-50 border-gray-100')} rounded-2xl p-4 border`}>
               <div className="flex items-center gap-2 mb-2">
-                <TrendingUp className={`w-4 h-4 ${netProfit >= 0 ? "text-green-600 dark:text-green-400" : "text-red-600 dark:text-red-400"}`} />
-                <p className="text-xs text-gray-500 dark:text-gray-400">Net Profit (Today)</p>
+                <TrendingUp className={`w-4 h-4 ${netProfit >= 0 ? (isDark ? 'text-green-400' : 'text-green-600') : (isDark ? 'text-red-400' : 'text-red-600')}`} />
+                <p className={`text-xs ${isDark ? 'text-gray-400' : 'text-gray-500'}`}>Net Profit (Today)</p>
               </div>
-              <p className={`text-2xl font-bold ${netProfit >= 0 ? "text-green-600 dark:text-green-400" : "text-red-600 dark:text-red-400"}`}>
+              <p className={`text-2xl font-bold ${netProfit >= 0 ? (isDark ? 'text-green-400' : 'text-green-600') : (isDark ? 'text-red-400' : 'text-red-600')}`}>
                 {netProfit >= 0 ? "+" : ""}₱{netProfit.toLocaleString()}
               </p>
             </div>
-            <div className="bg-blue-50 dark:bg-slate-800 rounded-2xl p-4 border border-gray-100 dark:border-slate-700">
+            <div className={`${isDark ? 'bg-slate-800 border-slate-700' : 'bg-blue-50 border-gray-100'} rounded-2xl p-4 border`}>
               <div className="flex items-center gap-2 mb-2">
-                <CalendarDays className="w-4 h-4 text-blue-600 dark:text-blue-400" />
-                <p className="text-xs text-gray-500 dark:text-gray-400">Today's Sales</p>
+                <CalendarDays className={`w-4 h-4 ${isDark ? 'text-blue-400' : 'text-blue-600'}`} />
+                <p className={`text-xs ${isDark ? 'text-gray-400' : 'text-gray-500'}`}>Today's Sales</p>
               </div>
-              <p className="text-2xl font-bold text-blue-600 dark:text-blue-400">₱{todaySales.toLocaleString()}</p>
+              <p className={`text-2xl font-bold ${isDark ? 'text-blue-400' : 'text-blue-600'}`}>₱{todaySales.toLocaleString()}</p>
             </div>
           </>
         )}

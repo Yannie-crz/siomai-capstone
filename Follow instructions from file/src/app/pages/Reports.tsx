@@ -83,10 +83,21 @@ export function Reports() {
   const [consumablesReport, setConsumablesReport] = useState<ConsumablesReportData>(EMPTY_CONSUMABLES_REPORT);
   const [consumablesLoading, setConsumablesLoading] = useState(true);
   const [consumablesError, setConsumablesError] = useState<string | null>(null);
+  const [isDark, setIsDark] = useState(false);
   const [mobileView, setMobileView] = useState<"cards" | "table">(() => {
     if (typeof window === "undefined") return "cards";
     return (localStorage.getItem("bcd_mobile_view") as "cards" | "table") || "cards";
   });
+
+  useEffect(() => {
+    const darkMode = localStorage.getItem('darkMode') === 'true';
+    setIsDark(darkMode);
+    const handleDarkModeChange = (e: any) => {
+      setIsDark(e.detail.isDark);
+    };
+    window.addEventListener('darkModeChange', handleDarkModeChange);
+    return () => window.removeEventListener('darkModeChange', handleDarkModeChange);
+  }, []);
 
   useEffect(() => {
     localStorage.setItem("bcd_mobile_view", mobileView);
@@ -446,14 +457,14 @@ export function Reports() {
           <p className="text-xs text-gray-400 dark:text-gray-500 mb-4">Revenue and cost comparison</p>
           <ResponsiveContainer width="100%" height={220}>
             <BarChart data={chartData}>
-              <CartesianGrid strokeDasharray="3 3" stroke="#f3f4f6" />
-              <XAxis dataKey="label" tick={{ fontSize: 10, fill: "#9ca3af" }} />
-              <YAxis tick={{ fontSize: 10, fill: "#9ca3af" }} tickFormatter={(v) => `₱${(v / 1000).toFixed(0)}k`} />
+              <CartesianGrid strokeDasharray="3 3" stroke={isDark ? "#475569" : "#f3f4f6"} />
+              <XAxis dataKey="label" tick={{ fontSize: 10, fill: isDark ? "#9ca3af" : "#9ca3af" }} />
+              <YAxis tick={{ fontSize: 10, fill: isDark ? "#9ca3af" : "#9ca3af" }} tickFormatter={(v) => `₱${(v / 1000).toFixed(0)}k`} />
               <Tooltip
-                contentStyle={{ borderRadius: "12px", border: "none", boxShadow: "0 4px 20px rgba(0,0,0,0.1)", fontSize: 12 }}
+                contentStyle={{ borderRadius: "12px", border: "none", boxShadow: "0 4px 20px rgba(0,0,0,0.1)", fontSize: 12, backgroundColor: isDark ? "#1e293b" : "#ffffff", color: isDark ? "#f1f5f9" : "#1f2937" }}
                 formatter={(val, name) => [`₱${Number(val).toLocaleString()}`, name === "sales" ? "Sales" : "Expenses"]}
               />
-              <Legend iconType="circle" iconSize={8} wrapperStyle={{ fontSize: 11 }} />
+              <Legend iconType="circle" iconSize={8} wrapperStyle={{ fontSize: 11, color: isDark ? "#d1d5db" : "#000000" }} />
               <Bar dataKey="sales" fill="#f97316" radius={[6, 6, 0, 0]} name="sales" />
               <Bar dataKey="expenses" fill="#ef4444" radius={[6, 6, 0, 0]} name="expenses" />
             </BarChart>
@@ -465,11 +476,11 @@ export function Reports() {
           <p className="text-xs text-gray-400 dark:text-gray-500 mb-4">Gross profit over time</p>
           <ResponsiveContainer width="100%" height={220}>
             <LineChart data={chartData.map((d) => ({ ...d, profit: d.sales - (d.expenses || 0) }))}>
-              <CartesianGrid strokeDasharray="3 3" stroke="#f3f4f6" />
-              <XAxis dataKey="label" tick={{ fontSize: 10, fill: "#9ca3af" }} />
-              <YAxis tick={{ fontSize: 10, fill: "#9ca3af" }} tickFormatter={(v) => `₱${(v / 1000).toFixed(0)}k`} />
+              <CartesianGrid strokeDasharray="3 3" stroke={isDark ? "#475569" : "#f3f4f6"} />
+              <XAxis dataKey="label" tick={{ fontSize: 10, fill: isDark ? "#9ca3af" : "#9ca3af" }} />
+              <YAxis tick={{ fontSize: 10, fill: isDark ? "#9ca3af" : "#9ca3af" }} tickFormatter={(v) => `₱${(v / 1000).toFixed(0)}k`} />
               <Tooltip
-                contentStyle={{ borderRadius: "12px", border: "none", boxShadow: "0 4px 20px rgba(0,0,0,0.1)", fontSize: 12 }}
+                contentStyle={{ borderRadius: "12px", border: "none", boxShadow: "0 4px 20px rgba(0,0,0,0.1)", fontSize: 12, backgroundColor: isDark ? "#1e293b" : "#ffffff", color: isDark ? "#f1f5f9" : "#1f2937" }}
                 formatter={(val) => [`₱${Number(val).toLocaleString()}`, "Profit"]}
               />
               <Line type="monotone" dataKey="profit" stroke="#22c55e" strokeWidth={2.5} dot={{ fill: "#22c55e", r: 4 }} />
@@ -497,20 +508,20 @@ export function Reports() {
         ) : (
           <div className="p-4 space-y-5">
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
-              <div className="rounded-xl border border-orange-100 bg-orange-50 p-3">
-                <p className="text-xs text-gray-500 dark:text-gray-400">Total Used Cost</p>
-                <p className="text-xl font-bold text-orange-600">₱{Number(consumablesReport.summary.totalUsedCost || 0).toLocaleString()}</p>
+              <div className={`rounded-xl border ${isDark ? 'border-orange-900 bg-slate-800' : 'border-orange-100 bg-orange-50'} p-3`}>
+                <p className={`text-xs ${isDark ? 'text-gray-400' : 'text-gray-500'}`}>Total Used Cost</p>
+                <p className={`text-xl font-bold ${isDark ? 'text-orange-400' : 'text-orange-600'}`}>₱{Number(consumablesReport.summary.totalUsedCost || 0).toLocaleString()}</p>
               </div>
-              <div className="rounded-xl border border-blue-100 bg-blue-50 p-3">
-                <p className="text-xs text-gray-500 dark:text-gray-400">LPG Used</p>
-                <p className="text-xl font-bold text-blue-600">{lpgUsed.toLocaleString()}</p>
+              <div className={`rounded-xl border ${isDark ? 'border-blue-900 bg-slate-800' : 'border-blue-100 bg-blue-50'} p-3`}>
+                <p className={`text-xs ${isDark ? 'text-gray-400' : 'text-gray-500'}`}>LPG Used</p>
+                <p className={`text-xl font-bold ${isDark ? 'text-blue-400' : 'text-blue-600'}`}>{lpgUsed.toLocaleString()}</p>
               </div>
-              <div className="rounded-xl border border-emerald-100 bg-emerald-50 p-3">
-                <p className="text-xs text-gray-500 dark:text-gray-400">Cooking Oil Used (L)</p>
-                <p className="text-xl font-bold text-emerald-600">{cookingOilUsed.toLocaleString()}</p>
+              <div className={`rounded-xl border ${isDark ? 'border-emerald-900 bg-slate-800' : 'border-emerald-100 bg-emerald-50'} p-3`}>
+                <p className={`text-xs ${isDark ? 'text-gray-400' : 'text-gray-500'}`}>Cooking Oil Used (L)</p>
+                <p className={`text-xl font-bold ${isDark ? 'text-emerald-400' : 'text-emerald-600'}`}>{cookingOilUsed.toLocaleString()}</p>
               </div>
-              <div className="rounded-xl border border-indigo-100 bg-indigo-50 p-3">
-                <p className="text-xs text-gray-500 dark:text-gray-400">Engine Oil Used (L)</p>
+              <div className={`rounded-xl border ${isDark ? 'border-indigo-900 bg-slate-800' : 'border-indigo-100 bg-indigo-50'} p-3`}>
+                <p className={`text-xs ${isDark ? 'text-gray-400' : 'text-gray-500'}`}>Engine Oil Used (L)</p>
                 <p className="text-xl font-bold text-indigo-600">{engineOilUsed.toLocaleString()}</p>
               </div>
             </div>
