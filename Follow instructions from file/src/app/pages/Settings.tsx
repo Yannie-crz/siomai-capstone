@@ -352,7 +352,7 @@ export function Settings() {
   const tabs = allTabs.filter((t) => t.roles.includes(currentUser?.role ?? "vendor"));
 
   return (
-    <div className={`p-4 sm:p-6 space-y-6 ${isDark ? 'bg-slate-900 min-h-screen' : ''}`}>
+    <div className={`p-4 sm:p-6 space-y-6 ${isDark ? 'bg-slate-950 min-h-screen' : ''}`}>
       {/* Header */}
       <div className="flex items-center justify-between">
         <div>
@@ -366,7 +366,7 @@ export function Settings() {
       <div className="flex flex-col lg:flex-row gap-6">
         {/* Sidebar */}
         <div className="w-full lg:w-52 flex-shrink-0">
-          <div className={`${isDark ? 'bg-slate-800 border-slate-700' : 'bg-white border-gray-100'} rounded-2xl shadow-sm border p-2 flex flex-row lg:flex-col gap-1 overflow-x-auto`}>
+          <div className={`${isDark ? 'bg-slate-900 border-slate-800' : 'bg-white border-gray-100'} rounded-2xl shadow-sm border p-2 flex flex-row lg:flex-col gap-1 overflow-x-auto`}>
             {tabs.map((tab) => (
               <button
                 key={tab.id}
@@ -374,7 +374,7 @@ export function Settings() {
                 className={`flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition-all flex-1 lg:flex-none ${
                   activeTab === tab.id
                     ? isDark ? "bg-orange-600 text-orange-50" : "bg-orange-50 text-orange-600"
-                    : isDark ? "text-gray-400 hover:bg-slate-700" : "text-gray-500 hover:bg-gray-50"
+                    : isDark ? "text-gray-400 hover:bg-slate-800" : "text-gray-500 hover:bg-gray-50"
                 }`}
               >
                 <tab.icon className={`w-4 h-4 flex-shrink-0 ${activeTab === tab.id ? (isDark ? "text-orange-300" : "text-orange-500") : (isDark ? "text-gray-500" : "text-gray-400")}`} />
@@ -402,8 +402,8 @@ export function Settings() {
 
           {/* Profile Tab */}
           {activeTab === "profile" && (
-            <div className={`${isDark ? 'bg-slate-800 border-slate-700' : 'bg-white border-gray-100'} rounded-2xl p-4 sm:p-6 shadow-sm border space-y-5`}>
-              <div className={`flex items-center gap-4 pb-5 border-b ${isDark ? 'border-slate-700' : 'border-gray-100'}`}>
+            <div className={`${isDark ? 'bg-slate-900 border-slate-800' : 'bg-white border-gray-100'} rounded-2xl p-4 sm:p-6 shadow-sm border space-y-5`}>
+              <div className={`flex items-center gap-4 pb-5 border-b ${isDark ? 'border-slate-800' : 'border-gray-100'}`}>
                 <div className={`w-16 h-16 rounded-2xl flex items-center justify-center ${isAdmin ? (isDark ? "bg-orange-600" : "bg-orange-100") : (isDark ? "bg-blue-700" : "bg-blue-100")}`}>
                   <span className={`text-2xl font-bold ${isAdmin ? (isDark ? "text-orange-100" : "text-orange-600") : (isDark ? "text-blue-200" : "text-blue-600")}`}>
                     {currentUser?.initials}
@@ -430,14 +430,14 @@ export function Settings() {
                       value={profile[f.key]}
                       disabled={f.disabled}
                       onChange={(e) => setProfile({ ...profile, [f.key]: e.target.value })}
-                      className={`w-full px-3 py-2.5 rounded-xl border ${isDark ? 'border-slate-600 bg-slate-700 text-white' : 'border-gray-200 bg-gray-50 text-gray-800'} text-sm disabled:opacity-50 disabled:cursor-not-allowed focus:outline-none focus:ring-2 ${isDark ? 'focus:ring-orange-500' : 'focus:ring-orange-400'}`}
+                      className={`w-full px-3 py-2.5 rounded-xl border ${isDark ? 'border-slate-800 bg-slate-800 text-white' : 'border-gray-200 bg-gray-50 text-gray-800'} text-sm disabled:opacity-50 disabled:cursor-not-allowed focus:outline-none focus:ring-2 ${isDark ? 'focus:ring-orange-500' : 'focus:ring-orange-400'}`}
                     />
                   </div>
                 ))}
               </div>
-              <div className={`pt-4 border-t ${isDark ? 'border-slate-700' : 'border-gray-100'}`}>
+              <div className={`pt-4 border-t ${isDark ? 'border-slate-800' : 'border-gray-100'}`}>
                 <h4 className={`text-sm font-semibold ${isDark ? 'text-gray-300' : 'text-gray-700'} mb-3`}>Preferences</h4>
-                <div className={`flex items-center justify-between py-3 border-b ${isDark ? 'border-slate-700' : 'border-gray-50'}`}>
+                <div className={`flex items-center justify-between py-3 border-b ${isDark ? 'border-slate-800' : 'border-gray-50'}`}>
                   <div className="flex items-center gap-3">
                     {getDarkMode() ? <Moon className="w-5 h-5 text-orange-400" /> : <Sun className="w-5 h-5 text-amber-500" />}
                     <div>
@@ -463,8 +463,8 @@ export function Settings() {
 
           {/* Team Tab — Admin only */}
           {activeTab === "team" && isAdmin && (
-            <div className={`${isDark ? 'bg-slate-800 border-slate-700' : 'bg-white border-gray-100'} rounded-2xl p-4 sm:p-6 shadow-sm border space-y-5`}>
-              <div className={`flex items-center gap-3 pb-4 border-b ${isDark ? 'border-slate-700' : 'border-gray-100'}`}>
+            <div className={`${isDark ? 'bg-slate-900 border-slate-800' : 'bg-white border-gray-100'} rounded-2xl p-4 sm:p-6 shadow-sm border space-y-5`}>
+              <div className={`flex items-center gap-3 pb-4 border-b ${isDark ? 'border-slate-800' : 'border-gray-100'}`}>
                 <div className={`w-10 h-10 ${isDark ? 'bg-blue-700' : 'bg-blue-500'} rounded-xl flex items-center justify-center`}>
                   <UserPlus className="w-5 h-5 text-white" />
                 </div>
@@ -486,7 +486,7 @@ export function Settings() {
                 </div>
               )}
 
-              <div className={`space-y-4 pb-4 border-b ${isDark ? 'border-slate-700' : 'border-gray-100'}`}>
+              <div className={`space-y-4 pb-4 border-b ${isDark ? 'border-slate-800' : 'border-gray-100'}`}>
                 <h4 className={`font-semibold ${isDark ? 'text-gray-300' : 'text-gray-700'} text-sm`}>Add New Vendor Account</h4>
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                   <input
@@ -494,28 +494,28 @@ export function Settings() {
                     placeholder="Vendor Name"
                     value={newVendor.name}
                     onChange={(e) => setNewVendor({ ...newVendor, name: e.target.value })}
-                    className={`px-3 py-2.5 rounded-xl border ${isDark ? 'border-slate-600 bg-slate-700 text-white placeholder-gray-400' : 'border-gray-200 bg-gray-50 text-gray-800'} text-sm focus:outline-none focus:ring-2 focus:ring-blue-400`}
+                    className={`px-3 py-2.5 rounded-xl border ${isDark ? 'border-slate-800 bg-slate-800 text-white placeholder-gray-400' : 'border-gray-200 bg-gray-50 text-gray-800'} text-sm focus:outline-none focus:ring-2 focus:ring-blue-400`}
                   />
                   <input
                     type="email"
                     placeholder="Email Address"
                     value={newVendor.email}
                     onChange={(e) => setNewVendor({ ...newVendor, email: e.target.value })}
-                    className={`px-3 py-2.5 rounded-xl border ${isDark ? 'border-slate-600 bg-slate-700 text-white placeholder-gray-400' : 'border-gray-200 bg-gray-50 text-gray-800'} text-sm focus:outline-none focus:ring-2 focus:ring-blue-400`}
+                    className={`px-3 py-2.5 rounded-xl border ${isDark ? 'border-slate-800 bg-slate-800 text-white placeholder-gray-400' : 'border-gray-200 bg-gray-50 text-gray-800'} text-sm focus:outline-none focus:ring-2 focus:ring-blue-400`}
                   />
                   <input
                     type="password"
                     placeholder="Password"
                     value={newVendor.password}
                     onChange={(e) => setNewVendor({ ...newVendor, password: e.target.value })}
-                    className={`px-3 py-2.5 rounded-xl border ${isDark ? 'border-slate-600 bg-slate-700 text-white placeholder-gray-400' : 'border-gray-200 bg-gray-50 text-gray-800'} text-sm focus:outline-none focus:ring-2 focus:ring-blue-400`}
+                    className={`px-3 py-2.5 rounded-xl border ${isDark ? 'border-slate-800 bg-slate-800 text-white placeholder-gray-400' : 'border-gray-200 bg-gray-50 text-gray-800'} text-sm focus:outline-none focus:ring-2 focus:ring-blue-400`}
                   />
                   <input
                     type="password"
                     placeholder="Confirm Password"
                     value={newVendor.passwordConfirm}
                     onChange={(e) => setNewVendor({ ...newVendor, passwordConfirm: e.target.value })}
-                    className={`px-3 py-2.5 rounded-xl border ${isDark ? 'border-slate-600 bg-slate-700 text-white placeholder-gray-400' : 'border-gray-200 bg-gray-50 text-gray-800'} text-sm focus:outline-none focus:ring-2 focus:ring-blue-400`}
+                    className={`px-3 py-2.5 rounded-xl border ${isDark ? 'border-slate-800 bg-slate-800 text-white placeholder-gray-400' : 'border-gray-200 bg-gray-50 text-gray-800'} text-sm focus:outline-none focus:ring-2 focus:ring-blue-400`}
                   />
                 </div>
                 <button
@@ -533,7 +533,7 @@ export function Settings() {
                 ) : (
                   <div className="space-y-2 max-h-96 overflow-y-auto">
                     {(Array.isArray(team) ? team : []).filter((u: any) => u.role === 'vendor').map((vendor: any) => (
-                      <div key={vendor.id} className={`flex items-center justify-between p-3 ${isDark ? 'bg-slate-700 border-slate-600' : 'bg-gray-50 border-gray-100'} rounded-xl border`}>
+                      <div key={vendor.id} className={`flex items-center justify-between p-3 ${isDark ? 'bg-slate-800 border-slate-800' : 'bg-gray-50 border-gray-100'} rounded-xl border`}>
                         <div className="flex items-center gap-3">
                           <div className={`w-8 h-8 ${isDark ? 'bg-blue-900' : 'bg-blue-100'} rounded-lg flex items-center justify-center`}>
                             <span className={`text-xs font-bold ${isDark ? 'text-blue-300' : 'text-blue-600'}`}>{vendor.initials}</span>
@@ -564,8 +564,8 @@ export function Settings() {
 
           {/* Business Tab — Admin only */}
           {activeTab === "business" && isAdmin && (
-            <div className={`${isDark ? 'bg-slate-800 border-slate-700' : 'bg-white border-gray-100'} rounded-2xl p-4 sm:p-6 shadow-sm border space-y-5`}>
-              <div className={`flex items-center gap-3 pb-4 border-b ${isDark ? 'border-slate-700' : 'border-gray-100'}`}>
+            <div className={`${isDark ? 'bg-slate-900 border-slate-800' : 'bg-white border-gray-100'} rounded-2xl p-4 sm:p-6 shadow-sm border space-y-5`}>
+              <div className={`flex items-center gap-3 pb-4 border-b ${isDark ? 'border-slate-800' : 'border-gray-100'}`}>
                 <img src="/siomai-logo.png" alt="BCD Siomai" className="w-10 h-10" />
                 <div>
                   <h3 className={`font-semibold ${isDark ? 'text-white' : 'text-gray-800'}`}>Business Configuration</h3>
@@ -584,7 +584,7 @@ export function Settings() {
                       value={business[f.key]}
                       onChange={(e) => setBusiness({ ...business, [f.key]: e.target.value })}
                       disabled={businessLoading}
-                      className={`w-full px-3 py-2.5 rounded-xl border ${isDark ? 'border-slate-600 bg-slate-700 text-white' : 'border-gray-200 bg-gray-50 text-gray-800'} text-sm focus:outline-none focus:ring-2 ${isDark ? 'focus:ring-orange-500' : 'focus:ring-orange-400'}`}
+                      className={`w-full px-3 py-2.5 rounded-xl border ${isDark ? 'border-slate-800 bg-slate-800 text-white' : 'border-gray-200 bg-gray-50 text-gray-800'} text-sm focus:outline-none focus:ring-2 ${isDark ? 'focus:ring-orange-500' : 'focus:ring-orange-400'}`}
                     />
                   </div>
                 ))}
@@ -595,12 +595,12 @@ export function Settings() {
                     value={business.dailyTarget}
                     onChange={(e) => setBusiness({ ...business, dailyTarget: Number(e.target.value) })}
                     disabled={businessLoading}
-                    className={`w-full px-3 py-2.5 rounded-xl border ${isDark ? 'border-slate-600 bg-slate-700 text-white' : 'border-gray-200 bg-gray-50 text-gray-800'} text-sm focus:outline-none focus:ring-2 ${isDark ? 'focus:ring-orange-500' : 'focus:ring-orange-400'}`}
+                    className={`w-full px-3 py-2.5 rounded-xl border ${isDark ? 'border-slate-800 bg-slate-800 text-white' : 'border-gray-200 bg-gray-50 text-gray-800'} text-sm focus:outline-none focus:ring-2 ${isDark ? 'focus:ring-orange-500' : 'focus:ring-orange-400'}`}
                   />
                 </div>
               </div>
 
-              <div className={`pt-4 border-t ${isDark ? 'border-slate-700' : 'border-gray-100'} space-y-3`}>
+              <div className={`pt-4 border-t ${isDark ? 'border-slate-800' : 'border-gray-100'} space-y-3`}>
                 <div className="flex items-center justify-between">
                   <h4 className={`text-sm font-semibold ${isDark ? 'text-gray-300' : 'text-gray-700'}`}>Cart Units</h4>
                   <span className={`text-xs ${isDark ? 'text-gray-500' : 'text-gray-400'}`}>{cartUnits.length} total</span>
@@ -626,7 +626,7 @@ export function Settings() {
                       max={50}
                       value={cartCountToAdd}
                       onChange={(e) => setCartCountToAdd(Number(e.target.value))}
-                      className={`w-full px-3 py-2.5 rounded-xl border ${isDark ? 'border-slate-600 bg-slate-700 text-white' : 'border-gray-200 bg-gray-50 text-gray-800'} text-sm focus:outline-none focus:ring-2 ${isDark ? 'focus:ring-orange-500' : 'focus:ring-orange-400'}`}
+                      className={`w-full px-3 py-2.5 rounded-xl border ${isDark ? 'border-slate-800 bg-slate-800 text-white' : 'border-gray-200 bg-gray-50 text-gray-800'} text-sm focus:outline-none focus:ring-2 ${isDark ? 'focus:ring-orange-500' : 'focus:ring-orange-400'}`}
                     />
                   </div>
                   <button
@@ -640,7 +640,7 @@ export function Settings() {
                 {cartUnits.length > 0 && (
                   <div className="flex flex-wrap gap-2">
                     {cartUnits.map((c) => (
-                      <span key={c.id} className={`px-2.5 py-1 ${isDark ? 'bg-slate-700 border-slate-600 text-gray-400' : 'bg-gray-50 border-gray-200 text-gray-600'} border rounded-full text-xs`}>
+                      <span key={c.id} className={`px-2.5 py-1 ${isDark ? 'bg-slate-800 border-slate-800 text-gray-400' : 'bg-gray-50 border-gray-200 text-gray-600'} border rounded-full text-xs`}>
                         {c.name}
                       </span>
                     ))}
@@ -656,8 +656,8 @@ export function Settings() {
 
           {/* Notifications Tab */}
           {activeTab === "notifications" && (
-            <div className={`${isDark ? 'bg-slate-800 border-slate-700' : 'bg-white border-gray-100'} rounded-2xl p-4 sm:p-6 shadow-sm border space-y-4`}>
-              <h3 className={`font-semibold ${isDark ? 'text-white border-slate-700' : 'text-gray-800 border-gray-100'} pb-3 border-b`}>Notification Preferences</h3>
+            <div className={`${isDark ? 'bg-slate-900 border-slate-800' : 'bg-white border-gray-100'} rounded-2xl p-4 sm:p-6 shadow-sm border space-y-4`}>
+              <h3 className={`font-semibold ${isDark ? 'text-white border-slate-800' : 'text-gray-800 border-gray-100'} pb-3 border-b`}>Notification Preferences</h3>
               {[
                 { key: "lowStock" as const, label: "Low Stock Alerts", desc: "Get notified when items are running low", roles: ["admin", "vendor"] },
                 { key: "dailySummary" as const, label: "Daily Summary", desc: "End-of-day sales and expense summary", roles: ["admin"] },
@@ -665,7 +665,7 @@ export function Settings() {
                 { key: "expenseReminder" as const, label: "Expense Reminder", desc: "Remind to log daily expenses", roles: ["admin", "vendor"] },
                 { key: "weeklyReport" as const, label: "Weekly Report", desc: "Auto-generate weekly performance report", roles: ["admin"] },
               ].filter((n) => n.roles.includes(currentUser?.role ?? "vendor")).map((n) => (
-                <div key={n.key} className={`flex items-center justify-between py-3 border-b ${isDark ? 'border-slate-700' : 'border-gray-50'} last:border-0`}>
+                <div key={n.key} className={`flex items-center justify-between py-3 border-b ${isDark ? 'border-slate-800' : 'border-gray-50'} last:border-0`}>
                   <div>
                     <p className={`text-sm font-medium ${isDark ? 'text-gray-300' : 'text-gray-700'}`}>{n.label}</p>
                     <p className={`text-xs ${isDark ? 'text-gray-500' : 'text-gray-400'}`}>{n.desc}</p>
@@ -673,7 +673,7 @@ export function Settings() {
                   <button
                     onClick={() => setNotifications({ ...notifications, [n.key]: !notifications[n.key] })}
                     disabled={notifLoading}
-                    className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors duration-200 ${notifications[n.key] ? (isDark ? "bg-orange-600" : "bg-orange-500") : (isDark ? "bg-slate-700" : "bg-gray-200")}`}
+                    className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors duration-200 ${notifications[n.key] ? (isDark ? "bg-orange-600" : "bg-orange-500") : (isDark ? "bg-slate-800" : "bg-gray-200")}`}
                   >
                     <span className={`inline-block h-4 w-4 transform rounded-full bg-white shadow transition-transform duration-200 ${notifications[n.key] ? "translate-x-6" : "translate-x-1"}`} />
                   </button>
@@ -688,8 +688,8 @@ export function Settings() {
 
           {/* Security Tab */}
           {activeTab === "security" && (
-            <div className={`${isDark ? 'bg-slate-800 border-slate-700' : 'bg-white border-gray-100'} rounded-2xl p-4 sm:p-6 shadow-sm border space-y-5`}>
-              <h3 className={`font-semibold ${isDark ? 'text-white border-slate-700' : 'text-gray-800 border-gray-100'} pb-3 border-b`}>Security Settings</h3>
+            <div className={`${isDark ? 'bg-slate-900 border-slate-800' : 'bg-white border-gray-100'} rounded-2xl p-4 sm:p-6 shadow-sm border space-y-5`}>
+              <h3 className={`font-semibold ${isDark ? 'text-white border-slate-800' : 'text-gray-800 border-gray-100'} pb-3 border-b`}>Security Settings</h3>
 
               <div className="space-y-4">
                 <div>
@@ -697,7 +697,7 @@ export function Settings() {
                   <input type="password" placeholder="Enter current password"
                     value={password.current}
                     onChange={(e) => setPassword({ ...password, current: e.target.value })}
-                    className={`w-full px-3 py-2.5 rounded-xl border ${isDark ? 'border-slate-600 bg-slate-700 text-white placeholder-gray-400' : 'border-gray-200 bg-gray-50 text-gray-800'} text-sm focus:outline-none focus:ring-2 ${isDark ? 'focus:ring-orange-500' : 'focus:ring-orange-400'}`} />
+                    className={`w-full px-3 py-2.5 rounded-xl border ${isDark ? 'border-slate-800 bg-slate-800 text-white placeholder-gray-400' : 'border-gray-200 bg-gray-50 text-gray-800'} text-sm focus:outline-none focus:ring-2 ${isDark ? 'focus:ring-orange-500' : 'focus:ring-orange-400'}`} />
                 </div>
                 <div>
                   <label className={`text-sm font-medium ${isDark ? 'text-gray-400' : 'text-gray-600'} block mb-1`}>New Password</label>
@@ -705,7 +705,7 @@ export function Settings() {
                     <input type={showPassword ? "text" : "password"} placeholder="Enter new password"
                       value={password.newPass}
                       onChange={(e) => setPassword({ ...password, newPass: e.target.value })}
-                      className={`w-full px-3 py-2.5 pr-10 rounded-xl border ${isDark ? 'border-slate-600 bg-slate-700 text-white placeholder-gray-400' : 'border-gray-200 bg-gray-50 text-gray-800'} text-sm focus:outline-none focus:ring-2 ${isDark ? 'focus:ring-orange-500' : 'focus:ring-orange-400'}`} />
+                      className={`w-full px-3 py-2.5 pr-10 rounded-xl border ${isDark ? 'border-slate-800 bg-slate-800 text-white placeholder-gray-400' : 'border-gray-200 bg-gray-50 text-gray-800'} text-sm focus:outline-none focus:ring-2 ${isDark ? 'focus:ring-orange-500' : 'focus:ring-orange-400'}`} />
                     <button type="button" onClick={() => setShowPassword(!showPassword)}
                       className={`absolute right-3 top-1/2 -translate-y-1/2 ${isDark ? 'text-gray-500 hover:text-gray-400' : 'text-gray-400 hover:text-gray-600'}`}>
                       {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
@@ -717,7 +717,7 @@ export function Settings() {
                   <input type="password" placeholder="Confirm new password"
                     value={password.confirm}
                     onChange={(e) => setPassword({ ...password, confirm: e.target.value })}
-                    className={`w-full px-3 py-2.5 rounded-xl border ${isDark ? 'border-slate-600 bg-slate-700 text-white placeholder-gray-400' : 'border-gray-200 bg-gray-50 text-gray-800'} text-sm focus:outline-none focus:ring-2 ${isDark ? 'focus:ring-orange-500' : 'focus:ring-orange-400'}`} />
+                    className={`w-full px-3 py-2.5 rounded-xl border ${isDark ? 'border-slate-800 bg-slate-800 text-white placeholder-gray-400' : 'border-gray-200 bg-gray-50 text-gray-800'} text-sm focus:outline-none focus:ring-2 ${isDark ? 'focus:ring-orange-500' : 'focus:ring-orange-400'}`} />
                 </div>
               </div>
               <button onClick={handleSavePassword}
