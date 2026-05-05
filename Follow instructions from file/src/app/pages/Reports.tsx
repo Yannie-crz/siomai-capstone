@@ -423,17 +423,17 @@ export function Reports() {
       {/* Summary Cards */}
       <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-4">
         {[
-          { label: "Total Sales", value: `₱${totalSales.toLocaleString()}`, sub: `${reportType} period`, icon: TrendingUp, color: "bg-orange-50 text-orange-600" },
-          { label: "Total Expenses", value: `₱${totalExpenses.toLocaleString()}`, sub: `${reportType} period`, icon: TrendingDown, color: "bg-red-50 text-red-600" },
-          { label: "Gross Profit", value: `${grossProfit >= 0 ? "+" : ""}₱${grossProfit.toLocaleString()}`, sub: "Sales − Expenses", icon: DollarSign, color: grossProfit >= 0 ? "bg-green-50 text-green-600" : "bg-red-50 text-red-600" },
-          { label: "Profit Margin", value: `${profitMargin}%`, sub: "Gross / Sales", icon: FileText, color: "bg-blue-50 text-blue-600" },
+          { label: "Total Sales", value: `₱${totalSales.toLocaleString()}`, sub: `${reportType} period`, icon: TrendingUp, lightBg: "bg-orange-50", darkBg: "dark:bg-slate-800", color: "text-orange-600 dark:text-orange-400" },
+          { label: "Total Expenses", value: `₱${totalExpenses.toLocaleString()}`, sub: `${reportType} period`, icon: TrendingDown, lightBg: "bg-red-50", darkBg: "dark:bg-slate-800", color: "text-red-600 dark:text-red-400" },
+          { label: "Gross Profit", value: `${grossProfit >= 0 ? "+" : ""}₱${grossProfit.toLocaleString()}`, sub: "Sales − Expenses", icon: DollarSign, lightBg: grossProfit >= 0 ? "bg-green-50" : "bg-red-50", darkBg: "dark:bg-slate-800", color: grossProfit >= 0 ? "text-green-600 dark:text-green-400" : "text-red-600 dark:text-red-400" },
+          { label: "Profit Margin", value: `${profitMargin}%`, sub: "Gross / Sales", icon: FileText, lightBg: "bg-blue-50", darkBg: "dark:bg-slate-800", color: "text-blue-600 dark:text-blue-400" },
         ].map((c) => (
-          <div key={c.label} className={`${c.color.split(" ")[0]} rounded-2xl p-4`}>
+          <div key={c.label} className={`${c.lightBg} ${c.darkBg} rounded-2xl p-4 border border-gray-100 dark:border-slate-700`}>
             <div className="flex items-center gap-2 mb-2">
-              <c.icon className={`w-4 h-4 ${c.color.split(" ")[1]}`} />
+              <c.icon className={`w-4 h-4 ${c.color}`} />
               <p className="text-xs text-gray-500 dark:text-gray-400">{c.label}</p>
             </div>
-            <p className={`text-2xl font-bold ${c.color.split(" ")[1]}`}>{c.value}</p>
+            <p className={`text-2xl font-bold ${c.color}`}>{c.value}</p>
             <p className="text-xs text-gray-400 dark:text-gray-500 mt-1">{c.sub}</p>
           </div>
         ))}

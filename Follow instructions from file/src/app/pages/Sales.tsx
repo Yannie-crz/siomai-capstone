@@ -410,11 +410,11 @@ export function Sales() {
       {/* Stats */}
       <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4">
         {[
-          { label: "Today's Revenue", value: `₱${todaySales.toLocaleString()}`, color: "text-orange-500", bg: "bg-orange-50" },
-          { label: "Transactions Today", value: todayTxnCount, color: "text-blue-600", bg: "bg-blue-50" },
-          { label: "Cash Sales", value: `₱${todayCashSales.toLocaleString()}`, color: "text-green-600", bg: "bg-green-50" },
+          { label: "Today's Revenue", value: `₱${todaySales.toLocaleString()}`, lightBg: "bg-orange-50", darkBg: "dark:bg-slate-800", color: "text-orange-600 dark:text-orange-400" },
+          { label: "Transactions Today", value: todayTxnCount, lightBg: "bg-blue-50", darkBg: "dark:bg-slate-800", color: "text-blue-600 dark:text-blue-400" },
+          { label: "Cash Sales", value: `₱${todayCashSales.toLocaleString()}`, lightBg: "bg-green-50", darkBg: "dark:bg-slate-800", color: "text-green-600 dark:text-green-400" },
         ].map((s) => (
-          <div key={s.label} className={`${s.bg} rounded-2xl p-4`}>
+          <div key={s.label} className={`${s.lightBg} ${s.darkBg} rounded-2xl p-4 border border-gray-100 dark:border-slate-700`}>
             <p className={`text-xl font-bold ${s.color}`}>{s.value}</p>
             <p className="text-sm text-gray-500 dark:text-gray-400 mt-0.5">{s.label}</p>
           </div>

@@ -94,37 +94,37 @@ export function Expenses() {
 
       {/* Summary Cards */}
       <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-4">
-        <div className="bg-red-50 rounded-2xl p-4">
+        <div className="bg-red-50 dark:bg-slate-800 rounded-2xl p-4 border border-gray-100 dark:border-slate-700">
           <div className="flex items-center gap-2 mb-2">
-            <TrendingDown className="w-4 h-4 text-red-500" />
+            <TrendingDown className="w-4 h-4 text-red-600 dark:text-red-400" />
             <p className="text-xs text-gray-500 dark:text-gray-400">Today's Expenses</p>
           </div>
-          <p className="text-2xl font-bold text-red-600">₱{todayExpenses.toLocaleString()}</p>
+          <p className="text-2xl font-bold text-red-600 dark:text-red-400">₱{todayExpenses.toLocaleString()}</p>
         </div>
         {isAdmin && (
           <>
-            <div className="bg-orange-50 rounded-2xl p-4">
+            <div className="bg-orange-50 dark:bg-slate-800 rounded-2xl p-4 border border-gray-100 dark:border-slate-700">
               <div className="flex items-center gap-2 mb-2">
-                <DollarSign className="w-4 h-4 text-orange-500" />
+                <DollarSign className="w-4 h-4 text-orange-600 dark:text-orange-400" />
                 <p className="text-xs text-gray-500 dark:text-gray-400">Total (All Records)</p>
               </div>
-              <p className="text-2xl font-bold text-orange-600">₱{totalExpenses.toLocaleString()}</p>
+              <p className="text-2xl font-bold text-orange-600 dark:text-orange-400">₱{totalExpenses.toLocaleString()}</p>
             </div>
-            <div className={`${netProfit >= 0 ? "bg-green-50" : "bg-red-50"} rounded-2xl p-4`}>
+            <div className={`${netProfit >= 0 ? "bg-green-50 dark:bg-slate-800" : "bg-red-50 dark:bg-slate-800"} rounded-2xl p-4 border border-gray-100 dark:border-slate-700`}>
               <div className="flex items-center gap-2 mb-2">
-                <TrendingUp className={`w-4 h-4 ${netProfit >= 0 ? "text-green-500" : "text-red-500"}`} />
+                <TrendingUp className={`w-4 h-4 ${netProfit >= 0 ? "text-green-600 dark:text-green-400" : "text-red-600 dark:text-red-400"}`} />
                 <p className="text-xs text-gray-500 dark:text-gray-400">Net Profit (Today)</p>
               </div>
-              <p className={`text-2xl font-bold ${netProfit >= 0 ? "text-green-600" : "text-red-600"}`}>
+              <p className={`text-2xl font-bold ${netProfit >= 0 ? "text-green-600 dark:text-green-400" : "text-red-600 dark:text-red-400"}`}>
                 {netProfit >= 0 ? "+" : ""}₱{netProfit.toLocaleString()}
               </p>
             </div>
-            <div className="bg-blue-50 rounded-2xl p-4">
+            <div className="bg-blue-50 dark:bg-slate-800 rounded-2xl p-4 border border-gray-100 dark:border-slate-700">
               <div className="flex items-center gap-2 mb-2">
-                <CalendarDays className="w-4 h-4 text-blue-500" />
+                <CalendarDays className="w-4 h-4 text-blue-600 dark:text-blue-400" />
                 <p className="text-xs text-gray-500 dark:text-gray-400">Today's Sales</p>
               </div>
-              <p className="text-2xl font-bold text-blue-600">₱{todaySales.toLocaleString()}</p>
+              <p className="text-2xl font-bold text-blue-600 dark:text-blue-400">₱{todaySales.toLocaleString()}</p>
             </div>
           </>
         )}

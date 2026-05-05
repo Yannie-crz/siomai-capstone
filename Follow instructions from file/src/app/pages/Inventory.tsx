@@ -32,6 +32,7 @@ export function Inventory() {
   const [editValues, setEditValues] = useState<Partial<InventoryItem>>({});
   const [showAddModal, setShowAddModal] = useState(false);
   const [vendorDispatchItems, setVendorDispatchItems] = useState<any[]>([]);
+  const [isDark, setIsDark] = useState(false);
   const [mobileView, setMobileView] = useState<"cards" | "table">(() => {
     if (typeof window === "undefined") return "cards";
     return (localStorage.getItem("bcd_mobile_view") as "cards" | "table") || "cards";
@@ -40,6 +41,16 @@ export function Inventory() {
     name: "", category: "siomai", beginningStock: 0,
     currentStock: 0, reorderLevel: 0, unit: "pcs", price: 0,
   });
+
+  useEffect(() => {
+    const darkMode = localStorage.getItem('darkMode') === 'true';
+    setIsDark(darkMode);
+    const handleDarkModeChange = (e: any) => {
+      setIsDark(e.detail.isDark);
+    };
+    window.addEventListener('darkModeChange', handleDarkModeChange);
+    return () => window.removeEventListener('darkModeChange', handleDarkModeChange);
+  }, []);
 
   useEffect(() => {
     localStorage.setItem("bcd_mobile_view", mobileView);
@@ -149,12 +160,12 @@ export function Inventory() {
       {/* Stats Row */}
       <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-4">
         {[
-          { label: "Total Items", value: displayInventory.length, color: "text-orange-500", bg: "bg-orange-50" },
-          { label: "Low Stock", value: isVendor ? 0 : lowStockItems.length, color: "text-red-500", bg: "bg-red-50" },
-          { label: "Out of Stock", value: displayInventory.filter((i) => Number(i.currentStock) === 0).length, color: "text-gray-600 dark:text-gray-400", bg: "bg-gray-100 dark:bg-slate-800" },
-          { label: "Good Stock", value: displayInventory.filter((i) => Number(i.currentStock) > Number(i.reorderLevel)).length, color: "text-green-600", bg: "bg-green-50" },
+          { label: "Total Items", value: displayInventory.length, lightBg: "bg-orange-50", darkBg: "dark:bg-slate-800", color: "text-orange-600 dark:text-orange-400" },
+          { label: "Low Stock", value: isVendor ? 0 : lowStockItems.length, lightBg: "bg-red-50", darkBg: "dark:bg-slate-800", color: "text-red-600 dark:text-red-400" },
+          { label: "Out of Stock", value: displayInventory.filter((i) => Number(i.currentStock) === 0).length, lightBg: "bg-gray-100", darkBg: "dark:bg-slate-800", color: "text-gray-600 dark:text-gray-400" },
+          { label: "Good Stock", value: displayInventory.filter((i) => Number(i.currentStock) > Number(i.reorderLevel)).length, lightBg: "bg-green-50", darkBg: "dark:bg-slate-800", color: "text-green-600 dark:text-green-400" },
         ].map((s) => (
-          <div key={s.label} className={`${s.bg} rounded-2xl p-4`}>
+          <div key={s.label} className={`${s.lightBg} ${s.darkBg} rounded-2xl p-4 border border-gray-100 dark:border-slate-700`}>
             <p className={`text-2xl font-bold ${s.color}`}>{s.value}</p>
             <p className="text-sm text-gray-500 dark:text-gray-400 mt-0.5">{s.label}</p>
           </div>
