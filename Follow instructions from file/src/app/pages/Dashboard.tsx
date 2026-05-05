@@ -20,22 +20,22 @@ const StatCard = ({
 }) => (
   <div
     onClick={onClick}
-    className={`bg-white rounded-2xl p-4 sm:p-5 shadow-sm border border-gray-100 h-fit ${onClick ? "cursor-pointer hover:shadow-md transition-shadow" : ""}`}
+    className={`bg-white dark:bg-slate-900 dark:bg-slate-900 rounded-2xl p-4 sm:p-5 shadow-sm dark:shadow-slate-950 border border-gray-100 dark:border-slate-800 dark:border-slate-800 h-fit ${onClick ? "cursor-pointer hover:shadow-md dark:hover:shadow-lg transition-shadow" : ""}`}
   >
     <div className="flex items-start justify-between mb-3">
       <div className={`w-9 h-9 sm:w-10 sm:h-10 rounded-xl flex items-center justify-center ${color}`}>
         <Icon className="w-4 h-4 sm:w-5 sm:h-5 text-white" />
       </div>
       {trend && (
-        <span className={`flex items-center gap-1 text-xs font-medium px-2 py-1 rounded-full ${trend.up ? "bg-green-50 text-green-600" : "bg-red-50 text-red-500"}`}>
+        <span className={`flex items-center gap-1 text-xs font-medium px-2 py-1 rounded-full ${trend.up ? "bg-green-50 dark:bg-green-900 text-green-600 dark:text-green-400" : "bg-red-50 dark:bg-red-900 text-red-500 dark:text-red-400"}`}>
           {trend.up ? <ArrowUp className="w-3 h-3" /> : <ArrowDown className="w-3 h-3" />}
           {trend.value}
         </span>
       )}
     </div>
-    <p className="text-xl sm:text-2xl font-bold text-gray-800 mt-1 leading-tight">{value}</p>
-    <p className="text-sm font-medium text-gray-600 mt-0.5">{title}</p>
-    <p className="text-xs text-gray-400 mt-0.5">{subtitle}</p>
+    <p className="text-xl sm:text-2xl font-bold text-gray-800 dark:text-white dark:text-white mt-1 leading-tight">{value}</p>
+    <p className="text-sm font-medium text-gray-600 dark:text-gray-400 dark:text-gray-400 mt-0.5">{title}</p>
+    <p className="text-xs text-gray-400 dark:text-gray-500 mt-0.5">{subtitle}</p>
   </div>
 );
 
@@ -110,7 +110,7 @@ export function Dashboard() {
     <div className="p-4 sm:p-6 space-y-6">
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
         <div>
-          <h2 className="text-xl font-bold text-gray-800">Dashboard</h2>
+          <h2 className="text-xl font-bold text-gray-800 dark:text-white">Dashboard</h2>
           <p className="text-sm text-gray-400">{new Date().toLocaleDateString('en-US', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' })} · Good morning, {currentUser?.name.split(" ")[0]}!</p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
@@ -137,7 +137,7 @@ export function Dashboard() {
                 <ShoppingBag className="w-4 h-4 sm:w-5 sm:h-5 text-white" />
               </div>
               <p className="text-xl sm:text-2xl font-bold text-blue-700">₱{todaySales.toLocaleString()}</p>
-              <p className="text-sm font-medium text-gray-600 mt-0.5">Today's Sales</p>
+              <p className="text-sm font-medium text-gray-600 dark:text-gray-400 mt-0.5">Today's Sales</p>
               <p className="text-xs text-gray-400">{todayTransactions.length} transactions recorded</p>
             </div>
             <div className="bg-orange-50 rounded-2xl p-4 sm:p-5 border border-orange-100">
@@ -145,7 +145,7 @@ export function Dashboard() {
                 <ShoppingCart className="w-4 h-4 sm:w-5 sm:h-5 text-white" />
               </div>
               <p className="text-xl sm:text-2xl font-bold text-orange-700">{todayTransactions.length}</p>
-              <p className="text-sm font-medium text-gray-600 mt-0.5">Transactions</p>
+              <p className="text-sm font-medium text-gray-600 dark:text-gray-400 mt-0.5">Transactions</p>
               <p className="text-xs text-gray-400">Served today</p>
             </div>
             <div className="bg-purple-50 rounded-2xl p-4 sm:p-5 border border-purple-100">
@@ -153,15 +153,15 @@ export function Dashboard() {
                 <MapPin className="w-4 h-4 sm:w-5 sm:h-5 text-white" />
               </div>
               <p className="text-sm font-bold text-purple-700 mt-1 leading-tight">{activeLocation?.location ?? "Not set"}</p>
-              <p className="text-sm font-medium text-gray-600 mt-0.5">Current Location</p>
+              <p className="text-sm font-medium text-gray-600 dark:text-gray-400 mt-0.5">Current Location</p>
               <p className="text-xs text-gray-400">Tap to update</p>
             </div>
           </div>
 
           {/* Vendor Recent Transactions */}
-          <div className="bg-white rounded-2xl p-5 shadow-sm border border-gray-100">
+          <div className="bg-white dark:bg-slate-900 rounded-2xl p-5 shadow-sm border border-gray-100 dark:border-slate-800">
             <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 mb-4">
-              <h3 className="font-semibold text-gray-800">Today's Transactions</h3>
+              <h3 className="font-semibold text-gray-800 dark:text-white">Today's Transactions</h3>
               <button onClick={() => navigate("/sales")} className="text-xs text-blue-500 hover:text-blue-600 font-medium">
                 Record Sale →
               </button>
@@ -183,15 +183,15 @@ export function Dashboard() {
                         <ShoppingCart className="w-4 h-4 text-blue-400" />
                       </div>
                       <div>
-                        <p className="text-sm font-medium text-gray-800">{t.product}</p>
+                        <p className="text-sm font-medium text-gray-800 dark:text-white">{t.product}</p>
                         <p className="text-xs text-gray-400">{t.quantity} pcs · {t.paymentType}</p>
                       </div>
                     </div>
                     <span className="text-sm font-semibold text-green-600">+₱{t.total}</span>
                   </div>
                 ))}
-                <div className="flex justify-between pt-2 border-t border-gray-100">
-                  <span className="text-sm font-semibold text-gray-700">Total</span>
+                <div className="flex justify-between pt-2 border-t border-gray-100 dark:border-slate-800">
+                  <span className="text-sm font-semibold text-gray-700 dark:text-gray-300">Total</span>
                   <span className="text-sm font-bold text-blue-600">₱{todaySales.toLocaleString()}</span>
                 </div>
               </div>
@@ -243,18 +243,18 @@ export function Dashboard() {
             </div>
 
             {/* Cart tracker summary instead of local admin GPS */}
-            <div className="w-full lg:w-[320px] bg-white rounded-2xl p-5 shadow-sm border border-gray-100">
+            <div className="w-full lg:w-[320px] bg-white dark:bg-slate-900 rounded-2xl p-5 shadow-sm border border-gray-100 dark:border-slate-800">
               <div className="flex items-center justify-between mb-3">
-                <h3 className="text-sm font-semibold text-gray-800">Cart Tracker</h3>
+                <h3 className="text-sm font-semibold text-gray-800 dark:text-white">Cart Tracker</h3>
                 <span className="text-xs text-gray-400">{(carts || []).length} carts</span>
               </div>
               <div className="space-y-2 h-[420px] overflow-y-auto pr-1">
                 { (carts && carts.length > 0) ? (
                   carts.map((c: any) => (
-                    <div key={c.vendorId} className="rounded-xl border border-gray-100 bg-gray-50 p-3 h-[118px] flex flex-col justify-between">
+                    <div key={c.vendorId} className="rounded-xl border border-gray-100 dark:border-slate-800 bg-gray-50 dark:bg-slate-950 p-3 h-[118px] flex flex-col justify-between">
                       <div className="flex items-start justify-between gap-3">
                         <div className="min-w-0 flex-1">
-                          <p className="text-sm font-medium text-gray-800 truncate whitespace-nowrap" title={c.vendorName}>{c.vendorName}</p>
+                          <p className="text-sm font-medium text-gray-800 dark:text-white truncate whitespace-nowrap" title={c.vendorName}>{c.vendorName}</p>
                           <p className="text-xs text-gray-400 truncate" title={c.lastLocation?.location ?? 'No location'}>{c.lastLocation?.location ?? 'No location'}</p>
                         </div>
                         <span
@@ -288,10 +288,10 @@ export function Dashboard() {
           {/* Charts Row */}
           <div className="grid grid-cols-1 lg:grid-cols-3 gap-5">
             {/* Daily Sales Trend */}
-            <div className="lg:col-span-2 bg-white rounded-2xl p-5 shadow-sm border border-gray-100">
+            <div className="lg:col-span-2 bg-white dark:bg-slate-900 rounded-2xl p-5 shadow-sm border border-gray-100 dark:border-slate-800">
               <div className="flex items-center justify-between mb-4">
                 <div>
-                  <h3 className="font-semibold text-gray-800">Daily Sales Trend</h3>
+                  <h3 className="font-semibold text-gray-800 dark:text-white">Daily Sales Trend</h3>
                   <p className="text-xs text-gray-400">Last 10 days · updates with new sales</p>
                 </div>
                 <div className="flex items-center gap-1.5 text-xs text-orange-500 font-medium bg-orange-50 px-2.5 py-1 rounded-full">
@@ -327,9 +327,9 @@ export function Dashboard() {
             </div>
 
             {/* Expense Breakdown */}
-            <div className="bg-white rounded-2xl p-5 shadow-sm border border-gray-100">
+            <div className="bg-white dark:bg-slate-900 rounded-2xl p-5 shadow-sm border border-gray-100 dark:border-slate-800">
               <div className="mb-4">
-                <h3 className="font-semibold text-gray-800">Expense Breakdown</h3>
+                <h3 className="font-semibold text-gray-800 dark:text-white">Expense Breakdown</h3>
                 <p className="text-xs text-gray-400">Current month</p>
               </div>
               <ResponsiveContainer width="100%" height={200}>
@@ -352,10 +352,10 @@ export function Dashboard() {
           {/* Bottom Row */}
           <div className="grid grid-cols-1 lg:grid-cols-3 gap-5">
             {/* Best-selling Products */}
-            <div className="lg:col-span-2 bg-white rounded-2xl p-5 shadow-sm border border-gray-100">
+            <div className="lg:col-span-2 bg-white dark:bg-slate-900 rounded-2xl p-5 shadow-sm border border-gray-100 dark:border-slate-800">
               <div className="flex items-center justify-between mb-4">
                 <div>
-                  <h3 className="font-semibold text-gray-800">Best-Selling Products</h3>
+                  <h3 className="font-semibold text-gray-800 dark:text-white">Best-Selling Products</h3>
                   <p className="text-xs text-gray-400">All-time units sold</p>
                 </div>
               </div>
@@ -380,10 +380,10 @@ export function Dashboard() {
             </div>
 
             {/* Activity Feed */}
-            <div className="bg-white rounded-2xl p-5 shadow-sm border border-gray-100">
+            <div className="bg-white dark:bg-slate-900 rounded-2xl p-5 shadow-sm border border-gray-100 dark:border-slate-800">
               <div className="flex items-center justify-between mb-4">
                 <div>
-                  <h3 className="font-semibold text-gray-800">Recent Activity</h3>
+                  <h3 className="font-semibold text-gray-800 dark:text-white">Recent Activity</h3>
                   <p className="text-xs text-gray-400">Latest transactions & alerts</p>
                 </div>
               </div>
@@ -401,7 +401,7 @@ export function Dashboard() {
               ) : (
                 <div className="space-y-2">
                   {recentActivity.map((a) => (
-                    <div key={a.id} className={`flex items-center gap-3 p-2.5 rounded-xl ${a.type === "alert" ? "bg-red-50" : "bg-gray-50"}`}>
+                    <div key={a.id} className={`flex items-center gap-3 p-2.5 rounded-xl ${a.type === "alert" ? "bg-red-50" : "bg-gray-50 dark:bg-slate-950"}`}>
                       <div className={`w-7 h-7 rounded-lg flex items-center justify-center flex-shrink-0 ${a.type === "alert" ? "bg-red-100" : "bg-orange-100"}`}>
                         {a.type === "alert"
                           ? <AlertTriangle className="w-3.5 h-3.5 text-red-500" />
@@ -409,7 +409,7 @@ export function Dashboard() {
                         }
                       </div>
                       <div className="flex-1 min-w-0">
-                        <p className="text-xs font-medium text-gray-700 truncate">{a.text}</p>
+                        <p className="text-xs font-medium text-gray-700 dark:text-gray-300 truncate">{a.text}</p>
                         <p className="text-xs text-gray-400">{a.time}</p>
                       </div>
                       <span className={`text-xs font-semibold flex-shrink-0 ${a.positive ? "text-green-600" : "text-red-500"}`}>
@@ -439,8 +439,8 @@ export function Dashboard() {
               </div>
               <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-2">
                 {lowStockItems.map((item) => (
-                  <div key={item.id} className="bg-white rounded-xl px-3 py-2.5 border border-red-100">
-                    <p className="text-sm font-medium text-gray-700">{item.name}</p>
+                  <div key={item.id} className="bg-white dark:bg-slate-900 rounded-xl px-3 py-2.5 border border-red-100">
+                    <p className="text-sm font-medium text-gray-700 dark:text-gray-300">{item.name}</p>
                     <div className="mt-1.5 h-1.5 bg-gray-100 rounded-full overflow-hidden">
                       <div
                         className="h-full bg-red-400 rounded-full transition-all"
