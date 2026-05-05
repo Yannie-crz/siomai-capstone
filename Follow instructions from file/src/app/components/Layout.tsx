@@ -43,6 +43,15 @@ export function Layout() {
     localStorage.setItem('darkMode', darkMode.toString());
   }, [darkMode]);
 
+  // Listen for dark mode changes from other pages/components (custom event)
+  useEffect(() => {
+    const handleDarkModeChange = (e: any) => {
+      setDarkMode(e.detail.isDark);
+    };
+    window.addEventListener('darkModeChange', handleDarkModeChange);
+    return () => window.removeEventListener('darkModeChange', handleDarkModeChange);
+  }, []);
+
   // Redirect to login if not authenticated
   useEffect(() => {
     if (!currentUser) navigate("/");

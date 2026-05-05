@@ -34,7 +34,7 @@ export function Settings() {
   }, [isAdmin]);
 
   const getDarkMode = () => localStorage.getItem('darkMode') === 'true';
-  
+
   const toggleDarkMode = () => {
     const newState = !getDarkMode();
     localStorage.setItem('darkMode', newState.toString());
@@ -43,6 +43,10 @@ export function Settings() {
     } else {
       document.documentElement.classList.remove('dark');
     }
+    // Update local state immediately
+    setIsDark(newState);
+    // Dispatch custom event so all pages/listeners know immediately
+    window.dispatchEvent(new CustomEvent('darkModeChange', { detail: { isDark: newState } }));
   };
 
   const [profile, setProfile] = useState({
