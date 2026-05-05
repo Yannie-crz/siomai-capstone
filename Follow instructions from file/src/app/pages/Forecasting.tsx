@@ -11,7 +11,7 @@ import {
   Bar,
 } from "recharts";
 import { TrendingUp, Package, AlertTriangle, Zap, Brain } from "lucide-react";
-import { useMemo } from "react";
+import { useMemo, useState, useEffect } from "react";
 import { useApp } from "../context/AppContext";
 import { AccessDenied } from "../components/AccessDenied";
 
@@ -19,6 +19,17 @@ const weeklyForecast = [];
 
 export function Forecasting() {
   const { inventory, sales, isAdmin, locationHistory } = useApp();
+  const [isDark, setIsDark] = useState(false);
+
+  useEffect(() => {
+    const darkMode = localStorage.getItem('darkMode') === 'true';
+    setIsDark(darkMode);
+    const handleDarkModeChange = (e: any) => {
+      setIsDark(e.detail.isDark);
+    };
+    window.addEventListener('darkModeChange', handleDarkModeChange);
+    return () => window.removeEventListener('darkModeChange', handleDarkModeChange);
+  }, []);
 
   const dateOnly = (value?: string) => (value || "").split("T")[0];
 
@@ -117,21 +128,21 @@ export function Forecasting() {
           <h2 className="text-xl font-bold text-gray-800 dark:text-white">Forecasting</h2>
           <p className="text-sm text-gray-400 dark:text-gray-500">Trend-based demand prediction and restock planning</p>
         </div>
-        <div className="flex items-center gap-2 px-3 py-1.5 bg-purple-50 border border-purple-100 rounded-xl">
-          <Brain className="w-3.5 h-3.5 text-purple-500" />
-          <span className="text-xs text-purple-700 font-medium">AI Trend Engine</span>
+        <div className="flex items-center gap-2 px-3 py-1.5 bg-orange-50 dark:bg-slate-800 border border-orange-100 dark:border-slate-700 rounded-xl">
+          <Brain className="w-3.5 h-3.5 text-orange-500" />
+          <span className="text-xs text-orange-700 dark:text-orange-400 font-medium">AI Trend Engine</span>
         </div>
       </div>
 
       <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
         {[
-          { label: "Avg Daily Sales", value: `₱${avgDailySales.toLocaleString()}`, sub: "Based on last 10 days", color: "bg-orange-50 text-orange-600" },
-          { label: "Weekly Projection", value: `₱${weeklyProjection.toLocaleString()}`, sub: "Next 7 days", color: "bg-blue-50 text-blue-600" },
-          { label: "Monthly Projection", value: `₱${monthlyProjection.toLocaleString()}`, sub: "Estimated 30 days", color: "bg-green-50 text-green-600" },
-          { label: "Best Selling Day", value: bestDay.day, sub: `Avg ₱${bestDay.avg.toLocaleString()} revenue`, color: "bg-purple-50 text-purple-600" },
+          { label: "Avg Daily Sales", value: `₱${avgDailySales.toLocaleString()}`, sub: "Based on last 10 days", lightBg: "bg-orange-50", darkBg: "dark:bg-slate-800", color: "text-orange-600 dark:text-orange-400" },
+          { label: "Weekly Projection", value: `₱${weeklyProjection.toLocaleString()}`, sub: "Next 7 days", lightBg: "bg-blue-50", darkBg: "dark:bg-slate-800", color: "text-blue-600 dark:text-blue-400" },
+          { label: "Monthly Projection", value: `₱${monthlyProjection.toLocaleString()}`, sub: "Estimated 30 days", lightBg: "bg-green-50", darkBg: "dark:bg-slate-800", color: "text-green-600 dark:text-green-400" },
+          { label: "Best Selling Day", value: bestDay.day, sub: `Avg ₱${bestDay.avg.toLocaleString()} revenue`, lightBg: "bg-orange-50", darkBg: "dark:bg-slate-800", color: "text-orange-600 dark:text-orange-400" },
         ].map((c) => (
-          <div key={c.label} className={`${c.color.split(" ")[0]} rounded-2xl p-4`}>
-            <p className={`text-xl font-bold ${c.color.split(" ")[1]}`}>{c.value}</p>
+          <div key={c.label} className={`${c.lightBg} ${c.darkBg} rounded-2xl p-4 border border-gray-100 dark:border-slate-700`}>
+            <p className={`text-xl font-bold ${c.color}`}>{c.value}</p>
             <p className="text-sm text-gray-600 dark:text-gray-400 mt-0.5">{c.label}</p>
             <p className="text-xs text-gray-400 dark:text-gray-500 mt-0.5">{c.sub}</p>
           </div>
@@ -152,16 +163,16 @@ export function Forecasting() {
               ...historical.slice(-7).map(h => ({ date: new Date(h.date).toLocaleDateString('en-US',{month:'short',day:'numeric'}), historical: h.value, predicted: null })),
               ...liveWeeklyForecast.map((f, i) => ({ date: f.day, historical: null, predicted: f.demand }))
             ]}>
-              <CartesianGrid strokeDasharray="3 3" stroke="#f3f4f6" />
-              <XAxis dataKey="date" tick={{ fontSize: 10, fill: "#9ca3af" }} />
-              <YAxis tick={{ fontSize: 10, fill: "#9ca3af" }} tickFormatter={(v) => `₱${v}`} />
+              <CartesianGrid strokeDasharray="3 3" stroke={isDark ? "#475569" : "#f3f4f6"} />
+              <XAxis dataKey="date" tick={{ fontSize: 10, fill: isDark ? "#9ca3af" : "#9ca3af" }} />
+              <YAxis tick={{ fontSize: 10, fill: isDark ? "#9ca3af" : "#9ca3af" }} tickFormatter={(v) => `₱${v}`} />
               <Tooltip
-                contentStyle={{ borderRadius: "12px", border: "none", boxShadow: "0 4px 20px rgba(0,0,0,0.1)", fontSize: 12 }}
+                contentStyle={{ borderRadius: "12px", border: "none", boxShadow: "0 4px 20px rgba(0,0,0,0.1)", fontSize: 12, backgroundColor: isDark ? "#1e293b" : "#ffffff", color: isDark ? "#f1f5f9" : "#1f2937" }}
                 formatter={(val, name) => [`₱${Number(val).toLocaleString()}`, name === "historical" ? "Actual" : "Predicted"]}
               />
-              <Legend iconType="circle" iconSize={8} wrapperStyle={{ fontSize: 11 }} />
+              <Legend iconType="circle" iconSize={8} wrapperStyle={{ fontSize: 11, color: isDark ? "#d1d5db" : "#000000" }} />
               <Line type="monotone" dataKey="historical" stroke="#f97316" strokeWidth={2.5} dot={{ fill: "#f97316", r: 4 }} connectNulls={false} name="historical" />
-              <Line type="monotone" dataKey="predicted" stroke="#94a3b8" strokeWidth={2} strokeDasharray="5 5" dot={{ fill: "#94a3b8", r: 3 }} name="predicted" />
+              <Line type="monotone" dataKey="predicted" stroke={isDark ? "#64748b" : "#94a3b8"} strokeWidth={2} strokeDasharray="5 5" dot={{ fill: isDark ? "#64748b" : "#94a3b8", r: 3 }} name="predicted" />
             </LineChart>
           </ResponsiveContainer>
         </div>
@@ -175,11 +186,11 @@ export function Forecasting() {
           <p className="text-xs text-gray-400 dark:text-gray-500 mb-4">Projected daily revenue · Weekends highlighted</p>
           <ResponsiveContainer width="100%" height={220}>
             <BarChart data={liveWeeklyForecast}>
-              <CartesianGrid strokeDasharray="3 3" stroke="#f3f4f6" />
-              <XAxis dataKey="day" tick={{ fontSize: 11, fill: "#9ca3af" }} />
-              <YAxis tick={{ fontSize: 11, fill: "#9ca3af" }} tickFormatter={(v) => `₱${v}`} />
+              <CartesianGrid strokeDasharray="3 3" stroke={isDark ? "#475569" : "#f3f4f6"} />
+              <XAxis dataKey="day" tick={{ fontSize: 11, fill: isDark ? "#9ca3af" : "#9ca3af" }} />
+              <YAxis tick={{ fontSize: 11, fill: isDark ? "#9ca3af" : "#9ca3af" }} tickFormatter={(v) => `₱${v}`} />
               <Tooltip
-                contentStyle={{ borderRadius: "12px", border: "none", boxShadow: "0 4px 20px rgba(0,0,0,0.1)", fontSize: 12 }}
+                contentStyle={{ borderRadius: "12px", border: "none", boxShadow: "0 4px 20px rgba(0,0,0,0.1)", fontSize: 12, backgroundColor: isDark ? "#1e293b" : "#ffffff", color: isDark ? "#f1f5f9" : "#1f2937" }}
                 formatter={(val) => [`₱${Number(val).toLocaleString()}`, "Projected Sales"]}
               />
               <Bar dataKey="demand" radius={[8, 8, 0, 0]}
@@ -209,7 +220,7 @@ export function Forecasting() {
             {restockSuggestions.map((s) => {
               const urgent = s.daysLeft < 1.5;
               return (
-                <div key={s.item} className={`rounded-2xl p-4 border ${urgent ? "border-red-200 bg-red-50" : "border-gray-100 dark:border-slate-800 bg-gray-50 dark:bg-slate-950"}`}>
+                <div key={s.item} className={`rounded-2xl p-4 border ${urgent ? "border-red-200 dark:border-red-900 bg-red-50 dark:bg-red-950" : "border-gray-100 dark:border-slate-800 bg-gray-50 dark:bg-slate-950"}`}>
                   <div className="flex items-center gap-2 mb-2">
                     {urgent && <AlertTriangle className="w-4 h-4 text-red-500 flex-shrink-0" />}
                     <p className="font-medium text-gray-800 dark:text-white text-sm truncate">{s.item}</p>
