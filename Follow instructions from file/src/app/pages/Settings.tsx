@@ -10,9 +10,20 @@ export function Settings() {
   const [saved, setSaved] = useState(false);
   const [saveError, setSaveError] = useState("");
   const [showPassword, setShowPassword] = useState(false);
+  const [isDark, setIsDark] = useState(false);
 
   const [team, setTeam] = useState<any[]>([]);
   const [deletingVendorId, setDeletingVendorId] = useState<number | null>(null);
+
+  useEffect(() => {
+    const darkMode = localStorage.getItem('darkMode') === 'true';
+    setIsDark(darkMode);
+    const handleStorageChange = () => {
+      setIsDark(localStorage.getItem('darkMode') === 'true');
+    };
+    window.addEventListener('storage', handleStorageChange);
+    return () => window.removeEventListener('storage', handleStorageChange);
+  }, []);
 
   useEffect(() => {
     if (!isAdmin) return;
@@ -341,12 +352,12 @@ export function Settings() {
   const tabs = allTabs.filter((t) => t.roles.includes(currentUser?.role ?? "vendor"));
 
   return (
-    <div className="p-4 sm:p-6 space-y-6">
+    <div className={`p-4 sm:p-6 space-y-6 ${isDark ? 'bg-slate-900 min-h-screen' : ''}`}>
       {/* Header */}
       <div className="flex items-center justify-between">
         <div>
-          <h2 className="text-xl font-bold text-gray-800">Settings</h2>
-          <p className="text-sm text-gray-400">
+          <h2 className={`text-xl font-bold ${isDark ? 'text-white' : 'text-gray-800'}`}>Settings</h2>
+          <p className={`text-sm ${isDark ? 'text-gray-400' : 'text-gray-400'}`}>
             {isAdmin ? "System configuration and preferences" : "Your personal profile and preferences"}
           </p>
         </div>
@@ -355,16 +366,18 @@ export function Settings() {
       <div className="flex flex-col lg:flex-row gap-6">
         {/* Sidebar */}
         <div className="w-full lg:w-52 flex-shrink-0">
-          <div className="bg-white rounded-2xl shadow-sm border border-gray-100 p-2 flex flex-row lg:flex-col gap-1 overflow-x-auto">
+          <div className={`${isDark ? 'bg-slate-800 border-slate-700' : 'bg-white border-gray-100'} rounded-2xl shadow-sm border p-2 flex flex-row lg:flex-col gap-1 overflow-x-auto`}>
             {tabs.map((tab) => (
               <button
                 key={tab.id}
                 onClick={() => setActiveTab(tab.id)}
                 className={`flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition-all flex-1 lg:flex-none ${
-                  activeTab === tab.id ? "bg-orange-50 text-orange-600" : "text-gray-500 hover:bg-gray-50"
+                  activeTab === tab.id
+                    ? isDark ? "bg-indigo-900 text-indigo-300" : "bg-orange-50 text-orange-600"
+                    : isDark ? "text-gray-400 hover:bg-slate-700" : "text-gray-500 hover:bg-gray-50"
                 }`}
               >
-                <tab.icon className={`w-4 h-4 flex-shrink-0 ${activeTab === tab.id ? "text-orange-500" : "text-gray-400"}`} />
+                <tab.icon className={`w-4 h-4 flex-shrink-0 ${activeTab === tab.id ? (isDark ? "text-indigo-400" : "text-orange-500") : (isDark ? "text-gray-500" : "text-gray-400")}`} />
                 <span className="hidden sm:inline">{tab.label}</span>
               </button>
             ))}
@@ -376,29 +389,29 @@ export function Settings() {
         {/* Content */}
         <div className="flex-1">
           {saved && (
-            <div className="mb-4 px-4 py-3 bg-green-50 border border-green-200 rounded-2xl flex items-center gap-2 text-green-700 text-sm font-medium">
+            <div className={`mb-4 px-4 py-3 ${isDark ? 'bg-green-900 border-green-700 text-green-200' : 'bg-green-50 border-green-200 text-green-700'} border rounded-2xl flex items-center gap-2 text-sm font-medium`}>
               ✓ Settings saved successfully!
             </div>
           )}
 
           {saveError && (
-            <div className="mb-4 px-4 py-3 bg-red-50 border border-red-200 rounded-2xl flex items-center gap-2 text-red-700 text-sm font-medium">
+            <div className={`mb-4 px-4 py-3 ${isDark ? 'bg-red-900 border-red-700 text-red-200' : 'bg-red-50 border-red-200 text-red-700'} border rounded-2xl flex items-center gap-2 text-sm font-medium`}>
               {saveError}
             </div>
           )}
 
           {/* Profile Tab */}
           {activeTab === "profile" && (
-            <div className="bg-white rounded-2xl p-4 sm:p-6 shadow-sm border border-gray-100 space-y-5">
-              <div className="flex items-center gap-4 pb-5 border-b border-gray-100">
-                <div className={`w-16 h-16 rounded-2xl flex items-center justify-center ${isAdmin ? "bg-orange-100" : "bg-blue-100"}`}>
-                  <span className={`text-2xl font-bold ${isAdmin ? "text-orange-600" : "text-blue-600"}`}>
+            <div className={`${isDark ? 'bg-slate-800 border-slate-700' : 'bg-white border-gray-100'} rounded-2xl p-4 sm:p-6 shadow-sm border space-y-5`}>
+              <div className={`flex items-center gap-4 pb-5 border-b ${isDark ? 'border-slate-700' : 'border-gray-100'}`}>
+                <div className={`w-16 h-16 rounded-2xl flex items-center justify-center ${isAdmin ? (isDark ? "bg-indigo-900" : "bg-orange-100") : (isDark ? "bg-blue-900" : "bg-blue-100")}`}>
+                  <span className={`text-2xl font-bold ${isAdmin ? (isDark ? "text-indigo-300" : "text-orange-600") : (isDark ? "text-blue-300" : "text-blue-600")}`}>
                     {currentUser?.initials}
                   </span>
                 </div>
                 <div>
-                  <h3 className="font-semibold text-gray-800">{currentUser?.name}</h3>
-                  <span className={`text-xs px-2.5 py-1 rounded-full font-medium ${isAdmin ? "bg-orange-100 text-orange-700" : "bg-blue-100 text-blue-700"}`}>
+                  <h3 className={`font-semibold ${isDark ? 'text-white' : 'text-gray-800'}`}>{currentUser?.name}</h3>
+                  <span className={`text-xs px-2.5 py-1 rounded-full font-medium ${isAdmin ? (isDark ? "bg-indigo-900 text-indigo-300" : "bg-orange-100 text-orange-700") : (isDark ? "bg-blue-900 text-blue-300" : "bg-blue-100 text-blue-700")}`}>
                     {currentUser?.title}
                   </span>
                 </div>
@@ -411,38 +424,38 @@ export function Settings() {
                   { label: "Role", key: "role" as const, type: "text", disabled: true },
                 ].map((f) => (
                   <div key={f.key}>
-                    <label className="text-sm font-medium text-gray-600 block mb-1">{f.label}</label>
+                    <label className={`text-sm font-medium ${isDark ? 'text-gray-400' : 'text-gray-600'} block mb-1`}>{f.label}</label>
                     <input
                       type={f.type}
                       value={profile[f.key]}
                       disabled={f.disabled}
                       onChange={(e) => setProfile({ ...profile, [f.key]: e.target.value })}
-                      className="w-full px-3 py-2.5 rounded-xl border border-gray-200 bg-gray-50 text-sm disabled:opacity-50 disabled:cursor-not-allowed focus:outline-none focus:ring-2 focus:ring-orange-400"
+                      className={`w-full px-3 py-2.5 rounded-xl border ${isDark ? 'border-slate-600 bg-slate-700 text-white' : 'border-gray-200 bg-gray-50 text-gray-800'} text-sm disabled:opacity-50 disabled:cursor-not-allowed focus:outline-none focus:ring-2 ${isDark ? 'focus:ring-indigo-500' : 'focus:ring-orange-400'}`}
                     />
                   </div>
                 ))}
               </div>
-              <div className="pt-4 border-t border-gray-100">
-                <h4 className="text-sm font-semibold text-gray-700 mb-3">Preferences</h4>
-                <div className="flex items-center justify-between py-3 border-b border-gray-50">
+              <div className={`pt-4 border-t ${isDark ? 'border-slate-700' : 'border-gray-100'}`}>
+                <h4 className={`text-sm font-semibold ${isDark ? 'text-gray-300' : 'text-gray-700'} mb-3`}>Preferences</h4>
+                <div className={`flex items-center justify-between py-3 border-b ${isDark ? 'border-slate-700' : 'border-gray-50'}`}>
                   <div className="flex items-center gap-3">
-                    {getDarkMode() ? <Moon className="w-5 h-5 text-indigo-500" /> : <Sun className="w-5 h-5 text-amber-500" />}
+                    {getDarkMode() ? <Moon className="w-5 h-5 text-indigo-400" /> : <Sun className="w-5 h-5 text-amber-500" />}
                     <div>
-                      <p className="text-sm font-medium text-gray-700">Dark Mode</p>
-                      <p className="text-xs text-gray-400">Easy on the eyes for night usage</p>
+                      <p className={`text-sm font-medium ${isDark ? 'text-gray-300' : 'text-gray-700'}`}>Dark Mode</p>
+                      <p className={`text-xs ${isDark ? 'text-gray-500' : 'text-gray-400'}`}>Easy on the eyes for night usage</p>
                     </div>
                   </div>
                   <button
                     onClick={toggleDarkMode}
-                    className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors ${getDarkMode() ? "bg-indigo-600" : "bg-gray-300"}`}
+                    className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors duration-200 ${getDarkMode() ? "bg-indigo-600" : "bg-gray-300"}`}
                   >
-                    <span className={`inline-block h-4 w-4 transform rounded-full bg-white shadow transition-transform ${getDarkMode() ? "translate-x-6" : "translate-x-1"}`} />
+                    <span className={`inline-block h-4 w-4 transform rounded-full bg-white shadow transition-transform duration-200 ${getDarkMode() ? "translate-x-6" : "translate-x-1"}`} />
                   </button>
                 </div>
               </div>
 
               <button onClick={handleSaveProfile}
-                className="flex items-center gap-2 px-5 py-2.5 bg-orange-500 hover:bg-orange-600 text-white rounded-xl text-sm font-medium transition-colors">
+                className={`flex items-center gap-2 px-5 py-2.5 ${isDark ? 'bg-indigo-600 hover:bg-indigo-700' : 'bg-orange-500 hover:bg-orange-600'} text-white rounded-xl text-sm font-medium transition-colors`}>
                 <Save className="w-4 h-4" /> Save Changes
               </button>
             </div>
@@ -643,8 +656,8 @@ export function Settings() {
 
           {/* Notifications Tab */}
           {activeTab === "notifications" && (
-            <div className="bg-white rounded-2xl p-4 sm:p-6 shadow-sm border border-gray-100 space-y-4">
-              <h3 className="font-semibold text-gray-800 pb-3 border-b border-gray-100">Notification Preferences</h3>
+            <div className={`${isDark ? 'bg-slate-800 border-slate-700' : 'bg-white border-gray-100'} rounded-2xl p-4 sm:p-6 shadow-sm border space-y-4`}>
+              <h3 className={`font-semibold ${isDark ? 'text-white border-slate-700' : 'text-gray-800 border-gray-100'} pb-3 border-b`}>Notification Preferences</h3>
               {[
                 { key: "lowStock" as const, label: "Low Stock Alerts", desc: "Get notified when items are running low", roles: ["admin", "vendor"] },
                 { key: "dailySummary" as const, label: "Daily Summary", desc: "End-of-day sales and expense summary", roles: ["admin"] },
@@ -652,22 +665,22 @@ export function Settings() {
                 { key: "expenseReminder" as const, label: "Expense Reminder", desc: "Remind to log daily expenses", roles: ["admin", "vendor"] },
                 { key: "weeklyReport" as const, label: "Weekly Report", desc: "Auto-generate weekly performance report", roles: ["admin"] },
               ].filter((n) => n.roles.includes(currentUser?.role ?? "vendor")).map((n) => (
-                <div key={n.key} className="flex items-center justify-between py-3 border-b border-gray-50 last:border-0">
+                <div key={n.key} className={`flex items-center justify-between py-3 border-b ${isDark ? 'border-slate-700' : 'border-gray-50'} last:border-0`}>
                   <div>
-                    <p className="text-sm font-medium text-gray-700">{n.label}</p>
-                    <p className="text-xs text-gray-400">{n.desc}</p>
+                    <p className={`text-sm font-medium ${isDark ? 'text-gray-300' : 'text-gray-700'}`}>{n.label}</p>
+                    <p className={`text-xs ${isDark ? 'text-gray-500' : 'text-gray-400'}`}>{n.desc}</p>
                   </div>
                   <button
                     onClick={() => setNotifications({ ...notifications, [n.key]: !notifications[n.key] })}
                     disabled={notifLoading}
-                    className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors ${notifications[n.key] ? "bg-orange-500" : "bg-gray-200"}`}
+                    className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors duration-200 ${notifications[n.key] ? (isDark ? "bg-indigo-600" : "bg-orange-500") : (isDark ? "bg-slate-700" : "bg-gray-200")}`}
                   >
-                    <span className={`inline-block h-4 w-4 transform rounded-full bg-white shadow transition-transform ${notifications[n.key] ? "translate-x-6" : "translate-x-1"}`} />
+                    <span className={`inline-block h-4 w-4 transform rounded-full bg-white shadow transition-transform duration-200 ${notifications[n.key] ? "translate-x-6" : "translate-x-1"}`} />
                   </button>
                 </div>
               ))}
               <button onClick={handleSaveNotifications}
-                className="flex items-center gap-2 px-5 py-2.5 bg-orange-500 hover:bg-orange-600 text-white rounded-xl text-sm font-medium transition-colors">
+                className={`flex items-center gap-2 px-5 py-2.5 ${isDark ? 'bg-indigo-600 hover:bg-indigo-700' : 'bg-orange-500 hover:bg-orange-600'} text-white rounded-xl text-sm font-medium transition-colors`}>
                 <Save className="w-4 h-4" /> Save Preferences
               </button>
             </div>
@@ -675,40 +688,40 @@ export function Settings() {
 
           {/* Security Tab */}
           {activeTab === "security" && (
-            <div className="bg-white rounded-2xl p-4 sm:p-6 shadow-sm border border-gray-100 space-y-5">
-              <h3 className="font-semibold text-gray-800 pb-3 border-b border-gray-100">Security Settings</h3>
+            <div className={`${isDark ? 'bg-slate-800 border-slate-700' : 'bg-white border-gray-100'} rounded-2xl p-4 sm:p-6 shadow-sm border space-y-5`}>
+              <h3 className={`font-semibold ${isDark ? 'text-white border-slate-700' : 'text-gray-800 border-gray-100'} pb-3 border-b`}>Security Settings</h3>
 
               <div className="space-y-4">
                 <div>
-                  <label className="text-sm font-medium text-gray-600 block mb-1">Current Password</label>
+                  <label className={`text-sm font-medium ${isDark ? 'text-gray-400' : 'text-gray-600'} block mb-1`}>Current Password</label>
                   <input type="password" placeholder="Enter current password"
                     value={password.current}
                     onChange={(e) => setPassword({ ...password, current: e.target.value })}
-                    className="w-full px-3 py-2.5 rounded-xl border border-gray-200 bg-gray-50 text-sm focus:outline-none focus:ring-2 focus:ring-orange-400" />
+                    className={`w-full px-3 py-2.5 rounded-xl border ${isDark ? 'border-slate-600 bg-slate-700 text-white placeholder-gray-400' : 'border-gray-200 bg-gray-50 text-gray-800'} text-sm focus:outline-none focus:ring-2 ${isDark ? 'focus:ring-indigo-500' : 'focus:ring-orange-400'}`} />
                 </div>
                 <div>
-                  <label className="text-sm font-medium text-gray-600 block mb-1">New Password</label>
+                  <label className={`text-sm font-medium ${isDark ? 'text-gray-400' : 'text-gray-600'} block mb-1`}>New Password</label>
                   <div className="relative">
                     <input type={showPassword ? "text" : "password"} placeholder="Enter new password"
                       value={password.newPass}
                       onChange={(e) => setPassword({ ...password, newPass: e.target.value })}
-                      className="w-full px-3 py-2.5 pr-10 rounded-xl border border-gray-200 bg-gray-50 text-sm focus:outline-none focus:ring-2 focus:ring-orange-400" />
+                      className={`w-full px-3 py-2.5 pr-10 rounded-xl border ${isDark ? 'border-slate-600 bg-slate-700 text-white placeholder-gray-400' : 'border-gray-200 bg-gray-50 text-gray-800'} text-sm focus:outline-none focus:ring-2 ${isDark ? 'focus:ring-indigo-500' : 'focus:ring-orange-400'}`} />
                     <button type="button" onClick={() => setShowPassword(!showPassword)}
-                      className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600">
+                      className={`absolute right-3 top-1/2 -translate-y-1/2 ${isDark ? 'text-gray-500 hover:text-gray-400' : 'text-gray-400 hover:text-gray-600'}`}>
                       {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
                     </button>
                   </div>
                 </div>
                 <div>
-                  <label className="text-sm font-medium text-gray-600 block mb-1">Confirm New Password</label>
+                  <label className={`text-sm font-medium ${isDark ? 'text-gray-400' : 'text-gray-600'} block mb-1`}>Confirm New Password</label>
                   <input type="password" placeholder="Confirm new password"
                     value={password.confirm}
                     onChange={(e) => setPassword({ ...password, confirm: e.target.value })}
-                    className="w-full px-3 py-2.5 rounded-xl border border-gray-200 bg-gray-50 text-sm focus:outline-none focus:ring-2 focus:ring-orange-400" />
+                    className={`w-full px-3 py-2.5 rounded-xl border ${isDark ? 'border-slate-600 bg-slate-700 text-white placeholder-gray-400' : 'border-gray-200 bg-gray-50 text-gray-800'} text-sm focus:outline-none focus:ring-2 ${isDark ? 'focus:ring-indigo-500' : 'focus:ring-orange-400'}`} />
                 </div>
               </div>
               <button onClick={handleSavePassword}
-                className="flex items-center gap-2 px-5 py-2.5 bg-orange-500 hover:bg-orange-600 text-white rounded-xl text-sm font-medium transition-colors">
+                className={`flex items-center gap-2 px-5 py-2.5 ${isDark ? 'bg-indigo-600 hover:bg-indigo-700' : 'bg-orange-500 hover:bg-orange-600'} text-white rounded-xl text-sm font-medium transition-colors`}>
                 <Save className="w-4 h-4" /> Update Password
               </button>
             </div>
