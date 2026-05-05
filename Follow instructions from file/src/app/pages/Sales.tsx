@@ -86,6 +86,7 @@ export function Sales() {
   const { sales: transactions, addSales, deleteSales, todaySales, isAdmin, isVendor, currentUser, inventory, carts } = useApp();
   const TODAY = getToday();
   const [showForm, setShowForm] = useState(false);
+  const [isDark, setIsDark] = useState(false);
   const [cart, setCart] = useState<CartItem[]>([]);
   const [activeCartId, setActiveCartId] = useState<number | null>(null);
   const [activeCartName, setActiveCartName] = useState<string | null>(null);
@@ -146,6 +147,16 @@ export function Sales() {
   useEffect(() => {
     localStorage.setItem("bcd_mobile_view", mobileView);
   }, [mobileView]);
+
+  useEffect(() => {
+    const darkMode = localStorage.getItem('darkMode') === 'true';
+    setIsDark(darkMode);
+    const handleDarkModeChange = (e: any) => {
+      setIsDark(e.detail.isDark);
+    };
+    window.addEventListener('darkModeChange', handleDarkModeChange);
+    return () => window.removeEventListener('darkModeChange', handleDarkModeChange);
+  }, []);
 
   useEffect(() => {
     if (!isVendor) return;
