@@ -34,7 +34,7 @@ class ErrorBoundary extends React.Component<Props, State> {
       return (
         <div className="p-6">
           <h2 className="text-lg font-semibold text-red-700">Application error</h2>
-          <p className="text-sm text-gray-600">An unexpected error occurred. Please refresh or contact the administrator.</p>
+          <p className="text-sm text-gray-600 dark:text-gray-400 dark:text-gray-500">An unexpected error occurred. Please refresh or contact the administrator.</p>
         </div>
       );
     }

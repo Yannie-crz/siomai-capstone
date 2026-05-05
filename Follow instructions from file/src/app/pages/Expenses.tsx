@@ -10,7 +10,7 @@ const categoryColors: Record<string, string> = {
   Transportation: "bg-blue-100 text-blue-700",
   "Rent/Space": "bg-purple-100 text-purple-700",
   "Ice & Utilities": "bg-cyan-100 text-cyan-700",
-  Packaging: "bg-gray-100 text-gray-700",
+  Packaging: "bg-gray-100 dark:bg-slate-800 text-gray-700 dark:text-gray-300",
   Salaries: "bg-green-100 text-green-700",
   Other: "bg-yellow-100 text-yellow-700",
 };
@@ -58,16 +58,16 @@ export function Expenses() {
       {/* Header */}
       <div className="flex items-center justify-between flex-wrap gap-3">
         <div>
-          <h2 className="text-xl font-bold text-gray-800">Expenses</h2>
-          <p className="text-sm text-gray-400">Track and manage your operational costs</p>
+          <h2 className="text-xl font-bold text-gray-800 dark:text-white">Expenses</h2>
+          <p className="text-sm text-gray-400 dark:text-gray-500">Track and manage your operational costs</p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
-          <div className="flex items-center gap-1 bg-gray-100 p-1 rounded-xl">
+          <div className="flex items-center gap-1 bg-gray-100 dark:bg-slate-800 p-1 rounded-xl">
             <button
               type="button"
               onClick={() => setMobileView("cards")}
               className={`px-2.5 py-1.5 text-xs font-medium rounded-lg transition-colors ${
-                mobileView === "cards" ? "bg-white text-gray-800 shadow" : "text-gray-500"
+                mobileView === "cards" ? "bg-white dark:bg-slate-900 text-gray-800 dark:text-white shadow" : "text-gray-500 dark:text-gray-400 dark:text-gray-500"
               }`}
             >
               Cards
@@ -76,7 +76,7 @@ export function Expenses() {
               type="button"
               onClick={() => setMobileView("table")}
               className={`px-2.5 py-1.5 text-xs font-medium rounded-lg transition-colors ${
-                mobileView === "table" ? "bg-white text-gray-800 shadow" : "text-gray-500"
+                mobileView === "table" ? "bg-white dark:bg-slate-900 text-gray-800 dark:text-white shadow" : "text-gray-500 dark:text-gray-400 dark:text-gray-500"
               }`}
             >
               Table
@@ -84,7 +84,7 @@ export function Expenses() {
           </div>
           <button
             onClick={() => setShowModal(true)}
-            className="flex items-center gap-2 bg-orange-500 hover:bg-orange-600 text-white px-4 py-2.5 rounded-xl text-sm font-medium transition-colors shadow-sm shadow-orange-200"
+            className="flex items-center gap-2 bg-orange-500 hover:bg-orange-600 text-white px-4 py-2.5 rounded-xl text-sm font-medium transition-colors shadow-sm dark:shadow-slate-950 shadow-orange-200"
           >
             <Plus className="w-4 h-4" />
             Record Expense
@@ -97,7 +97,7 @@ export function Expenses() {
         <div className="bg-red-50 rounded-2xl p-4">
           <div className="flex items-center gap-2 mb-2">
             <TrendingDown className="w-4 h-4 text-red-500" />
-            <p className="text-xs text-gray-500">Today's Expenses</p>
+            <p className="text-xs text-gray-500 dark:text-gray-400 dark:text-gray-500">Today's Expenses</p>
           </div>
           <p className="text-2xl font-bold text-red-600">₱{todayExpenses.toLocaleString()}</p>
         </div>
@@ -106,14 +106,14 @@ export function Expenses() {
             <div className="bg-orange-50 rounded-2xl p-4">
               <div className="flex items-center gap-2 mb-2">
                 <DollarSign className="w-4 h-4 text-orange-500" />
-                <p className="text-xs text-gray-500">Total (All Records)</p>
+                <p className="text-xs text-gray-500 dark:text-gray-400 dark:text-gray-500">Total (All Records)</p>
               </div>
               <p className="text-2xl font-bold text-orange-600">₱{totalExpenses.toLocaleString()}</p>
             </div>
             <div className={`${netProfit >= 0 ? "bg-green-50" : "bg-red-50"} rounded-2xl p-4`}>
               <div className="flex items-center gap-2 mb-2">
                 <TrendingUp className={`w-4 h-4 ${netProfit >= 0 ? "text-green-500" : "text-red-500"}`} />
-                <p className="text-xs text-gray-500">Net Profit (Today)</p>
+                <p className="text-xs text-gray-500 dark:text-gray-400 dark:text-gray-500">Net Profit (Today)</p>
               </div>
               <p className={`text-2xl font-bold ${netProfit >= 0 ? "text-green-600" : "text-red-600"}`}>
                 {netProfit >= 0 ? "+" : ""}₱{netProfit.toLocaleString()}
@@ -122,7 +122,7 @@ export function Expenses() {
             <div className="bg-blue-50 rounded-2xl p-4">
               <div className="flex items-center gap-2 mb-2">
                 <CalendarDays className="w-4 h-4 text-blue-500" />
-                <p className="text-xs text-gray-500">Today's Sales</p>
+                <p className="text-xs text-gray-500 dark:text-gray-400 dark:text-gray-500">Today's Sales</p>
               </div>
               <p className="text-2xl font-bold text-blue-600">₱{todaySales.toLocaleString()}</p>
             </div>
@@ -132,40 +132,40 @@ export function Expenses() {
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-5">
         {/* Expense Records Table */}
-        <div className="lg:col-span-2 bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden">
-          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 p-4 border-b border-gray-100">
+        <div className="lg:col-span-2 bg-white dark:bg-slate-900 rounded-2xl shadow-sm dark:shadow-slate-950 border border-gray-100 dark:border-slate-800 overflow-hidden">
+          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 p-4 border-b border-gray-100 dark:border-slate-800">
             <div>
-              <h3 className="font-semibold text-gray-800">Expense Records</h3>
+              <h3 className="font-semibold text-gray-800 dark:text-white">Expense Records</h3>
             </div>
             {/* Date filter - Admin only */}
             <div className="flex items-center gap-2">
-              <label className="text-xs text-gray-400">Filter by date:</label>
+              <label className="text-xs text-gray-400 dark:text-gray-500">Filter by date:</label>
               <input
                 type="date"
                 value={filterDate}
                 onChange={(e) => setFilterDate(e.target.value)}
-                className="px-3 py-1.5 rounded-xl border border-gray-200 bg-gray-50 text-sm focus:outline-none focus:ring-2 focus:ring-orange-400"
+                className="px-3 py-1.5 rounded-xl border border-gray-200 dark:border-slate-800 bg-gray-50 dark:bg-slate-950 text-sm focus:outline-none focus:ring-2 focus:ring-orange-400"
               />
               {filterDate && (
-                <button onClick={() => setFilterDate("")} className="text-xs text-gray-400 hover:text-red-500">
+                <button onClick={() => setFilterDate("")} className="text-xs text-gray-400 dark:text-gray-500 hover:text-red-500">
                   <X className="w-3.5 h-3.5" />
                 </button>
               )}
             </div>
           </div>
           {filtered.length === 0 && mobileView === "cards" && (
-            <div className="md:hidden px-4 py-8 text-center text-sm text-gray-400">
+            <div className="md:hidden px-4 py-8 text-center text-sm text-gray-400 dark:text-gray-500">
               No expense records found.
             </div>
           )}
           {filtered.length > 0 && (
             <div className={mobileView === "cards" ? "md:hidden p-4 space-y-3" : "hidden"}>
               {filtered.map((e) => (
-                <div key={e.id} className="rounded-2xl border border-gray-100 bg-gray-50 p-4">
+                <div key={e.id} className="rounded-2xl border border-gray-100 dark:border-slate-800 bg-gray-50 dark:bg-slate-950 p-4">
                   <div className="flex items-start justify-between gap-3">
                     <div>
-                      <p className="text-sm font-semibold text-gray-800">{e.description}</p>
-                      <p className="text-xs text-gray-400">{e.date.split("T")[0]}</p>
+                      <p className="text-sm font-semibold text-gray-800 dark:text-white">{e.description}</p>
+                      <p className="text-xs text-gray-400 dark:text-gray-500">{e.date.split("T")[0]}</p>
                       {e.date.split("T")[0] === TODAY && (
                         <span className="inline-block mt-1 text-[11px] bg-orange-100 text-orange-600 px-2 py-0.5 rounded-full">Today</span>
                       )}
@@ -173,7 +173,7 @@ export function Expenses() {
                     <p className="text-sm font-bold text-red-600">₱{e.amount.toLocaleString()}</p>
                   </div>
                   <div className="mt-3 flex items-center justify-between">
-                    <span className={`px-2.5 py-1 rounded-full text-xs font-medium ${categoryColors[e.category] || "bg-gray-100 text-gray-600"}`}>
+                    <span className={`px-2.5 py-1 rounded-full text-xs font-medium ${categoryColors[e.category] || "bg-gray-100 dark:bg-slate-800 text-gray-600 dark:text-gray-400 dark:text-gray-500"}`}>
                       {e.category}
                     </span>
                     <button
@@ -188,7 +188,7 @@ export function Expenses() {
               ))}
               <div className="rounded-2xl border border-red-100 bg-red-50 p-4">
                 <div className="flex items-center justify-between">
-                  <span className="text-sm font-semibold text-gray-700">Total</span>
+                  <span className="text-sm font-semibold text-gray-700 dark:text-gray-300">Total</span>
                   <span className="text-sm font-bold text-red-600">
                     ₱{filtered.reduce((s, e) => s + e.amount, 0).toLocaleString()}
                   </span>
@@ -199,9 +199,9 @@ export function Expenses() {
           <div className={`${mobileView === "table" ? "block" : "hidden"} md:block overflow-x-auto`}>
             <table className="w-full">
               <thead>
-                <tr className="bg-gray-50 border-b border-gray-100">
+                <tr className="bg-gray-50 dark:bg-slate-950 border-b border-gray-100 dark:border-slate-800">
                   {["Date", "Category", "Description", "Amount", ""].map((h) => (
-                    <th key={h} className="text-left px-4 py-3 text-xs font-semibold text-gray-500 uppercase tracking-wide whitespace-nowrap">
+                    <th key={h} className="text-left px-4 py-3 text-xs font-semibold text-gray-500 dark:text-gray-400 dark:text-gray-500 uppercase tracking-wide whitespace-nowrap">
                       {h}
                     </th>
                   ))}
@@ -210,28 +210,28 @@ export function Expenses() {
               <tbody className="divide-y divide-gray-50">
                 {filtered.length === 0 ? (
                   <tr>
-                    <td colSpan={5} className="px-4 py-10 text-center text-sm text-gray-400">
+                    <td colSpan={5} className="px-4 py-10 text-center text-sm text-gray-400 dark:text-gray-500">
                       No expense records found.
                     </td>
                   </tr>
                 ) : (
                   filtered.map((e) => (
-                    <tr key={e.id} className={`hover:bg-gray-50 transition-colors ${e.date.split('T')[0] === TODAY ? "bg-orange-50/20" : ""}`}>
-                      <td className="px-4 py-3 text-sm text-gray-500">
+                    <tr key={e.id} className={`hover:bg-gray-50 dark:hover:bg-slate-800 dark:bg-slate-950 transition-colors ${e.date.split('T')[0] === TODAY ? "bg-orange-50/20" : ""}`}>
+                      <td className="px-4 py-3 text-sm text-gray-500 dark:text-gray-400 dark:text-gray-500">
                         {e.date.split('T')[0]}
                         {e.date.split('T')[0] === TODAY && <span className="ml-1.5 text-xs bg-orange-100 text-orange-600 px-1.5 py-0.5 rounded-full">Today</span>}
                       </td>
                       <td className="px-4 py-3">
-                        <span className={`px-2.5 py-1 rounded-full text-xs font-medium ${categoryColors[e.category] || "bg-gray-100 text-gray-600"}`}>
+                        <span className={`px-2.5 py-1 rounded-full text-xs font-medium ${categoryColors[e.category] || "bg-gray-100 dark:bg-slate-800 text-gray-600 dark:text-gray-400 dark:text-gray-500"}`}>
                           {e.category}
                         </span>
                       </td>
-                      <td className="px-4 py-3 text-sm text-gray-700">{e.description}</td>
+                      <td className="px-4 py-3 text-sm text-gray-700 dark:text-gray-300">{e.description}</td>
                       <td className="px-4 py-3 text-sm font-semibold text-red-600">₱{e.amount.toLocaleString()}</td>
                       <td className="px-4 py-3">
                         <button
                           onClick={() => deleteExpense(e.id)}
-                          className="p-1.5 rounded-lg text-gray-400 hover:bg-red-50 hover:text-red-500 transition-colors"
+                          className="p-1.5 rounded-lg text-gray-400 dark:text-gray-500 hover:bg-red-50 hover:text-red-500 transition-colors"
                         >
                           <Trash2 className="w-3.5 h-3.5" />
                         </button>
@@ -243,7 +243,7 @@ export function Expenses() {
               {filtered.length > 0 && (
                 <tfoot>
                   <tr className="bg-red-50 border-t border-red-100">
-                    <td colSpan={3} className="px-4 py-3 text-sm font-semibold text-gray-700">Total</td>
+                    <td colSpan={3} className="px-4 py-3 text-sm font-semibold text-gray-700 dark:text-gray-300">Total</td>
                     <td className="px-4 py-3 text-sm font-bold text-red-600">
                       ₱{filtered.reduce((s, e) => s + e.amount, 0).toLocaleString()}
                     </td>
@@ -258,10 +258,10 @@ export function Expenses() {
         {/* Right Column — P&L Summary only for admin */}
         <div className="space-y-4">
           {/* Category Breakdown */}
-          <div className="bg-white rounded-2xl p-5 shadow-sm border border-gray-100">
-            <h3 className="font-semibold text-gray-800 mb-4">By Category</h3>
+          <div className="bg-white dark:bg-slate-900 rounded-2xl p-5 shadow-sm dark:shadow-slate-950 border border-gray-100 dark:border-slate-800">
+            <h3 className="font-semibold text-gray-800 dark:text-white mb-4">By Category</h3>
             {byCategory.length === 0 ? (
-              <p className="text-sm text-gray-400 text-center py-4">No data yet</p>
+              <p className="text-sm text-gray-400 dark:text-gray-500 text-center py-4">No data yet</p>
             ) : (
               <div className="space-y-3">
                 {byCategory.sort((a, b) => b.total - a.total).map(({ cat, total }) => {
@@ -269,16 +269,16 @@ export function Expenses() {
                   return (
                     <div key={cat}>
                       <div className="flex items-center justify-between mb-1">
-                        <span className="text-sm text-gray-600">{cat}</span>
-                        <span className="text-sm font-medium text-gray-800">₱{total.toLocaleString()}</span>
+                        <span className="text-sm text-gray-600 dark:text-gray-400 dark:text-gray-500">{cat}</span>
+                        <span className="text-sm font-medium text-gray-800 dark:text-white">₱{total.toLocaleString()}</span>
                       </div>
-                      <div className="h-2 bg-gray-100 rounded-full overflow-hidden">
+                      <div className="h-2 bg-gray-100 dark:bg-slate-800 rounded-full overflow-hidden">
                         <div
                           className="h-full bg-gradient-to-r from-orange-400 to-red-400 rounded-full transition-all duration-500"
                           style={{ width: `${pct}%` }}
                         />
                       </div>
-                      <p className="text-xs text-gray-400 mt-0.5">{pct}% of total</p>
+                      <p className="text-xs text-gray-400 dark:text-gray-500 mt-0.5">{pct}% of total</p>
                     </div>
                   );
                 })}
@@ -299,7 +299,7 @@ export function Expenses() {
                   <span className="text-orange-100">Total Expenses</span>
                   <span className="font-semibold">− ₱{todayExpenses.toLocaleString()}</span>
                 </div>
-                <div className="h-px bg-white/30 my-2" />
+                <div className="h-px bg-white dark:bg-slate-900/30 my-2" />
                 <div className="flex justify-between">
                   <span className="font-semibold">Net Profit</span>
                   <span className={`font-bold text-lg ${netProfit < 0 ? "text-red-200" : ""}`}>
@@ -318,21 +318,21 @@ export function Expenses() {
       {/* Add Expense Modal */}
       {showModal && (
         <div className="fixed inset-0 bg-black/40 flex items-center justify-center z-50 p-4">
-          <div className="bg-white rounded-3xl p-6 w-full max-w-md shadow-2xl">
+          <div className="bg-white dark:bg-slate-900 rounded-3xl p-6 w-full max-w-md shadow-2xl">
             <div className="flex items-center justify-between mb-5">
-              <h3 className="font-bold text-gray-800">Record Expense</h3>
-              <button onClick={() => setShowModal(false)} className="p-2 rounded-xl hover:bg-gray-100">
-                <X className="w-4 h-4 text-gray-500" />
+              <h3 className="font-bold text-gray-800 dark:text-white">Record Expense</h3>
+              <button onClick={() => setShowModal(false)} className="p-2 rounded-xl hover:bg-gray-100 dark:hover:bg-slate-800 dark:bg-slate-800">
+                <X className="w-4 h-4 text-gray-500 dark:text-gray-400 dark:text-gray-500" />
               </button>
             </div>
             <div className="space-y-3">
               <div>
-                <label className="text-sm font-medium text-gray-600 block mb-1">Date</label>
+                <label className="text-sm font-medium text-gray-600 dark:text-gray-400 dark:text-gray-500 block mb-1">Date</label>
                 <input type="date" value={form.date} onChange={(e) => setForm({ ...form, date: e.target.value })}
-                  className="w-full px-3 py-2.5 rounded-xl border border-gray-200 bg-gray-50 text-sm focus:outline-none focus:ring-2 focus:ring-orange-400" />
+                  className="w-full px-3 py-2.5 rounded-xl border border-gray-200 dark:border-slate-800 bg-gray-50 dark:bg-slate-950 text-sm focus:outline-none focus:ring-2 focus:ring-orange-400" />
               </div>
               <div>
-                <label className="text-sm font-medium text-gray-600 block mb-2">Category</label>
+                <label className="text-sm font-medium text-gray-600 dark:text-gray-400 dark:text-gray-500 block mb-2">Category</label>
                 <div className="flex flex-wrap gap-2">
                   {categories.map((c) => (
                     <button
@@ -340,7 +340,7 @@ export function Expenses() {
                       type="button"
                       onClick={() => setForm({ ...form, category: c })}
                       className={`px-3 py-1.5 rounded-xl text-xs font-medium transition-colors ${
-                        form.category === c ? "bg-orange-500 text-white" : "bg-gray-100 text-gray-600 hover:bg-gray-200"
+                        form.category === c ? "bg-orange-500 text-white" : "bg-gray-100 dark:bg-slate-800 text-gray-600 dark:text-gray-400 dark:text-gray-500 hover:bg-gray-200"
                       }`}
                     >
                       {c}
@@ -349,20 +349,20 @@ export function Expenses() {
                 </div>
               </div>
               <div>
-                <label className="text-sm font-medium text-gray-600 block mb-1">Description</label>
+                <label className="text-sm font-medium text-gray-600 dark:text-gray-400 dark:text-gray-500 block mb-1">Description</label>
                 <input type="text" placeholder="e.g. Pork ingredients from market" value={form.description}
                   onChange={(e) => setForm({ ...form, description: e.target.value })}
-                  className="w-full px-3 py-2.5 rounded-xl border border-gray-200 bg-gray-50 text-sm focus:outline-none focus:ring-2 focus:ring-orange-400" />
+                  className="w-full px-3 py-2.5 rounded-xl border border-gray-200 dark:border-slate-800 bg-gray-50 dark:bg-slate-950 text-sm focus:outline-none focus:ring-2 focus:ring-orange-400" />
               </div>
               <div>
-                <label className="text-sm font-medium text-gray-600 block mb-1">Amount (₱)</label>
+                <label className="text-sm font-medium text-gray-600 dark:text-gray-400 dark:text-gray-500 block mb-1">Amount (₱)</label>
                 <input type="number" placeholder="0.00" value={form.amount}
                   onChange={(e) => setForm({ ...form, amount: e.target.value })}
-                  className="w-full px-3 py-2.5 rounded-xl border border-gray-200 bg-gray-50 text-sm focus:outline-none focus:ring-2 focus:ring-orange-400" />
+                  className="w-full px-3 py-2.5 rounded-xl border border-gray-200 dark:border-slate-800 bg-gray-50 dark:bg-slate-950 text-sm focus:outline-none focus:ring-2 focus:ring-orange-400" />
               </div>
             </div>
             <div className="flex gap-3 mt-5">
-              <button onClick={() => setShowModal(false)} className="flex-1 py-2.5 rounded-xl border border-gray-200 text-sm font-medium text-gray-600 hover:bg-gray-50">
+              <button onClick={() => setShowModal(false)} className="flex-1 py-2.5 rounded-xl border border-gray-200 dark:border-slate-800 text-sm font-medium text-gray-600 dark:text-gray-400 dark:text-gray-500 hover:bg-gray-50 dark:hover:bg-slate-800 dark:bg-slate-950">
                 Cancel
               </button>
               <button

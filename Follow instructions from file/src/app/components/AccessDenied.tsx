@@ -19,11 +19,11 @@ export function AccessDenied({ pageName = "this page" }: AccessDeniedProps) {
           </div>
         </div>
 
-        <h2 className="text-xl font-bold text-gray-800 mb-2">Access Restricted</h2>
-        <p className="text-sm text-gray-500 mb-1">
+        <h2 className="text-xl font-bold text-gray-800 dark:text-white mb-2">Access Restricted</h2>
+        <p className="text-sm text-gray-500 dark:text-gray-400 dark:text-gray-500 mb-1">
           You don't have permission to access <strong>{pageName}</strong>.
         </p>
-        <p className="text-sm text-gray-400 mb-7">
+        <p className="text-sm text-gray-400 dark:text-gray-500 mb-7">
           This feature is only available to <span className="font-medium text-orange-600">Admin / Owner</span> accounts.
           Contact your owner to request access.
         </p>
@@ -32,7 +32,7 @@ export function AccessDenied({ pageName = "this page" }: AccessDeniedProps) {
           <p className="text-xs font-semibold text-orange-700 mb-2">Admin-only features:</p>
           <ul className="space-y-1.5">
             {["Sales Reports & PDF Export", "Supplier Management & POs", "Demand Forecasting", "Full Financial Analytics"].map((f) => (
-              <li key={f} className="flex items-center gap-2 text-xs text-gray-500">
+              <li key={f} className="flex items-center gap-2 text-xs text-gray-500 dark:text-gray-400 dark:text-gray-500">
                 <Lock className="w-3 h-3 text-red-400 flex-shrink-0" />
                 {f}
               </li>

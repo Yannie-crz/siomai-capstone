@@ -114,8 +114,8 @@ export function Forecasting() {
       {/* Header */}
       <div className="flex items-center justify-between">
         <div>
-          <h2 className="text-xl font-bold text-gray-800">Forecasting</h2>
-          <p className="text-sm text-gray-400">Trend-based demand prediction and restock planning</p>
+          <h2 className="text-xl font-bold text-gray-800 dark:text-white">Forecasting</h2>
+          <p className="text-sm text-gray-400 dark:text-gray-500">Trend-based demand prediction and restock planning</p>
         </div>
         <div className="flex items-center gap-2 px-3 py-1.5 bg-purple-50 border border-purple-100 rounded-xl">
           <Brain className="w-3.5 h-3.5 text-purple-500" />
@@ -132,8 +132,8 @@ export function Forecasting() {
         ].map((c) => (
           <div key={c.label} className={`${c.color.split(" ")[0]} rounded-2xl p-4`}>
             <p className={`text-xl font-bold ${c.color.split(" ")[1]}`}>{c.value}</p>
-            <p className="text-sm text-gray-600 mt-0.5">{c.label}</p>
-            <p className="text-xs text-gray-400 mt-0.5">{c.sub}</p>
+            <p className="text-sm text-gray-600 dark:text-gray-400 dark:text-gray-500 mt-0.5">{c.label}</p>
+            <p className="text-xs text-gray-400 dark:text-gray-500 mt-0.5">{c.sub}</p>
           </div>
         ))}
       </div>
@@ -141,12 +141,12 @@ export function Forecasting() {
       {/* Charts */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
         {/* Historical vs Predicted */}
-        <div className="bg-white rounded-2xl p-5 shadow-sm border border-gray-100">
+        <div className="bg-white dark:bg-slate-900 rounded-2xl p-5 shadow-sm dark:shadow-slate-950 border border-gray-100 dark:border-slate-800">
           <div className="flex items-center gap-2 mb-1">
             <TrendingUp className="w-4 h-4 text-orange-500" />
-            <h3 className="font-semibold text-gray-800">Historical vs Predicted Sales</h3>
+            <h3 className="font-semibold text-gray-800 dark:text-white">Historical vs Predicted Sales</h3>
           </div>
-          <p className="text-xs text-gray-400 mb-4">Dashed line = forecast · Solid = actual</p>
+          <p className="text-xs text-gray-400 dark:text-gray-500 mb-4">Dashed line = forecast · Solid = actual</p>
           <ResponsiveContainer width="100%" height={220}>
             <LineChart data={[
               ...historical.slice(-7).map(h => ({ date: new Date(h.date).toLocaleDateString('en-US',{month:'short',day:'numeric'}), historical: h.value, predicted: null })),
@@ -167,12 +167,12 @@ export function Forecasting() {
         </div>
 
         {/* Weekly Forecast Bar */}
-        <div className="bg-white rounded-2xl p-5 shadow-sm border border-gray-100">
+        <div className="bg-white dark:bg-slate-900 rounded-2xl p-5 shadow-sm dark:shadow-slate-950 border border-gray-100 dark:border-slate-800">
           <div className="flex items-center gap-2 mb-1">
             <Zap className="w-4 h-4 text-blue-500" />
-            <h3 className="font-semibold text-gray-800">Next 7-Day Demand Forecast</h3>
+            <h3 className="font-semibold text-gray-800 dark:text-white">Next 7-Day Demand Forecast</h3>
           </div>
-          <p className="text-xs text-gray-400 mb-4">Projected daily revenue · Weekends highlighted</p>
+          <p className="text-xs text-gray-400 dark:text-gray-500 mb-4">Projected daily revenue · Weekends highlighted</p>
           <ResponsiveContainer width="100%" height={220}>
             <BarChart data={liveWeeklyForecast}>
               <CartesianGrid strokeDasharray="3 3" stroke="#f3f4f6" />
@@ -191,16 +191,16 @@ export function Forecasting() {
       </div>
 
       {/* Restock Suggestions */}
-      <div className="bg-white rounded-2xl p-5 shadow-sm border border-gray-100">
+      <div className="bg-white dark:bg-slate-900 rounded-2xl p-5 shadow-sm dark:shadow-slate-950 border border-gray-100 dark:border-slate-800">
         <div className="flex items-center gap-2 mb-1">
           <Package className="w-4 h-4 text-orange-500" />
-          <h3 className="font-semibold text-gray-800">Recommended Restock Quantities</h3>
+          <h3 className="font-semibold text-gray-800 dark:text-white">Recommended Restock Quantities</h3>
         </div>
-        <p className="text-xs text-gray-400 mb-4">
+        <p className="text-xs text-gray-400 dark:text-gray-500 mb-4">
           Based on average daily demand from {sales.length} transactions across {uniqueDates} days
         </p>
         {restockSuggestions.length === 0 ? (
-          <div className="text-center py-8 text-gray-400">
+          <div className="text-center py-8 text-gray-400 dark:text-gray-500">
             <Package className="w-10 h-10 mx-auto mb-2 text-gray-200" />
             <p className="text-sm">All stock levels look good! No restocking needed.</p>
           </div>
@@ -209,23 +209,23 @@ export function Forecasting() {
             {restockSuggestions.map((s) => {
               const urgent = s.daysLeft < 1.5;
               return (
-                <div key={s.item} className={`rounded-2xl p-4 border ${urgent ? "border-red-200 bg-red-50" : "border-gray-100 bg-gray-50"}`}>
+                <div key={s.item} className={`rounded-2xl p-4 border ${urgent ? "border-red-200 bg-red-50" : "border-gray-100 dark:border-slate-800 bg-gray-50 dark:bg-slate-950"}`}>
                   <div className="flex items-center gap-2 mb-2">
                     {urgent && <AlertTriangle className="w-4 h-4 text-red-500 flex-shrink-0" />}
-                    <p className="font-medium text-gray-800 text-sm truncate">{s.item}</p>
+                    <p className="font-medium text-gray-800 dark:text-white text-sm truncate">{s.item}</p>
                   </div>
-                  <div className="space-y-1 text-xs text-gray-500">
+                  <div className="space-y-1 text-xs text-gray-500 dark:text-gray-400 dark:text-gray-500">
                     <div className="flex justify-between">
                       <span>Current Stock</span>
-                      <span className="font-medium text-gray-700">{s.currentStock} pcs</span>
+                      <span className="font-medium text-gray-700 dark:text-gray-300">{s.currentStock} pcs</span>
                     </div>
                     <div className="flex justify-between">
                       <span>Avg Daily Sales</span>
-                      <span className="font-medium text-gray-700">{s.avgDailySales} pcs</span>
+                      <span className="font-medium text-gray-700 dark:text-gray-300">{s.avgDailySales} pcs</span>
                     </div>
                     <div className="flex justify-between">
                       <span>Days Remaining</span>
-                      <span className={`font-semibold ${urgent ? "text-red-600" : "text-gray-700"}`}>{s.daysLeft} days</span>
+                      <span className={`font-semibold ${urgent ? "text-red-600" : "text-gray-700 dark:text-gray-300"}`}>{s.daysLeft} days</span>
                     </div>
                   </div>
                   {/* Stock level mini bar */}
@@ -235,9 +235,9 @@ export function Forecasting() {
                       style={{ width: `${Math.min(100, (s.currentStock / (s.currentStock + s.suggestedOrder)) * 100)}%` }}
                     />
                   </div>
-                  <div className="mt-3 pt-3 border-t border-dashed border-gray-200">
+                  <div className="mt-3 pt-3 border-t border-dashed border-gray-200 dark:border-slate-800">
                     <div className="flex items-center justify-between">
-                      <span className="text-xs text-gray-500">Suggested Order</span>
+                      <span className="text-xs text-gray-500 dark:text-gray-400 dark:text-gray-500">Suggested Order</span>
                       <span className={`text-sm font-bold ${urgent ? "text-red-600" : "text-orange-600"}`}>+{s.suggestedOrder} pcs</span>
                     </div>
                   </div>

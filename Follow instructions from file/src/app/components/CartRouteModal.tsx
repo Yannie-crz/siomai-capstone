@@ -117,22 +117,22 @@ export default function CartRouteModal({ open, onClose, cart, sales }: any) {
     return (
       <div className="fixed inset-0 z-60 flex items-center justify-center p-4">
         <div className="absolute inset-0 bg-black/40" onClick={onClose} />
-        <div className="bg-white rounded-2xl shadow-2xl w-full max-w-4xl z-70 overflow-hidden">
-          <div className="flex items-center justify-between px-4 py-3 border-b border-gray-100">
+        <div className="bg-white dark:bg-slate-900 rounded-2xl shadow-2xl w-full max-w-4xl z-70 overflow-hidden">
+          <div className="flex items-center justify-between px-4 py-3 border-b border-gray-100 dark:border-slate-800">
             <div className="flex items-center gap-3">
               <MapPin className="w-5 h-5 text-orange-500" />
               <div>
-                <p className="font-semibold text-gray-800">{cart.vendorName}</p>
-                <p className="text-xs text-gray-400">{cart.email}</p>
+                <p className="font-semibold text-gray-800 dark:text-white">{cart.vendorName}</p>
+                <p className="text-xs text-gray-400 dark:text-gray-500">{cart.email}</p>
               </div>
             </div>
-            <button onClick={onClose} className="p-2 rounded-lg hover:bg-gray-50">
-              <X className="w-4 h-4 text-gray-500" />
+            <button onClick={onClose} className="p-2 rounded-lg hover:bg-gray-50 dark:hover:bg-slate-800 dark:bg-slate-950">
+              <X className="w-4 h-4 text-gray-500 dark:text-gray-400 dark:text-gray-500" />
             </button>
           </div>
 
           <div className="p-4">
-            <div className="rounded-lg overflow-hidden border border-gray-100">
+            <div className="rounded-lg overflow-hidden border border-gray-100 dark:border-slate-800">
               <MapContainer style={{ height: 320, width: '100%' }} center={latlngs[latlngs.length-1] || [14.6565, 121.0322]} zoom={13} scrollWheelZoom={false}>
                 <TileLayer url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png" />
                 <FitBounds path={path} />
@@ -152,38 +152,38 @@ export default function CartRouteModal({ open, onClose, cart, sales }: any) {
               <button onClick={() => { setPlaying(!playing); }} className="px-3 py-2 rounded-xl bg-orange-500 text-white text-sm">
                 {playing ? 'Pause' : 'Play Route'}
               </button>
-              <div className="text-sm text-gray-600">Point {Math.min(playIndex+1, path.length)} / {path.length}</div>
-              <div className="ml-auto text-xs text-gray-500">Last: {cart.lastLocation?.updatedAt ? new Date(cart.lastLocation.updatedAt).toLocaleString() : (path.length ? new Date(path[path.length-1].createdAt).toLocaleString() : '—')}</div>
+              <div className="text-sm text-gray-600 dark:text-gray-400 dark:text-gray-500">Point {Math.min(playIndex+1, path.length)} / {path.length}</div>
+              <div className="ml-auto text-xs text-gray-500 dark:text-gray-400 dark:text-gray-500">Last: {cart.lastLocation?.updatedAt ? new Date(cart.lastLocation.updatedAt).toLocaleString() : (path.length ? new Date(path[path.length-1].createdAt).toLocaleString() : '—')}</div>
             </div>
 
             <div className="mt-4 grid grid-cols-2 gap-3">
               <div>
-                <p className="text-sm font-semibold text-gray-800">Path Points</p>
-                <p className="text-xs text-gray-400">{path.length} points recorded</p>
+                <p className="text-sm font-semibold text-gray-800 dark:text-white">Path Points</p>
+                <p className="text-xs text-gray-400 dark:text-gray-500">{path.length} points recorded</p>
                 <div className="mt-2 max-h-40 overflow-y-auto divide-y divide-gray-50">
                   {path.map((p: any, i: number) => (
-                    <div key={i} className="py-2 text-xs text-gray-700 flex items-center justify-between">
+                    <div key={i} className="py-2 text-xs text-gray-700 dark:text-gray-300 flex items-center justify-between">
                       <div>
                         <p className="font-medium">{p.location ?? `${Number(p.lat).toFixed(4)}, ${Number(p.lng).toFixed(4)}`}</p>
-                        <p className="text-xs text-gray-400">{p.createdAt ? new Date(p.createdAt).toLocaleString() : ''}</p>
+                        <p className="text-xs text-gray-400 dark:text-gray-500">{p.createdAt ? new Date(p.createdAt).toLocaleString() : ''}</p>
                       </div>
-                      <div className="text-gray-500">#{i + 1}</div>
+                      <div className="text-gray-500 dark:text-gray-400 dark:text-gray-500">#{i + 1}</div>
                     </div>
                   ))}
                 </div>
               </div>
 
               <div>
-                <p className="text-sm font-semibold text-gray-800">Recent Transactions</p>
-                <p className="text-xs text-gray-400">Vendor's latest sales</p>
+                <p className="text-sm font-semibold text-gray-800 dark:text-white">Recent Transactions</p>
+                <p className="text-xs text-gray-400 dark:text-gray-500">Vendor's latest sales</p>
                 <div className="mt-2 max-h-40 overflow-y-auto divide-y divide-gray-50">
                   {(sales || []).filter((s: any) => s.userId === cart.vendorId).slice(0, 12).map((s: any) => (
                     <div key={s.id} className="py-2 text-xs">
                       <div className="flex justify-between">
-                        <div className="text-gray-700">{s.product} × {s.quantity}</div>
+                        <div className="text-gray-700 dark:text-gray-300">{s.product} × {s.quantity}</div>
                         <div className="text-green-600">₱{s.total}</div>
                       </div>
-                      <div className="text-gray-400 text-[11px]">{new Date(s.date).toLocaleString()}</div>
+                      <div className="text-gray-400 dark:text-gray-500 text-[11px]">{new Date(s.date).toLocaleString()}</div>
                     </div>
                   ))}
                 </div>
@@ -219,22 +219,22 @@ export default function CartRouteModal({ open, onClose, cart, sales }: any) {
   return (
     <div className="fixed inset-0 z-60 flex items-center justify-center p-4">
       <div className="absolute inset-0 bg-black/40" onClick={onClose} />
-      <div className="bg-white rounded-2xl shadow-2xl w-full max-w-3xl z-70 overflow-hidden">
-        <div className="flex items-center justify-between px-4 py-3 border-b border-gray-100">
+      <div className="bg-white dark:bg-slate-900 rounded-2xl shadow-2xl w-full max-w-3xl z-70 overflow-hidden">
+        <div className="flex items-center justify-between px-4 py-3 border-b border-gray-100 dark:border-slate-800">
           <div className="flex items-center gap-3">
             <MapPin className="w-5 h-5 text-orange-500" />
             <div>
-              <p className="font-semibold text-gray-800">{cart.vendorName}</p>
-              <p className="text-xs text-gray-400">{cart.email}</p>
+              <p className="font-semibold text-gray-800 dark:text-white">{cart.vendorName}</p>
+              <p className="text-xs text-gray-400 dark:text-gray-500">{cart.email}</p>
             </div>
           </div>
-          <button onClick={onClose} className="p-2 rounded-lg hover:bg-gray-50">
-            <X className="w-4 h-4 text-gray-500" />
+          <button onClick={onClose} className="p-2 rounded-lg hover:bg-gray-50 dark:hover:bg-slate-800 dark:bg-slate-950">
+            <X className="w-4 h-4 text-gray-500 dark:text-gray-400 dark:text-gray-500" />
           </button>
         </div>
 
         <div className="p-4">
-          <div className="rounded-lg overflow-hidden border border-gray-100">
+          <div className="rounded-lg overflow-hidden border border-gray-100 dark:border-slate-800">
             <svg width="100%" height="260" viewBox={`0 0 560 260`} xmlns="http://www.w3.org/2000/svg">
               <rect x="0" y="0" width="560" height="260" fill="#f8fafc" />
               <path d={d} fill="none" stroke="#f97316" strokeWidth={3} strokeLinecap="round" strokeLinejoin="round" />
@@ -246,32 +246,32 @@ export default function CartRouteModal({ open, onClose, cart, sales }: any) {
 
           <div className="mt-3 grid grid-cols-2 gap-3">
             <div>
-              <p className="text-sm font-semibold text-gray-800">Path Points</p>
-              <p className="text-xs text-gray-400">{path.length} points recorded</p>
+              <p className="text-sm font-semibold text-gray-800 dark:text-white">Path Points</p>
+              <p className="text-xs text-gray-400 dark:text-gray-500">{path.length} points recorded</p>
               <div className="mt-2 max-h-36 overflow-y-auto divide-y divide-gray-50">
                 {path.map((p: any, i: number) => (
-                  <div key={i} className="py-2 text-xs text-gray-700 flex items-center justify-between">
+                  <div key={i} className="py-2 text-xs text-gray-700 dark:text-gray-300 flex items-center justify-between">
                     <div>
                       <p className="font-medium">{p.location ?? `${Number(p.lat).toFixed(4)}, ${Number(p.lng).toFixed(4)}`}</p>
-                      <p className="text-xs text-gray-400">{p.createdAt ? new Date(p.createdAt).toLocaleString() : ''}</p>
+                      <p className="text-xs text-gray-400 dark:text-gray-500">{p.createdAt ? new Date(p.createdAt).toLocaleString() : ''}</p>
                     </div>
-                    <div className="text-gray-500">#{i + 1}</div>
+                    <div className="text-gray-500 dark:text-gray-400 dark:text-gray-500">#{i + 1}</div>
                   </div>
                 ))}
               </div>
             </div>
 
             <div>
-              <p className="text-sm font-semibold text-gray-800">Recent Transactions</p>
-              <p className="text-xs text-gray-400">Vendor's latest sales</p>
+              <p className="text-sm font-semibold text-gray-800 dark:text-white">Recent Transactions</p>
+              <p className="text-xs text-gray-400 dark:text-gray-500">Vendor's latest sales</p>
               <div className="mt-2 max-h-36 overflow-y-auto divide-y divide-gray-50">
                 {(sales || []).filter((s: any) => s.userId === cart.vendorId).slice(0, 12).map((s: any) => (
                   <div key={s.id} className="py-2 text-xs">
                     <div className="flex justify-between">
-                      <div className="text-gray-700">{s.product} × {s.quantity}</div>
+                      <div className="text-gray-700 dark:text-gray-300">{s.product} × {s.quantity}</div>
                       <div className="text-green-600">₱{s.total}</div>
                     </div>
-                    <div className="text-gray-400 text-[11px]">{new Date(s.date).toLocaleString()}</div>
+                    <div className="text-gray-400 dark:text-gray-500 text-[11px]">{new Date(s.date).toLocaleString()}</div>
                   </div>
                 ))}
               </div>

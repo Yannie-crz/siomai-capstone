@@ -363,16 +363,16 @@ export function Reports() {
       {/* Header */}
       <div className="flex items-center justify-between flex-wrap gap-3">
         <div>
-          <h2 className="text-xl font-bold text-gray-800">Reports</h2>
-          <p className="text-sm text-gray-400">Generate and export business performance reports</p>
+          <h2 className="text-xl font-bold text-gray-800 dark:text-white">Reports</h2>
+          <p className="text-sm text-gray-400 dark:text-gray-500">Generate and export business performance reports</p>
         </div>
         <div className="flex flex-wrap gap-2">
-          <div className="flex items-center gap-1 bg-gray-100 p-1 rounded-xl">
+          <div className="flex items-center gap-1 bg-gray-100 dark:bg-slate-800 p-1 rounded-xl">
             <button
               type="button"
               onClick={() => setMobileView("cards")}
               className={`px-2.5 py-1.5 text-xs font-medium rounded-lg transition-colors ${
-                mobileView === "cards" ? "bg-white text-gray-800 shadow" : "text-gray-500"
+                mobileView === "cards" ? "bg-white dark:bg-slate-900 text-gray-800 dark:text-white shadow" : "text-gray-500 dark:text-gray-400 dark:text-gray-500"
               }`}
             >
               Cards
@@ -381,7 +381,7 @@ export function Reports() {
               type="button"
               onClick={() => setMobileView("table")}
               className={`px-2.5 py-1.5 text-xs font-medium rounded-lg transition-colors ${
-                mobileView === "table" ? "bg-white text-gray-800 shadow" : "text-gray-500"
+                mobileView === "table" ? "bg-white dark:bg-slate-900 text-gray-800 dark:text-white shadow" : "text-gray-500 dark:text-gray-400 dark:text-gray-500"
               }`}
             >
               Table
@@ -405,13 +405,13 @@ export function Reports() {
       </div>
 
       {/* Report Type Tabs */}
-      <div className="bg-white rounded-2xl p-1.5 shadow-sm border border-gray-100 flex gap-1 w-fit">
+      <div className="bg-white dark:bg-slate-900 rounded-2xl p-1.5 shadow-sm dark:shadow-slate-950 border border-gray-100 dark:border-slate-800 flex gap-1 w-fit">
         {(["daily", "weekly", "monthly"] as ReportType[]).map((type) => (
           <button
             key={type}
             onClick={() => setReportType(type)}
             className={`flex items-center gap-2 px-5 py-2 rounded-xl text-sm font-medium capitalize transition-all ${
-              reportType === type ? "bg-orange-500 text-white shadow-sm" : "text-gray-500 hover:text-gray-700"
+              reportType === type ? "bg-orange-500 text-white shadow-sm dark:shadow-slate-950" : "text-gray-500 dark:text-gray-400 dark:text-gray-500 hover:text-gray-700 dark:text-gray-300"
             }`}
           >
             <Calendar className="w-3.5 h-3.5" />
@@ -431,19 +431,19 @@ export function Reports() {
           <div key={c.label} className={`${c.color.split(" ")[0]} rounded-2xl p-4`}>
             <div className="flex items-center gap-2 mb-2">
               <c.icon className={`w-4 h-4 ${c.color.split(" ")[1]}`} />
-              <p className="text-xs text-gray-500">{c.label}</p>
+              <p className="text-xs text-gray-500 dark:text-gray-400 dark:text-gray-500">{c.label}</p>
             </div>
             <p className={`text-2xl font-bold ${c.color.split(" ")[1]}`}>{c.value}</p>
-            <p className="text-xs text-gray-400 mt-1">{c.sub}</p>
+            <p className="text-xs text-gray-400 dark:text-gray-500 mt-1">{c.sub}</p>
           </div>
         ))}
       </div>
 
       {/* Charts */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
-        <div className="bg-white rounded-2xl p-5 shadow-sm border border-gray-100">
-          <h3 className="font-semibold text-gray-800 mb-1 capitalize">{reportType} Sales vs Expenses</h3>
-          <p className="text-xs text-gray-400 mb-4">Revenue and cost comparison</p>
+        <div className="bg-white dark:bg-slate-900 rounded-2xl p-5 shadow-sm dark:shadow-slate-950 border border-gray-100 dark:border-slate-800">
+          <h3 className="font-semibold text-gray-800 dark:text-white mb-1 capitalize">{reportType} Sales vs Expenses</h3>
+          <p className="text-xs text-gray-400 dark:text-gray-500 mb-4">Revenue and cost comparison</p>
           <ResponsiveContainer width="100%" height={220}>
             <BarChart data={chartData}>
               <CartesianGrid strokeDasharray="3 3" stroke="#f3f4f6" />
@@ -460,9 +460,9 @@ export function Reports() {
           </ResponsiveContainer>
         </div>
 
-        <div className="bg-white rounded-2xl p-5 shadow-sm border border-gray-100">
-          <h3 className="font-semibold text-gray-800 mb-1">Profit Trend</h3>
-          <p className="text-xs text-gray-400 mb-4">Gross profit over time</p>
+        <div className="bg-white dark:bg-slate-900 rounded-2xl p-5 shadow-sm dark:shadow-slate-950 border border-gray-100 dark:border-slate-800">
+          <h3 className="font-semibold text-gray-800 dark:text-white mb-1">Profit Trend</h3>
+          <p className="text-xs text-gray-400 dark:text-gray-500 mb-4">Gross profit over time</p>
           <ResponsiveContainer width="100%" height={220}>
             <LineChart data={chartData.map((d) => ({ ...d, profit: d.sales - (d.expenses || 0) }))}>
               <CartesianGrid strokeDasharray="3 3" stroke="#f3f4f6" />
@@ -479,45 +479,45 @@ export function Reports() {
       </div>
 
       {/* Consumables Report */}
-      <div className="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden">
-        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 p-4 border-b border-gray-100">
+      <div className="bg-white dark:bg-slate-900 rounded-2xl shadow-sm dark:shadow-slate-950 border border-gray-100 dark:border-slate-800 overflow-hidden">
+        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 p-4 border-b border-gray-100 dark:border-slate-800">
           <div>
-            <h3 className="font-semibold text-gray-800 text-sm">Consumables Report (Dispatch / Return)</h3>
-            <p className="text-xs text-gray-400">Tracks LPG, Cooking Oil, Engine Oil and other fuel consumables as used quantity</p>
+            <h3 className="font-semibold text-gray-800 dark:text-white text-sm">Consumables Report (Dispatch / Return)</h3>
+            <p className="text-xs text-gray-400 dark:text-gray-500">Tracks LPG, Cooking Oil, Engine Oil and other fuel consumables as used quantity</p>
           </div>
-          <span className="text-xs text-gray-400">{consumablesReport.summary.dispatchCount} dispatches</span>
+          <span className="text-xs text-gray-400 dark:text-gray-500">{consumablesReport.summary.dispatchCount} dispatches</span>
         </div>
 
         {consumablesLoading ? (
-          <div className="px-4 py-8 text-sm text-gray-500">Loading consumables data...</div>
+          <div className="px-4 py-8 text-sm text-gray-500 dark:text-gray-400 dark:text-gray-500">Loading consumables data...</div>
         ) : consumablesError ? (
           <div className="px-4 py-8 text-sm text-red-600">{consumablesError}</div>
         ) : consumablesReport.byItem.length === 0 ? (
-          <div className="px-4 py-8 text-sm text-gray-400">No consumables usage data yet. Record dispatch returns to populate this report.</div>
+          <div className="px-4 py-8 text-sm text-gray-400 dark:text-gray-500">No consumables usage data yet. Record dispatch returns to populate this report.</div>
         ) : (
           <div className="p-4 space-y-5">
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
               <div className="rounded-xl border border-orange-100 bg-orange-50 p-3">
-                <p className="text-xs text-gray-500">Total Used Cost</p>
+                <p className="text-xs text-gray-500 dark:text-gray-400 dark:text-gray-500">Total Used Cost</p>
                 <p className="text-xl font-bold text-orange-600">₱{Number(consumablesReport.summary.totalUsedCost || 0).toLocaleString()}</p>
               </div>
               <div className="rounded-xl border border-blue-100 bg-blue-50 p-3">
-                <p className="text-xs text-gray-500">LPG Used</p>
+                <p className="text-xs text-gray-500 dark:text-gray-400 dark:text-gray-500">LPG Used</p>
                 <p className="text-xl font-bold text-blue-600">{lpgUsed.toLocaleString()}</p>
               </div>
               <div className="rounded-xl border border-emerald-100 bg-emerald-50 p-3">
-                <p className="text-xs text-gray-500">Cooking Oil Used (L)</p>
+                <p className="text-xs text-gray-500 dark:text-gray-400 dark:text-gray-500">Cooking Oil Used (L)</p>
                 <p className="text-xl font-bold text-emerald-600">{cookingOilUsed.toLocaleString()}</p>
               </div>
               <div className="rounded-xl border border-indigo-100 bg-indigo-50 p-3">
-                <p className="text-xs text-gray-500">Engine Oil Used (L)</p>
+                <p className="text-xs text-gray-500 dark:text-gray-400 dark:text-gray-500">Engine Oil Used (L)</p>
                 <p className="text-xl font-bold text-indigo-600">{engineOilUsed.toLocaleString()}</p>
               </div>
             </div>
 
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-              <div className="rounded-xl border border-gray-100 p-3">
-                <p className="text-sm font-semibold text-gray-800 mb-2">Used Cost by Consumable</p>
+              <div className="rounded-xl border border-gray-100 dark:border-slate-800 p-3">
+                <p className="text-sm font-semibold text-gray-800 dark:text-white mb-2">Used Cost by Consumable</p>
                 <ResponsiveContainer width="100%" height={220}>
                   <BarChart data={consumablesReport.byItem.slice(0, 8)}>
                     <CartesianGrid strokeDasharray="3 3" stroke="#f3f4f6" />
@@ -529,8 +529,8 @@ export function Reports() {
                 </ResponsiveContainer>
               </div>
 
-              <div className="rounded-xl border border-gray-100 p-3">
-                <p className="text-sm font-semibold text-gray-800 mb-2">Daily Consumables Cost</p>
+              <div className="rounded-xl border border-gray-100 dark:border-slate-800 p-3">
+                <p className="text-sm font-semibold text-gray-800 dark:text-white mb-2">Daily Consumables Cost</p>
                 <ResponsiveContainer width="100%" height={220}>
                   <LineChart data={consumablesByDay}>
                     <CartesianGrid strokeDasharray="3 3" stroke="#f3f4f6" />
@@ -543,10 +543,10 @@ export function Reports() {
               </div>
             </div>
 
-            <div className="overflow-x-auto rounded-xl border border-gray-100">
+            <div className="overflow-x-auto rounded-xl border border-gray-100 dark:border-slate-800">
               <table className="w-full min-w-[880px]">
                 <thead>
-                  <tr className="bg-gray-50 border-b border-gray-100">
+                  <tr className="bg-gray-50 dark:bg-slate-950 border-b border-gray-100 dark:border-slate-800">
                     {[
                       "Date",
                       "Vendor",
@@ -558,21 +558,21 @@ export function Reports() {
                       "Unit Price",
                       "Used Cost",
                     ].map((h) => (
-                      <th key={h} className="text-left px-3 py-2 text-xs font-semibold text-gray-500 uppercase tracking-wide whitespace-nowrap">{h}</th>
+                      <th key={h} className="text-left px-3 py-2 text-xs font-semibold text-gray-500 dark:text-gray-400 dark:text-gray-500 uppercase tracking-wide whitespace-nowrap">{h}</th>
                     ))}
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-gray-50">
                   {consumablesReport.records.slice(0, 50).map((row) => (
-                    <tr key={`${row.dispatchId}-${row.itemId}`} className="hover:bg-gray-50">
-                      <td className="px-3 py-2 text-sm text-gray-600">{new Date(row.dispatchDate).toLocaleDateString()}</td>
-                      <td className="px-3 py-2 text-sm text-gray-700">{row.vendorName || "-"}</td>
-                      <td className="px-3 py-2 text-sm text-gray-600">{row.cartName || "-"}</td>
-                      <td className="px-3 py-2 text-sm font-medium text-gray-800">{row.itemName}</td>
-                      <td className="px-3 py-2 text-sm text-gray-600">{row.quantityOut} {row.unit}</td>
-                      <td className="px-3 py-2 text-sm text-gray-600">{row.quantityReturned} {row.unit}</td>
+                    <tr key={`${row.dispatchId}-${row.itemId}`} className="hover:bg-gray-50 dark:hover:bg-slate-800 dark:bg-slate-950">
+                      <td className="px-3 py-2 text-sm text-gray-600 dark:text-gray-400 dark:text-gray-500">{new Date(row.dispatchDate).toLocaleDateString()}</td>
+                      <td className="px-3 py-2 text-sm text-gray-700 dark:text-gray-300">{row.vendorName || "-"}</td>
+                      <td className="px-3 py-2 text-sm text-gray-600 dark:text-gray-400 dark:text-gray-500">{row.cartName || "-"}</td>
+                      <td className="px-3 py-2 text-sm font-medium text-gray-800 dark:text-white">{row.itemName}</td>
+                      <td className="px-3 py-2 text-sm text-gray-600 dark:text-gray-400 dark:text-gray-500">{row.quantityOut} {row.unit}</td>
+                      <td className="px-3 py-2 text-sm text-gray-600 dark:text-gray-400 dark:text-gray-500">{row.quantityReturned} {row.unit}</td>
                       <td className="px-3 py-2 text-sm text-blue-600 font-semibold">{row.quantityUsed} {row.unit}</td>
-                      <td className="px-3 py-2 text-sm text-gray-600">₱{Number(row.unitPrice || 0).toLocaleString()}</td>
+                      <td className="px-3 py-2 text-sm text-gray-600 dark:text-gray-400 dark:text-gray-500">₱{Number(row.unitPrice || 0).toLocaleString()}</td>
                       <td className="px-3 py-2 text-sm text-orange-600 font-semibold">₱{Number(row.usedCost || 0).toLocaleString()}</td>
                     </tr>
                   ))}
@@ -584,22 +584,22 @@ export function Reports() {
       </div>
 
       {/* Detailed Table — this div is referenced for print */}
-      <div ref={printRef} className="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden">
+      <div ref={printRef} className="bg-white dark:bg-slate-900 rounded-2xl shadow-sm dark:shadow-slate-950 border border-gray-100 dark:border-slate-800 overflow-hidden">
         {/* Print header (visible on screen inside table section) */}
-        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 p-4 border-b border-gray-100">
+        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 p-4 border-b border-gray-100 dark:border-slate-800">
           <div className="flex items-center gap-3">
             <div className="w-8 h-8 bg-orange-500 rounded-xl flex items-center justify-center">
               <ChefHat className="w-4 h-4 text-white" />
             </div>
             <div>
-              <h3 className="font-semibold text-gray-800 capitalize">{reportType} Report Details</h3>
-              <p className="text-xs text-gray-400">Generated {new Date().toLocaleDateString("en-PH")}</p>
+              <h3 className="font-semibold text-gray-800 dark:text-white capitalize">{reportType} Report Details</h3>
+              <p className="text-xs text-gray-400 dark:text-gray-500">Generated {new Date().toLocaleDateString("en-PH")}</p>
             </div>
           </div>
-          <span className="text-xs text-gray-400">{chartData.length} records</span>
+          <span className="text-xs text-gray-400 dark:text-gray-500">{chartData.length} records</span>
         </div>
         {chartData.length === 0 && mobileView === "cards" && (
-          <div className="md:hidden px-4 py-8 text-center text-sm text-gray-400">
+          <div className="md:hidden px-4 py-8 text-center text-sm text-gray-400 dark:text-gray-500">
             No report data available yet.
           </div>
         )}
@@ -610,11 +610,11 @@ export function Reports() {
               const margin = row.sales > 0 ? ((profit / row.sales) * 100).toFixed(1) : "0.0";
               const isProfit = profit >= 0;
               return (
-                <div key={idx} className="rounded-2xl border border-gray-100 bg-gray-50 p-4">
+                <div key={idx} className="rounded-2xl border border-gray-100 dark:border-slate-800 bg-gray-50 dark:bg-slate-950 p-4">
                   <div className="flex items-start justify-between gap-3">
                     <div>
-                      <p className="text-sm font-semibold text-gray-800">{row.label}</p>
-                      <p className="text-xs text-gray-400">{reportType} period</p>
+                      <p className="text-sm font-semibold text-gray-800 dark:text-white">{row.label}</p>
+                      <p className="text-xs text-gray-400 dark:text-gray-500">{reportType} period</p>
                     </div>
                     <span className={`px-2 py-0.5 rounded-full text-xs font-medium ${
                       isProfit ? "bg-green-50 text-green-600" : "bg-red-50 text-red-600"
@@ -622,24 +622,24 @@ export function Reports() {
                       {isProfit ? "Profitable" : "Loss"}
                     </span>
                   </div>
-                  <div className="mt-3 grid grid-cols-2 gap-2 text-xs text-gray-500">
-                    <div className="rounded-lg bg-white border border-gray-100 p-2">
+                  <div className="mt-3 grid grid-cols-2 gap-2 text-xs text-gray-500 dark:text-gray-400 dark:text-gray-500">
+                    <div className="rounded-lg bg-white dark:bg-slate-900 border border-gray-100 dark:border-slate-800 p-2">
                       <p className="text-[11px]">Sales</p>
                       <p className="text-sm text-orange-600 font-semibold">₱{row.sales.toLocaleString()}</p>
                     </div>
-                    <div className="rounded-lg bg-white border border-gray-100 p-2">
+                    <div className="rounded-lg bg-white dark:bg-slate-900 border border-gray-100 dark:border-slate-800 p-2">
                       <p className="text-[11px]">Expenses</p>
                       <p className="text-sm text-red-500">₱{(row.expenses || 0).toLocaleString()}</p>
                     </div>
-                    <div className="rounded-lg bg-white border border-gray-100 p-2">
+                    <div className="rounded-lg bg-white dark:bg-slate-900 border border-gray-100 dark:border-slate-800 p-2">
                       <p className="text-[11px]">Gross Profit</p>
                       <p className={`text-sm font-semibold ${isProfit ? "text-green-600" : "text-red-600"}`}>
                         {isProfit ? "+" : ""}₱{profit.toLocaleString()}
                       </p>
                     </div>
-                    <div className="rounded-lg bg-white border border-gray-100 p-2">
+                    <div className="rounded-lg bg-white dark:bg-slate-900 border border-gray-100 dark:border-slate-800 p-2">
                       <p className="text-[11px]">Margin</p>
-                      <p className="text-sm text-gray-800">{margin}%</p>
+                      <p className="text-sm text-gray-800 dark:text-white">{margin}%</p>
                     </div>
                   </div>
                 </div>
@@ -647,19 +647,19 @@ export function Reports() {
             })}
             <div className="rounded-2xl border border-orange-100 bg-orange-50 p-4">
               <div className="flex items-center justify-between">
-                <span className="text-sm font-semibold text-gray-700">TOTAL</span>
+                <span className="text-sm font-semibold text-gray-700 dark:text-gray-300">TOTAL</span>
                 <span className="text-sm font-bold text-orange-600">₱{totalSales.toLocaleString()}</span>
               </div>
-              <p className="text-xs text-gray-500 mt-1">Profit margin: {profitMargin}%</p>
+              <p className="text-xs text-gray-500 dark:text-gray-400 dark:text-gray-500 mt-1">Profit margin: {profitMargin}%</p>
             </div>
           </div>
         )}
         <div className={`${mobileView === "table" ? "block" : "hidden"} md:block overflow-x-auto`}>
           <table className="w-full">
             <thead>
-              <tr className="bg-gray-50 border-b border-gray-100">
+              <tr className="bg-gray-50 dark:bg-slate-950 border-b border-gray-100 dark:border-slate-800">
                 {["Period", "Total Sales", "Total Expenses", "Gross Profit", "Profit Margin", "Status"].map((h) => (
-                  <th key={h} className="text-left px-4 py-3 text-xs font-semibold text-gray-500 uppercase tracking-wide whitespace-nowrap">
+                  <th key={h} className="text-left px-4 py-3 text-xs font-semibold text-gray-500 dark:text-gray-400 dark:text-gray-500 uppercase tracking-wide whitespace-nowrap">
                     {h}
                   </th>
                 ))}
@@ -671,8 +671,8 @@ export function Reports() {
                 const margin = row.sales > 0 ? ((profit / row.sales) * 100).toFixed(1) : "0.0";
                 const isProfit = profit >= 0;
                 return (
-                  <tr key={idx} className="hover:bg-gray-50 transition-colors">
-                    <td className="px-4 py-3 text-sm font-medium text-gray-800">{row.label}</td>
+                  <tr key={idx} className="hover:bg-gray-50 dark:hover:bg-slate-800 dark:bg-slate-950 transition-colors">
+                    <td className="px-4 py-3 text-sm font-medium text-gray-800 dark:text-white">{row.label}</td>
                     <td className="px-4 py-3 text-sm text-orange-600 font-semibold">₱{row.sales.toLocaleString()}</td>
                     <td className="px-4 py-3 text-sm text-red-500">₱{(row.expenses || 0).toLocaleString()}</td>
                     <td className="px-4 py-3 text-sm font-semibold">
@@ -682,7 +682,7 @@ export function Reports() {
                     </td>
                     <td className="px-4 py-3">
                       <div className="flex items-center gap-2">
-                        <div className="flex-1 h-1.5 bg-gray-100 rounded-full w-16 overflow-hidden">
+                        <div className="flex-1 h-1.5 bg-gray-100 dark:bg-slate-800 rounded-full w-16 overflow-hidden">
                           <div
                             className={`h-full rounded-full ${Number(margin) >= 35 ? "bg-green-400" : Number(margin) >= 20 ? "bg-orange-400" : "bg-red-400"}`}
                             style={{ width: `${Math.min(100, Math.max(0, Number(margin)))}%` }}
@@ -708,14 +708,14 @@ export function Reports() {
             </tbody>
             <tfoot>
               <tr className="bg-orange-50 border-t border-orange-100 font-semibold">
-                <td className="px-4 py-3 text-sm text-gray-700">TOTAL</td>
+                <td className="px-4 py-3 text-sm text-gray-700 dark:text-gray-300">TOTAL</td>
                 <td className="px-4 py-3 text-sm text-orange-600">₱{totalSales.toLocaleString()}</td>
                 <td className="px-4 py-3 text-sm text-red-500">₱{totalExpenses.toLocaleString()}</td>
                 <td className={`px-4 py-3 text-sm ${grossProfit >= 0 ? "text-green-600" : "text-red-600"}`}>
                   {grossProfit >= 0 ? "+" : ""}₱{grossProfit.toLocaleString()}
                 </td>
                 <td className="px-4 py-3 text-sm text-blue-600">{profitMargin}%</td>
-                <td className="px-4 py-3 text-sm text-gray-500">
+                <td className="px-4 py-3 text-sm text-gray-500 dark:text-gray-400 dark:text-gray-500">
                   {chartData.filter((r) => r.sales > (r.expenses || 0)).length}/{chartData.length} profitable
                 </td>
               </tr>

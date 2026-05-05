@@ -504,30 +504,30 @@ export function Dispatch() {
             <CardContent>
               <div className="md:hidden space-y-3">
                 {myDispatch.items.map((item) => (
-                  <div key={item.id} className="rounded-2xl border border-gray-100 bg-gray-50 p-4">
+                  <div key={item.id} className="rounded-2xl border border-gray-100 dark:border-slate-800 bg-gray-50 dark:bg-slate-950 p-4">
                     <div className="flex items-start justify-between gap-3">
                       <div className="min-w-0">
-                        <p className="text-sm font-semibold text-gray-800 truncate">{item.itemName}</p>
+                        <p className="text-sm font-semibold text-gray-800 dark:text-white truncate">{item.itemName}</p>
                         <div className="mt-1 flex items-center gap-2 text-xs text-muted-foreground">
                           {getCategoryIcon(item.itemCategory)}
                           <span className="capitalize">{item.itemCategory}</span>
                         </div>
                       </div>
                       <div className="text-right text-xs text-muted-foreground">
-                        <p className="text-sm font-semibold text-gray-800">{item.quantityOut} {item.unit}</p>
+                        <p className="text-sm font-semibold text-gray-800 dark:text-white">{item.quantityOut} {item.unit}</p>
                         <p>Out</p>
                       </div>
                     </div>
                     <div className="mt-3 grid grid-cols-2 gap-2 text-xs text-muted-foreground">
-                      <div className="rounded-lg bg-white border border-gray-100 p-2">
+                      <div className="rounded-lg bg-white dark:bg-slate-900 border border-gray-100 dark:border-slate-800 p-2">
                         <p className="text-[11px]">Returned</p>
-                        <p className="text-sm text-gray-800">
+                        <p className="text-sm text-gray-800 dark:text-white">
                           {item.quantityReturned !== null ? `${item.quantityReturned} ${item.unit}` : '-'}
                         </p>
                       </div>
-                      <div className="rounded-lg bg-white border border-gray-100 p-2">
+                      <div className="rounded-lg bg-white dark:bg-slate-900 border border-gray-100 dark:border-slate-800 p-2">
                         <p className="text-[11px]">{getSoldOrUsedLabel(item)}</p>
-                        <p className="text-sm text-gray-800">
+                        <p className="text-sm text-gray-800 dark:text-white">
                           {`${getUsedOrSoldQty(item)} ${item.unit}`}
                         </p>
                       </div>
@@ -678,12 +678,12 @@ export function Dispatch() {
           <p className="text-muted-foreground">Manage cart load-outs and returns</p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
-          <div className="flex items-center gap-1 bg-gray-100 p-1 rounded-xl">
+          <div className="flex items-center gap-1 bg-gray-100 dark:bg-slate-800 p-1 rounded-xl">
             <button
               type="button"
               onClick={() => setMobileView("cards")}
               className={`px-2.5 py-1.5 text-xs font-medium rounded-lg transition-colors ${
-                mobileView === "cards" ? "bg-white text-gray-800 shadow" : "text-gray-500"
+                mobileView === "cards" ? "bg-white dark:bg-slate-900 text-gray-800 dark:text-white shadow" : "text-gray-500 dark:text-gray-400 dark:text-gray-500"
               }`}
             >
               Cards
@@ -692,7 +692,7 @@ export function Dispatch() {
               type="button"
               onClick={() => setMobileView("table")}
               className={`px-2.5 py-1.5 text-xs font-medium rounded-lg transition-colors ${
-                mobileView === "table" ? "bg-white text-gray-800 shadow" : "text-gray-500"
+                mobileView === "table" ? "bg-white dark:bg-slate-900 text-gray-800 dark:text-white shadow" : "text-gray-500 dark:text-gray-400 dark:text-gray-500"
               }`}
             >
               Table
@@ -987,10 +987,10 @@ export function Dispatch() {
                   const hasDiscrepancy = dispatch.status === 'reconciled' &&
                     dispatch.items.some(i => (i.discrepancy || 0) !== 0);
                   return (
-                    <div key={dispatch.id} className="rounded-2xl border border-gray-100 bg-gray-50 p-4">
+                    <div key={dispatch.id} className="rounded-2xl border border-gray-100 dark:border-slate-800 bg-gray-50 dark:bg-slate-950 p-4">
                       <div className="flex items-start justify-between gap-3">
                         <div className="min-w-0">
-                          <p className="text-sm font-semibold text-gray-800 truncate">{dispatch.vendorName}</p>
+                          <p className="text-sm font-semibold text-gray-800 dark:text-white truncate">{dispatch.vendorName}</p>
                           <p className="text-xs text-muted-foreground truncate">{dispatch.vendorEmail}</p>
                           <p className="text-xs text-muted-foreground mt-1">Cart: {dispatch.cartName || '—'}</p>
                         </div>
@@ -1010,21 +1010,21 @@ export function Dispatch() {
                         </div>
                       </div>
                       <div className="mt-3 grid grid-cols-2 gap-2 text-xs text-muted-foreground">
-                        <div className="rounded-lg bg-white border border-gray-100 p-2">
+                        <div className="rounded-lg bg-white dark:bg-slate-900 border border-gray-100 dark:border-slate-800 p-2">
                           <p className="text-[11px]">Items Out</p>
-                          <p className="text-sm text-gray-800">{totals.totalOut}</p>
+                          <p className="text-sm text-gray-800 dark:text-white">{totals.totalOut}</p>
                         </div>
-                        <div className="rounded-lg bg-white border border-gray-100 p-2">
+                        <div className="rounded-lg bg-white dark:bg-slate-900 border border-gray-100 dark:border-slate-800 p-2">
                           <p className="text-[11px]">Returned</p>
-                          <p className="text-sm text-gray-800">{totals.totalReturned}</p>
+                          <p className="text-sm text-gray-800 dark:text-white">{totals.totalReturned}</p>
                         </div>
-                        <div className="rounded-lg bg-white border border-gray-100 p-2">
+                        <div className="rounded-lg bg-white dark:bg-slate-900 border border-gray-100 dark:border-slate-800 p-2">
                           <p className="text-[11px]">Expected</p>
-                          <p className="text-sm text-gray-800">₱{totals.expectedRevenue.toLocaleString()}</p>
+                          <p className="text-sm text-gray-800 dark:text-white">₱{totals.expectedRevenue.toLocaleString()}</p>
                         </div>
-                        <div className="rounded-lg bg-white border border-gray-100 p-2">
+                        <div className="rounded-lg bg-white dark:bg-slate-900 border border-gray-100 dark:border-slate-800 p-2">
                           <p className="text-[11px]">Actual</p>
-                          <p className="text-sm text-gray-800">
+                          <p className="text-sm text-gray-800 dark:text-white">
                             {dispatch.status === 'reconciled' ? `₱${totals.actualRevenue.toLocaleString()}` : '-'}
                           </p>
                         </div>

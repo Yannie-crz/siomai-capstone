@@ -130,15 +130,15 @@ export function Inventory() {
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
         <div>
-          <h2 className="text-xl font-bold text-gray-800">Inventory</h2>
-          <p className="text-sm text-gray-400">
+          <h2 className="text-xl font-bold text-gray-800 dark:text-white">Inventory</h2>
+          <p className="text-sm text-gray-400 dark:text-gray-500">
             {isAdmin ? "Manage your stock levels and items" : isVendor ? "Your dispatched cart inventory" : "View current stock levels — contact admin to make changes"}
           </p>
         </div>
         {isAdmin && (
           <button
             onClick={() => setShowAddModal(true)}
-            className="flex w-full sm:w-auto items-center justify-center gap-2 bg-orange-500 hover:bg-orange-600 text-white px-4 py-2.5 rounded-xl text-sm font-medium transition-colors shadow-sm shadow-orange-200"
+            className="flex w-full sm:w-auto items-center justify-center gap-2 bg-orange-500 hover:bg-orange-600 text-white px-4 py-2.5 rounded-xl text-sm font-medium transition-colors shadow-sm dark:shadow-slate-950 shadow-orange-200"
           >
             <Plus className="w-4 h-4" />
             Add New Item
@@ -151,37 +151,37 @@ export function Inventory() {
         {[
           { label: "Total Items", value: displayInventory.length, color: "text-orange-500", bg: "bg-orange-50" },
           { label: "Low Stock", value: isVendor ? 0 : lowStockItems.length, color: "text-red-500", bg: "bg-red-50" },
-          { label: "Out of Stock", value: displayInventory.filter((i) => Number(i.currentStock) === 0).length, color: "text-gray-600", bg: "bg-gray-100" },
+          { label: "Out of Stock", value: displayInventory.filter((i) => Number(i.currentStock) === 0).length, color: "text-gray-600 dark:text-gray-400 dark:text-gray-500", bg: "bg-gray-100 dark:bg-slate-800" },
           { label: "Good Stock", value: displayInventory.filter((i) => Number(i.currentStock) > Number(i.reorderLevel)).length, color: "text-green-600", bg: "bg-green-50" },
         ].map((s) => (
           <div key={s.label} className={`${s.bg} rounded-2xl p-4`}>
             <p className={`text-2xl font-bold ${s.color}`}>{s.value}</p>
-            <p className="text-sm text-gray-500 mt-0.5">{s.label}</p>
+            <p className="text-sm text-gray-500 dark:text-gray-400 dark:text-gray-500 mt-0.5">{s.label}</p>
           </div>
         ))}
       </div>
 
       {/* Filters */}
-      <div className="bg-white rounded-2xl p-4 shadow-sm border border-gray-100">
+      <div className="bg-white dark:bg-slate-900 rounded-2xl p-4 shadow-sm dark:shadow-slate-950 border border-gray-100 dark:border-slate-800">
         <div className="flex flex-col sm:flex-row gap-3">
           <div className="relative flex-1">
-            <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" />
+            <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400 dark:text-gray-500" />
             <input
               type="text"
               placeholder="Search items..."
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              className="w-full pl-9 pr-4 py-2 rounded-xl border border-gray-200 bg-gray-50 text-sm focus:outline-none focus:ring-2 focus:ring-orange-400"
+              className="w-full pl-9 pr-4 py-2 rounded-xl border border-gray-200 dark:border-slate-800 bg-gray-50 dark:bg-slate-950 text-sm focus:outline-none focus:ring-2 focus:ring-orange-400"
             />
           </div>
           <div className="flex flex-wrap gap-2">
             {isAdmin && (
-              <div className="flex items-center gap-1 bg-gray-100 p-1 rounded-xl">
+              <div className="flex items-center gap-1 bg-gray-100 dark:bg-slate-800 p-1 rounded-xl">
                 <button
                   type="button"
                   onClick={() => setMobileView("cards")}
                   className={`px-2.5 py-1.5 text-xs font-medium rounded-lg transition-colors ${
-                    mobileView === "cards" ? "bg-white text-gray-800 shadow" : "text-gray-500"
+                    mobileView === "cards" ? "bg-white dark:bg-slate-900 text-gray-800 dark:text-white shadow" : "text-gray-500 dark:text-gray-400 dark:text-gray-500"
                   }`}
                 >
                   Cards
@@ -190,7 +190,7 @@ export function Inventory() {
                   type="button"
                   onClick={() => setMobileView("table")}
                   className={`px-2.5 py-1.5 text-xs font-medium rounded-lg transition-colors ${
-                    mobileView === "table" ? "bg-white text-gray-800 shadow" : "text-gray-500"
+                    mobileView === "table" ? "bg-white dark:bg-slate-900 text-gray-800 dark:text-white shadow" : "text-gray-500 dark:text-gray-400 dark:text-gray-500"
                   }`}
                 >
                   Table
@@ -202,7 +202,7 @@ export function Inventory() {
                 key={cat}
                 onClick={() => setFilterCategory(cat)}
                 className={`px-3 py-2 rounded-xl text-sm font-medium capitalize transition-colors ${
-                  filterCategory === cat ? "bg-orange-500 text-white" : "bg-gray-100 text-gray-600 hover:bg-gray-200"
+                  filterCategory === cat ? "bg-orange-500 text-white" : "bg-gray-100 dark:bg-slate-800 text-gray-600 dark:text-gray-400 dark:text-gray-500 hover:bg-gray-200"
                 }`}
                 disabled={isVendor && cat === 'sauce'} // Disable sauce filter for vendors
               >
@@ -214,9 +214,9 @@ export function Inventory() {
       </div>
 
       {/* Table */}
-      <div className="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden">
+      <div className="bg-white dark:bg-slate-900 rounded-2xl shadow-sm dark:shadow-slate-950 border border-gray-100 dark:border-slate-800 overflow-hidden">
         {filtered.length === 0 && mobileView === "cards" && (
-          <div className="md:hidden px-4 py-8 text-center text-sm text-gray-400">
+          <div className="md:hidden px-4 py-8 text-center text-sm text-gray-400 dark:text-gray-500">
             No items match your filters.
           </div>
         )}
@@ -228,12 +228,12 @@ export function Inventory() {
               const currentItem = isEditing ? { ...item, ...editValues } as InventoryItem : item;
               const pct = Math.min(100, Math.round((Number(item.currentStock) / Number(item.beginningStock || 1)) * 100));
               return (
-                <div key={item.id} className={`rounded-2xl border border-gray-100 p-4 ${Number(item.currentStock) <= Number(item.reorderLevel) ? "bg-red-50/30" : "bg-gray-50"}`}>
+                <div key={item.id} className={`rounded-2xl border border-gray-100 dark:border-slate-800 p-4 ${Number(item.currentStock) <= Number(item.reorderLevel) ? "bg-red-50/30" : "bg-gray-50 dark:bg-slate-950"}`}>
                   <div className="flex items-start justify-between gap-3">
                     <div className="min-w-0">
-                      <p className="text-sm font-semibold text-gray-800 truncate">{item.name}</p>
+                      <p className="text-sm font-semibold text-gray-800 dark:text-white truncate">{item.name}</p>
                       <div className="mt-1">
-                        <span className={`px-2.5 py-1 rounded-full text-xs font-medium capitalize ${categoryColors[item.category] || "bg-gray-100 text-gray-600"}`}>
+                        <span className={`px-2.5 py-1 rounded-full text-xs font-medium capitalize ${categoryColors[item.category] || "bg-gray-100 dark:bg-slate-800 text-gray-600 dark:text-gray-400 dark:text-gray-500"}`}>
                           {item.category}
                         </span>
                       </div>
@@ -246,9 +246,9 @@ export function Inventory() {
                     </div>
                   </div>
 
-                  <div className="mt-3 grid grid-cols-2 gap-3 text-xs text-gray-600">
+                  <div className="mt-3 grid grid-cols-2 gap-3 text-xs text-gray-600 dark:text-gray-400 dark:text-gray-500">
                     <div>
-                      <p className="text-[11px] text-gray-400">Current</p>
+                      <p className="text-[11px] text-gray-400 dark:text-gray-500">Current</p>
                       {isEditing ? (
                         <input
                           type="number"
@@ -258,10 +258,10 @@ export function Inventory() {
                         />
                       ) : (
                         <div className="mt-1">
-                          <span className={`text-sm font-medium ${Number(item.currentStock) <= Number(item.reorderLevel) ? "text-red-600" : "text-gray-800"}`}>
+                          <span className={`text-sm font-medium ${Number(item.currentStock) <= Number(item.reorderLevel) ? "text-red-600" : "text-gray-800 dark:text-white"}`}>
                             {item.currentStock}
                           </span>
-                          <div className="mt-1 h-1.5 bg-gray-100 rounded-full overflow-hidden">
+                          <div className="mt-1 h-1.5 bg-gray-100 dark:bg-slate-800 rounded-full overflow-hidden">
                             <div
                               className={`h-full rounded-full ${pct <= 25 ? "bg-red-400" : pct <= 50 ? "bg-yellow-400" : "bg-green-400"}`}
                               style={{ width: `${pct}%` }}
@@ -271,7 +271,7 @@ export function Inventory() {
                       )}
                     </div>
                     <div>
-                      <p className="text-[11px] text-gray-400">Reorder</p>
+                      <p className="text-[11px] text-gray-400 dark:text-gray-500">Reorder</p>
                       {isEditing ? (
                         <input
                           type="number"
@@ -280,15 +280,15 @@ export function Inventory() {
                           className="mt-1 w-full px-2 py-1.5 rounded-lg border border-orange-300 text-sm focus:outline-none focus:ring-2 focus:ring-orange-400"
                         />
                       ) : (
-                        <p className="mt-1 text-sm text-gray-800">{item.reorderLevel}</p>
+                        <p className="mt-1 text-sm text-gray-800 dark:text-white">{item.reorderLevel}</p>
                       )}
                     </div>
                     <div>
-                      <p className="text-[11px] text-gray-400">Beg. Stock</p>
-                      <p className="mt-1 text-sm text-gray-800">{item.beginningStock}</p>
+                      <p className="text-[11px] text-gray-400 dark:text-gray-500">Beg. Stock</p>
+                      <p className="mt-1 text-sm text-gray-800 dark:text-white">{item.beginningStock}</p>
                     </div>
                     <div>
-                      <p className="text-[11px] text-gray-400">Unit Price</p>
+                      <p className="text-[11px] text-gray-400 dark:text-gray-500">Unit Price</p>
                       {isEditing ? (
                         <input
                           type="number"
@@ -297,7 +297,7 @@ export function Inventory() {
                           className="mt-1 w-full px-2 py-1.5 rounded-lg border border-orange-300 text-sm focus:outline-none focus:ring-2 focus:ring-orange-400"
                         />
                       ) : (
-                        <p className="mt-1 text-sm text-gray-800">₱{item.price}/{item.unit}</p>
+                        <p className="mt-1 text-sm text-gray-800 dark:text-white">₱{item.price}/{item.unit}</p>
                       )}
                     </div>
                   </div>
@@ -309,7 +309,7 @@ export function Inventory() {
                           <button onClick={() => saveEdit(item.id)} className="flex-1 py-2.5 rounded-xl bg-green-100 text-green-600 hover:bg-green-200 text-xs font-medium">
                             Save
                           </button>
-                          <button onClick={() => setEditId(null)} className="flex-1 py-2.5 rounded-xl bg-gray-100 text-gray-600 hover:bg-gray-200 text-xs font-medium">
+                          <button onClick={() => setEditId(null)} className="flex-1 py-2.5 rounded-xl bg-gray-100 dark:bg-slate-800 text-gray-600 dark:text-gray-400 dark:text-gray-500 hover:bg-gray-200 text-xs font-medium">
                             Cancel
                           </button>
                         </>
@@ -329,7 +329,7 @@ export function Inventory() {
                         </>
                       )
                     ) : (
-                      <span className="text-xs text-gray-400 italic">Read only</span>
+                      <span className="text-xs text-gray-400 dark:text-gray-500 italic">Read only</span>
                     )}
                   </div>
                 </div>
@@ -340,9 +340,9 @@ export function Inventory() {
         <div className={`${mobileView === "table" ? "block" : "hidden"} md:block overflow-x-auto`}>
           <table className="w-full min-w-[920px]">
             <thead>
-              <tr className="border-b border-gray-100 bg-gray-50">
+              <tr className="border-b border-gray-100 dark:border-slate-800 bg-gray-50 dark:bg-slate-950">
                 {["Item Name", "Category", "Beg. Stock", "Current Stock", "Reorder Level", "Unit Price", "Status", "Actions"].map((h) => (
-                  <th key={h} className="text-left px-4 py-3 text-xs font-semibold text-gray-500 uppercase tracking-wide whitespace-nowrap">
+                  <th key={h} className="text-left px-4 py-3 text-xs font-semibold text-gray-500 dark:text-gray-400 dark:text-gray-500 uppercase tracking-wide whitespace-nowrap">
                     {h}
                   </th>
                 ))}
@@ -356,12 +356,12 @@ export function Inventory() {
                 const pct = Math.min(100, Math.round((item.currentStock / item.beginningStock) * 100));
 
                 return (
-                  <tr key={item.id} className={`hover:bg-gray-50 transition-colors ${Number(item.currentStock) <= Number(item.reorderLevel) ? "bg-red-50/20" : ""}`}>
+                  <tr key={item.id} className={`hover:bg-gray-50 dark:hover:bg-slate-800 dark:bg-slate-950 transition-colors ${Number(item.currentStock) <= Number(item.reorderLevel) ? "bg-red-50/20" : ""}`}>
                     <td className="px-4 py-3">
                       <div className="flex items-center gap-2">
-                        <Package className="w-4 h-4 text-gray-400 flex-shrink-0" />
+                        <Package className="w-4 h-4 text-gray-400 dark:text-gray-500 flex-shrink-0" />
                         <div>
-                          <p className="text-sm font-medium text-gray-800">{item.name}</p>
+                          <p className="text-sm font-medium text-gray-800 dark:text-white">{item.name}</p>
                           {suggestion && (
                             <p className="text-xs text-orange-500 mt-0.5">{suggestion}</p>
                           )}
@@ -369,11 +369,11 @@ export function Inventory() {
                       </div>
                     </td>
                     <td className="px-4 py-3">
-                      <span className={`px-2.5 py-1 rounded-full text-xs font-medium capitalize ${categoryColors[item.category] || "bg-gray-100 text-gray-600"}`}>
+                      <span className={`px-2.5 py-1 rounded-full text-xs font-medium capitalize ${categoryColors[item.category] || "bg-gray-100 dark:bg-slate-800 text-gray-600 dark:text-gray-400 dark:text-gray-500"}`}>
                         {item.category}
                       </span>
                     </td>
-                    <td className="px-4 py-3 text-sm text-gray-600">{item.beginningStock}</td>
+                    <td className="px-4 py-3 text-sm text-gray-600 dark:text-gray-400 dark:text-gray-500">{item.beginningStock}</td>
                     <td className="px-4 py-3">
                       {isEditing ? (
                         <input
@@ -384,10 +384,10 @@ export function Inventory() {
                         />
                       ) : (
                         <div>
-                          <span className={`text-sm font-medium ${Number(item.currentStock) <= Number(item.reorderLevel) ? "text-red-600" : "text-gray-800"}`}>
+                          <span className={`text-sm font-medium ${Number(item.currentStock) <= Number(item.reorderLevel) ? "text-red-600" : "text-gray-800 dark:text-white"}`}>
                             {item.currentStock}
                           </span>
-                          <div className="mt-1 w-16 h-1.5 bg-gray-100 rounded-full overflow-hidden">
+                          <div className="mt-1 w-16 h-1.5 bg-gray-100 dark:bg-slate-800 rounded-full overflow-hidden">
                             <div
                               className={`h-full rounded-full ${pct <= 25 ? "bg-red-400" : pct <= 50 ? "bg-yellow-400" : "bg-green-400"}`}
                               style={{ width: `${pct}%` }}
@@ -405,7 +405,7 @@ export function Inventory() {
                           className="w-20 px-2 py-1 rounded-lg border border-orange-300 text-sm focus:outline-none focus:ring-2 focus:ring-orange-400"
                         />
                       ) : (
-                        <span className="text-sm text-gray-600">{item.reorderLevel}</span>
+                        <span className="text-sm text-gray-600 dark:text-gray-400 dark:text-gray-500">{item.reorderLevel}</span>
                       )}
                     </td>
                     <td className="px-4 py-3">
@@ -417,7 +417,7 @@ export function Inventory() {
                           className="w-20 px-2 py-1 rounded-lg border border-orange-300 text-sm focus:outline-none focus:ring-2 focus:ring-orange-400"
                         />
                       ) : (
-                        <span className="text-sm text-gray-600">₱{item.price}/{item.unit}</span>
+                        <span className="text-sm text-gray-600 dark:text-gray-400 dark:text-gray-500">₱{item.price}/{item.unit}</span>
                       )}
                     </td>
                     <td className="px-4 py-3">
@@ -431,7 +431,7 @@ export function Inventory() {
                               <button onClick={() => saveEdit(item.id)} className="p-1.5 rounded-lg bg-green-100 text-green-600 hover:bg-green-200 transition-colors" title="Save">
                                 <Check className="w-4 h-4" />
                               </button>
-                              <button onClick={() => setEditId(null)} className="p-1.5 rounded-lg bg-gray-100 text-gray-600 hover:bg-gray-200 transition-colors" title="Cancel">
+                              <button onClick={() => setEditId(null)} className="p-1.5 rounded-lg bg-gray-100 dark:bg-slate-800 text-gray-600 dark:text-gray-400 dark:text-gray-500 hover:bg-gray-200 transition-colors" title="Cancel">
                                 <X className="w-4 h-4" />
                               </button>
                             </>
@@ -461,8 +461,8 @@ export function Inventory() {
             </tbody>
           </table>
         </div>
-        <div className="px-4 py-3 border-t border-gray-100 bg-gray-50 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
-          <p className="text-xs text-gray-400">Showing {filtered.length} of {displayInventory.length} items</p>
+        <div className="px-4 py-3 border-t border-gray-100 dark:border-slate-800 bg-gray-50 dark:bg-slate-950 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+          <p className="text-xs text-gray-400 dark:text-gray-500">Showing {filtered.length} of {displayInventory.length} items</p>
           {!isVendor && lowStockItems.length > 0 && (
             <span className="text-xs text-red-500 font-medium flex items-center gap-1">
               <AlertTriangle className="w-3 h-3" />
@@ -475,11 +475,11 @@ export function Inventory() {
       {/* Add Item Modal */}
       {showAddModal && (
         <div className="fixed inset-0 bg-black/40 flex items-center justify-center z-50 p-4">
-          <div className="bg-white rounded-3xl p-6 w-full max-w-md shadow-2xl max-h-[90vh] overflow-y-auto">
+          <div className="bg-white dark:bg-slate-900 rounded-3xl p-6 w-full max-w-md shadow-2xl max-h-[90vh] overflow-y-auto">
             <div className="flex items-center justify-between mb-5">
-              <h3 className="font-bold text-gray-800">Add New Item</h3>
-              <button onClick={() => setShowAddModal(false)} className="p-2 rounded-xl hover:bg-gray-100">
-                <X className="w-4 h-4 text-gray-500" />
+              <h3 className="font-bold text-gray-800 dark:text-white">Add New Item</h3>
+              <button onClick={() => setShowAddModal(false)} className="p-2 rounded-xl hover:bg-gray-100 dark:hover:bg-slate-800 dark:bg-slate-800">
+                <X className="w-4 h-4 text-gray-500 dark:text-gray-400 dark:text-gray-500" />
               </button>
             </div>
             <div className="space-y-3">
@@ -492,18 +492,18 @@ export function Inventory() {
                 { label: "Unit Price (₱)", key: "price", type: "number", placeholder: "0" },
               ].map((field) => (
                 <div key={field.key}>
-                  <label className="text-sm font-medium text-gray-600 block mb-1">{field.label}</label>
+                  <label className="text-sm font-medium text-gray-600 dark:text-gray-400 dark:text-gray-500 block mb-1">{field.label}</label>
                   <input
                     type={field.type}
                     placeholder={field.placeholder}
                     value={(newItem as Record<string, string | number>)[field.key]}
                     onChange={(e) => setNewItem({ ...newItem, [field.key]: field.type === "number" ? Number(e.target.value) : e.target.value })}
-                    className="w-full px-3 py-2.5 rounded-xl border border-gray-200 bg-gray-50 text-sm focus:outline-none focus:ring-2 focus:ring-orange-400"
+                    className="w-full px-3 py-2.5 rounded-xl border border-gray-200 dark:border-slate-800 bg-gray-50 dark:bg-slate-950 text-sm focus:outline-none focus:ring-2 focus:ring-orange-400"
                   />
                 </div>
               ))}
               <div>
-                <label className="text-sm font-medium text-gray-600 block mb-2">Category</label>
+                <label className="text-sm font-medium text-gray-600 dark:text-gray-400 dark:text-gray-500 block mb-2">Category</label>
                 <div className="flex flex-wrap gap-2">
                   {["siomai", "sauce", "add-ons", "supplies"].map((c) => (
                     <button
@@ -511,7 +511,7 @@ export function Inventory() {
                       type="button"
                       onClick={() => setNewItem({ ...newItem, category: c })}
                       className={`px-3 py-1.5 rounded-xl text-sm font-medium capitalize transition-colors ${
-                        newItem.category === c ? "bg-orange-500 text-white" : "bg-gray-100 text-gray-600 hover:bg-gray-200"
+                        newItem.category === c ? "bg-orange-500 text-white" : "bg-gray-100 dark:bg-slate-800 text-gray-600 dark:text-gray-400 dark:text-gray-500 hover:bg-gray-200"
                       }`}
                     >
                       {c}
@@ -521,7 +521,7 @@ export function Inventory() {
               </div>
             </div>
             <div className="flex gap-3 mt-5">
-              <button onClick={() => setShowAddModal(false)} className="flex-1 py-2.5 rounded-xl border border-gray-200 text-sm font-medium text-gray-600 hover:bg-gray-50">
+              <button onClick={() => setShowAddModal(false)} className="flex-1 py-2.5 rounded-xl border border-gray-200 dark:border-slate-800 text-sm font-medium text-gray-600 dark:text-gray-400 dark:text-gray-500 hover:bg-gray-50 dark:hover:bg-slate-800 dark:bg-slate-950">
                 Cancel
               </button>
               <button
