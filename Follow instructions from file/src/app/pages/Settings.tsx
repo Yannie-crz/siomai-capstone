@@ -463,92 +463,92 @@ export function Settings() {
 
           {/* Team Tab — Admin only */}
           {activeTab === "team" && isAdmin && (
-            <div className="bg-white rounded-2xl p-4 sm:p-6 shadow-sm border border-gray-100 space-y-5">
-              <div className="flex items-center gap-3 pb-4 border-b border-gray-100">
-                <div className="w-10 h-10 bg-blue-500 rounded-xl flex items-center justify-center">
+            <div className={`${isDark ? 'bg-slate-800 border-slate-700' : 'bg-white border-gray-100'} rounded-2xl p-4 sm:p-6 shadow-sm border space-y-5`}>
+              <div className={`flex items-center gap-3 pb-4 border-b ${isDark ? 'border-slate-700' : 'border-gray-100'}`}>
+                <div className={`w-10 h-10 ${isDark ? 'bg-blue-700' : 'bg-blue-500'} rounded-xl flex items-center justify-center`}>
                   <UserPlus className="w-5 h-5 text-white" />
                 </div>
                 <div>
-                  <h3 className="font-semibold text-gray-800">Manage Vendors</h3>
-                  <p className="text-sm text-gray-500">Create and manage vendor accounts</p>
+                  <h3 className={`font-semibold ${isDark ? 'text-white' : 'text-gray-800'}`}>Manage Vendors</h3>
+                  <p className={`text-sm ${isDark ? 'text-gray-400' : 'text-gray-500'}`}>Create and manage vendor accounts</p>
                 </div>
               </div>
 
               {vendorSuccess && (
-                <div className="px-4 py-3 bg-green-50 border border-green-200 rounded-2xl flex items-center gap-2 text-green-700 text-sm font-medium">
+                <div className={`px-4 py-3 ${isDark ? 'bg-green-900 border-green-700 text-green-200' : 'bg-green-50 border-green-200 text-green-700'} border rounded-2xl flex items-center gap-2 text-sm font-medium`}>
                   ✓ {vendorSuccess}
                 </div>
               )}
 
               {vendorError && (
-                <div className="px-4 py-3 bg-red-50 border border-red-200 rounded-2xl flex items-center gap-2 text-red-700 text-sm font-medium">
+                <div className={`px-4 py-3 ${isDark ? 'bg-red-900 border-red-700 text-red-200' : 'bg-red-50 border-red-200 text-red-700'} border rounded-2xl flex items-center gap-2 text-sm font-medium`}>
                   {vendorError}
                 </div>
               )}
 
-              <div className="space-y-4 pb-4 border-b border-gray-100">
-                <h4 className="font-semibold text-gray-700 text-sm">Add New Vendor Account</h4>
+              <div className={`space-y-4 pb-4 border-b ${isDark ? 'border-slate-700' : 'border-gray-100'}`}>
+                <h4 className={`font-semibold ${isDark ? 'text-gray-300' : 'text-gray-700'} text-sm`}>Add New Vendor Account</h4>
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                   <input
                     type="text"
                     placeholder="Vendor Name"
                     value={newVendor.name}
                     onChange={(e) => setNewVendor({ ...newVendor, name: e.target.value })}
-                    className="px-3 py-2.5 rounded-xl border border-gray-200 bg-gray-50 text-sm focus:outline-none focus:ring-2 focus:ring-blue-400"
+                    className={`px-3 py-2.5 rounded-xl border ${isDark ? 'border-slate-600 bg-slate-700 text-white placeholder-gray-400' : 'border-gray-200 bg-gray-50 text-gray-800'} text-sm focus:outline-none focus:ring-2 focus:ring-blue-400`}
                   />
                   <input
                     type="email"
                     placeholder="Email Address"
                     value={newVendor.email}
                     onChange={(e) => setNewVendor({ ...newVendor, email: e.target.value })}
-                    className="px-3 py-2.5 rounded-xl border border-gray-200 bg-gray-50 text-sm focus:outline-none focus:ring-2 focus:ring-blue-400"
+                    className={`px-3 py-2.5 rounded-xl border ${isDark ? 'border-slate-600 bg-slate-700 text-white placeholder-gray-400' : 'border-gray-200 bg-gray-50 text-gray-800'} text-sm focus:outline-none focus:ring-2 focus:ring-blue-400`}
                   />
                   <input
                     type="password"
                     placeholder="Password"
                     value={newVendor.password}
                     onChange={(e) => setNewVendor({ ...newVendor, password: e.target.value })}
-                    className="px-3 py-2.5 rounded-xl border border-gray-200 bg-gray-50 text-sm focus:outline-none focus:ring-2 focus:ring-blue-400"
+                    className={`px-3 py-2.5 rounded-xl border ${isDark ? 'border-slate-600 bg-slate-700 text-white placeholder-gray-400' : 'border-gray-200 bg-gray-50 text-gray-800'} text-sm focus:outline-none focus:ring-2 focus:ring-blue-400`}
                   />
                   <input
                     type="password"
                     placeholder="Confirm Password"
                     value={newVendor.passwordConfirm}
                     onChange={(e) => setNewVendor({ ...newVendor, passwordConfirm: e.target.value })}
-                    className="px-3 py-2.5 rounded-xl border border-gray-200 bg-gray-50 text-sm focus:outline-none focus:ring-2 focus:ring-blue-400"
+                    className={`px-3 py-2.5 rounded-xl border ${isDark ? 'border-slate-600 bg-slate-700 text-white placeholder-gray-400' : 'border-gray-200 bg-gray-50 text-gray-800'} text-sm focus:outline-none focus:ring-2 focus:ring-blue-400`}
                   />
                 </div>
                 <button
                   onClick={handleCreateVendor}
-                  className="flex items-center gap-2 px-5 py-2.5 bg-blue-500 hover:bg-blue-600 text-white rounded-xl text-sm font-medium transition-colors"
+                  className={`flex items-center gap-2 px-5 py-2.5 ${isDark ? 'bg-blue-700 hover:bg-blue-600' : 'bg-blue-500 hover:bg-blue-600'} text-white rounded-xl text-sm font-medium transition-colors`}
                 >
                   <UserPlus className="w-4 h-4" /> Create Vendor Account
                 </button>
               </div>
 
               <div className="space-y-3">
-                <h4 className="font-semibold text-gray-700 text-sm">Existing Vendors</h4>
+                <h4 className={`font-semibold ${isDark ? 'text-gray-300' : 'text-gray-700'} text-sm`}>Existing Vendors</h4>
                 {(!Array.isArray(team) || team.length === 0) ? (
-                  <p className="text-sm text-gray-400">No vendor accounts yet</p>
+                  <p className={`text-sm ${isDark ? 'text-gray-500' : 'text-gray-400'}`}>No vendor accounts yet</p>
                 ) : (
                   <div className="space-y-2 max-h-96 overflow-y-auto">
                     {(Array.isArray(team) ? team : []).filter((u: any) => u.role === 'vendor').map((vendor: any) => (
-                      <div key={vendor.id} className="flex items-center justify-between p-3 bg-gray-50 rounded-xl border border-gray-100">
+                      <div key={vendor.id} className={`flex items-center justify-between p-3 ${isDark ? 'bg-slate-700 border-slate-600' : 'bg-gray-50 border-gray-100'} rounded-xl border`}>
                         <div className="flex items-center gap-3">
-                          <div className="w-8 h-8 bg-blue-100 rounded-lg flex items-center justify-center">
-                            <span className="text-xs font-bold text-blue-600">{vendor.initials}</span>
+                          <div className={`w-8 h-8 ${isDark ? 'bg-blue-900' : 'bg-blue-100'} rounded-lg flex items-center justify-center`}>
+                            <span className={`text-xs font-bold ${isDark ? 'text-blue-300' : 'text-blue-600'}`}>{vendor.initials}</span>
                           </div>
                           <div>
-                            <p className="text-sm font-medium text-gray-800">{vendor.name}</p>
-                            <p className="text-xs text-gray-500">{vendor.email}</p>
+                            <p className={`text-sm font-medium ${isDark ? 'text-white' : 'text-gray-800'}`}>{vendor.name}</p>
+                            <p className={`text-xs ${isDark ? 'text-gray-400' : 'text-gray-500'}`}>{vendor.email}</p>
                           </div>
                         </div>
                         <div className="flex items-center gap-2">
-                          <span className="text-xs px-2 py-1 bg-blue-50 text-blue-600 rounded-full font-medium">Vendor</span>
+                          <span className={`text-xs px-2 py-1 ${isDark ? 'bg-blue-900 text-blue-300' : 'bg-blue-50 text-blue-600'} rounded-full font-medium`}>Vendor</span>
                           <button
                             onClick={() => handleDeleteVendor(vendor)}
                             disabled={deletingVendorId === vendor.id}
-                            className="inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-medium rounded-lg border border-red-200 text-red-600 hover:bg-red-50 disabled:opacity-60 disabled:cursor-not-allowed"
+                            className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-medium rounded-lg ${isDark ? 'border-red-700 text-red-400 hover:bg-red-900' : 'border-red-200 text-red-600 hover:bg-red-50'} border disabled:opacity-60 disabled:cursor-not-allowed`}
                           >
                             <Trash2 className="w-3.5 h-3.5" />
                             {deletingVendorId === vendor.id ? 'Deleting...' : 'Delete'}
@@ -564,12 +564,12 @@ export function Settings() {
 
           {/* Business Tab — Admin only */}
           {activeTab === "business" && isAdmin && (
-            <div className="bg-white rounded-2xl p-4 sm:p-6 shadow-sm border border-gray-100 space-y-5">
-              <div className="flex items-center gap-3 pb-4 border-b border-gray-100">
+            <div className={`${isDark ? 'bg-slate-800 border-slate-700' : 'bg-white border-gray-100'} rounded-2xl p-4 sm:p-6 shadow-sm border space-y-5`}>
+              <div className={`flex items-center gap-3 pb-4 border-b ${isDark ? 'border-slate-700' : 'border-gray-100'}`}>
                 <img src="/siomai-logo.png" alt="BCD Siomai" className="w-10 h-10" />
                 <div>
-                  <h3 className="font-semibold text-gray-800">Business Configuration</h3>
-                  <p className="text-xs text-gray-400">Manage your cart business settings</p>
+                  <h3 className={`font-semibold ${isDark ? 'text-white' : 'text-gray-800'}`}>Business Configuration</h3>
+                  <p className={`text-xs ${isDark ? 'text-gray-500' : 'text-gray-400'}`}>Manage your cart business settings</p>
                 </div>
               </div>
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -578,60 +578,60 @@ export function Settings() {
                   { label: "Operating Address", key: "address" as const },
                 ].map((f) => (
                   <div key={f.key}>
-                    <label className="text-sm font-medium text-gray-600 block mb-1">{f.label}</label>
+                    <label className={`text-sm font-medium ${isDark ? 'text-gray-400' : 'text-gray-600'} block mb-1`}>{f.label}</label>
                     <input
                       type="text"
                       value={business[f.key]}
                       onChange={(e) => setBusiness({ ...business, [f.key]: e.target.value })}
                       disabled={businessLoading}
-                      className="w-full px-3 py-2.5 rounded-xl border border-gray-200 bg-gray-50 text-sm focus:outline-none focus:ring-2 focus:ring-orange-400"
+                      className={`w-full px-3 py-2.5 rounded-xl border ${isDark ? 'border-slate-600 bg-slate-700 text-white' : 'border-gray-200 bg-gray-50 text-gray-800'} text-sm focus:outline-none focus:ring-2 ${isDark ? 'focus:ring-indigo-500' : 'focus:ring-orange-400'}`}
                     />
                   </div>
                 ))}
                 <div>
-                  <label className="text-sm font-medium text-gray-600 block mb-1">Daily Sales Target (₱)</label>
+                  <label className={`text-sm font-medium ${isDark ? 'text-gray-400' : 'text-gray-600'} block mb-1`}>Daily Sales Target (₱)</label>
                   <input
                     type="number"
                     value={business.dailyTarget}
                     onChange={(e) => setBusiness({ ...business, dailyTarget: Number(e.target.value) })}
                     disabled={businessLoading}
-                    className="w-full px-3 py-2.5 rounded-xl border border-gray-200 bg-gray-50 text-sm focus:outline-none focus:ring-2 focus:ring-orange-400"
+                    className={`w-full px-3 py-2.5 rounded-xl border ${isDark ? 'border-slate-600 bg-slate-700 text-white' : 'border-gray-200 bg-gray-50 text-gray-800'} text-sm focus:outline-none focus:ring-2 ${isDark ? 'focus:ring-indigo-500' : 'focus:ring-orange-400'}`}
                   />
                 </div>
               </div>
 
-              <div className="pt-4 border-t border-gray-100 space-y-3">
+              <div className={`pt-4 border-t ${isDark ? 'border-slate-700' : 'border-gray-100'} space-y-3`}>
                 <div className="flex items-center justify-between">
-                  <h4 className="text-sm font-semibold text-gray-700">Cart Units</h4>
-                  <span className="text-xs text-gray-400">{cartUnits.length} total</span>
+                  <h4 className={`text-sm font-semibold ${isDark ? 'text-gray-300' : 'text-gray-700'}`}>Cart Units</h4>
+                  <span className={`text-xs ${isDark ? 'text-gray-500' : 'text-gray-400'}`}>{cartUnits.length} total</span>
                 </div>
 
                 {cartSuccess && (
-                  <div className="px-3 py-2 bg-green-50 border border-green-200 rounded-xl text-xs text-green-700">
+                  <div className={`px-3 py-2 ${isDark ? 'bg-green-900 border-green-700 text-green-200' : 'bg-green-50 border-green-200 text-green-700'} border rounded-xl text-xs`}>
                     ✓ {cartSuccess}
                   </div>
                 )}
                 {cartError && (
-                  <div className="px-3 py-2 bg-red-50 border border-red-200 rounded-xl text-xs text-red-700">
+                  <div className={`px-3 py-2 ${isDark ? 'bg-red-900 border-red-700 text-red-200' : 'bg-red-50 border-red-200 text-red-700'} border rounded-xl text-xs`}>
                     {cartError}
                   </div>
                 )}
 
                 <div className="flex flex-col sm:flex-row gap-3">
                   <div className="flex-1">
-                    <label className="text-sm font-medium text-gray-600 block mb-1">Add number of carts</label>
+                    <label className={`text-sm font-medium ${isDark ? 'text-gray-400' : 'text-gray-600'} block mb-1`}>Add number of carts</label>
                     <input
                       type="number"
                       min={1}
                       max={50}
                       value={cartCountToAdd}
                       onChange={(e) => setCartCountToAdd(Number(e.target.value))}
-                      className="w-full px-3 py-2.5 rounded-xl border border-gray-200 bg-gray-50 text-sm focus:outline-none focus:ring-2 focus:ring-orange-400"
+                      className={`w-full px-3 py-2.5 rounded-xl border ${isDark ? 'border-slate-600 bg-slate-700 text-white' : 'border-gray-200 bg-gray-50 text-gray-800'} text-sm focus:outline-none focus:ring-2 ${isDark ? 'focus:ring-indigo-500' : 'focus:ring-orange-400'}`}
                     />
                   </div>
                   <button
                     onClick={handleAddCarts}
-                    className="flex items-center justify-center gap-2 px-5 py-2.5 bg-orange-500 hover:bg-orange-600 text-white rounded-xl text-sm font-medium transition-colors"
+                    className={`flex items-center justify-center gap-2 px-5 py-2.5 ${isDark ? 'bg-indigo-600 hover:bg-indigo-700' : 'bg-orange-500 hover:bg-orange-600'} text-white rounded-xl text-sm font-medium transition-colors`}
                   >
                     + Add Carts
                   </button>
@@ -640,7 +640,7 @@ export function Settings() {
                 {cartUnits.length > 0 && (
                   <div className="flex flex-wrap gap-2">
                     {cartUnits.map((c) => (
-                      <span key={c.id} className="px-2.5 py-1 bg-gray-50 border border-gray-200 rounded-full text-xs text-gray-600">
+                      <span key={c.id} className={`px-2.5 py-1 ${isDark ? 'bg-slate-700 border-slate-600 text-gray-400' : 'bg-gray-50 border-gray-200 text-gray-600'} border rounded-full text-xs`}>
                         {c.name}
                       </span>
                     ))}
@@ -648,7 +648,7 @@ export function Settings() {
                 )}
               </div>
               <button onClick={handleSaveBusiness}
-                className="flex items-center gap-2 px-5 py-2.5 bg-orange-500 hover:bg-orange-600 text-white rounded-xl text-sm font-medium transition-colors">
+                className={`flex items-center gap-2 px-5 py-2.5 ${isDark ? 'bg-indigo-600 hover:bg-indigo-700' : 'bg-orange-500 hover:bg-orange-600'} text-white rounded-xl text-sm font-medium transition-colors`}>
                 <Save className="w-4 h-4" /> Save Changes
               </button>
             </div>
