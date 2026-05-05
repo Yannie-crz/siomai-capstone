@@ -469,7 +469,7 @@ export function Settings() {
           {activeTab === "team" && isAdmin && (
             <div className={`${isDark ? 'bg-slate-900 border-slate-800' : 'bg-white border-gray-100'} rounded-2xl p-4 sm:p-6 shadow-sm border space-y-5`}>
               <div className={`flex items-center gap-3 pb-4 border-b ${isDark ? 'border-slate-800' : 'border-gray-100'}`}>
-                <div className={`w-10 h-10 ${isDark ? 'bg-blue-700' : 'bg-blue-500'} rounded-xl flex items-center justify-center`}>
+                <div className={`w-10 h-10 ${isDark ? 'bg-orange-600' : 'bg-orange-500'} rounded-xl flex items-center justify-center`}>
                   <UserPlus className="w-5 h-5 text-white" />
                 </div>
                 <div>
@@ -498,33 +498,33 @@ export function Settings() {
                     placeholder="Vendor Name"
                     value={newVendor.name}
                     onChange={(e) => setNewVendor({ ...newVendor, name: e.target.value })}
-                    className={`px-3 py-2.5 rounded-xl border ${isDark ? 'border-slate-800 bg-slate-800 text-white placeholder-gray-400' : 'border-gray-200 bg-gray-50 text-gray-800'} text-sm focus:outline-none focus:ring-2 focus:ring-blue-400`}
+                    className={`px-3 py-2.5 rounded-xl border ${isDark ? 'border-slate-800 bg-slate-800 text-white placeholder-gray-400' : 'border-gray-200 bg-gray-50 text-gray-800'} text-sm focus:outline-none focus:ring-2 focus:ring-orange-500`}
                   />
                   <input
                     type="email"
                     placeholder="Email Address"
                     value={newVendor.email}
                     onChange={(e) => setNewVendor({ ...newVendor, email: e.target.value })}
-                    className={`px-3 py-2.5 rounded-xl border ${isDark ? 'border-slate-800 bg-slate-800 text-white placeholder-gray-400' : 'border-gray-200 bg-gray-50 text-gray-800'} text-sm focus:outline-none focus:ring-2 focus:ring-blue-400`}
+                    className={`px-3 py-2.5 rounded-xl border ${isDark ? 'border-slate-800 bg-slate-800 text-white placeholder-gray-400' : 'border-gray-200 bg-gray-50 text-gray-800'} text-sm focus:outline-none focus:ring-2 focus:ring-orange-500`}
                   />
                   <input
                     type="password"
                     placeholder="Password"
                     value={newVendor.password}
                     onChange={(e) => setNewVendor({ ...newVendor, password: e.target.value })}
-                    className={`px-3 py-2.5 rounded-xl border ${isDark ? 'border-slate-800 bg-slate-800 text-white placeholder-gray-400' : 'border-gray-200 bg-gray-50 text-gray-800'} text-sm focus:outline-none focus:ring-2 focus:ring-blue-400`}
+                    className={`px-3 py-2.5 rounded-xl border ${isDark ? 'border-slate-800 bg-slate-800 text-white placeholder-gray-400' : 'border-gray-200 bg-gray-50 text-gray-800'} text-sm focus:outline-none focus:ring-2 focus:ring-orange-500`}
                   />
                   <input
                     type="password"
                     placeholder="Confirm Password"
                     value={newVendor.passwordConfirm}
                     onChange={(e) => setNewVendor({ ...newVendor, passwordConfirm: e.target.value })}
-                    className={`px-3 py-2.5 rounded-xl border ${isDark ? 'border-slate-800 bg-slate-800 text-white placeholder-gray-400' : 'border-gray-200 bg-gray-50 text-gray-800'} text-sm focus:outline-none focus:ring-2 focus:ring-blue-400`}
+                    className={`px-3 py-2.5 rounded-xl border ${isDark ? 'border-slate-800 bg-slate-800 text-white placeholder-gray-400' : 'border-gray-200 bg-gray-50 text-gray-800'} text-sm focus:outline-none focus:ring-2 focus:ring-orange-500`}
                   />
                 </div>
                 <button
                   onClick={handleCreateVendor}
-                  className={`flex items-center gap-2 px-5 py-2.5 ${isDark ? 'bg-blue-700 hover:bg-blue-600' : 'bg-blue-500 hover:bg-blue-600'} text-white rounded-xl text-sm font-medium transition-colors`}
+                  className={`flex items-center gap-2 px-5 py-2.5 ${isDark ? 'bg-orange-600 hover:bg-orange-700' : 'bg-orange-500 hover:bg-orange-600'} text-white rounded-xl text-sm font-medium transition-colors`}
                 >
                   <UserPlus className="w-4 h-4" /> Create Vendor Account
                 </button>
@@ -539,8 +539,8 @@ export function Settings() {
                     {(Array.isArray(team) ? team : []).filter((u: any) => u.role === 'vendor').map((vendor: any) => (
                       <div key={vendor.id} className={`flex items-center justify-between p-3 ${isDark ? 'bg-slate-800 border-slate-800' : 'bg-gray-50 border-gray-100'} rounded-xl border`}>
                         <div className="flex items-center gap-3">
-                          <div className={`w-8 h-8 ${isDark ? 'bg-blue-900' : 'bg-blue-100'} rounded-lg flex items-center justify-center`}>
-                            <span className={`text-xs font-bold ${isDark ? 'text-blue-300' : 'text-blue-600'}`}>{vendor.initials}</span>
+                          <div className={`w-8 h-8 ${isDark ? 'bg-orange-900' : 'bg-orange-100'} rounded-lg flex items-center justify-center`}>
+                            <span className={`text-xs font-bold ${isDark ? 'text-orange-300' : 'text-orange-600'}`}>{vendor.initials}</span>
                           </div>
                           <div>
                             <p className={`text-sm font-medium ${isDark ? 'text-white' : 'text-gray-800'}`}>{vendor.name}</p>
@@ -548,7 +548,7 @@ export function Settings() {
                           </div>
                         </div>
                         <div className="flex items-center gap-2">
-                          <span className={`text-xs px-2 py-1 ${isDark ? 'bg-blue-900 text-blue-300' : 'bg-blue-50 text-blue-600'} rounded-full font-medium`}>Vendor</span>
+                          <span className={`text-xs px-2 py-1 ${isDark ? 'bg-orange-900 text-orange-300' : 'bg-orange-50 text-orange-600'} rounded-full font-medium`}>Vendor</span>
                           <button
                             onClick={() => handleDeleteVendor(vendor)}
                             disabled={deletingVendorId === vendor.id}
