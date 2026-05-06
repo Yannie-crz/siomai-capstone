@@ -14,6 +14,7 @@ export function Suppliers() {
   const [showModal, setShowModal] = useState(false);
   const [showPO, setShowPO] = useState<Supplier | null>(null);
   const [poItems, setPoItems] = useState<{ item: string; qty: number }[]>([{ item: "", qty: 0 }]);
+  const [isDark, setIsDark] = useState(false);
   const [mobileView, setMobileView] = useState<"cards" | "table">(() => {
     if (typeof window === "undefined") return "cards";
     return (localStorage.getItem("bcd_mobile_view") as "cards" | "table") || "cards";
@@ -22,6 +23,16 @@ export function Suppliers() {
   const [form, setForm] = useState({
     name: "", contact: "", email: "", address: "", products: "", lastOrderDate: "", rating: 4.0,
   });
+
+  useEffect(() => {
+    const darkMode = localStorage.getItem('darkMode') === 'true';
+    setIsDark(darkMode);
+    const handleDarkModeChange = (e: any) => {
+      setIsDark(e.detail.isDark);
+    };
+    window.addEventListener('darkModeChange', handleDarkModeChange);
+    return () => window.removeEventListener('darkModeChange', handleDarkModeChange);
+  }, []);
 
   useEffect(() => {
     fetch(`${import.meta.env.VITE_API_BASE || 'http://localhost:4000'}/api/suppliers`, { credentials: 'include' })
@@ -128,12 +139,12 @@ export function Suppliers() {
       {/* Stats */}
       <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-4">
         {[
-          { label: "Total Suppliers", value: suppliers.length, color: "text-orange-600", bg: "bg-orange-50" },
-          { label: "Active Partners", value: suppliers.length, color: "text-green-600", bg: "bg-green-50" },
-          { label: "Avg Rating", value: suppliers.length > 0 ? (suppliers.reduce((s, sup) => s + sup.rating, 0) / suppliers.length).toFixed(1) : "0.0", color: "text-yellow-600", bg: "bg-yellow-50" },
-          { label: "Products Sourced", value: [...new Set(suppliers.flatMap((s) => s.products))].length, color: "text-blue-600", bg: "bg-blue-50" },
+          { label: "Total Suppliers", value: suppliers.length, color: isDark ? "text-orange-400" : "text-orange-600", bg: isDark ? "bg-slate-800" : "bg-orange-50" },
+          { label: "Active Partners", value: suppliers.length, color: isDark ? "text-green-400" : "text-green-600", bg: isDark ? "bg-slate-800" : "bg-green-50" },
+          { label: "Avg Rating", value: suppliers.length > 0 ? (suppliers.reduce((s, sup) => s + sup.rating, 0) / suppliers.length).toFixed(1) : "0.0", color: isDark ? "text-yellow-400" : "text-yellow-600", bg: isDark ? "bg-slate-800" : "bg-yellow-50" },
+          { label: "Products Sourced", value: [...new Set(suppliers.flatMap((s) => s.products))].length, color: isDark ? "text-blue-400" : "text-blue-600", bg: isDark ? "bg-slate-800" : "bg-blue-50" },
         ].map((s) => (
-          <div key={s.label} className={`${s.bg} rounded-2xl p-4`}>
+          <div key={s.label} className={`${s.bg} rounded-2xl p-4 border ${isDark ? 'border-slate-700' : 'border-gray-100'}`}>
             <p className={`text-2xl font-bold ${s.color}`}>{s.value}</p>
             <p className="text-sm text-gray-500 dark:text-gray-400 mt-0.5">{s.label}</p>
           </div>
@@ -147,8 +158,8 @@ export function Suppliers() {
             <div className="p-5">
               <div className="flex items-start justify-between gap-4">
                 <div className="flex items-center gap-3">
-                  <div className="w-12 h-12 bg-orange-50 rounded-xl flex items-center justify-center flex-shrink-0">
-                    <Truck className="w-6 h-6 text-orange-500" />
+                  <div className={`w-12 h-12 ${isDark ? 'bg-slate-800' : 'bg-orange-50'} rounded-xl flex items-center justify-center flex-shrink-0`}>
+                    <Truck className={`w-6 h-6 ${isDark ? 'text-orange-400' : 'text-orange-500'}`} />
                   </div>
                   <div>
                     <h3 className="font-semibold text-gray-800 dark:text-white">{supplier.name}</h3>
@@ -166,7 +177,7 @@ export function Suppliers() {
                 <div className="flex items-center gap-2">
                   <button
                     onClick={() => setShowPO(supplier)}
-                    className="px-3 py-1.5 bg-orange-50 text-orange-600 hover:bg-orange-100 rounded-xl text-sm font-medium transition-colors"
+                    className={`px-3 py-1.5 ${isDark ? 'bg-slate-700 text-orange-400 hover:bg-slate-600' : 'bg-orange-50 text-orange-600 hover:bg-orange-100'} rounded-xl text-sm font-medium transition-colors`}
                   >
                     Create PO
                   </button>
@@ -199,7 +210,7 @@ export function Suppliers() {
 
               <div className="mt-3 flex flex-wrap gap-1.5">
                 {supplier.products.map((p) => (
-                  <span key={p} className="px-2 py-0.5 bg-orange-50 text-orange-600 rounded-full text-xs font-medium">
+                  <span key={p} className={`px-2 py-0.5 ${isDark ? 'bg-slate-800 text-orange-400' : 'bg-orange-50 text-orange-600'} rounded-full text-xs font-medium`}>
                     {p}
                   </span>
                 ))}
@@ -215,7 +226,7 @@ export function Suppliers() {
                     const competitors = allProducts[product] || [];
                     const isLowest = competitors.length > 1 && Math.min(...competitors.map((c) => c.price)) === price;
                     return (
-                      <div key={product} className={`flex items-center justify-between rounded-xl px-3 py-2 ${isLowest ? "bg-green-50 border border-green-100" : "bg-white dark:bg-slate-900 border border-gray-100 dark:border-slate-800"}`}>
+                      <div key={product} className={`flex items-center justify-between rounded-xl px-3 py-2 ${isLowest ? isDark ? "bg-slate-800 border border-slate-700" : "bg-green-50 border border-green-100" : isDark ? "bg-slate-900 border border-slate-700" : "bg-white border border-gray-100"}`}>
                         <span className="text-sm text-gray-600 dark:text-gray-400">{product}</span>
                         <div className="flex items-center gap-2">
                           <span className="text-sm font-semibold text-gray-800 dark:text-white">₱{price}</span>
@@ -357,7 +368,7 @@ export function Suppliers() {
                 <X className="w-4 h-4 text-gray-500 dark:text-gray-400" />
               </button>
             </div>
-            <div className="bg-orange-50 rounded-xl p-3 mb-4 text-sm text-orange-700">
+            <div className={`rounded-xl p-3 mb-4 text-sm ${isDark ? 'bg-slate-800 text-orange-400' : 'bg-orange-50 text-orange-700'}`}>
               <p className="font-medium">Supplier: {showPO.name}</p>
               <p className="text-xs mt-0.5">{showPO.address} · {showPO.contact}</p>
             </div>
