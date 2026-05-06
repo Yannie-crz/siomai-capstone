@@ -14,10 +14,10 @@ import { isCartOnline } from "../data/cartStatus";
 import { useEffect } from "react";
 
 const StatCard = ({
-  title, value, subtitle, icon: Icon, color, trend, onClick,
+  title, value, subtitle, icon: Icon, color, trend, onClick, isDark,
 }: {
   title: string; value: string; subtitle: string; icon: React.ElementType;
-  color: string; trend?: { value: string; up: boolean }; onClick?: () => void;
+  color: string; trend?: { value: string; up: boolean }; onClick?: () => void; isDark?: boolean;
 }) => (
   <div
     onClick={onClick}
@@ -28,7 +28,7 @@ const StatCard = ({
         <Icon className="w-4 h-4 sm:w-5 sm:h-5 text-white" />
       </div>
       {trend && (
-        <span className={`flex items-center gap-1 text-xs font-medium px-2 py-1 rounded-full ${trend.up ? "bg-green-50 dark:bg-green-900 text-green-600 dark:text-green-400" : "bg-red-50 dark:bg-red-900 text-red-500 dark:text-red-400"}`}>
+        <span className={`flex items-center gap-1 text-xs font-medium px-2 py-1 rounded-full ${trend.up ? isDark ? "bg-slate-800 text-green-400" : "bg-green-50 text-green-600" : isDark ? "bg-slate-800 text-red-400" : "bg-red-50 text-red-500"}`}>
           {trend.up ? <ArrowUp className="w-3 h-3" /> : <ArrowDown className="w-3 h-3" />}
           {trend.value}
         </span>
@@ -127,15 +127,15 @@ export function Dashboard() {
         </div>
         <div className="flex flex-wrap items-center gap-2">
           {isAdmin && (
-            <div className="flex items-center gap-2 px-3 py-1.5 bg-green-50 border border-green-100 rounded-xl">
+            <div className={`flex items-center gap-2 px-3 py-1.5 ${isDark ? 'bg-slate-800 border-slate-700' : 'bg-green-50 border-green-100'} border rounded-xl`}>
               <div className="w-2 h-2 bg-green-500 rounded-full animate-pulse" />
-              <span className="text-xs text-green-700 font-medium">Live Data Active</span>
+              <span className={`text-xs font-medium ${isDark ? 'text-green-400' : 'text-green-700'}`}>Live Data Active</span>
             </div>
           )}
           {isVendor && (
-            <div className="flex items-center gap-2 px-3 py-1.5 bg-blue-50 border border-blue-100 rounded-xl">
-              <ShoppingBag className="w-3.5 h-3.5 text-blue-500" />
-              <span className="text-xs text-blue-700 font-medium">Vendor View</span>
+            <div className={`flex items-center gap-2 px-3 py-1.5 ${isDark ? 'bg-slate-800 border-slate-700' : 'bg-blue-50 border-blue-100'} border rounded-xl`}>
+              <ShoppingBag className={`w-3.5 h-3.5 ${isDark ? 'text-blue-400' : 'text-blue-500'}`} />
+              <span className={`text-xs font-medium ${isDark ? 'text-blue-400' : 'text-blue-700'}`}>Vendor View</span>
             </div>
           )}
         </div>
@@ -191,7 +191,7 @@ export function Dashboard() {
                 {todayTransactions.slice(0, 8).map((t) => (
                   <div key={t.id} className="flex items-center justify-between py-2 border-b border-gray-50 last:border-0">
                     <div className="flex items-center gap-2.5">
-                      <div className="w-8 h-8 bg-blue-50 rounded-lg flex items-center justify-center">
+                      <div className={`w-8 h-8 ${isDark ? 'bg-slate-800' : 'bg-blue-50'} rounded-lg flex items-center justify-center`}>
                         <ShoppingCart className="w-4 h-4 text-blue-400" />
                       </div>
                       <div>
@@ -227,6 +227,7 @@ export function Dashboard() {
                 color="bg-orange-500"
                 trend={salesTrend > 0 ? { value: `${salesTrend}%`, up: todaySales >= yesterdaySales } : undefined}
                 onClick={() => navigate("/sales")}
+                isDark={isDark}
               />
               <StatCard
                 title="Total Expenses"
@@ -235,6 +236,7 @@ export function Dashboard() {
                 icon={Receipt}
                 color="bg-red-500"
                 onClick={() => navigate("/expenses")}
+                isDark={isDark}
               />
               <StatCard
                 title="Gross Profit"
@@ -243,6 +245,7 @@ export function Dashboard() {
                 icon={TrendingUp}
                 color={grossProfit >= 0 ? "bg-green-500" : "bg-red-500"}
                 trend={grossProfit >= 0 ? { value: "Today", up: true } : { value: "Loss", up: false }}
+                isDark={isDark}
               />
               <StatCard
                 title="Low Stock Items"
@@ -251,6 +254,7 @@ export function Dashboard() {
                 icon={AlertTriangle}
                 color={lowStockItems.length > 0 ? "bg-yellow-500" : "bg-green-500"}
                 onClick={() => navigate("/inventory")}
+                isDark={isDark}
               />
             </div>
 
@@ -271,7 +275,7 @@ export function Dashboard() {
                         </div>
                         <span
                           className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-medium ${
-                            isCartOnline(c) ? "bg-green-50 text-green-700" : "bg-gray-100 text-gray-500"
+                            isCartOnline(c) ? isDark ? "bg-slate-800 text-green-400" : "bg-green-50 text-green-700" : isDark ? "bg-slate-800 text-gray-400" : "bg-gray-100 text-gray-500"
                           }`}
                         >
                           <div className={`w-1.5 h-1.5 rounded-full ${isCartOnline(c) ? "bg-green-500 animate-pulse" : "bg-gray-400"}`} />
