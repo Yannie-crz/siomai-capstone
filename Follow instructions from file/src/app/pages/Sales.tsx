@@ -454,7 +454,7 @@ export function Sales() {
                       <p className="text-xs text-gray-400 dark:text-gray-500">{day.transactions} transactions</p>
                     </div>
                     <div className="text-right">
-                      <p className="text-sm font-bold text-orange-600">₱{day.gross.toLocaleString()}</p>
+                      <p className={`text-sm font-bold ${isDark ? 'text-orange-400' : 'text-orange-600'}`}>₱{day.gross.toLocaleString()}</p>
                       <p className="text-xs text-gray-500 dark:text-gray-400">Avg ₱{Math.round(day.averageSale).toLocaleString()}</p>
                     </div>
                   </div>
@@ -502,7 +502,7 @@ export function Sales() {
                       <td className="px-4 py-3 text-sm text-gray-600 dark:text-gray-400">{day.date}</td>
                       <td className="px-4 py-3 text-sm text-gray-600 dark:text-gray-400">{day.transactions}</td>
                       <td className="px-4 py-3 text-sm text-gray-600 dark:text-gray-400">{day.quantity}</td>
-                      <td className="px-4 py-3 text-sm font-semibold text-orange-600">₱{day.gross.toLocaleString()}</td>
+                      <td className={`px-4 py-3 text-sm font-semibold ${isDark ? 'text-orange-400' : 'text-orange-600'}`}>₱{day.gross.toLocaleString()}</td>
                       <td className="px-4 py-3 text-sm text-gray-600 dark:text-gray-400">₱{Math.round(day.averageSale).toLocaleString()}</td>
                     </tr>
                   ))
@@ -575,8 +575,8 @@ export function Sales() {
           )}
           {/* Vendor info badge */}
           {isVendor && (
-            <div className="flex items-center gap-2 px-3 py-2 bg-blue-50 rounded-xl">
-              <span className="text-xs text-blue-600 font-medium">Showing last 3 days only</span>
+            <div className={`flex items-center gap-2 px-3 py-2 ${isDark ? 'bg-slate-800' : 'bg-blue-50'} rounded-xl`}>
+              <span className={`text-xs font-medium ${isDark ? 'text-blue-400' : 'text-blue-600'}`}>Showing last 3 days only</span>
             </div>
           )}
         </div>
@@ -618,11 +618,11 @@ export function Sales() {
                     <p className="text-sm font-semibold text-gray-800 dark:text-white truncate">{t.product}</p>
                     <p className="text-xs text-gray-400 dark:text-gray-500">{dateOnly(t.date)}</p>
                     {dateOnly(t.date) === TODAY && (
-                      <span className="inline-block mt-1 text-[11px] bg-orange-100 text-orange-600 px-2 py-0.5 rounded-full">Today</span>
+                      <span className={`inline-block mt-1 text-[11px] ${isDark ? 'bg-slate-800 text-orange-400' : 'bg-orange-100 text-orange-600'} px-2 py-0.5 rounded-full`}>Today</span>
                     )}
                   </div>
                   <div className="text-right">
-                    <p className="text-sm font-bold text-orange-600">₱{t.total}</p>
+                    <p className={`text-sm font-bold ${isDark ? 'text-orange-400' : 'text-orange-600'}`}>₱{t.total}</p>
                     <p className="text-xs text-gray-500 dark:text-gray-400">{t.quantity} pcs</p>
                   </div>
                 </div>
@@ -652,10 +652,10 @@ export function Sales() {
                 )}
               </div>
             ))}
-            <div className="rounded-2xl border border-orange-100 bg-orange-50 p-4">
+            <div className={`rounded-2xl border p-4 ${isDark ? 'border-slate-700 bg-slate-800' : 'border-orange-100 bg-orange-50'}`}>
               <div className="flex items-center justify-between">
                 <span className="text-sm font-semibold text-gray-700 dark:text-gray-300">Total ({filtered.length} records)</span>
-                <span className="text-sm font-bold text-orange-600">
+                <span className={`text-sm font-bold ${isDark ? 'text-orange-400' : 'text-orange-600'}`}>
                   ₱{filtered.reduce((s, t) => s + t.total, 0).toLocaleString()}
                 </span>
               </div>
@@ -697,7 +697,7 @@ export function Sales() {
                 </tr>
               ) : (
                 filtered.map((t) => (
-                  <tr key={t.id} className={`hover:bg-gray-50 dark:hover:bg-slate-800 dark:bg-slate-950 transition-colors ${dateOnly(t.date) === TODAY ? "bg-orange-50/30" : ""}`}>
+                  <tr key={t.id} className={`hover:bg-gray-50 dark:hover:bg-slate-800 dark:bg-slate-950 transition-colors ${dateOnly(t.date) === TODAY ? isDark ? "bg-slate-800/50" : "bg-orange-50/30" : ""}`}>
                     {isAdmin && (
                       <td className="px-4 py-3">
                         <input
@@ -709,7 +709,7 @@ export function Sales() {
                     )}
                     <td className="px-4 py-3">
                       <span className="text-sm text-gray-600 dark:text-gray-400">{dateOnly(t.date)}</span>
-                      {dateOnly(t.date) === TODAY && <span className="ml-1.5 text-xs bg-orange-100 text-orange-600 px-1.5 py-0.5 rounded-full">Today</span>}
+                      {dateOnly(t.date) === TODAY && <span className={`ml-1.5 text-xs ${isDark ? 'bg-slate-800 text-orange-400' : 'bg-orange-100 text-orange-600'} px-1.5 py-0.5 rounded-full`}>Today</span>}
                     </td>
                     <td className="px-4 py-3">
                       <div className="flex items-center gap-2">
@@ -719,12 +719,12 @@ export function Sales() {
                     </td>
                     <td className="px-4 py-3 text-sm text-gray-600 dark:text-gray-400">{t.quantity} pcs</td>
                     <td className="px-4 py-3 text-sm text-gray-600 dark:text-gray-400">₱{t.unitPrice}</td>
-                    <td className="px-4 py-3 text-sm font-semibold text-orange-600">₱{t.total}</td>
+                    <td className={`px-4 py-3 text-sm font-semibold ${isDark ? 'text-orange-400' : 'text-orange-600'}`}>₱{t.total}</td>
                     {isAdmin && (
                       <td className="px-4 py-3">
                         <button
                           onClick={() => handleDeleteTransaction(t.id)}
-                          className="inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-medium rounded-lg border border-red-200 text-red-600 hover:bg-red-50"
+                          className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-medium rounded-lg border ${isDark ? 'border-slate-700 text-red-400 hover:bg-slate-700' : 'border-red-200 text-red-600 hover:bg-red-50'}`}
                         >
                           <Trash2 className="w-3.5 h-3.5" />
                           Delete
@@ -764,7 +764,7 @@ export function Sales() {
 
             <div className="space-y-4 mb-4">
               {isVendor && (
-                <div className="bg-blue-50 border border-blue-100 rounded-xl p-3 text-xs text-blue-700">
+                <div className={`border rounded-xl p-3 text-xs ${isDark ? 'bg-slate-800 border-slate-700 text-blue-400' : 'bg-blue-50 border-blue-100 text-blue-700'}`}>
                   {activeCartId
                     ? `Active Cart: ${activeCartName || `Cart ${activeCartId}`}. GPS and cart assignment are required for every sale.`
                     : "No active dispatched cart detected. You cannot record sales yet."}
@@ -792,8 +792,8 @@ export function Sales() {
                       aria-pressed={selectedProductIndex === idx}
                       className={`px-3 py-2.5 rounded-xl text-sm text-left transition-all border ${
                         selectedProductIndex === idx
-                          ? "border-orange-400 bg-orange-50 text-orange-700"
-                          : "border-gray-200 dark:border-slate-800 bg-gray-50 dark:bg-slate-950 text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-slate-800 dark:bg-slate-800"
+                          ? isDark ? "border-orange-400 bg-slate-800 text-orange-400" : "border-orange-400 bg-orange-50 text-orange-700"
+                          : `border-gray-200 dark:border-slate-800 ${isDark ? 'bg-slate-950 text-gray-300 hover:bg-slate-800' : 'bg-gray-50 text-gray-700 hover:bg-gray-100'}`
                       }`}
                     >
                       <p className="font-medium">{p.name}</p>
@@ -852,7 +852,7 @@ export function Sales() {
               </div>
 
               {/* Price Preview */}
-              <div className="bg-orange-50 rounded-xl p-3 border border-orange-100">
+              <div className={`rounded-xl p-3 border ${isDark ? 'bg-slate-800 border-slate-700' : 'bg-orange-50 border-orange-100'}`}>
                 {(() => {
                   const product = inventoryProducts[selectedProductIndex];
                   const unitPrice = product?.price ?? 0;
@@ -868,7 +868,7 @@ export function Sales() {
                         <span className="text-gray-600 dark:text-gray-400">
                           {product?.name} × {safeQty}
                         </span>
-                        <span className="font-semibold text-orange-700">₱{total}</span>
+                        <span className={`font-semibold ${isDark ? 'text-orange-400' : 'text-orange-700'}`}>₱{total}</span>
                       </div>
                       <div className="mt-1 text-xs text-gray-400 dark:text-gray-500 space-y-0.5">
                         {bundles > 0 && (
@@ -946,7 +946,7 @@ export function Sales() {
                         </div>
                       </div>
                       <div className="flex items-center gap-2 flex-shrink-0">
-                        <span className="text-sm font-semibold text-orange-600">₱{item.total}</span>
+                        <span className={`text-sm font-semibold ${isDark ? 'text-orange-400' : 'text-orange-600'}`}>₱{item.total}</span>
                         <button onClick={() => setCart(cart.filter((_, i) => i !== idx))} className="text-gray-300 hover:text-red-500 transition-colors">
                           <Trash2 className="w-3.5 h-3.5" />
                         </button>
@@ -956,7 +956,7 @@ export function Sales() {
                 </div>
                 <div className="flex items-center justify-between mt-3 pt-3 border-t border-gray-200 dark:border-slate-800">
                   <span className="font-semibold text-gray-700 dark:text-gray-300 text-sm">Total</span>
-                  <span className="font-bold text-orange-600">₱{cartTotal}</span>
+                  <span className={`font-bold ${isDark ? 'text-orange-400' : 'text-orange-600'}`}>₱{cartTotal}</span>
                 </div>
               </div>
             )}
