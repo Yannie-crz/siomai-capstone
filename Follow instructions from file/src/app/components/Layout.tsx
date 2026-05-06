@@ -164,20 +164,20 @@ export function Layout() {
 
         {/* Live stats (admin only in sidebar) */}
         {sidebarOpen && isAdmin && (
-          <div className="mx-2 mb-2 p-3 bg-orange-50 dark:bg-orange-900 rounded-xl border border-orange-100 dark:border-orange-800">
-            <p className="text-xs font-semibold text-orange-700 dark:text-orange-200 mb-2">Today's Overview</p>
+          <div className={`mx-2 mb-2 p-3 rounded-xl border ${darkMode ? "bg-slate-800 border-slate-700" : "bg-orange-50 border-orange-100"}`}>
+            <p className={`text-xs font-semibold mb-2 ${darkMode ? "text-orange-400" : "text-orange-700"}`}>Today's Overview</p>
             <div className="space-y-1">
               <div className="flex justify-between text-xs">
-                <span className="text-gray-500 dark:text-gray-400">Sales</span>
-                <span className="font-semibold text-orange-600 dark:text-orange-300">₱{todaySales.toLocaleString()}</span>
+                <span className={darkMode ? "text-gray-400" : "text-gray-500"}>Sales</span>
+                <span className={`font-semibold ${darkMode ? "text-orange-400" : "text-orange-600"}`}>₱{todaySales.toLocaleString()}</span>
               </div>
               <div className="flex justify-between text-xs">
-                <span className="text-gray-500 dark:text-gray-400">Expenses</span>
-                <span className="font-semibold text-red-500 dark:text-red-400">₱{todayExpenses.toLocaleString()}</span>
+                <span className={darkMode ? "text-gray-400" : "text-gray-500"}>Expenses</span>
+                <span className={`font-semibold ${darkMode ? "text-red-400" : "text-red-500"}`}>₱{todayExpenses.toLocaleString()}</span>
               </div>
-              <div className="border-t border-orange-200 dark:border-orange-700 pt-1 flex justify-between text-xs">
-                <span className="text-gray-600 dark:text-gray-400 dark:text-gray-300 font-medium">Net Profit</span>
-                <span className={`font-bold ${todayNetProfit >= 0 ? "text-green-600 dark:text-green-400" : "text-red-600 dark:text-red-400"}`}>
+              <div className={`border-t pt-1 flex justify-between text-xs ${darkMode ? "border-slate-700" : "border-orange-200"}`}>
+                <span className={`font-medium ${darkMode ? "text-gray-400" : "text-gray-600"}`}>Net Profit</span>
+                <span className={`font-bold ${todayNetProfit >= 0 ? darkMode ? "text-green-400" : "text-green-600" : darkMode ? "text-red-400" : "text-red-600"}`}>
                   {todayNetProfit >= 0 ? "+" : ""}₱{todayNetProfit.toLocaleString()}
                 </span>
               </div>
@@ -187,10 +187,10 @@ export function Layout() {
 
         {/* Vendor task strip */}
         {sidebarOpen && isVendor && (
-          <div className="mx-2 mb-2 p-3 bg-blue-50 dark:bg-blue-900 rounded-xl border border-blue-100 dark:border-blue-800">
-            <p className="text-xs font-semibold text-blue-700 dark:text-blue-200 mb-1.5">Today's Sales</p>
-            <p className="text-lg font-bold text-blue-600 dark:text-blue-300">₱{todaySales.toLocaleString()}</p>
-            <p className="text-xs text-blue-400 dark:text-blue-500 mt-0.5">Keep it up! 💪</p>
+          <div className={`mx-2 mb-2 p-3 rounded-xl border ${darkMode ? "bg-slate-800 border-slate-700" : "bg-blue-50 border-blue-100"}`}>
+            <p className={`text-xs font-semibold mb-1.5 ${darkMode ? "text-blue-400" : "text-blue-700"}`}>Today's Sales</p>
+            <p className={`text-lg font-bold ${darkMode ? "text-blue-400" : "text-blue-600"}`}>₱{todaySales.toLocaleString()}</p>
+            <p className={`text-xs mt-0.5 ${darkMode ? "text-gray-400" : "text-blue-400"}`}>Keep it up! 💪</p>
           </div>
         )}
       </aside>
