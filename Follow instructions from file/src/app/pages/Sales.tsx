@@ -737,11 +737,11 @@ export function Sales() {
             </tbody>
             {filtered.length > 0 && (
               <tfoot>
-                <tr className="bg-orange-50 border-t border-orange-100">
-                  <td colSpan={isAdmin ? 6 : 4} className="px-4 py-3 text-sm font-semibold text-gray-700 dark:text-gray-300">
+                <tr className={`${isDark ? 'bg-slate-800 border-slate-700' : 'bg-orange-50 border-orange-100'} border-t`}>
+                  <td colSpan={isAdmin ? 6 : 4} className={`px-4 py-3 text-sm font-semibold ${isDark ? 'text-gray-300' : 'text-gray-700'}`}>
                     Total ({filtered.length} records)
                   </td>
-                  <td className="px-4 py-3 text-sm font-bold text-orange-600">
+                  <td className={`px-4 py-3 text-sm font-bold ${isDark ? 'text-orange-400' : 'text-orange-600'}`}>
                     ₱{filtered.reduce((s, t) => s + t.total, 0).toLocaleString()}
                   </td>
                 </tr>

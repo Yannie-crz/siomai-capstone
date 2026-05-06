@@ -436,31 +436,31 @@ export function Dashboard() {
 
           {/* Low Stock Alert */}
           {lowStockItems.length > 0 && (
-            <div className="bg-red-50 border border-red-100 rounded-2xl p-4">
+            <div className={`${isDark ? 'bg-red-950 border-red-900' : 'bg-red-50 border-red-100'} border rounded-2xl p-4`}>
               <div className="flex items-center justify-between mb-3">
                 <div className="flex items-center gap-2">
-                  <AlertTriangle className="w-4 h-4 text-red-500" />
-                  <h3 className="font-semibold text-red-700 text-sm">Low Stock Alert — Immediate Restocking Needed</h3>
+                  <AlertTriangle className={`w-4 h-4 ${isDark ? 'text-red-400' : 'text-red-500'}`} />
+                  <h3 className={`font-semibold ${isDark ? 'text-red-300' : 'text-red-700'} text-sm`}>Low Stock Alert — Immediate Restocking Needed</h3>
                 </div>
                 <button
                   onClick={() => navigate("/inventory")}
-                  className="text-xs text-red-500 hover:text-red-700 font-medium"
+                  className={`text-xs ${isDark ? 'text-red-400 hover:text-red-300' : 'text-red-500 hover:text-red-700'} font-medium`}
                 >
                   Manage Inventory →
                 </button>
               </div>
               <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-2">
                 {lowStockItems.map((item) => (
-                  <div key={item.id} className="bg-white dark:bg-slate-900 rounded-xl px-3 py-2.5 border border-red-100">
-                    <p className="text-sm font-medium text-gray-700 dark:text-gray-300">{item.name}</p>
-                    <div className="mt-1.5 h-1.5 bg-gray-100 rounded-full overflow-hidden">
+                  <div key={item.id} className={`${isDark ? 'bg-slate-800 border-red-900' : 'bg-white border-red-100'} rounded-xl px-3 py-2.5 border`}>
+                    <p className={`text-sm font-medium ${isDark ? 'text-gray-200' : 'text-gray-700'}`}>{item.name}</p>
+                    <div className={`mt-1.5 h-1.5 ${isDark ? 'bg-slate-700' : 'bg-gray-100'} rounded-full overflow-hidden`}>
                       <div
                         className="h-full bg-red-400 rounded-full transition-all"
                         style={{ width: `${Math.min(100, (item.currentStock / item.beginningStock) * 100)}%` }}
                       />
                     </div>
-                    <p className="text-xs text-red-500 mt-1">{item.currentStock} / {item.beginningStock} {item.unit}</p>
-                    <p className="text-xs text-gray-400">Reorder at {item.reorderLevel}</p>
+                    <p className={`text-xs ${isDark ? 'text-red-400' : 'text-red-500'} mt-1`}>{item.currentStock} / {item.beginningStock} {item.unit}</p>
+                    <p className={`text-xs ${isDark ? 'text-gray-400' : 'text-gray-400'}`}>Reorder at {item.reorderLevel}</p>
                   </div>
                 ))}
               </div>
