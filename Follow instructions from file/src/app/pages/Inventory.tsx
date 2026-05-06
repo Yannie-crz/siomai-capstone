@@ -3,25 +3,40 @@ import { Package, Plus, Edit2, AlertTriangle, Search, X, Check, RefreshCw, Eye, 
 import { useApp } from "../context/AppContext";
 import type { InventoryItem } from "../context/AppContext";
 
-const categoryColors: Record<string, string> = {
-  siomai: "bg-orange-100 text-orange-700",
-  sauce: "bg-red-100 text-red-700",
-  "add-ons": "bg-yellow-100 text-yellow-700",
-  supplies: "bg-blue-100 text-blue-700",
+const getCategoryColors = (category: string, isDark: boolean): string => {
+  const colorMap: Record<string, Record<string, string>> = {
+    siomai: {
+      light: "bg-orange-100 text-orange-700",
+      dark: "bg-slate-800 text-orange-400"
+    },
+    sauce: {
+      light: "bg-red-100 text-red-700",
+      dark: "bg-slate-800 text-red-400"
+    },
+    "add-ons": {
+      light: "bg-yellow-100 text-yellow-700",
+      dark: "bg-slate-800 text-yellow-400"
+    },
+    supplies: {
+      light: "bg-blue-100 text-blue-700",
+      dark: "bg-slate-800 text-blue-400"
+    }
+  };
+  return colorMap[category]?.[isDark ? "dark" : "light"] || (isDark ? "bg-slate-800 text-gray-400" : "bg-gray-100 text-gray-600");
 };
 
-const StatusBadge = ({ item }: { item: InventoryItem }) => {
+const StatusBadge = ({ item, isDark }: { item: InventoryItem, isDark: boolean }) => {
   if (Number(item.currentStock) === 0)
-    return <span className="px-2 py-0.5 rounded-full text-xs bg-red-100 text-red-700 font-medium">Out of Stock</span>;
+    return <span className={`px-2 py-0.5 rounded-full text-xs font-medium ${isDark ? "bg-slate-800 text-red-400" : "bg-red-100 text-red-700"}`}>Out of Stock</span>;
   if (Number(item.currentStock) <= Number(item.reorderLevel))
     return (
-      <span className="px-2 py-0.5 rounded-full text-xs bg-red-50 text-red-600 font-medium flex items-center gap-1 w-fit">
+      <span className={`px-2 py-0.5 rounded-full text-xs font-medium flex items-center gap-1 w-fit ${isDark ? "bg-slate-800 text-red-400" : "bg-red-50 text-red-600"}`}>
         <AlertTriangle className="w-3 h-3" /> Low Stock
       </span>
     );
   if (Number(item.currentStock) <= Number(item.reorderLevel) * 2)
-    return <span className="px-2 py-0.5 rounded-full text-xs bg-yellow-50 text-yellow-600 font-medium">Monitor</span>;
-  return <span className="px-2 py-0.5 rounded-full text-xs bg-green-50 text-green-600 font-medium">Good</span>;
+    return <span className={`px-2 py-0.5 rounded-full text-xs font-medium ${isDark ? "bg-slate-800 text-yellow-400" : "bg-yellow-50 text-yellow-600"}`}>Monitor</span>;
+  return <span className={`px-2 py-0.5 rounded-full text-xs font-medium ${isDark ? "bg-slate-800 text-green-400" : "bg-green-50 text-green-600"}`}>Good</span>;
 };
 
 export function Inventory() {
@@ -239,12 +254,12 @@ export function Inventory() {
               const currentItem = isEditing ? { ...item, ...editValues } as InventoryItem : item;
               const pct = Math.min(100, Math.round((Number(item.currentStock) / Number(item.beginningStock || 1)) * 100));
               return (
-                <div key={item.id} className={`rounded-2xl border border-gray-100 dark:border-slate-800 p-4 ${Number(item.currentStock) <= Number(item.reorderLevel) ? "bg-red-50/30" : "bg-gray-50 dark:bg-slate-950"}`}>
+                <div key={item.id} className={`rounded-2xl border border-gray-100 dark:border-slate-800 p-4 ${Number(item.currentStock) <= Number(item.reorderLevel) ? isDark ? "bg-slate-800/50" : "bg-red-50/30" : isDark ? "bg-slate-950" : "bg-gray-50"}`}>
                   <div className="flex items-start justify-between gap-3">
                     <div className="min-w-0">
                       <p className="text-sm font-semibold text-gray-800 dark:text-white truncate">{item.name}</p>
                       <div className="mt-1">
-                        <span className={`px-2.5 py-1 rounded-full text-xs font-medium capitalize ${categoryColors[item.category] || "bg-gray-100 dark:bg-slate-800 text-gray-600 dark:text-gray-400"}`}>
+                        <span className={`px-2.5 py-1 rounded-full text-xs font-medium capitalize ${getCategoryColors(item.category, isDark)}`}>
                           {item.category}
                         </span>
                       </div>
@@ -253,7 +268,7 @@ export function Inventory() {
                       )}
                     </div>
                     <div>
-                      <StatusBadge item={currentItem} />
+                      <StatusBadge item={currentItem} isDark={isDark} />
                     </div>
                   </div>
 
@@ -326,14 +341,14 @@ export function Inventory() {
                         </>
                       ) : (
                         <>
-                          <button onClick={() => startEdit(item)} className="flex-1 py-2.5 rounded-xl bg-orange-50 text-orange-600 hover:bg-orange-100 text-xs font-medium">
+                          <button onClick={() => startEdit(item)} className={`flex-1 py-2.5 rounded-xl ${isDark ? "bg-slate-700 text-orange-400 hover:bg-slate-600" : "bg-orange-50 text-orange-600 hover:bg-orange-100"} text-xs font-medium`}>
                             Edit
                           </button>
-                          <button onClick={() => removeItem(item)} className="flex-1 py-2.5 rounded-xl bg-red-50 text-red-600 hover:bg-red-100 text-xs font-medium">
+                          <button onClick={() => removeItem(item)} className={`flex-1 py-2.5 rounded-xl ${isDark ? "bg-slate-700 text-red-400 hover:bg-slate-600" : "bg-red-50 text-red-600 hover:bg-red-100"} text-xs font-medium`}>
                             Delete
                           </button>
                               {Number(item.currentStock) <= Number(item.reorderLevel) && (
-                            <button onClick={() => restock(item)} className="flex-1 py-2.5 rounded-xl bg-blue-50 text-blue-600 hover:bg-blue-100 text-xs font-medium">
+                            <button onClick={() => restock(item)} className={`flex-1 py-2.5 rounded-xl ${isDark ? "bg-slate-700 text-blue-400 hover:bg-slate-600" : "bg-blue-50 text-blue-600 hover:bg-blue-100"} text-xs font-medium`}>
                               Quick Restock
                             </button>
                           )}
@@ -367,7 +382,7 @@ export function Inventory() {
                 const pct = Math.min(100, Math.round((item.currentStock / item.beginningStock) * 100));
 
                 return (
-                  <tr key={item.id} className={`hover:bg-gray-50 dark:hover:bg-slate-800 dark:bg-slate-950 transition-colors ${Number(item.currentStock) <= Number(item.reorderLevel) ? "bg-red-50/20" : ""}`}>
+                  <tr key={item.id} className={`hover:bg-gray-50 dark:hover:bg-slate-800 dark:bg-slate-950 transition-colors ${Number(item.currentStock) <= Number(item.reorderLevel) ? isDark ? "bg-slate-800/30" : "bg-red-50/20" : ""}`}>
                     <td className="px-4 py-3">
                       <div className="flex items-center gap-2">
                         <Package className="w-4 h-4 text-gray-400 dark:text-gray-500 flex-shrink-0" />
@@ -380,7 +395,7 @@ export function Inventory() {
                       </div>
                     </td>
                     <td className="px-4 py-3">
-                      <span className={`px-2.5 py-1 rounded-full text-xs font-medium capitalize ${categoryColors[item.category] || "bg-gray-100 dark:bg-slate-800 text-gray-600 dark:text-gray-400"}`}>
+                      <span className={`px-2.5 py-1 rounded-full text-xs font-medium capitalize ${getCategoryColors(item.category, isDark)}`}>
                         {item.category}
                       </span>
                     </td>
@@ -432,30 +447,30 @@ export function Inventory() {
                       )}
                     </td>
                     <td className="px-4 py-3">
-                      <StatusBadge item={currentItem} />
+                      <StatusBadge item={currentItem} isDark={isDark} />
                     </td>
                     <td className="px-4 py-3">
                       <div className="flex gap-1">
                         {isAdmin ? (
                           isEditing ? (
                             <>
-                              <button onClick={() => saveEdit(item.id)} className="p-1.5 rounded-lg bg-green-100 text-green-600 hover:bg-green-200 transition-colors" title="Save">
+                              <button onClick={() => saveEdit(item.id)} className={`p-1.5 rounded-lg ${isDark ? "bg-slate-700 text-green-400 hover:bg-slate-600" : "bg-green-100 text-green-600 hover:bg-green-200"} transition-colors`} title="Save">
                                 <Check className="w-4 h-4" />
                               </button>
-                              <button onClick={() => setEditId(null)} className="p-1.5 rounded-lg bg-gray-100 dark:bg-slate-800 text-gray-600 dark:text-gray-400 hover:bg-gray-200 transition-colors" title="Cancel">
+                              <button onClick={() => setEditId(null)} className={`p-1.5 rounded-lg ${isDark ? "bg-slate-700 text-gray-300 hover:bg-slate-600" : "bg-gray-100 text-gray-600 hover:bg-gray-200"} transition-colors`} title="Cancel">
                                 <X className="w-4 h-4" />
                               </button>
                             </>
                           ) : (
                             <>
-                              <button onClick={() => startEdit(item)} className="p-1.5 rounded-lg bg-orange-50 text-orange-500 hover:bg-orange-100 transition-colors" title="Edit">
+                              <button onClick={() => startEdit(item)} className={`p-1.5 rounded-lg ${isDark ? "bg-slate-700 text-orange-400 hover:bg-slate-600" : "bg-orange-50 text-orange-500 hover:bg-orange-100"} transition-colors`} title="Edit">
                                 <Edit2 className="w-4 h-4" />
                               </button>
-                              <button onClick={() => removeItem(item)} className="p-1.5 rounded-lg bg-red-50 text-red-500 hover:bg-red-100 transition-colors" title="Delete">
+                              <button onClick={() => removeItem(item)} className={`p-1.5 rounded-lg ${isDark ? "bg-slate-700 text-red-400 hover:bg-slate-600" : "bg-red-50 text-red-500 hover:bg-red-100"} transition-colors`} title="Delete">
                                 <Trash2 className="w-4 h-4" />
                               </button>
                               {item.currentStock <= item.reorderLevel && (
-                                <button onClick={() => restock(item)} className="p-1.5 rounded-lg bg-blue-50 text-blue-500 hover:bg-blue-100 transition-colors" title="Quick Restock">
+                                <button onClick={() => restock(item)} className={`p-1.5 rounded-lg ${isDark ? "bg-slate-700 text-blue-400 hover:bg-slate-600" : "bg-blue-50 text-blue-500 hover:bg-blue-100"} transition-colors`} title="Quick Restock">
                                   <RefreshCw className="w-4 h-4" />
                                 </button>
                               )}
