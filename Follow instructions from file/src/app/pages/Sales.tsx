@@ -421,13 +421,13 @@ export function Sales() {
       {/* Stats */}
       <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4">
         {[
-          { label: "Today's Revenue", value: `₱${todaySales.toLocaleString()}`, lightBg: "bg-orange-50", darkBg: "dark:bg-slate-800", color: "text-orange-600 dark:text-orange-400" },
-          { label: "Transactions Today", value: todayTxnCount, lightBg: "bg-blue-50", darkBg: "dark:bg-slate-800", color: "text-blue-600 dark:text-blue-400" },
-          { label: "Cash Sales", value: `₱${todayCashSales.toLocaleString()}`, lightBg: "bg-green-50", darkBg: "dark:bg-slate-800", color: "text-green-600 dark:text-green-400" },
+          { label: "Today's Revenue", value: `₱${todaySales.toLocaleString()}`, lightBg: "bg-orange-50", darkBg: isDark ? "bg-slate-800" : "", color: isDark ? "text-orange-400" : "text-orange-600" },
+          { label: "Transactions Today", value: todayTxnCount, lightBg: "bg-blue-50", darkBg: isDark ? "bg-slate-800" : "", color: isDark ? "text-blue-400" : "text-blue-600" },
+          { label: "Cash Sales", value: `₱${todayCashSales.toLocaleString()}`, lightBg: "bg-green-50", darkBg: isDark ? "bg-slate-800" : "", color: isDark ? "text-green-400" : "text-green-600" },
         ].map((s) => (
-          <div key={s.label} className={`${s.lightBg} ${s.darkBg} rounded-2xl p-4 border border-gray-100 dark:border-slate-700`}>
+          <div key={s.label} className={`${isDark ? s.darkBg : s.lightBg} rounded-2xl p-4 border ${isDark ? 'border-slate-700' : 'border-gray-100'}`}>
             <p className={`text-xl font-bold ${s.color}`}>{s.value}</p>
-            <p className="text-sm text-gray-500 dark:text-gray-400 mt-0.5">{s.label}</p>
+            <p className={`text-sm ${isDark ? 'text-gray-400' : 'text-gray-500'} mt-0.5`}>{s.label}</p>
           </div>
         ))}
       </div>

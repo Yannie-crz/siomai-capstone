@@ -160,14 +160,14 @@ export function Inventory() {
       {/* Stats Row */}
       <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-4">
         {[
-          { label: "Total Items", value: displayInventory.length, lightBg: "bg-orange-50", darkBg: "dark:bg-slate-800", color: "text-orange-600 dark:text-orange-400" },
-          { label: "Low Stock", value: isVendor ? 0 : lowStockItems.length, lightBg: "bg-red-50", darkBg: "dark:bg-slate-800", color: "text-red-600 dark:text-red-400" },
-          { label: "Out of Stock", value: displayInventory.filter((i) => Number(i.currentStock) === 0).length, lightBg: "bg-gray-100", darkBg: "dark:bg-slate-800", color: "text-gray-600 dark:text-gray-400" },
-          { label: "Good Stock", value: displayInventory.filter((i) => Number(i.currentStock) > Number(i.reorderLevel)).length, lightBg: "bg-green-50", darkBg: "dark:bg-slate-800", color: "text-green-600 dark:text-green-400" },
+          { label: "Total Items", value: displayInventory.length, lightBg: "bg-orange-50", darkBg: isDark ? "bg-slate-800" : "", color: isDark ? "text-orange-400" : "text-orange-600" },
+          { label: "Low Stock", value: isVendor ? 0 : lowStockItems.length, lightBg: "bg-red-50", darkBg: isDark ? "bg-slate-800" : "", color: isDark ? "text-red-400" : "text-red-600" },
+          { label: "Out of Stock", value: displayInventory.filter((i) => Number(i.currentStock) === 0).length, lightBg: "bg-gray-100", darkBg: isDark ? "bg-slate-800" : "", color: isDark ? "text-gray-400" : "text-gray-600" },
+          { label: "Good Stock", value: displayInventory.filter((i) => Number(i.currentStock) > Number(i.reorderLevel)).length, lightBg: "bg-green-50", darkBg: isDark ? "bg-slate-800" : "", color: isDark ? "text-green-400" : "text-green-600" },
         ].map((s) => (
-          <div key={s.label} className={`${s.lightBg} ${s.darkBg} rounded-2xl p-4 border border-gray-100 dark:border-slate-700`}>
+          <div key={s.label} className={`${isDark ? s.darkBg : s.lightBg} rounded-2xl p-4 border ${isDark ? 'border-slate-700' : 'border-gray-100'}`}>
             <p className={`text-2xl font-bold ${s.color}`}>{s.value}</p>
-            <p className="text-sm text-gray-500 dark:text-gray-400 mt-0.5">{s.label}</p>
+            <p className={`text-sm ${isDark ? 'text-gray-400' : 'text-gray-500'} mt-0.5`}>{s.label}</p>
           </div>
         ))}
       </div>
