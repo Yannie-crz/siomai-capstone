@@ -55,8 +55,15 @@ export function Login() {
     const handleStorageChange = () => {
       setIsDark(localStorage.getItem('darkMode') === 'true');
     };
+    const handleDarkModeChange = (e: any) => {
+      setIsDark(e.detail.isDark);
+    };
     window.addEventListener('storage', handleStorageChange);
-    return () => window.removeEventListener('storage', handleStorageChange);
+    window.addEventListener('darkModeChange', handleDarkModeChange);
+    return () => {
+      window.removeEventListener('storage', handleStorageChange);
+      window.removeEventListener('darkModeChange', handleDarkModeChange);
+    };
   }, []);
 
   const handleLogin = async (e: React.FormEvent) => {
