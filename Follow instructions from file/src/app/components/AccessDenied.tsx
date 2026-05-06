@@ -1,5 +1,6 @@
 import { useNavigate } from "react-router";
 import { Lock, ArrowLeft, Shield } from "lucide-react";
+import { useState, useEffect } from "react";
 
 interface AccessDeniedProps {
   pageName?: string;
@@ -7,13 +8,24 @@ interface AccessDeniedProps {
 
 export function AccessDenied({ pageName = "this page" }: AccessDeniedProps) {
   const navigate = useNavigate();
+  const [isDark, setIsDark] = useState(false);
+
+  useEffect(() => {
+    const darkMode = localStorage.getItem('darkMode') === 'true';
+    setIsDark(darkMode);
+    const handleDarkModeChange = (e: any) => {
+      setIsDark(e.detail.isDark);
+    };
+    window.addEventListener('darkModeChange', handleDarkModeChange);
+    return () => window.removeEventListener('darkModeChange', handleDarkModeChange);
+  }, []);
 
   return (
     <div className="flex-1 flex items-center justify-center p-8">
       <div className="text-center max-w-sm">
         {/* Icon */}
-        <div className="inline-flex items-center justify-center w-20 h-20 bg-red-50 rounded-3xl mb-5 relative">
-          <Lock className="w-9 h-9 text-red-400" />
+        <div className={`inline-flex items-center justify-center w-20 h-20 ${isDark ? 'bg-slate-800' : 'bg-red-50'} rounded-3xl mb-5 relative`}>
+          <Lock className={`w-9 h-9 ${isDark ? 'text-red-400' : 'text-red-400'}`} />
           <div className="absolute -top-1 -right-1 w-6 h-6 bg-orange-500 rounded-full flex items-center justify-center">
             <Shield className="w-3.5 h-3.5 text-white" />
           </div>
@@ -28,8 +40,8 @@ export function AccessDenied({ pageName = "this page" }: AccessDeniedProps) {
           Contact your owner to request access.
         </p>
 
-        <div className="bg-orange-50 rounded-2xl p-4 mb-6 border border-orange-100 text-left">
-          <p className="text-xs font-semibold text-orange-700 mb-2">Admin-only features:</p>
+        <div className={`rounded-2xl p-4 mb-6 border text-left ${isDark ? 'bg-slate-800 border-slate-700' : 'bg-orange-50 border-orange-100'}`}>
+          <p className={`text-xs font-semibold mb-2 ${isDark ? 'text-orange-400' : 'text-orange-700'}`}>Admin-only features:</p>
           <ul className="space-y-1.5">
             {["Sales Reports & PDF Export", "Supplier Management & POs", "Demand Forecasting", "Full Financial Analytics"].map((f) => (
               <li key={f} className="flex items-center gap-2 text-xs text-gray-500 dark:text-gray-400 dark:text-gray-500">

@@ -1,15 +1,27 @@
 import { useNavigate } from "react-router";
 import { ChefHat, Home, ArrowLeft } from "lucide-react";
+import { useState, useEffect } from "react";
 
 export function NotFound() {
   const navigate = useNavigate();
+  const [isDark, setIsDark] = useState(false);
+
+  useEffect(() => {
+    const darkMode = localStorage.getItem('darkMode') === 'true';
+    setIsDark(darkMode);
+    const handleDarkModeChange = (e: any) => {
+      setIsDark(e.detail.isDark);
+    };
+    window.addEventListener('darkModeChange', handleDarkModeChange);
+    return () => window.removeEventListener('darkModeChange', handleDarkModeChange);
+  }, []);
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-orange-50 via-white to-red-50 flex items-center justify-center p-4">
+    <div className={`min-h-screen ${isDark ? 'bg-slate-950' : 'bg-gradient-to-br from-orange-50 via-white to-red-50'} flex items-center justify-center p-4`}>
       <div className="text-center max-w-md">
         {/* Animated icon */}
-        <div className="inline-flex items-center justify-center w-24 h-24 bg-orange-100 rounded-3xl mb-6 relative">
-          <ChefHat className="w-12 h-12 text-orange-400" />
+        <div className={`inline-flex items-center justify-center w-24 h-24 ${isDark ? 'bg-slate-800' : 'bg-orange-100'} rounded-3xl mb-6 relative`}>
+          <ChefHat className={`w-12 h-12 ${isDark ? 'text-orange-400' : 'text-orange-400'}`} />
           <div className="absolute -top-2 -right-2 w-8 h-8 bg-red-500 rounded-full flex items-center justify-center">
             <span className="text-white font-bold text-sm">!</span>
           </div>
