@@ -522,7 +522,7 @@ export function Reports() {
               </div>
               <div className={`rounded-xl border ${isDark ? 'border-indigo-900 bg-slate-800' : 'border-indigo-100 bg-indigo-50'} p-3`}>
                 <p className={`text-xs ${isDark ? 'text-gray-400' : 'text-gray-500'}`}>Engine Oil Used (L)</p>
-                <p className="text-xl font-bold text-indigo-600">{engineOilUsed.toLocaleString()}</p>
+                <p className={`text-xl font-bold ${isDark ? 'text-indigo-400' : 'text-indigo-600'}`}>{engineOilUsed.toLocaleString()}</p>
               </div>
             </div>
 
@@ -531,10 +531,10 @@ export function Reports() {
                 <p className="text-sm font-semibold text-gray-800 dark:text-white mb-2">Used Cost by Consumable</p>
                 <ResponsiveContainer width="100%" height={220}>
                   <BarChart data={consumablesReport.byItem.slice(0, 8)}>
-                    <CartesianGrid strokeDasharray="3 3" stroke="#f3f4f6" />
-                    <XAxis dataKey="itemName" tick={{ fontSize: 10, fill: "#9ca3af" }} interval={0} angle={-20} textAnchor="end" height={60} />
-                    <YAxis tick={{ fontSize: 10, fill: "#9ca3af" }} tickFormatter={(v) => `₱${Number(v).toLocaleString()}`} />
-                    <Tooltip formatter={(val: any) => [`₱${Number(val).toLocaleString()}`, "Used Cost"]} />
+                    <CartesianGrid strokeDasharray="3 3" stroke={isDark ? "#475569" : "#f3f4f6"} />
+                    <XAxis dataKey="itemName" tick={{ fontSize: 10, fill: isDark ? "#9ca3af" : "#9ca3af" }} interval={0} angle={-20} textAnchor="end" height={60} />
+                    <YAxis tick={{ fontSize: 10, fill: isDark ? "#9ca3af" : "#9ca3af" }} tickFormatter={(v) => `₱${Number(v).toLocaleString()}`} />
+                    <Tooltip formatter={(val: any) => [`₱${Number(val).toLocaleString()}`, "Used Cost"]} contentStyle={{ borderRadius: "12px", border: "none", boxShadow: "0 4px 20px rgba(0,0,0,0.1)", fontSize: 12, backgroundColor: isDark ? "#1e293b" : "#ffffff", color: isDark ? "#f1f5f9" : "#1f2937" }} />
                     <Bar dataKey="totalUsedCost" fill="#f97316" radius={[6, 6, 0, 0]} />
                   </BarChart>
                 </ResponsiveContainer>
@@ -544,10 +544,10 @@ export function Reports() {
                 <p className="text-sm font-semibold text-gray-800 dark:text-white mb-2">Daily Consumables Cost</p>
                 <ResponsiveContainer width="100%" height={220}>
                   <LineChart data={consumablesByDay}>
-                    <CartesianGrid strokeDasharray="3 3" stroke="#f3f4f6" />
-                    <XAxis dataKey="label" tick={{ fontSize: 10, fill: "#9ca3af" }} />
-                    <YAxis tick={{ fontSize: 10, fill: "#9ca3af" }} tickFormatter={(v) => `₱${Number(v).toLocaleString()}`} />
-                    <Tooltip formatter={(val: any) => [`₱${Number(val).toLocaleString()}`, "Used Cost"]} />
+                    <CartesianGrid strokeDasharray="3 3" stroke={isDark ? "#475569" : "#f3f4f6"} />
+                    <XAxis dataKey="label" tick={{ fontSize: 10, fill: isDark ? "#9ca3af" : "#9ca3af" }} />
+                    <YAxis tick={{ fontSize: 10, fill: isDark ? "#9ca3af" : "#9ca3af" }} tickFormatter={(v) => `₱${Number(v).toLocaleString()}`} />
+                    <Tooltip formatter={(val: any) => [`₱${Number(val).toLocaleString()}`, "Used Cost"]} contentStyle={{ borderRadius: "12px", border: "none", boxShadow: "0 4px 20px rgba(0,0,0,0.1)", fontSize: 12, backgroundColor: isDark ? "#1e293b" : "#ffffff", color: isDark ? "#f1f5f9" : "#1f2937" }} />
                     <Line type="monotone" dataKey="totalUsedCost" stroke="#2563eb" strokeWidth={2.5} dot={{ fill: "#2563eb", r: 3 }} />
                   </LineChart>
                 </ResponsiveContainer>
@@ -656,12 +656,12 @@ export function Reports() {
                 </div>
               );
             })}
-            <div className="rounded-2xl border border-orange-100 bg-orange-50 p-4">
+            <div className={`rounded-2xl border ${isDark ? 'border-slate-700 bg-slate-800' : 'border-orange-100 bg-orange-50'} p-4`}>
               <div className="flex items-center justify-between">
-                <span className="text-sm font-semibold text-gray-700 dark:text-gray-300">TOTAL</span>
-                <span className="text-sm font-bold text-orange-600">₱{totalSales.toLocaleString()}</span>
+                <span className={`text-sm font-semibold ${isDark ? 'text-gray-300' : 'text-gray-700'}`}>TOTAL</span>
+                <span className={`text-sm font-bold ${isDark ? 'text-orange-400' : 'text-orange-600'}`}>₱{totalSales.toLocaleString()}</span>
               </div>
-              <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">Profit margin: {profitMargin}%</p>
+              <p className={`text-xs ${isDark ? 'text-gray-400' : 'text-gray-500'} mt-1`}>Profit margin: {profitMargin}%</p>
             </div>
           </div>
         )}
@@ -700,7 +700,7 @@ export function Reports() {
                           />
                         </div>
                         <span className={`px-2 py-0.5 rounded-full text-xs font-medium ${
-                          Number(margin) >= 30 ? "bg-green-50 text-green-600" : "bg-yellow-50 text-yellow-600"
+                          Number(margin) >= 30 ? (isDark ? "bg-green-900 text-green-400" : "bg-green-50 text-green-600") : (isDark ? "bg-yellow-900 text-yellow-400" : "bg-yellow-50 text-yellow-600")
                         }`}>
                           {margin}%
                         </span>
@@ -708,7 +708,7 @@ export function Reports() {
                     </td>
                     <td className="px-4 py-3">
                       <span className={`px-2 py-0.5 rounded-full text-xs font-medium ${
-                        isProfit ? "bg-green-50 text-green-600" : "bg-red-50 text-red-600"
+                        isProfit ? (isDark ? "bg-green-900 text-green-400" : "bg-green-50 text-green-600") : (isDark ? "bg-red-900 text-red-400" : "bg-red-50 text-red-600")
                       }`}>
                         {isProfit ? "Profitable" : "Loss"}
                       </span>
@@ -718,15 +718,15 @@ export function Reports() {
               })}
             </tbody>
             <tfoot>
-              <tr className="bg-orange-50 border-t border-orange-100 font-semibold">
-                <td className="px-4 py-3 text-sm text-gray-700 dark:text-gray-300">TOTAL</td>
-                <td className="px-4 py-3 text-sm text-orange-600">₱{totalSales.toLocaleString()}</td>
-                <td className="px-4 py-3 text-sm text-red-500">₱{totalExpenses.toLocaleString()}</td>
-                <td className={`px-4 py-3 text-sm ${grossProfit >= 0 ? "text-green-600" : "text-red-600"}`}>
+              <tr className={`${isDark ? 'bg-slate-800 border-slate-700' : 'bg-orange-50 border-orange-100'} border-t font-semibold`}>
+                <td className={`px-4 py-3 text-sm ${isDark ? 'text-gray-300' : 'text-gray-700'}`}>TOTAL</td>
+                <td className={`px-4 py-3 text-sm ${isDark ? 'text-orange-400' : 'text-orange-600'}`}>₱{totalSales.toLocaleString()}</td>
+                <td className={`px-4 py-3 text-sm ${isDark ? 'text-red-400' : 'text-red-500'}`}>₱{totalExpenses.toLocaleString()}</td>
+                <td className={`px-4 py-3 text-sm ${grossProfit >= 0 ? (isDark ? 'text-green-400' : 'text-green-600') : (isDark ? 'text-red-400' : 'text-red-600')}`}>
                   {grossProfit >= 0 ? "+" : ""}₱{grossProfit.toLocaleString()}
                 </td>
-                <td className="px-4 py-3 text-sm text-blue-600">{profitMargin}%</td>
-                <td className="px-4 py-3 text-sm text-gray-500 dark:text-gray-400">
+                <td className={`px-4 py-3 text-sm ${isDark ? 'text-blue-400' : 'text-blue-600'}`}>{profitMargin}%</td>
+                <td className={`px-4 py-3 text-sm ${isDark ? 'text-gray-400' : 'text-gray-500'}`}>
                   {chartData.filter((r) => r.sales > (r.expenses || 0)).length}/{chartData.length} profitable
                 </td>
               </tr>
@@ -735,9 +735,9 @@ export function Reports() {
         </div>
 
         {/* Formula note */}
-        <div className="px-4 py-3 bg-blue-50 border-t border-blue-100 flex items-center gap-2">
-          <FileText className="w-3.5 h-3.5 text-blue-400 flex-shrink-0" />
-          <p className="text-xs text-blue-600">
+        <div className={`px-4 py-3 ${isDark ? 'bg-slate-800 border-slate-700' : 'bg-blue-50 border-blue-100'} border-t flex items-center gap-2`}>
+          <FileText className={`w-3.5 h-3.5 ${isDark ? 'text-blue-400' : 'text-blue-400'} flex-shrink-0`} />
+          <p className={`text-xs ${isDark ? 'text-blue-300' : 'text-blue-600'}`}>
             <strong>Formula:</strong> Gross Profit = Total Sales − Total Expenses · Margin = (Gross Profit ÷ Sales) × 100
           </p>
         </div>
