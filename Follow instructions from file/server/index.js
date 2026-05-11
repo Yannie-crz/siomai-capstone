@@ -1348,6 +1348,13 @@ app.delete('/api/expenses/:id', requireAuth, async (req, res) => {
   }
 });
 
+// Error logging endpoint (best-effort instrumentation from ErrorBoundary)
+app.post('/api/logs', (req, res) => {
+  const { error, info } = req.body;
+  console.error('[ErrorBoundary] Client error:', { error, info });
+  res.json({ success: true });
+});
+
 // Suppliers UI has been removed from the frontend. Keep the DB intact but disable
 // the suppliers REST endpoints on the backend to avoid accidental usage.
 app.use('/api/suppliers', requireAuth, (req, res) => {
@@ -2400,3 +2407,4 @@ app.get('/api/sales/paginated', requireAuth, async (req, res) => {
 
 const PORT = process.env.PORT || 4000;
 server.listen(PORT, () => console.log(`🚀 Server listening on port ${PORT} (Supabase)`));
+module.exports = server;

@@ -3,7 +3,7 @@ import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContaine
 import { MapPin, Navigation, Clock, TrendingUp, Plus, X, ExternalLink, Grid3X3 } from "lucide-react";
 import { useApp } from "../context/AppContext";
 import { CART_ONLINE_THRESHOLD_MINUTES, getCartLastSeen, isCartOnline } from "../data/cartStatus";
-import { getQuadrantKey, getQuadrantBounds, GRID_CONFIG } from "../utils/quadrant";
+import { getQuadrantKey, getQuadrantBounds, GRID_CONFIG, getQuadrantLabel } from "../utils/quadrant";
 // Using real data from Supabase only - no mock data fallback
 
 const API_BASE = import.meta.env.VITE_API_BASE || "http://localhost:4000";
@@ -248,32 +248,10 @@ export function LocationMonitoring() {
     };
   }, []);
 
-  // Helper to get human-readable quadrant label
-  const getQuadrantLabel = (quadrantKey?: string, lat?: number, lng?: number): string => {
+  // Use shared quadrant label function for consistency
+  const getQuadrantLabelWithCoords = (quadrantKey?: string, lat?: number, lng?: number): string => {
     const key = quadrantKey || (lat && lng ? getQuadrantKey(lat, lng) : null);
-    if (!key) return "Unknown";
-
-    const bounds = getQuadrantBounds(key);
-    if (!bounds) return key;
-
-    // Convert quadrant to approximate region name
-    const match = key.match(/^Q(\d{2})(\d{2})$/);
-    if (!match) return key;
-
-    const row = parseInt(match[1], 10);
-    const col = parseInt(match[2], 10);
-
-    // Row labels (South to North): 5 rows
-    const rowLabels = ["South", "South-Central", "Central", "Central-North", "North"];
-    // Col labels (West to East): 5 columns
-    const colLabels = ["West", "West-Central", "Central", "Central-East", "East"];
-
-    const rowLabel = rowLabels[Math.min(row, rowLabels.length - 1)] || "Outer";
-    const colLabel = colLabels[Math.min(col, colLabels.length - 1)] || "Outer";
-
-    // Return combined label with quadrant key
-    if (rowLabel === colLabel) return `${rowLabel} (${key})`;
-    return `${rowLabel}-${colLabel} (${key})`;
+    return key ? getQuadrantLabel(key) : "Unknown";
   };
 
   // Derive GPS enabled state directly from activeLocation (server source of truth)
@@ -573,7 +551,7 @@ export function LocationMonitoring() {
                 const lastSeen = getCartLastSeen(cart);
                 const online = isCartOnline(cart);
                 const cartLoc = cart.lastLocation;
-                const quadrantLabel = cartLoc ? getQuadrantLabel(cartLoc.quadrantKey, cartLoc.lat, cartLoc.lng) : "Unknown";
+                const quadrantLabel = cartLoc ? getQuadrantLabelWithCoords(cartLoc.quadrantKey, cartLoc.lat, cartLoc.lng) : "Unknown";
                 const hasAssignedCart = Boolean(cart.assignedCartId);
                 const cartLabel = cart.assignedCartName || "No Cart Assigned";
                 return (
@@ -633,7 +611,7 @@ export function LocationMonitoring() {
             <div className="flex items-center gap-1.5 mt-1">
               <Grid3X3 className="w-3.5 h-3.5 text-orange-200" />
               <span className="text-xs text-orange-200">
-                Quadrant: {getQuadrantLabel(activeLocation.quadrantKey, activeLocation.lat, activeLocation.lng)}
+                Quadrant: {getQuadrantLabelWithCoords(activeLocation.quadrantKey, activeLocation.lat, activeLocation.lng)}
               </span>
             </div>
           </div>
@@ -684,7 +662,7 @@ export function LocationMonitoring() {
               lat={mapLat}
               lng={mapLng}
               label={mapLabel}
-              quadrantLabel={getQuadrantLabel(activeLocation?.quadrantKey, mapLat, mapLng)}
+              quadrantLabel={getQuadrantLabelWithCoords(activeLocation?.quadrantKey, mapLat, mapLng)}
               height="h-64 sm:h-72"
             />
           ) : (

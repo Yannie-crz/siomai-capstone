@@ -10,12 +10,11 @@ import {
   BarChart,
   Bar,
 } from "recharts";
-import { TrendingUp, Package, AlertTriangle, Zap, Brain } from "lucide-react";
+import { TrendingUp, Package, AlertTriangle, Zap, Brain, MapPin } from "lucide-react";
 import { useMemo, useState, useEffect } from "react";
 import { useApp } from "../context/AppContext";
 import { AccessDenied } from "../components/AccessDenied";
-
-const weeklyForecast = [];
+import { getQuadrantLabel } from "../utils/quadrant";
 
 export function Forecasting() {
   const { inventory, sales, isAdmin, locationHistory } = useApp();
@@ -97,28 +96,57 @@ export function Forecasting() {
     .map(([day, data]) => ({ day, avg: data.count > 0 ? Math.round(data.total / data.count) : 0 }))
     .sort((a, b) => b.avg - a.avg)[0] || { day: 'Saturday', avg: avgDailySales };
 
-  const getQuadrantLabel = (quadrantKey?: string): string | null => {
-    if (!quadrantKey) return null;
-    const match = quadrantKey.match(/^Q(\d)(\d)$/);
-    if (!match) return quadrantKey;
-    const row = parseInt(match[1], 10);
-    const col = parseInt(match[2], 10);
-    const rowLabels = ["South", "South", "Central", "Central", "North", "North"];
-    const colLabels = ["West", "West", "Central", "Central", "East", "East"];
-    const rowLabel = rowLabels[Math.min(row, 5)] || "Outer";
-    const colLabel = colLabels[Math.min(col, 5)] || "Outer";
-    if (rowLabel === colLabel) return `${rowLabel} (${quadrantKey})`;
-    return `${rowLabel}-${colLabel} (${quadrantKey})`;
-  };
+  // Aggregate revenue by quadrant using closest same-day location point per sale
+  const revenueByQuadrant: Record<string, number> = {};
+  const locationEventsByUserDate: Record<string, Array<{ at: number; quadrant: string }>> = {};
 
-  const quadrantCounts: Record<string, number> = {};
+  // Build user+date location events
   (locationHistory || []).forEach((loc) => {
-    if (!loc.quadrantKey) return;
-    quadrantCounts[loc.quadrantKey] = (quadrantCounts[loc.quadrantKey] || 0) + 1;
+    if (loc.userId == null || !loc.quadrantKey) return;
+    const timestamp = loc.updatedAt || loc.date;
+    const at = timestamp ? new Date(timestamp).getTime() : NaN;
+    if (!Number.isFinite(at)) return;
+    const key = `${loc.userId}_${dateOnly(timestamp)}`;
+    if (!locationEventsByUserDate[key]) locationEventsByUserDate[key] = [];
+    locationEventsByUserDate[key].push({ at, quadrant: loc.quadrantKey });
   });
-  const topQuadrant = Object.entries(quadrantCounts)
-    .sort((a, b) => b[1] - a[1])[0]?.[0];
-  const topQuadrantLabel = getQuadrantLabel(topQuadrant) || null;
+
+  Object.values(locationEventsByUserDate).forEach((events) => {
+    events.sort((a, b) => a.at - b.at);
+  });
+
+  // For each sale, choose latest same-day location at/before sale time; otherwise first same-day point
+  sales.forEach((s) => {
+    const saleAt = s.date ? new Date(s.date).getTime() : NaN;
+    const saleDate = dateOnly(s.date);
+    const key = s.userId != null ? `${s.userId}_${saleDate}` : "";
+    const events = key ? locationEventsByUserDate[key] || [] : [];
+    let quadrant = "Unknown";
+
+    if (events.length > 0) {
+      if (!Number.isFinite(saleAt)) {
+        quadrant = events[events.length - 1].quadrant;
+      } else {
+        const latestBefore = [...events].reverse().find((e) => e.at <= saleAt);
+        quadrant = (latestBefore || events[0]).quadrant;
+      }
+    }
+
+    revenueByQuadrant[quadrant] = (revenueByQuadrant[quadrant] || 0) + s.total;
+  });
+
+  const quadrantRevenue = Object.entries(revenueByQuadrant)
+    .map(([quad, revenue]) => ({
+      quadrant: quad === "Unknown" ? "Unknown" : getQuadrantLabel(quad),
+      revenue,
+    }))
+    .sort((a, b) => b.revenue - a.revenue)
+    .slice(0, 10); // Top 10 quadrants by revenue
+
+  const topRevenueQuadrantLabel =
+    quadrantRevenue.find((q) => q.quadrant !== "Unknown")?.quadrant ||
+    quadrantRevenue[0]?.quadrant ||
+    null;
 
   return (
     <div className="p-6 space-y-6">
@@ -201,6 +229,35 @@ export function Forecasting() {
         </div>
       </div>
 
+      {/* Revenue by Quadrant */}
+      {quadrantRevenue.length > 0 && (
+        <div className="bg-white dark:bg-slate-900 rounded-2xl p-5 shadow-sm dark:shadow-slate-950 border border-gray-100 dark:border-slate-800">
+          <div className="flex items-center gap-2 mb-1">
+            <MapPin className="w-4 h-4 text-green-500" />
+            <h3 className="font-semibold text-gray-800 dark:text-white">Revenue by Quadrant</h3>
+          </div>
+          <p className="text-xs text-gray-400 dark:text-gray-500 mb-4">Top selling locations · Based on {sales.length} transactions</p>
+          <ResponsiveContainer width="100%" height={280}>
+            <BarChart data={quadrantRevenue} margin={{ bottom: 60 }}>
+              <CartesianGrid strokeDasharray="3 3" stroke={isDark ? "#475569" : "#f3f4f6"} />
+              <XAxis
+                dataKey="quadrant"
+                tick={{ fontSize: 9, fill: isDark ? "#9ca3af" : "#9ca3af" }}
+                angle={-45}
+                textAnchor="end"
+                height={100}
+              />
+              <YAxis tick={{ fontSize: 10, fill: isDark ? "#9ca3af" : "#9ca3af" }} tickFormatter={(v) => `₱${(v/1000).toFixed(0)}k`} />
+              <Tooltip
+                contentStyle={{ borderRadius: "12px", border: "none", boxShadow: "0 4px 20px rgba(0,0,0,0.1)", fontSize: 12, backgroundColor: isDark ? "#1e293b" : "#ffffff", color: isDark ? "#f1f5f9" : "#1f2937" }}
+                formatter={(val) => [`₱${Number(val).toLocaleString()}`, "Revenue"]}
+              />
+              <Bar dataKey="revenue" radius={[8, 8, 0, 0]} fill="#10b981" />
+            </BarChart>
+          </ResponsiveContainer>
+        </div>
+      )}
+
       {/* Restock Suggestions */}
       <div className="bg-white dark:bg-slate-900 rounded-2xl p-5 shadow-sm dark:shadow-slate-950 border border-gray-100 dark:border-slate-800">
         <div className="flex items-center gap-2 mb-1">
@@ -268,9 +325,9 @@ export function Forecasting() {
           Based on <strong className="text-white">{sales.length} total transactions</strong> analyzed,
           your cart performs best on <strong className="text-white">{bestDay.day}s</strong> with an average revenue of{" "}
           <strong className="text-white">₱{bestDay.avg.toLocaleString()}</strong>. 
-          {topQuadrantLabel && (
+          {topRevenueQuadrantLabel && (
             <>
-              Customers respond best around <strong className="text-white">{topQuadrantLabel}</strong>.
+              Customers respond best around <strong className="text-white">{topRevenueQuadrantLabel}</strong>.
             </>
           )}
           {restockSuggestions.length > 0 && (

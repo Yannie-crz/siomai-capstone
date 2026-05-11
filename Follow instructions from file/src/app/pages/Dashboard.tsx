@@ -67,7 +67,7 @@ export function Dashboard() {
   const recentActivity = (notifications && notifications.length > 0)
     ? notifications.slice(0, 8).map((n) => ({
         id: n.id,
-        type: (n.type === 'location' || n.type === 'inventory' || n.type === 'suppliers') ? 'alert' : (n.type === 'sales' ? 'sale' : 'info'),
+        type: (n.type === 'location' || n.type === 'inventory') ? 'alert' : (n.type === 'sales' ? 'sale' : 'info'),
         text: n.text,
         amount: n.type === 'sales' ? '' : '',
         time: n.time ? new Date(n.time).toLocaleString() : 'Now',

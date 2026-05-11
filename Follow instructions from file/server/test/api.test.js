@@ -3,23 +3,43 @@ const assert = require('assert');
 const appPath = require('path');
 
 describe('Server API', function() {
+  this.timeout(15000);
+  const BASE_URL = 'http://localhost:4000';
   let server;
+  let adminToken;
+
   before(function(done) {
     // start server
     server = require(appPath.join(__dirname, '..', 'index.js'));
-    // give server time to start
-    setTimeout(done, 500);
+    setTimeout(async () => {
+      try {
+        const res = await request(BASE_URL)
+          .post('/api/login')
+          .send({ email: 'alexander@bcdsiomai.com', password: 'admin123' })
+          .expect(200);
+        adminToken = res.body.token;
+        done();
+      } catch (err) {
+        done(err);
+      }
+    }, 500);
   });
 
   after(function(done) {
     // attempt to close server socket if available
-    try { server.close(); } catch (e) {}
+    try {
+      if (server && typeof server.close === 'function') {
+        server.close(done);
+        return;
+      }
+    } catch (e) {}
     done();
   });
 
   it('returns demo credentials', function(done) {
-    request('http://localhost:4000')
+    request(BASE_URL)
       .get('/api/demo-credentials')
+      .set('Authorization', `Bearer ${adminToken}`)
       .expect(200)
       .end(function(err, res) {
         if (err) return done(err);
@@ -29,7 +49,7 @@ describe('Server API', function() {
   });
 
   it('allows login with seeded demo user', function(done) {
-    request('http://localhost:4000')
+    request(BASE_URL)
       .post('/api/login')
       .send({ email: 'alexander@bcdsiomai.com', password: 'admin123' })
       .expect(200)

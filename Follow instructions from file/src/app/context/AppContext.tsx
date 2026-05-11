@@ -384,12 +384,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
     });
 
     // suppliers
-    socket.on('suppliers:created', (row) => {
-      addNotification({ id: `sup-created-${row.id}`, type: 'suppliers', text: `Supplier added: ${row.name}` });
-    });
-    socket.on('suppliers:deleted', ({ id }) => {
-      addNotification({ id: `sup-deleted-${id}`, type: 'suppliers', text: `Supplier removed (id:${id})` });
-    });
+
 
     return () => {
       socket.disconnect();
@@ -639,7 +634,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const todaySales = isVendor ? todaySalesByUser : todaySalesAll;
   const todayExpenses = isVendor ? todayExpensesByUser : todayExpensesAll;
   const todayTransactions = isVendor ? todayTransactionsByUser : todayTransactionsAll;
-  const lowStockItems = inventory.filter((i) => Number(i.currentStock) <= Number(i.reorderLevel || 0));
+  const lowStockItems = inventory.filter((i) => Number(i.currentStock) <= Number(i.beginningStock || 0) * 0.6);
   // Prefer the current user's active location.
   // For vendors, only show their own location (no fallback)
   // For admin, show their own if available, otherwise show any active location (for banner display)

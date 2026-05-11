@@ -174,3 +174,64 @@ export function filterLocationsInRadius<T extends LocationPoint>(
 ): T[] {
   return locations.filter((loc) => distanceKm(loc, center) <= radiusKm);
 }
+
+/**
+ * Get descriptive label for a quadrant key
+ * Covers expanded grid: 34 rows × 25 columns (Bacolod to Victorias)
+ * Format: "Q{row:2d}{col:2d}" e.g., "Q1507" for row 15, col 07
+ */
+export function getQuadrantLabel(key: string): string {
+  const match = key.match(/^Q(\d{2})(\d{2})$/);
+  if (!match) return key;
+
+  const row = parseInt(match[1], 10);
+  const col = parseInt(match[2], 10);
+
+  // Row zones (South to North): 34 rows split into zones
+  const rowZones = [
+    "South Limit", "South Edge", "South", "South", "South-Central",
+    "South-Central", "South-Central", "Central-South", "Central-South", "Central-South",
+    "Central", "Central", "Central", "Central", "Central",
+    "Central", "Central-North", "Central-North", "Central-North", "North-Central",
+    "North-Central", "North-Central", "North", "North", "North",
+    "North", "North", "North-Edge", "North-Edge", "North Edge",
+    "North Edge", "North Edge", "North Boundary", "North Boundary"
+  ];
+
+  // Column zones (West to East): 25 columns split into zones
+  const colZones = [
+    "West", "West", "West-Central", "West-Central", "West-Central",
+    "West-Center", "West-Center", "Center-West", "Center-West", "Center-West",
+    "Central", "Central", "Central", "Central", "Central",
+    "Center-East", "Center-East", "Center-East", "East-Central", "East-Central",
+    "East-Central", "East-Center", "East-Center", "East", "East"
+  ];
+
+  const rowLabel = rowZones[Math.min(row, rowZones.length - 1)] || "Outer";
+  const colLabel = colZones[Math.min(col, colZones.length - 1)] || "Outer";
+
+  // Return combined label with quadrant key
+  if (rowLabel === colLabel) return `${rowLabel} (${key})`;
+  return `${rowLabel}-${colLabel} (${key})`;
+}
+
+/**
+ * Check if a quadrant is on landmass (not water/coastal)
+ */
+export function isLandmassQuadrant(key: string): boolean {
+  const match = key.match(/^Q(\d{2})(\d{2})$/);
+  if (!match) return false;
+
+  const row = parseInt(match[1], 10);
+  const col = parseInt(match[2], 10);
+
+  // Define landmass quadrants (exclude water areas on edges)
+  // Rows 0-3: mostly water/coastal
+  // Cols 0: mostly water (west edge)
+  // Upper rows (27+) and edges: water/coastal areas
+
+  if (row < 4 || row > 30) return false; // Northern and southern water
+  if (col === 0 || col > 23) return false; // Western and eastern water edges
+
+  return true;
+}
