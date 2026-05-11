@@ -158,8 +158,14 @@ export function Reports() {
   const days = 10;
   const dayMapSales: Record<string, number> = {};
   const dayMapExpenses: Record<string, number> = {};
-  sales.forEach((s) => { dayMapSales[s.date] = (dayMapSales[s.date] || 0) + s.total; });
-  expenses.forEach((e) => { dayMapExpenses[e.date] = (dayMapExpenses[e.date] || 0) + e.amount; });
+  sales.forEach((s) => { 
+    const key = s.date.split('T')[0];  // Extract date-only key
+    dayMapSales[key] = (dayMapSales[key] || 0) + s.total;
+  });
+  expenses.forEach((e) => { 
+    const key = e.date.split('T')[0];  // Extract date-only key
+    dayMapExpenses[key] = (dayMapExpenses[key] || 0) + e.amount;
+  });
   const today = new Date();
   const enrichedDailyData = Array.from({ length: days }).map((_, i) => {
     const d = new Date();
@@ -183,25 +189,24 @@ export function Reports() {
     return { week: `Week ${weekIdx + 1}`, sales: Math.round(weekSales), expenses: Math.round(weekExpenses), label: `Week ${weekIdx + 1}` };
   });
 
-  // Generate live monthly data from last 6 months of sales/expenses
+  // Generate live monthly data from last 6 months (optimized: group once)
+  const monthlyMapSales: Record<string, number> = {};
+  const monthlyMapExpenses: Record<string, number> = {};
+  sales.forEach((s) => {
+    const sDate = new Date(s.date);
+    const monthKey = `${sDate.getFullYear()}-${String(sDate.getMonth() + 1).padStart(2, '0')}`;
+    monthlyMapSales[monthKey] = (monthlyMapSales[monthKey] || 0) + s.total;
+  });
+  expenses.forEach((e) => {
+    const eDate = new Date(e.date);
+    const monthKey = `${eDate.getFullYear()}-${String(eDate.getMonth() + 1).padStart(2, '0')}`;
+    monthlyMapExpenses[monthKey] = (monthlyMapExpenses[monthKey] || 0) + e.amount;
+  });
   const liveMonthly = Array.from({ length: 6 }).map((_, monthIdx) => {
     const targetMonth = new Date(today.getFullYear(), today.getMonth() - (5 - monthIdx), 1);
     const monthLabel = targetMonth.toLocaleDateString("en-US", { month: "short" });
-    let monthSales = 0;
-    let monthExpenses = 0;
-    sales.forEach((s) => {
-      const sDate = new Date(s.date);
-      if (sDate.getMonth() === targetMonth.getMonth() && sDate.getFullYear() === targetMonth.getFullYear()) {
-        monthSales += s.total;
-      }
-    });
-    expenses.forEach((e) => {
-      const eDate = new Date(e.date);
-      if (eDate.getMonth() === targetMonth.getMonth() && eDate.getFullYear() === targetMonth.getFullYear()) {
-        monthExpenses += e.amount;
-      }
-    });
-    return { month: monthLabel, sales: Math.round(monthSales), expenses: Math.round(monthExpenses), label: monthLabel };
+    const monthKey = `${targetMonth.getFullYear()}-${String(targetMonth.getMonth() + 1).padStart(2, '0')}`;
+    return { month: monthLabel, sales: Math.round(monthlyMapSales[monthKey] || 0), expenses: Math.round(monthlyMapExpenses[monthKey] || 0), label: monthLabel };
   });
 
   const chartData =

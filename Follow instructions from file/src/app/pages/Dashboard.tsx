@@ -61,7 +61,9 @@ export function Dashboard() {
   const yesterday = new Date(); yesterday.setDate(yesterday.getDate() - 1);
   const yesterdayStr = yesterday.toISOString().split('T')[0];
   const yesterdaySales = sales.filter((s) => s.date.split('T')[0] === yesterdayStr).reduce((sum, s) => sum + s.total, 0);
-  const salesTrend = yesterdaySales > 0 ? Math.abs(Math.round(((todaySales - yesterdaySales) / yesterdaySales) * 100)) : 0;
+  const salesTrendPercent = yesterdaySales > 0 ? Math.round(((todaySales - yesterdaySales) / yesterdaySales) * 100) : 0;
+  const salesTrend = Math.abs(salesTrendPercent);
+  const isSalesUp = salesTrendPercent >= 0;
 
   // Prefer app-wide notifications (socket-driven) for Recent Activity. Fallback to local aggregation.
   const recentActivity = (notifications && notifications.length > 0)
