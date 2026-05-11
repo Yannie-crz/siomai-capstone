@@ -634,7 +634,8 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const todaySales = isVendor ? todaySalesByUser : todaySalesAll;
   const todayExpenses = isVendor ? todayExpensesByUser : todayExpensesAll;
   const todayTransactions = isVendor ? todayTransactionsByUser : todayTransactionsAll;
-  const lowStockItems = inventory.filter((i) => Number(i.currentStock) <= Number(i.beginningStock || 0) * 0.6);
+  // Low stock: admin sees warehouse inventory, vendors see NO items (they have separate dispatch inventory)
+  const lowStockItems = isVendor ? [] : inventory.filter((i) => Number(i.currentStock) <= Number(i.beginningStock || 0) * 0.6);
   // Prefer the current user's active location.
   // For vendors, only show their own location (no fallback)
   // For admin, show their own if available, otherwise show any active location (for banner display)
