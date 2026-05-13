@@ -59,7 +59,11 @@ export function Forecasting() {
   });
   const dates = Object.keys(agg).sort();
   const historical = dates.map((d) => ({ date: d, value: agg[d] }));
-  const avgDailySales = historical.length ? Math.round(historical.reduce((s, h) => s + h.value, 0) / historical.length) : 0;
+  const recentHistorical = historical.slice(-10);
+  const analysisWindowDays = Math.max(1, recentHistorical.length);
+  const avgDailySales = recentHistorical.length
+    ? Math.round(recentHistorical.reduce((s, h) => s + h.value, 0) / recentHistorical.length)
+    : 0;
 
   const dayNames = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
   const today = new Date();
@@ -82,14 +86,13 @@ export function Forecasting() {
   const weeklyProjection = liveWeeklyForecast.reduce((s, d) => s + d.demand, 0);
   const monthlyProjection = avgDailySales * 30;
 
+  // Compute best day from average DAILY revenue per weekday (not per transaction).
   const salesByDayOfWeek: Record<string, { total: number; count: number }> = {};
-  sales.forEach((s) => {
-    const day = dateOnly(s.date);
-    if (!day) return;
-    const d = new Date(day);
+  historical.forEach((h) => {
+    const d = new Date(h.date);
     const dayName = dayNames[d.getDay()];
     if (!salesByDayOfWeek[dayName]) salesByDayOfWeek[dayName] = { total: 0, count: 0 };
-    salesByDayOfWeek[dayName].total += s.total;
+    salesByDayOfWeek[dayName].total += h.value;
     salesByDayOfWeek[dayName].count += 1;
   });
   const bestDay = Object.entries(salesByDayOfWeek)
@@ -164,7 +167,14 @@ export function Forecasting() {
 
       <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
         {[
-          { label: "Avg Daily Sales", value: `₱${avgDailySales.toLocaleString()}`, sub: "Based on last 10 days", lightBg: "bg-orange-50", darkBg: "dark:bg-slate-800", color: "text-orange-600 dark:text-orange-400" },
+          {
+            label: "Avg Daily Sales",
+            value: `₱${avgDailySales.toLocaleString()}`,
+            sub: `Based on last ${analysisWindowDays} day${analysisWindowDays === 1 ? "" : "s"}`,
+            lightBg: "bg-orange-50",
+            darkBg: "dark:bg-slate-800",
+            color: "text-orange-600 dark:text-orange-400"
+          },
           { label: "Weekly Projection", value: `₱${weeklyProjection.toLocaleString()}`, sub: "Next 7 days", lightBg: "bg-blue-50", darkBg: "dark:bg-slate-800", color: "text-blue-600 dark:text-blue-400" },
           { label: "Monthly Projection", value: `₱${monthlyProjection.toLocaleString()}`, sub: "Estimated 30 days", lightBg: "bg-green-50", darkBg: "dark:bg-slate-800", color: "text-green-600 dark:text-green-400" },
           { label: "Best Selling Day", value: bestDay.day, sub: `Avg ₱${bestDay.avg.toLocaleString()} revenue`, lightBg: "bg-orange-50", darkBg: "dark:bg-slate-800", color: "text-orange-600 dark:text-orange-400" },
@@ -323,7 +333,7 @@ export function Forecasting() {
         </div>
         <p className="text-sm text-orange-100 leading-relaxed">
           Based on <strong className="text-white">{sales.length} total transactions</strong> analyzed,
-          your cart performs best on <strong className="text-white">{bestDay.day}s</strong> with an average revenue of{" "}
+          your cart performs best on <strong className="text-white">{bestDay.day}</strong> with an average revenue of{" "}
           <strong className="text-white">₱{bestDay.avg.toLocaleString()}</strong>. 
           {topRevenueQuadrantLabel && (
             <>

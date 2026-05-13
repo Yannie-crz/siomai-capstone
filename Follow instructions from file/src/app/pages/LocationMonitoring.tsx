@@ -1,12 +1,9 @@
 import { useState, useEffect, useRef } from "react";
-import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from "recharts";
-import { MapPin, Navigation, Clock, TrendingUp, Plus, X, ExternalLink, Grid3X3 } from "lucide-react";
+import { MapPin, Navigation, Clock, Plus, X, ExternalLink, Grid3X3 } from "lucide-react";
 import { useApp } from "../context/AppContext";
 import { CART_ONLINE_THRESHOLD_MINUTES, getCartLastSeen, isCartOnline } from "../data/cartStatus";
 import { getQuadrantKey, getQuadrantBounds, GRID_CONFIG, getQuadrantLabel } from "../utils/quadrant";
 // Using real data from Supabase only - no mock data fallback
-
-const API_BASE = import.meta.env.VITE_API_BASE || "http://localhost:4000";
 
 const OSMMap = ({
   lat,
@@ -221,7 +218,6 @@ export function LocationMonitoring() {
     return (localStorage.getItem("bcd_mobile_view") as "cards" | "table") || "cards";
   });
   const [showQuadrantGrid, setShowQuadrantGrid] = useState(true);
-  const [revenueChartData, setRevenueChartData] = useState<Array<{ location: string; revenue: number }>>([]);
   const [isDark, setIsDark] = useState(false);
   const [form, setForm] = useState({
     location: "",
@@ -277,29 +273,6 @@ export function LocationMonitoring() {
   useEffect(() => {
     localStorage.setItem("bcd_mobile_view", mobileView);
   }, [mobileView]);
-
-  useEffect(() => {
-    let active = true;
-    const fetchRevenueByLocation = async () => {
-      try {
-        const res = await fetch(`${API_BASE}/api/location-revenue`, { credentials: "include" });
-        if (!res.ok) return;
-        const data = await res.json();
-        if (active) {
-          setRevenueChartData(Array.isArray(data) ? data : []);
-        }
-      } catch {
-        if (active) {
-          setRevenueChartData([]);
-        }
-      }
-    };
-
-    fetchRevenueByLocation();
-    return () => {
-      active = false;
-    };
-  }, [currentUser?.id, locationHistory.length]);
 
   const enableTracking = async () => {
     if (isToggling) return;
@@ -424,7 +397,6 @@ export function LocationMonitoring() {
         .filter(Boolean) as Array<{ lat: number; lng: number; label: string; id?: number }>
     : [];
 
-  // Revenue chart with live data from Supabase
   const displayLocationHistory = isAdmin
     ? locationHistory.map((loc) => ({
         ...loc,
@@ -432,18 +404,6 @@ export function LocationMonitoring() {
         cartName: loc.cartName || cartNameByVendorId.get(Number(loc.userId)) || null,
       }))
     : locationHistory;
-
-  const topLocations = [...displayLocationHistory]
-    .reduce((acc: Record<string, number>, loc) => {
-      acc[loc.location] = (acc[loc.location] || 0) + loc.sales;
-      return acc;
-    }, {});
-  const fallbackRevenueChart = Object.entries(topLocations)
-    .sort((a, b) => b[1] - a[1])
-    .slice(0, 6)
-    .map(([location, revenue]) => ({ location, revenue }));
-
-  const revenueChart = revenueChartData.length > 0 ? revenueChartData : fallbackRevenueChart;
 
   const isLocationOnline = (loc: any) => {
     if (!loc) return false;
@@ -626,7 +586,7 @@ export function LocationMonitoring() {
         </div>
       )}
 
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
+      <div className="grid grid-cols-1 gap-5">
         {/* Real OSM Map */}
         <div className="bg-white dark:bg-slate-900 rounded-2xl p-5 shadow-sm dark:shadow-slate-950 border border-gray-100 dark:border-slate-800">
           <div className="flex items-center justify-between mb-3">
@@ -650,9 +610,9 @@ export function LocationMonitoring() {
 
           {isAdmin ? (
             activeCartLocations.length > 0 ? (
-              <MultiCartMap locations={activeCartLocations} showGrid={showQuadrantGrid} height="h-64 sm:h-72" />
+              <MultiCartMap locations={activeCartLocations} showGrid={showQuadrantGrid} height="h-[420px] sm:h-[520px]" />
             ) : (
-              <div className="h-64 sm:h-72 rounded-2xl border-2 border-dashed border-gray-200 dark:border-slate-800 bg-gray-50 dark:bg-slate-950 flex flex-col items-center justify-center gap-3">
+              <div className="h-[420px] sm:h-[520px] rounded-2xl border-2 border-dashed border-gray-200 dark:border-slate-800 bg-gray-50 dark:bg-slate-950 flex flex-col items-center justify-center gap-3">
                 <MapPin className="w-10 h-10 text-gray-300" />
                 <p className="text-sm text-gray-400 dark:text-gray-500 text-center px-4">No carts with GPS enabled yet.</p>
               </div>
@@ -663,10 +623,10 @@ export function LocationMonitoring() {
               lng={mapLng}
               label={mapLabel}
               quadrantLabel={getQuadrantLabelWithCoords(activeLocation?.quadrantKey, mapLat, mapLng)}
-              height="h-64 sm:h-72"
+              height="h-[420px] sm:h-[520px]"
             />
           ) : (
-            <div className="h-64 sm:h-72 rounded-2xl border-2 border-dashed border-gray-200 dark:border-slate-800 bg-gray-50 dark:bg-slate-950 flex flex-col items-center justify-center gap-3">
+            <div className="h-[420px] sm:h-[520px] rounded-2xl border-2 border-dashed border-gray-200 dark:border-slate-800 bg-gray-50 dark:bg-slate-950 flex flex-col items-center justify-center gap-3">
               <MapPin className="w-10 h-10 text-gray-300" />
               <p className="text-sm text-gray-400 dark:text-gray-500 text-center px-4">No location logged yet.<br/>Click "Enable GPS" to start tracking.</p>
             </div>
@@ -681,56 +641,6 @@ export function LocationMonitoring() {
               </div>
             </div>
           )}
-        </div>
-
-        {/* Revenue by Location Chart */}
-        <div className="bg-white dark:bg-slate-900 rounded-2xl p-5 shadow-sm dark:shadow-slate-950 border border-gray-100 dark:border-slate-800">
-          <div className="flex items-center gap-2 mb-1">
-            <TrendingUp className="w-4 h-4 text-orange-500" />
-            <h3 className="font-semibold text-gray-800 dark:text-white">Revenue by Location</h3>
-          </div>
-          <p className="text-xs text-gray-400 dark:text-gray-500 mb-4">Total earnings per deployment spot</p>
-          {revenueChart.length > 0 ? (
-            <ResponsiveContainer width="100%" height={220}>
-              <BarChart data={revenueChart} layout="vertical">
-                <CartesianGrid strokeDasharray="3 3" stroke={isDark ? "#475569" : "#f3f4f6"} horizontal={false} />
-                <XAxis type="number" tick={{ fontSize: 10, fill: isDark ? "#9ca3af" : "#9ca3af" }} tickFormatter={(v) => `₱${v}`} />
-                <YAxis dataKey="location" type="category" tick={{ fontSize: 10, fill: isDark ? "#9ca3af" : "#9ca3af" }} width={90} />
-                <Tooltip
-                  contentStyle={{ borderRadius: "12px", border: "none", boxShadow: "0 4px 20px rgba(0,0,0,0.1)", backgroundColor: isDark ? "#1e293b" : "#ffffff", color: isDark ? "#e2e8f0" : "#1f2937", fontSize: 12 }}
-                  formatter={(val) => [`₱${Number(val).toLocaleString()}`, "Revenue"]}
-                />
-                <Bar dataKey="revenue" fill="#f97316" radius={[0, 8, 8, 0]} />
-              </BarChart>
-            </ResponsiveContainer>
-          ) : (
-            <div className="h-[220px] flex flex-col items-center justify-center text-gray-400 dark:text-gray-500">
-              <TrendingUp className="w-8 h-8 mb-2 opacity-50" />
-              <p className="text-sm">No revenue data yet</p>
-              <p className="text-xs">Log locations with sales to see analytics</p>
-            </div>
-          )}
-
-          {/* Location stats */}
-          <div className="mt-4 grid grid-cols-2 gap-2">
-            <div className={`${isDark ? 'bg-slate-800' : 'bg-orange-50'} rounded-xl p-3`}>
-              <p className={`text-xs ${isDark ? 'text-gray-400' : 'text-gray-500'}`}>Best Location</p>
-              <p className={`text-sm font-semibold ${isDark ? 'text-orange-400' : 'text-orange-700'} truncate`}>
-                {revenueChart[0]?.location ?? "No data yet"}
-              </p>
-              <p className={`text-xs ${isDark ? 'text-orange-400' : 'text-orange-500'}`}>₱{(revenueChart[0]?.revenue ?? 0).toLocaleString()}</p>
-            </div>
-            <div className={`${isDark ? 'bg-slate-800' : 'bg-blue-50'} rounded-xl p-3`}>
-              <p className={`text-xs ${isDark ? 'text-gray-400' : 'text-gray-500'}`}>Total Deployments</p>
-              <p className={`text-sm font-semibold ${isDark ? 'text-blue-400' : 'text-blue-700'}`}>{displayLocationHistory.length} days</p>
-              <p className={`text-xs ${isDark ? 'text-blue-400' : 'text-blue-500'}`}>
-                {displayLocationHistory.length > 0
-                  ? `Avg ₱${Math.round(displayLocationHistory.reduce((s, l) => s + l.sales, 0) / displayLocationHistory.length).toLocaleString()}/day`
-                  : "Log your first location"
-                }
-              </p>
-            </div>
-          </div>
         </div>
       </div>
 
