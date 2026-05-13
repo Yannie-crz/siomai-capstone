@@ -14,19 +14,21 @@ const supabaseKey = process.env.SUPABASE_ANON_KEY;
 
 // Quadrant utilities for spatial indexing
 const GRID_CONFIG = {
-  minLat: 14.3,
-  maxLat: 14.8,
-  minLng: 120.8,
-  maxLng: 121.3,
-  cellSize: 0.1, // ~11km
+  minLat: 10.58,
+  maxLat: 10.92,
+  minLng: 122.90,
+  maxLng: 123.15,
+  cellSize: 0.01, // ~1.1km
 };
 
 function getQuadrantKey(lat, lng) {
   const row = Math.floor((lat - GRID_CONFIG.minLat) / GRID_CONFIG.cellSize);
   const col = Math.floor((lng - GRID_CONFIG.minLng) / GRID_CONFIG.cellSize);
-  const clampedRow = Math.max(0, Math.min(row, 9));
-  const clampedCol = Math.max(0, Math.min(col, 9));
-  return `Q${clampedRow}${clampedCol}`;
+  const maxRow = Math.ceil((GRID_CONFIG.maxLat - GRID_CONFIG.minLat) / GRID_CONFIG.cellSize) - 1;
+  const maxCol = Math.ceil((GRID_CONFIG.maxLng - GRID_CONFIG.minLng) / GRID_CONFIG.cellSize) - 1;
+  const clampedRow = Math.max(0, Math.min(row, maxRow));
+  const clampedCol = Math.max(0, Math.min(col, maxCol));
+  return `Q${String(clampedRow).padStart(2, '0')}${String(clampedCol).padStart(2, '0')}`;
 }
 
 if (!supabaseUrl || !supabaseKey) {

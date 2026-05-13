@@ -2,6 +2,7 @@ import { useMemo, useState, useEffect } from "react";
 import { Plus, Search, Filter, ShoppingCart, X, Trash2, TrendingUp, Clock } from "lucide-react";
 import { useApp } from "../context/AppContext";
 import { Input } from "../components/ui/input";
+import { isSellableMenuProduct, normalizeCategoryKey, normalizeProductKey } from "../utils/products";
 
 const addOns = [
   { id: 1, name: "Toasted Garlic", price: 5 },
@@ -45,24 +46,21 @@ const MAX_QTY_PER_ITEM = 200;
 const BUNDLE_QTY = 3;
 const BUNDLE_PRICE = 20;
 
-const getToday = () => new Date().toISOString().split("T")[0];
+const getToday = () => {
+  const now = new Date();
+  const y = now.getFullYear();
+  const m = String(now.getMonth() + 1).padStart(2, "0");
+  const d = String(now.getDate()).padStart(2, "0");
+  return `${y}-${m}-${d}`;
+};
 const dateOnly = (value?: string) => (value || "").split("T")[0];
 const clamp = (value: number, min: number, max: number) => Math.min(max, Math.max(min, value));
-const normalizeProductKey = (value?: string) => String(value || "").trim().toLowerCase();
-const normalizeCategoryKey = (value?: string | null) => String(value || "").trim().toLowerCase();
-const SELLABLE_VENDOR_CATEGORIES = new Set(["siomai", "menu", "product"]);
 const buildSelectionKey = (inventoryId?: number | null, fallbackName?: string, fallbackId?: number | string) => {
   const normalizedInvId = Number.isFinite(Number(inventoryId)) ? Number(inventoryId) : null;
   if (normalizedInvId !== null) return `inv:${normalizedInvId}`;
   const nameKey = normalizeProductKey(fallbackName);
   const fallbackKey = String(fallbackId ?? "0");
   return `name:${nameKey}:${fallbackKey}`;
-};
-const isSellableMenuProduct = (category?: string | null, name?: string) => {
-  const categoryKey = normalizeCategoryKey(category);
-  if (SELLABLE_VENDOR_CATEGORIES.has(categoryKey)) return true;
-  const productKey = normalizeProductKey(name);
-  return productKey.includes("siomai");
 };
 
 const calculateItemTotals = (qty: number, unitPrice: number, addOnPrice: number) => {
@@ -228,14 +226,9 @@ export function Sales() {
     }));
   };
 
-  // Vendors can only see their own recent transactions (last 3 days)
-  const vendorVisibleTransactions = isVendor 
-    ? transactions.filter((t) => {
-        const txnDate = new Date(dateOnly(t.date));
-        const threeDaysAgo = new Date();
-        threeDaysAgo.setDate(threeDaysAgo.getDate() - 3);
-        return t.userId === currentUser?.id && txnDate >= threeDaysAgo;
-      })
+  // Vendors see their own full transaction list for sync with admin records.
+  const visibleTransactions = isVendor
+    ? transactions.filter((t) => t.userId === currentUser?.id)
     : transactions;
 
   const addToCart = () => {
@@ -318,20 +311,18 @@ export function Sales() {
     window.alert(message);
   };
 
-  const filtered = vendorVisibleTransactions.filter((t) => {
+  const filtered = visibleTransactions.filter((t) => {
     const matchSearch = t.product.toLowerCase().includes(search.toLowerCase());
     const normalizedDate = dateOnly(t.date);
-    // Vendors cannot use date filters - only admins can
-    if (isVendor) return matchSearch;
     const matchFrom = !filterDate || normalizedDate >= filterDate;
     const matchTo = !filterDateTo || normalizedDate <= filterDateTo;
     return matchSearch && matchFrom && matchTo;
   });
 
-  const todayCashSales = vendorVisibleTransactions
+  const todayCashSales = visibleTransactions
     .filter((t) => dateOnly(t.date) === TODAY)
     .reduce((s, t) => s + t.total, 0);
-  const todayTxnCount = vendorVisibleTransactions.filter((t) => dateOnly(t.date) === TODAY).length;
+  const todayTxnCount = visibleTransactions.filter((t) => dateOnly(t.date) === TODAY).length;
 
   const dailySalesHistory = Object.entries(
     transactions.reduce((acc: Record<string, { transactions: number; quantity: number; gross: number }>, txn) => {
@@ -526,9 +517,8 @@ export function Sales() {
               className="w-full pl-9 pr-4 py-2 rounded-xl border border-gray-200 dark:border-slate-800 bg-gray-50 dark:bg-slate-950 text-sm focus:outline-none focus:ring-2 focus:ring-orange-400"
             />
           </div>
-          {/* Date filters - Admin only */}
-          {isAdmin && (
-            <div className="flex flex-wrap items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
+            {isAdmin && (
               <div className="flex items-center gap-1 bg-gray-100 dark:bg-slate-800 p-1 rounded-xl">
                 <button
                   type="button"
@@ -549,36 +539,30 @@ export function Sales() {
                   Table
                 </button>
               </div>
-              <Filter className="w-4 h-4 text-gray-400 dark:text-gray-500 flex-shrink-0" />
-              <input
-                type="date"
-                value={filterDate}
-                onChange={(e) => setFilterDate(e.target.value)}
-                className="px-3 py-2 rounded-xl border border-gray-200 dark:border-slate-800 bg-gray-50 dark:bg-slate-950 text-sm focus:outline-none focus:ring-2 focus:ring-orange-400"
-              />
-              <span className="text-gray-400 dark:text-gray-500 text-sm">to</span>
-              <input
-                type="date"
-                value={filterDateTo}
-                onChange={(e) => setFilterDateTo(e.target.value)}
-                className="px-3 py-2 rounded-xl border border-gray-200 dark:border-slate-800 bg-gray-50 dark:bg-slate-950 text-sm focus:outline-none focus:ring-2 focus:ring-orange-400"
-              />
-              {(filterDate || filterDateTo || search) && (
-                <button
-                  onClick={() => { setFilterDate(""); setFilterDateTo(""); setSearch(""); }}
-                  className="px-3 py-2 rounded-xl bg-gray-100 dark:bg-slate-800 text-xs text-gray-500 dark:text-gray-400 hover:bg-gray-200"
-                >
-                  Clear
-                </button>
-              )}
-            </div>
-          )}
-          {/* Vendor info badge */}
-          {isVendor && (
-            <div className={`flex items-center gap-2 px-3 py-2 ${isDark ? 'bg-slate-800' : 'bg-blue-50'} rounded-xl`}>
-              <span className={`text-xs font-medium ${isDark ? 'text-blue-400' : 'text-blue-600'}`}>Showing last 3 days only</span>
-            </div>
-          )}
+            )}
+            <Filter className="w-4 h-4 text-gray-400 dark:text-gray-500 flex-shrink-0" />
+            <input
+              type="date"
+              value={filterDate}
+              onChange={(e) => setFilterDate(e.target.value)}
+              className="px-3 py-2 rounded-xl border border-gray-200 dark:border-slate-800 bg-gray-50 dark:bg-slate-950 text-sm focus:outline-none focus:ring-2 focus:ring-orange-400"
+            />
+            <span className="text-gray-400 dark:text-gray-500 text-sm">to</span>
+            <input
+              type="date"
+              value={filterDateTo}
+              onChange={(e) => setFilterDateTo(e.target.value)}
+              className="px-3 py-2 rounded-xl border border-gray-200 dark:border-slate-800 bg-gray-50 dark:bg-slate-950 text-sm focus:outline-none focus:ring-2 focus:ring-orange-400"
+            />
+            {(filterDate || filterDateTo || search) && (
+              <button
+                onClick={() => { setFilterDate(""); setFilterDateTo(""); setSearch(""); }}
+                className="px-3 py-2 rounded-xl bg-gray-100 dark:bg-slate-800 text-xs text-gray-500 dark:text-gray-400 hover:bg-gray-200"
+              >
+                Clear
+              </button>
+            )}
+          </div>
         </div>
       </div>
 
@@ -588,7 +572,7 @@ export function Sales() {
           <div className="flex items-center gap-2">
             <TrendingUp className="w-4 h-4 text-orange-400" />
             <h3 className="font-semibold text-gray-800 dark:text-white text-sm">
-              {isVendor ? "My Recent Transactions" : "Transaction Records"}
+              {isVendor ? "My Transactions" : "Transaction Records"}
             </h3>
           </div>
           <div className="flex flex-col sm:flex-row sm:items-center gap-2">

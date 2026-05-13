@@ -36,6 +36,21 @@ export interface LocationPoint {
   lng: number;
 }
 
+function parseQuadrantKey(key: string): { row: number; col: number } | null {
+  const modern = key.match(/^Q(\d{2})(\d{2})$/i);
+  if (modern) {
+    return { row: parseInt(modern[1], 10), col: parseInt(modern[2], 10) };
+  }
+
+  // Backward compatibility for legacy 10x10 keys like Q09, Q34, etc.
+  const legacy = key.match(/^Q(\d)(\d)$/i);
+  if (legacy) {
+    return { row: parseInt(legacy[1], 10), col: parseInt(legacy[2], 10) };
+  }
+
+  return null;
+}
+
 /**
  * Calculate quadrant key from coordinates
  * Format: "Q{row:2d}{col:2d}" e.g., "Q2340" for row 23, col 40
@@ -59,11 +74,11 @@ export function getQuadrantKey(lat: number, lng: number): string {
  * Get the bounds of a quadrant from its key
  */
 export function getQuadrantBounds(key: string): QuadrantBounds | null {
-  const match = key.match(/^Q(\d{2})(\d{2})$/);
-  if (!match) return null;
+  const parsed = parseQuadrantKey(key);
+  if (!parsed) return null;
 
-  const row = parseInt(match[1], 10);
-  const col = parseInt(match[2], 10);
+  const row = parsed.row;
+  const col = parsed.col;
 
   return {
     minLat: GRID_CONFIG.minLat + row * GRID_CONFIG.cellSize,
@@ -181,38 +196,28 @@ export function filterLocationsInRadius<T extends LocationPoint>(
  * Format: "Q{row:2d}{col:2d}" e.g., "Q1507" for row 15, col 07
  */
 export function getQuadrantLabel(key: string): string {
-  const match = key.match(/^Q(\d{2})(\d{2})$/);
-  if (!match) return key;
+  const bounds = getQuadrantBounds(key);
+  if (!bounds) return "Unknown Area";
 
-  const row = parseInt(match[1], 10);
-  const col = parseInt(match[2], 10);
+  const centerLat = (bounds.minLat + bounds.maxLat) / 2;
+  const centerLng = (bounds.minLng + bounds.maxLng) / 2;
 
-  // Row zones (South to North): 34 rows split into zones
-  const rowZones = [
-    "South Limit", "South Edge", "South", "South", "South-Central",
-    "South-Central", "South-Central", "Central-South", "Central-South", "Central-South",
-    "Central", "Central", "Central", "Central", "Central",
-    "Central", "Central-North", "Central-North", "Central-North", "North-Central",
-    "North-Central", "North-Central", "North", "North", "North",
-    "North", "North", "North-Edge", "North-Edge", "North Edge",
-    "North Edge", "North Edge", "North Boundary", "North Boundary"
-  ];
+  let area = "Bacolod";
+  if (centerLat < 10.64) area = "Bago Area";
+  else if (centerLat < 10.70) area = "Bacolod South";
+  else if (centerLat < 10.76) area = "Bacolod Central";
+  else if (centerLat < 10.80) area = "Bacolod North";
+  else if (centerLat < 10.84) area = "Talisay Area";
+  else if (centerLat < 10.88) area = "Silay Area";
+  else area = "Victorias Area";
 
-  // Column zones (West to East): 25 columns split into zones
-  const colZones = [
-    "West", "West", "West-Central", "West-Central", "West-Central",
-    "West-Center", "West-Center", "Center-West", "Center-West", "Center-West",
-    "Central", "Central", "Central", "Central", "Central",
-    "Center-East", "Center-East", "Center-East", "East-Central", "East-Central",
-    "East-Central", "East-Center", "East-Center", "East", "East"
-  ];
+  let sector = "Central Sector";
+  if (centerLng < 122.94) sector = "West Sector";
+  else if (centerLng < 123.00) sector = "Central Sector";
+  else if (centerLng < 123.06) sector = "East Sector";
+  else sector = "Far East Sector";
 
-  const rowLabel = rowZones[Math.min(row, rowZones.length - 1)] || "Outer";
-  const colLabel = colZones[Math.min(col, colZones.length - 1)] || "Outer";
-
-  // Return combined label with quadrant key
-  if (rowLabel === colLabel) return `${rowLabel} (${key})`;
-  return `${rowLabel}-${colLabel} (${key})`;
+  return `${area} - ${sector}`;
 }
 
 /**

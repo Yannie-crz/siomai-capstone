@@ -37,7 +37,7 @@ const OSMMap = ({
           <p className="text-xs font-semibold text-gray-800 dark:text-white">{label}</p>
           <p className="text-xs text-gray-400 dark:text-gray-500">{lat.toFixed(4)}° N, {lng.toFixed(4)}° E</p>
           {quadrantLabel && (
-            <p className="text-[11px] text-orange-600 mt-0.5">Quadrant: {quadrantLabel}</p>
+            <p className="text-[11px] text-orange-600 mt-0.5">Area: {quadrantLabel}</p>
           )}
         </div>
       </div>
@@ -139,7 +139,7 @@ const MultiCartMap = ({
             const labelMarker = L.marker([centerLat, centerLng], {
               icon: L.divIcon({
                 className: "quadrant-label",
-                html: `<div style="font-size:12px;font-weight:700;color:${strokeColor};background:#ffffffcc;padding:2px 6px;border-radius:999px;border:1px solid ${strokeColor};">${key}</div>`,
+                html: `<div style="font-size:10px;font-weight:700;color:${strokeColor};background:#ffffffcc;padding:2px 6px;border-radius:999px;border:1px solid ${strokeColor};">${getQuadrantLabel(key)}</div>`,
                 iconSize: [0, 0],
               }),
               interactive: false,
@@ -246,7 +246,8 @@ export function LocationMonitoring() {
 
   // Use shared quadrant label function for consistency
   const getQuadrantLabelWithCoords = (quadrantKey?: string, lat?: number, lng?: number): string => {
-    const key = quadrantKey || (lat && lng ? getQuadrantKey(lat, lng) : null);
+    const hasCoords = Number.isFinite(Number(lat)) && Number.isFinite(Number(lng));
+    const key = hasCoords ? getQuadrantKey(Number(lat), Number(lng)) : quadrantKey;
     return key ? getQuadrantLabel(key) : "Unknown";
   };
 
@@ -570,8 +571,8 @@ export function LocationMonitoring() {
             {/* Quadrant Indicator */}
             <div className="flex items-center gap-1.5 mt-1">
               <Grid3X3 className="w-3.5 h-3.5 text-orange-200" />
-              <span className="text-xs text-orange-200">
-                Quadrant: {getQuadrantLabelWithCoords(activeLocation.quadrantKey, activeLocation.lat, activeLocation.lng)}
+                <span className="text-xs text-orange-200">
+                Area: {getQuadrantLabelWithCoords(activeLocation.quadrantKey, activeLocation.lat, activeLocation.lng)}
               </span>
             </div>
           </div>

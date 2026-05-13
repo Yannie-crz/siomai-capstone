@@ -14,7 +14,8 @@ import { TrendingUp, Package, AlertTriangle, Zap, Brain, MapPin } from "lucide-r
 import { useMemo, useState, useEffect } from "react";
 import { useApp } from "../context/AppContext";
 import { AccessDenied } from "../components/AccessDenied";
-import { getQuadrantLabel } from "../utils/quadrant";
+import { getQuadrantKey, getQuadrantLabel } from "../utils/quadrant";
+import { isSellableMenuProduct } from "../utils/products";
 
 export function Forecasting() {
   const { inventory, sales, isAdmin, locationHistory } = useApp();
@@ -42,7 +43,8 @@ export function Forecasting() {
   Object.keys(productAvg).forEach((k) => { productAvg[k] = Math.round(productAvg[k] / uniqueDates); });
 
   const restockSuggestions = inventory
-    .filter((item) => item.currentStock <= item.beginningStock * 0.6)
+    .filter((item) => isSellableMenuProduct(item.category, item.name))
+    .filter((item) => Number(item.currentStock) <= Number(item.reorderLevel || 0))
     .slice(0, 6)
     .map((item) => {
       const avgDailySales = productAvg[item.name] || Math.round(item.beginningStock * 0.25);
@@ -105,13 +107,18 @@ export function Forecasting() {
 
   // Build user+date location events
   (locationHistory || []).forEach((loc) => {
-    if (loc.userId == null || !loc.quadrantKey) return;
+    if (loc.userId == null) return;
     const timestamp = loc.updatedAt || loc.date;
     const at = timestamp ? new Date(timestamp).getTime() : NaN;
     if (!Number.isFinite(at)) return;
+    const resolvedQuadrant =
+      Number.isFinite(Number(loc.lat)) && Number.isFinite(Number(loc.lng))
+        ? getQuadrantKey(Number(loc.lat), Number(loc.lng))
+        : loc.quadrantKey;
+    if (!resolvedQuadrant) return;
     const key = `${loc.userId}_${dateOnly(timestamp)}`;
     if (!locationEventsByUserDate[key]) locationEventsByUserDate[key] = [];
-    locationEventsByUserDate[key].push({ at, quadrant: loc.quadrantKey });
+    locationEventsByUserDate[key].push({ at, quadrant: resolvedQuadrant });
   });
 
   Object.values(locationEventsByUserDate).forEach((events) => {
@@ -161,7 +168,7 @@ export function Forecasting() {
         </div>
         <div className="flex items-center gap-2 px-3 py-1.5 bg-orange-50 dark:bg-slate-800 border border-orange-100 dark:border-slate-700 rounded-xl">
           <Brain className="w-3.5 h-3.5 text-orange-500" />
-          <span className="text-xs text-orange-700 dark:text-orange-400 font-medium">AI Trend Engine</span>
+          <span className="text-xs text-orange-700 dark:text-orange-400 font-medium">Predictive Trend Insight</span>
         </div>
       </div>
 
@@ -239,14 +246,14 @@ export function Forecasting() {
         </div>
       </div>
 
-      {/* Revenue by Quadrant */}
+      {/* Revenue by Area */}
       {quadrantRevenue.length > 0 && (
         <div className="bg-white dark:bg-slate-900 rounded-2xl p-5 shadow-sm dark:shadow-slate-950 border border-gray-100 dark:border-slate-800">
           <div className="flex items-center gap-2 mb-1">
             <MapPin className="w-4 h-4 text-green-500" />
-            <h3 className="font-semibold text-gray-800 dark:text-white">Revenue by Quadrant</h3>
+            <h3 className="font-semibold text-gray-800 dark:text-white">Revenue by Area</h3>
           </div>
-          <p className="text-xs text-gray-400 dark:text-gray-500 mb-4">Top selling locations · Based on {sales.length} transactions</p>
+          <p className="text-xs text-gray-400 dark:text-gray-500 mb-4">Top selling city/area zones · Based on {sales.length} transactions</p>
           <ResponsiveContainer width="100%" height={280}>
             <BarChart data={quadrantRevenue} margin={{ bottom: 60 }}>
               <CartesianGrid strokeDasharray="3 3" stroke={isDark ? "#475569" : "#f3f4f6"} />
@@ -329,7 +336,7 @@ export function Forecasting() {
       <div className="bg-gradient-to-r from-orange-500 to-red-500 rounded-2xl p-5 text-white">
         <div className="flex items-center gap-2 mb-2">
           <Brain className="w-5 h-5 text-orange-200" />
-          <h3 className="font-semibold">AI Trend Insight</h3>
+          <h3 className="font-semibold">Predictive Trend Insight</h3>
         </div>
         <p className="text-sm text-orange-100 leading-relaxed">
           Based on <strong className="text-white">{sales.length} total transactions</strong> analyzed,
