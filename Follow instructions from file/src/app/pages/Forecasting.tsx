@@ -35,9 +35,20 @@ export function Forecasting() {
 
   if (!isAdmin) return <AccessDenied pageName="Forecasting" />;
 
-  const uniqueDates = [...new Set(sales.map((s) => dateOnly(s.date)).filter(Boolean))].length || 1;
+  const cleanSales = sales.filter((s) => {
+    const product = String(s.product || "").trim();
+    const date = s.date ? new Date(s.date).getTime() : NaN;
+    return Boolean(product) && Number.isFinite(date) && Number.isFinite(Number(s.total)) && Number(s.total) >= 0;
+  });
+
+  const cleanLocationHistory = (locationHistory || []).filter((loc) => {
+    const date = loc.updatedAt || loc.date;
+    return Number.isFinite(new Date(date).getTime());
+  });
+
+  const uniqueDates = [...new Set(cleanSales.map((s) => dateOnly(s.date)).filter(Boolean))].length || 1;
   const productAvg: Record<string, number> = {};
-  sales.forEach((s) => {
+  cleanSales.forEach((s) => {
     productAvg[s.product] = (productAvg[s.product] || 0) + s.quantity;
   });
   Object.keys(productAvg).forEach((k) => { productAvg[k] = Math.round(productAvg[k] / uniqueDates); });
@@ -54,7 +65,7 @@ export function Forecasting() {
     });
 
   const agg: Record<string, number> = {};
-  sales.forEach((s) => {
+  cleanSales.forEach((s) => {
     const day = dateOnly(s.date);
     if (!day) return;
     agg[day] = (agg[day] || 0) + s.total;
@@ -230,7 +241,7 @@ export function Forecasting() {
   const locationEventsByUserDate: Record<string, Array<{ at: number; quadrant: string }>> = {};
 
   // Build user+date location events
-  (locationHistory || []).forEach((loc) => {
+  cleanLocationHistory.forEach((loc) => {
     if (loc.userId == null) return;
     const timestamp = loc.updatedAt || loc.date;
     const at = timestamp ? new Date(timestamp).getTime() : NaN;
@@ -250,7 +261,7 @@ export function Forecasting() {
   });
 
   // For each sale, choose latest same-day location at/before sale time; otherwise first same-day point
-  sales.forEach((s) => {
+  cleanSales.forEach((s) => {
     const saleAt = s.date ? new Date(s.date).getTime() : NaN;
     const saleDate = dateOnly(s.date);
     const key = s.userId != null ? `${s.userId}_${saleDate}` : "";
@@ -416,7 +427,7 @@ export function Forecasting() {
             <MapPin className="w-4 h-4 text-green-500" />
             <h3 className="font-semibold text-gray-800 dark:text-white">Revenue by Area</h3>
           </div>
-          <p className="text-xs text-gray-400 dark:text-gray-500 mb-4">Top selling city/area zones · Based on {sales.length} transactions</p>
+          <p className="text-xs text-gray-400 dark:text-gray-500 mb-4">Top selling city/area zones · Based on {cleanSales.length} transactions</p>
           <ResponsiveContainer width="100%" height={280}>
             <BarChart data={quadrantRevenue} margin={{ bottom: 60 }}>
               <CartesianGrid strokeDasharray="3 3" stroke={isDark ? "#475569" : "#f3f4f6"} />
@@ -445,7 +456,7 @@ export function Forecasting() {
           <h3 className="font-semibold text-gray-800 dark:text-white">Recommended Restock Quantities</h3>
         </div>
         <p className="text-xs text-gray-400 dark:text-gray-500 mb-4">
-          Based on average daily demand from {sales.length} transactions across {uniqueDates} days
+          Based on average daily demand from {cleanSales.length} transactions across {uniqueDates} days
         </p>
         {restockSuggestions.length === 0 ? (
           <div className="text-center py-8 text-gray-400 dark:text-gray-500">
@@ -496,13 +507,37 @@ export function Forecasting() {
         )}
       </div>
 
+      <div className="bg-white dark:bg-slate-900 rounded-2xl p-5 shadow-sm dark:shadow-slate-950 border border-gray-100 dark:border-slate-800">
+        <h3 className="font-semibold text-gray-800 dark:text-white mb-1">Forecasting Formula Reference</h3>
+        <p className="text-xs text-gray-400 dark:text-gray-500 mb-4">How each forecasting metric is computed from validated sales history</p>
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+          {[
+            { title: "Avg Daily Sales", formula: "avgDailySales = Σ(last 10 dailyRevenue) ÷ analysisWindowDays" },
+            { title: "Weekly Projection", formula: "weeklyProjection = Σ(next7DayForecast[demand])" },
+            { title: "Monthly Projection", formula: "monthlyProjection = avgDailySales × 30" },
+            { title: "Best Selling Day", formula: "argmax(dayOfWeek, avgRevenue) where avgRevenue = Σ(dayRevenue) ÷ count(day)" },
+            { title: "Restock Avg Daily Units", formula: "avgDailyUnits[item] = Σ(s.quantity for item) ÷ uniqueSalesDates" },
+            { title: "Days Remaining", formula: "daysLeft = currentStock ÷ avgDailyUnits[item]" },
+            { title: "Suggested Reorder", formula: "max(0, beginningStock − currentStock + reorderLevel)" },
+            { title: "Base Forecast (main)", formula: "dailyForecast = avgDailySales × variation(day), weekend=1.35, weekday≈0.9..1.1" },
+            { title: "ARIMA(1,1,0)", formula: "Δy_t=y_t−y_{t−1}; φ=Σ(Δy_t·Δy_{t−1})/Σ(Δy_{t−1}²); ŷ_{t+1}=y_t+φΔy_t" },
+            { title: "SARIMA(1,1,0)(1,0,0,7)", formula: "Δŷ_{t+1}=φΔy_t+ΦΔy_{t−7}; ŷ_{t+1}=y_t+Δŷ_{t+1}; φ,Φ estimated via least-squares" },
+          ].map((row) => (
+            <div key={row.title} className="rounded-xl border border-gray-100 dark:border-slate-800 bg-gray-50 dark:bg-slate-950 p-3">
+              <p className="text-sm font-semibold text-gray-800 dark:text-white">{row.title}</p>
+              <p className="text-xs text-gray-500 dark:text-gray-400 mt-1 font-mono">{row.formula}</p>
+            </div>
+          ))}
+        </div>
+      </div>
+
       <div className="bg-gradient-to-r from-orange-500 to-red-500 rounded-2xl p-5 text-white">
         <div className="flex items-center gap-2 mb-2">
           <Brain className="w-5 h-5 text-orange-200" />
           <h3 className="font-semibold">Predictive Trend Insight</h3>
         </div>
         <p className="text-sm text-orange-100 leading-relaxed">
-          Based on <strong className="text-white">{sales.length} total transactions</strong> analyzed,
+          Based on <strong className="text-white">{cleanSales.length} total transactions</strong> analyzed,
           your cart performs best on <strong className="text-white">{bestDay.day}</strong> with an average revenue of{" "}
           <strong className="text-white">₱{bestDay.avg.toLocaleString()}</strong>. 
           {topRevenueQuadrantLabel && (

@@ -58,10 +58,14 @@ const OSMMap = ({
 const MultiCartMap = ({
   locations,
   showGrid,
+  transactionPoints = [],
+  replayStep,
   height = "h-72",
 }: {
   locations: Array<{ lat: number; lng: number; label: string; id?: number }>;
   showGrid: boolean;
+  transactionPoints?: Array<{ lat: number; lng: number; label: string; sales: number; at: string }>;
+  replayStep?: number;
   height?: string;
 }) => {
   const mapRef = useRef<HTMLDivElement>(null);
@@ -151,8 +155,14 @@ const MultiCartMap = ({
 
       // Add markers for all locations
       const markers: any[] = [];
+      const cartIcon = L.divIcon({
+        className: "foodcart-marker",
+        html: `<div style="width:26px;height:26px;border-radius:999px;background:#f97316;color:#fff;display:flex;align-items:center;justify-content:center;box-shadow:0 2px 8px rgba(0,0,0,0.25);font-size:14px;">🛒</div>`,
+        iconSize: [26, 26],
+        iconAnchor: [13, 13],
+      });
       locations.forEach((loc) => {
-        const marker = L.marker([loc.lat, loc.lng], { title: loc.label }).addTo(map);
+        const marker = L.marker([loc.lat, loc.lng], { title: loc.label, icon: cartIcon }).addTo(map);
         marker.bindPopup(`
           <div style="font-size: 12px;">
             <p style="font-weight: bold; margin: 0;">${loc.label}</p>
@@ -160,6 +170,28 @@ const MultiCartMap = ({
           </div>
         `);
         markers.push(marker);
+      });
+
+      const visiblePoints = transactionPoints.slice(
+        0,
+        Math.max(0, Math.min(transactionPoints.length, replayStep ?? transactionPoints.length))
+      );
+      visiblePoints.forEach((point, idx) => {
+        const isLatest = idx === visiblePoints.length - 1;
+        const dot = L.circleMarker([point.lat, point.lng], {
+          radius: isLatest ? 6 : 4,
+          color: isLatest ? "#10b981" : "#f59e0b",
+          weight: 2,
+          fillColor: isLatest ? "#10b981" : "#f97316",
+          fillOpacity: isLatest ? 0.95 : 0.75,
+        }).addTo(map);
+        dot.bindPopup(`
+          <div style="font-size: 12px;">
+            <p style="font-weight: 700; margin: 0;">${point.label}</p>
+            <p style="margin: 4px 0 0 0; color: #666;">Sales: ₱${Number(point.sales || 0).toLocaleString()}</p>
+            <p style="margin: 2px 0 0 0; color: #666;">${new Date(point.at).toLocaleString()}</p>
+          </div>
+        `);
       });
 
       const updateLabelVisibility = () => {
@@ -195,7 +227,7 @@ const MultiCartMap = ({
         mapInstanceRef.current = null;
       }
     };
-  }, [locations, showGrid]);
+  }, [locations, showGrid, transactionPoints, replayStep]);
 
   return (
     <div 
@@ -219,6 +251,8 @@ export function LocationMonitoring() {
   });
   const [showQuadrantGrid, setShowQuadrantGrid] = useState(true);
   const [isDark, setIsDark] = useState(false);
+  const [isReplayingTransactions, setIsReplayingTransactions] = useState(false);
+  const [transactionReplayStep, setTransactionReplayStep] = useState(0);
   const [form, setForm] = useState({
     location: "",
     date: new Date().toISOString().split("T")[0],
@@ -405,6 +439,52 @@ export function LocationMonitoring() {
         cartName: loc.cartName || cartNameByVendorId.get(Number(loc.userId)) || null,
       }))
     : locationHistory;
+
+  const recentTransactionPoints = isAdmin
+    ? displayLocationHistory
+        .map((loc) => {
+          const fallbackCoords = parseCoords(loc.coordinates);
+          const lat = Number.isFinite(Number(loc.lat)) ? Number(loc.lat) : fallbackCoords?.lat;
+          const lng = Number.isFinite(Number(loc.lng)) ? Number(loc.lng) : fallbackCoords?.lng;
+          const at = String(loc.updatedAt || loc.date || "");
+          const sales = Number(loc.sales || 0);
+          if (!Number.isFinite(lat) || !Number.isFinite(lng) || !at || sales <= 0) return null;
+          return {
+            lat: Number(lat),
+            lng: Number(lng),
+            label: `${loc.location}${loc.vendorName ? ` · ${loc.vendorName}` : ""}`,
+            sales,
+            at,
+          };
+        })
+        .filter(Boolean)
+        .sort((a: any, b: any) => new Date(a.at).getTime() - new Date(b.at).getTime())
+        .slice(-40) as Array<{ lat: number; lng: number; label: string; sales: number; at: string }>
+    : [];
+
+  useEffect(() => {
+    setIsReplayingTransactions(false);
+    setTransactionReplayStep(recentTransactionPoints.length);
+  }, [recentTransactionPoints.length]);
+
+  useEffect(() => {
+    if (!isReplayingTransactions) return;
+    if (recentTransactionPoints.length === 0) {
+      setIsReplayingTransactions(false);
+      return;
+    }
+    setTransactionReplayStep(1);
+    const timer = window.setInterval(() => {
+      setTransactionReplayStep((prev) => {
+        if (prev >= recentTransactionPoints.length) {
+          setIsReplayingTransactions(false);
+          return prev;
+        }
+        return prev + 1;
+      });
+    }, 750);
+    return () => window.clearInterval(timer);
+  }, [isReplayingTransactions, recentTransactionPoints.length]);
 
   const isLocationOnline = (loc: any) => {
     if (!loc) return false;
@@ -607,11 +687,38 @@ export function LocationMonitoring() {
                 <span className={`text-xs ${isDark ? 'text-blue-400' : 'text-blue-700'} font-medium`}>{activeCartLocations.length} carts</span>
               </div>
             )}
+            {isAdmin && recentTransactionPoints.length > 0 && (
+              <button
+                type="button"
+                onClick={() => {
+                  if (isReplayingTransactions) {
+                    setIsReplayingTransactions(false);
+                    setTransactionReplayStep(recentTransactionPoints.length);
+                    return;
+                  }
+                  setIsReplayingTransactions(true);
+                }}
+                className={`flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium border ${
+                  isReplayingTransactions
+                    ? isDark ? "bg-slate-800 border-slate-700 text-orange-400" : "bg-orange-50 border-orange-200 text-orange-700"
+                    : isDark ? "bg-slate-800 border-slate-700 text-blue-400" : "bg-blue-50 border-blue-200 text-blue-700"
+                }`}
+              >
+                <Navigation className={`w-3 h-3 ${isReplayingTransactions ? "animate-pulse" : ""}`} />
+                {isReplayingTransactions ? "Stop Replay" : "Replay Transaction Dots"}
+              </button>
+            )}
           </div>
 
           {isAdmin ? (
             activeCartLocations.length > 0 ? (
-              <MultiCartMap locations={activeCartLocations} showGrid={showQuadrantGrid} height="h-[420px] sm:h-[520px]" />
+              <MultiCartMap
+                locations={activeCartLocations}
+                showGrid={showQuadrantGrid}
+                transactionPoints={recentTransactionPoints}
+                replayStep={isReplayingTransactions ? transactionReplayStep : recentTransactionPoints.length}
+                height="h-[420px] sm:h-[520px]"
+              />
             ) : (
               <div className="h-[420px] sm:h-[520px] rounded-2xl border-2 border-dashed border-gray-200 dark:border-slate-800 bg-gray-50 dark:bg-slate-950 flex flex-col items-center justify-center gap-3">
                 <MapPin className="w-10 h-10 text-gray-300" />
@@ -630,6 +737,14 @@ export function LocationMonitoring() {
             <div className="h-[420px] sm:h-[520px] rounded-2xl border-2 border-dashed border-gray-200 dark:border-slate-800 bg-gray-50 dark:bg-slate-950 flex flex-col items-center justify-center gap-3">
               <MapPin className="w-10 h-10 text-gray-300" />
               <p className="text-sm text-gray-400 dark:text-gray-500 text-center px-4">No location logged yet.<br/>Click "Enable GPS" to start tracking.</p>
+            </div>
+          )}
+
+          {isAdmin && recentTransactionPoints.length > 0 && (
+            <div className={`mt-3 px-3 py-2 rounded-xl border ${isDark ? "bg-slate-800 border-slate-700" : "bg-orange-50 border-orange-100"}`}>
+              <p className={`text-xs ${isDark ? "text-orange-300" : "text-orange-700"}`}>
+                Live map now uses <strong>transaction dots</strong> (no route line). Replay shows the recent {recentTransactionPoints.length} transaction points in sequence.
+              </p>
             </div>
           )}
 

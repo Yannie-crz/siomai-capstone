@@ -119,6 +119,18 @@ export function Dashboard() {
   expenses.forEach((e) => { expensesByCategory[e.category] = (expensesByCategory[e.category] || 0) + e.amount; });
   const colorPalette = ["#f97316", "#ef4444", "#10b981", "#3b82f6", "#a78bfa"];
   const pieData = Object.entries(expensesByCategory).map(([name, value], idx) => ({ name, value, color: colorPalette[idx % colorPalette.length] }));
+  const getLowStockBarMeta = (item: any) => {
+    const current = Math.max(0, Number(item.currentStock) || 0);
+    const reorder = Math.max(0, Number(item.reorderLevel) || 0);
+    const baseline = Math.max(1, Number(item.beginningStock) || 0, reorder * 3);
+    const rawWidth = Math.round((current / baseline) * 100);
+    const width = Math.min(100, Math.max(current > 0 ? 6 : 2, rawWidth));
+
+    if (current === 0) return { width, color: "bg-red-500" };
+    if (current <= reorder) return { width, color: "bg-red-400" };
+    if (reorder > 0 && current <= reorder * 2) return { width, color: "bg-yellow-400" };
+    return { width, color: "bg-green-400" };
+  };
 
   return (
     <div className="p-4 sm:p-6 space-y-6">
@@ -460,10 +472,15 @@ export function Dashboard() {
                   <div key={item.id} className={`${isDark ? 'bg-slate-800 border-red-900' : 'bg-white border-red-100'} rounded-xl px-3 py-2.5 border`}>
                     <p className={`text-sm font-medium ${isDark ? 'text-gray-200' : 'text-gray-700'}`}>{item.name}</p>
                     <div className={`mt-1.5 h-1.5 ${isDark ? 'bg-slate-700' : 'bg-gray-100'} rounded-full overflow-hidden`}>
-                      <div
-                        className="h-full bg-red-400 rounded-full transition-all"
-                        style={{ width: `${Math.min(100, (item.currentStock / item.beginningStock) * 100)}%` }}
-                      />
+                      {(() => {
+                        const bar = getLowStockBarMeta(item);
+                        return (
+                          <div
+                            className={`h-full rounded-full transition-all ${bar.color}`}
+                            style={{ width: `${bar.width}%` }}
+                          />
+                        );
+                      })()}
                     </div>
                     <p className={`text-xs ${isDark ? 'text-red-400' : 'text-red-500'} mt-1`}>{item.currentStock} / {item.beginningStock} {item.unit}</p>
                     <p className={`text-xs ${isDark ? 'text-gray-400' : 'text-gray-400'}`}>Reorder at {item.reorderLevel}</p>
@@ -472,6 +489,28 @@ export function Dashboard() {
               </div>
             </div>
           )}
+
+          <div className="bg-white dark:bg-slate-900 rounded-2xl p-5 shadow-sm border border-gray-100 dark:border-slate-800">
+            <h3 className="font-semibold text-gray-800 dark:text-white mb-1">Analytics Calculation Reference</h3>
+            <p className="text-xs text-gray-400 dark:text-gray-500 mb-4">How dashboard analytics values are computed from live records</p>
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+              {[
+                { title: "Today's Sales", formula: "todaySales = Σ(s.total where saleDate = today)" },
+                { title: "Today's Expenses", formula: "todayExpenses = Σ(e.amount where expenseDate = today)" },
+                { title: "Gross Profit", formula: "grossProfit = todaySales − todayExpenses" },
+                { title: "Sales Trend (%)", formula: "((todaySales − yesterdaySales) ÷ yesterdaySales) × 100" },
+                { title: "Low Stock Count", formula: "count(items where currentStock ≤ reorderLevel)" },
+                { title: "Daily Sales Trend Chart", formula: "perDaySales[d] = Σ(s.total where saleDate = d), last 10 days" },
+                { title: "Best-Selling Products", formula: "unitsSold[product] = Σ(s.quantity), sorted descending" },
+                { title: "Expense Breakdown", formula: "categoryTotal[c] = Σ(e.amount where e.category = c)" },
+              ].map((row) => (
+                <div key={row.title} className="rounded-xl border border-gray-100 dark:border-slate-800 bg-gray-50 dark:bg-slate-950 p-3">
+                  <p className="text-sm font-semibold text-gray-800 dark:text-white">{row.title}</p>
+                  <p className="text-xs text-gray-500 dark:text-gray-400 mt-1 font-mono">{row.formula}</p>
+                </div>
+              ))}
+            </div>
+          </div>
 
           {selectedCart && (
             <CartRouteModal open={modalOpen} onClose={() => { setModalOpen(false); setSelectedCart(null); }} cart={selectedCart} sales={sales} />

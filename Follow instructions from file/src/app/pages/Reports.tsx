@@ -153,16 +153,26 @@ export function Reports() {
 
   if (!isAdmin) return <AccessDenied pageName="Reports" />;
 
+  const cleanSales = sales.filter((s) => {
+    const product = String(s.product || "").trim();
+    const date = s.date ? new Date(s.date).getTime() : NaN;
+    return Boolean(product) && Number.isFinite(date) && Number.isFinite(Number(s.total)) && Number(s.total) >= 0;
+  });
+  const cleanExpenses = expenses.filter((e) => {
+    const date = e.date ? new Date(e.date).getTime() : NaN;
+    return Number.isFinite(date) && Number.isFinite(Number(e.amount)) && Number(e.amount) >= 0;
+  });
+
   // Build daily aggregates from real sales/expenses data (last 10 days)
   const getLabel = (d: Date) => d.toLocaleDateString("en-US", { month: "short", day: "numeric" });
   const days = 10;
   const dayMapSales: Record<string, number> = {};
   const dayMapExpenses: Record<string, number> = {};
-  sales.forEach((s) => { 
+  cleanSales.forEach((s) => {
     const key = s.date.split('T')[0];  // Extract date-only key
     dayMapSales[key] = (dayMapSales[key] || 0) + s.total;
   });
-  expenses.forEach((e) => { 
+  cleanExpenses.forEach((e) => {
     const key = e.date.split('T')[0];  // Extract date-only key
     dayMapExpenses[key] = (dayMapExpenses[key] || 0) + e.amount;
   });
@@ -192,12 +202,12 @@ export function Reports() {
   // Generate live monthly data from last 6 months (optimized: group once)
   const monthlyMapSales: Record<string, number> = {};
   const monthlyMapExpenses: Record<string, number> = {};
-  sales.forEach((s) => {
+  cleanSales.forEach((s) => {
     const sDate = new Date(s.date);
     const monthKey = `${sDate.getFullYear()}-${String(sDate.getMonth() + 1).padStart(2, '0')}`;
     monthlyMapSales[monthKey] = (monthlyMapSales[monthKey] || 0) + s.total;
   });
-  expenses.forEach((e) => {
+  cleanExpenses.forEach((e) => {
     const eDate = new Date(e.date);
     const monthKey = `${eDate.getFullYear()}-${String(eDate.getMonth() + 1).padStart(2, '0')}`;
     monthlyMapExpenses[monthKey] = (monthlyMapExpenses[monthKey] || 0) + e.amount;
@@ -740,11 +750,27 @@ export function Reports() {
         </div>
 
         {/* Formula note */}
-        <div className={`px-4 py-3 ${isDark ? 'bg-slate-800 border-slate-700' : 'bg-blue-50 border-blue-100'} border-t flex items-center gap-2`}>
-          <FileText className={`w-3.5 h-3.5 ${isDark ? 'text-blue-400' : 'text-blue-400'} flex-shrink-0`} />
-          <p className={`text-xs ${isDark ? 'text-blue-300' : 'text-blue-600'}`}>
-            <strong>Formula:</strong> Gross Profit = Total Sales − Total Expenses · Margin = (Gross Profit ÷ Sales) × 100
-          </p>
+        <div className={`px-4 py-4 ${isDark ? 'bg-slate-800 border-slate-700' : 'bg-blue-50 border-blue-100'} border-t`}>
+          <div className="flex items-center gap-2 mb-3">
+            <FileText className={`w-3.5 h-3.5 ${isDark ? 'text-blue-400' : 'text-blue-500'} flex-shrink-0`} />
+            <p className={`text-sm font-semibold ${isDark ? 'text-blue-300' : 'text-blue-700'}`}>Reports Formula Reference</p>
+          </div>
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-2">
+            {[
+              "Data hygiene: use only valid dated rows with non-negative numeric amounts.",
+              "Daily Sales(d) = Σ(s.total where saleDate = d), Daily Expenses(d) = Σ(e.amount where expenseDate = d)",
+              "Weekly Sales = Σ(last 7 daily sales), Weekly Expenses = Σ(last 7 daily expenses)",
+              "Monthly Sales(m) = Σ(s.total where month(s.date)=m), Monthly Expenses(m) = Σ(e.amount where month(e.date)=m)",
+              "Total Sales = Σ(row.sales), Total Expenses = Σ(row.expenses)",
+              "Gross Profit = Total Sales − Total Expenses",
+              "Profit Margin(%) = (Gross Profit ÷ Total Sales) × 100",
+              "Row Margin(%) = ((row.sales − row.expenses) ÷ row.sales) × 100",
+              "Consumables Used Qty = quantityOut − quantityReturned",
+              "Consumables Used Cost = Used Qty × Unit Price",
+            ].map((line, idx) => (
+              <p key={idx} className={`text-xs ${isDark ? 'text-blue-300' : 'text-blue-700'} font-mono`}>{line}</p>
+            ))}
+          </div>
         </div>
       </div>
     </div>

@@ -247,15 +247,15 @@ export function AppProvider({ children }: { children: ReactNode }) {
   }, [inventory, currentUser?.role, addNotification]);
 
   const mapLocationRecord = (l: any): LocationRecord => ({
-    id: l.id,
+    id: Number(l.id),
     userId: l.userId ?? null,
-    lat: l.lat,
-    lng: l.lng,
-    date: l.updatedAt || new Date().toISOString(),
-    location: l.location,
-    coordinates: l.coordinates,
-    sales: l.sales || 0,
-    status: l.status,
+    lat: Number.isFinite(Number(l.lat)) ? Number(l.lat) : undefined,
+    lng: Number.isFinite(Number(l.lng)) ? Number(l.lng) : undefined,
+    date: l.updatedAt || l.date || new Date().toISOString(),
+    location: String(l.location || "Unknown location"),
+    coordinates: String(l.coordinates || ""),
+    sales: Number(l.sales || 0),
+    status: String(l.status || "inactive"),
     quadrantKey: l.quadrantKey,
     updatedAt: l.updatedAt,
     vendorName: l.vendorName ?? null,
@@ -274,6 +274,59 @@ export function AppProvider({ children }: { children: ReactNode }) {
     unit: it.unit ?? 'pcs',
     price: Number(it.price ?? 0),
   });
+
+  const normalizeSaleItem = (row: any): SaleTransaction | null => {
+    const id = Number(row?.id);
+    const date = String(row?.date || row?.createdAt || "");
+    const product = String(row?.product || "").trim();
+    const quantity = Number(row?.quantity ?? 0);
+    const unitPrice = Number(row?.unitPrice ?? row?.unit_price ?? 0);
+    const total = Number(row?.total ?? quantity * unitPrice);
+    if (!Number.isFinite(id) || !Number.isFinite(new Date(date).getTime()) || !product || !Number.isFinite(total) || total < 0) return null;
+    return {
+      id,
+      date,
+      product,
+      quantity: Number.isFinite(quantity) ? quantity : 0,
+      unitPrice: Number.isFinite(unitPrice) ? unitPrice : 0,
+      total,
+      paymentType: String(row?.paymentType || row?.payment_type || "cash"),
+      userId: row?.userId ?? row?.user_id ?? null,
+      cartId: row?.cartId ?? row?.cart_id ?? null,
+      inventoryId: row?.inventoryId ?? row?.inventory_id ?? null,
+    };
+  };
+
+  const normalizeExpenseItem = (row: any): ExpenseRecord | null => {
+    const id = Number(row?.id);
+    const date = String(row?.date || row?.createdAt || "");
+    const amount = Number(row?.amount ?? 0);
+    if (!Number.isFinite(id) || !Number.isFinite(new Date(date).getTime()) || !Number.isFinite(amount) || amount < 0) return null;
+    return {
+      id,
+      date,
+      category: String(row?.category || "other"),
+      description: String(row?.description || ""),
+      amount,
+    };
+  };
+
+  const sanitizeLocationRows = (rows: any[]): LocationRecord[] => {
+    const byId = new Map<number, LocationRecord>();
+    (Array.isArray(rows) ? rows : []).forEach((row) => {
+      const mapped = mapLocationRecord(row);
+      if (!Number.isFinite(Number(mapped.id))) return;
+      const current = byId.get(mapped.id);
+      if (!current) {
+        byId.set(mapped.id, mapped);
+        return;
+      }
+      const mappedAt = new Date(mapped.updatedAt || mapped.date || 0).getTime();
+      const currentAt = new Date(current.updatedAt || current.date || 0).getTime();
+      byId.set(mapped.id, mappedAt >= currentAt ? mapped : current);
+    });
+    return Array.from(byId.values());
+  };
 
   const logLocationSummary = (source: string, locations: any[]) => {
     const rows = Array.isArray(locations) ? locations : [];
@@ -301,7 +354,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
       console.log('[AppContext] Fetched locations:', data);
       logLocationSummary('Initial fetch raw locations', data);
       // adapt DB rows to LocationRecord shape expected by app
-      const mapped = (Array.isArray(data) ? data : []).map(mapLocationRecord);
+      const mapped = sanitizeLocationRows(Array.isArray(data) ? data : []);
       logLocationSummary('Initial fetch mapped locations', mapped);
       setLocationHistory(mapped);
     }).catch((err) => console.error('[AppContext] Fetch locations error:', err));
@@ -368,8 +421,10 @@ export function AppProvider({ children }: { children: ReactNode }) {
 
     // sales
     socket.on('sales:created', (row) => {
-      setSales((prev) => [row, ...prev]);
-      addNotification({ id: `sale-${row.id}`, type: 'sales', text: `Sale recorded: ${row.product} x${row.quantity}` });
+      const normalized = normalizeSaleItem(row);
+      if (!normalized) return;
+      setSales((prev) => [normalized, ...prev]);
+      addNotification({ id: `sale-${normalized.id}`, type: 'sales', text: `Sale recorded: ${normalized.product} x${normalized.quantity}` });
     });
     socket.on('sales:deleted', ({ id }) => {
       setSales((prev) => prev.filter((s) => s.id !== id));
@@ -378,8 +433,10 @@ export function AppProvider({ children }: { children: ReactNode }) {
 
     // expenses
     socket.on('expenses:created', (row) => {
-      setExpenses((prev) => [row, ...prev]);
-      addNotification({ id: `exp-${row.id}`, type: 'expenses', text: `Expense added: ${row.category} ₱${row.amount}` });
+      const normalized = normalizeExpenseItem(row);
+      if (!normalized) return;
+      setExpenses((prev) => [normalized, ...prev]);
+      addNotification({ id: `exp-${normalized.id}`, type: 'expenses', text: `Expense added: ${normalized.category} ₱${normalized.amount}` });
     });
     socket.on('expenses:deleted', ({ id }) => {
       setExpenses((prev) => prev.filter((e) => e.id !== id));
@@ -404,7 +461,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
         role: currentUser.role,
       });
       logLocationSummary('Auth refetch raw locations', data);
-      const mapped = (Array.isArray(data) ? data : []).map(mapLocationRecord);
+      const mapped = sanitizeLocationRows(Array.isArray(data) ? data : []);
       logLocationSummary('Auth refetch mapped locations', mapped);
       setLocationHistory(mapped);
     }).catch((err) => {
@@ -420,8 +477,14 @@ export function AppProvider({ children }: { children: ReactNode }) {
     if (!currentUser) return;
     // fetch inventory, sales, expenses after login (needs auth cookie)
     fetch(`${API_BASE}/api/inventory`, { credentials: 'include' }).then((r) => r.ok ? r.json() : []).then((data) => setInventory(Array.isArray(data) ? data.map(normalizeInventoryItem) : [])).catch(() => {});
-    fetch(`${API_BASE}/api/sales`, { credentials: 'include' }).then((r) => r.ok ? r.json() : []).then((data) => setSales(data)).catch(() => {});
-    fetch(`${API_BASE}/api/expenses`, { credentials: 'include' }).then((r) => r.ok ? r.json() : []).then((data) => setExpenses(data)).catch(() => {});
+    fetch(`${API_BASE}/api/sales`, { credentials: 'include' })
+      .then((r) => r.ok ? r.json() : [])
+      .then((data) => setSales((Array.isArray(data) ? data : []).map(normalizeSaleItem).filter(Boolean) as SaleTransaction[]))
+      .catch(() => {});
+    fetch(`${API_BASE}/api/expenses`, { credentials: 'include' })
+      .then((r) => r.ok ? r.json() : [])
+      .then((data) => setExpenses((Array.isArray(data) ? data : []).map(normalizeExpenseItem).filter(Boolean) as ExpenseRecord[]))
+      .catch(() => {});
   }, [currentUser]);
 
   const login = async (email: string, password: string): Promise<AppUser | null> => {

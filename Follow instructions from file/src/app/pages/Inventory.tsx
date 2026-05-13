@@ -39,6 +39,19 @@ const StatusBadge = ({ item, isDark }: { item: InventoryItem, isDark: boolean })
   return <span className={`px-2 py-0.5 rounded-full text-xs font-medium ${isDark ? "bg-slate-800 text-green-400" : "bg-green-50 text-green-600"}`}>Good</span>;
 };
 
+const getStockBarMeta = (item: InventoryItem) => {
+  const current = Math.max(0, Number(item.currentStock) || 0);
+  const reorder = Math.max(0, Number(item.reorderLevel) || 0);
+  const baseline = Math.max(1, Number(item.beginningStock) || 0, reorder * 3);
+  const rawWidth = Math.round((current / baseline) * 100);
+  const width = Math.min(100, Math.max(current > 0 ? 6 : 2, rawWidth));
+
+  if (current === 0) return { width, color: "bg-red-500" };
+  if (current <= reorder) return { width, color: "bg-red-400" };
+  if (reorder > 0 && current <= reorder * 2) return { width, color: "bg-yellow-400" };
+  return { width, color: "bg-green-400" };
+};
+
 export function Inventory() {
   const { inventory, setInventory, lowStockItems, isAdmin, isVendor, addInventory, updateInventory, deleteInventory } = useApp();
   const [search, setSearch] = useState("");
@@ -252,7 +265,7 @@ export function Inventory() {
               const isEditing = editId === item.id;
               const suggestion = getSuggestion(item);
               const currentItem = isEditing ? { ...item, ...editValues } as InventoryItem : item;
-              const pct = Math.min(100, Math.round((Number(item.currentStock) / Number(item.beginningStock || 1)) * 100));
+              const stockBar = getStockBarMeta(currentItem);
               return (
                 <div key={item.id} className={`rounded-2xl border border-gray-100 dark:border-slate-800 p-4 ${Number(item.currentStock) <= Number(item.reorderLevel) ? isDark ? "bg-slate-800/50" : "bg-red-50/30" : isDark ? "bg-slate-950" : "bg-gray-50"}`}>
                   <div className="flex items-start justify-between gap-3">
@@ -289,8 +302,8 @@ export function Inventory() {
                           </span>
                           <div className="mt-1 h-1.5 bg-gray-100 dark:bg-slate-800 rounded-full overflow-hidden">
                             <div
-                              className={`h-full rounded-full ${pct <= 25 ? "bg-red-400" : pct <= 50 ? "bg-yellow-400" : "bg-green-400"}`}
-                              style={{ width: `${pct}%` }}
+                              className={`h-full rounded-full ${stockBar.color}`}
+                              style={{ width: `${stockBar.width}%` }}
                             />
                           </div>
                         </div>
@@ -379,7 +392,7 @@ export function Inventory() {
                 const isEditing = editId === item.id;
                 const suggestion = getSuggestion(item);
                 const currentItem = isEditing ? { ...item, ...editValues } as InventoryItem : item;
-                const pct = Math.min(100, Math.round((item.currentStock / item.beginningStock) * 100));
+                const stockBar = getStockBarMeta(currentItem);
 
                 return (
                   <tr key={item.id} className={`hover:bg-gray-50 dark:hover:bg-slate-800 dark:bg-slate-950 transition-colors ${Number(item.currentStock) <= Number(item.reorderLevel) ? isDark ? "bg-slate-800/30" : "bg-red-50/20" : ""}`}>
@@ -415,8 +428,8 @@ export function Inventory() {
                           </span>
                           <div className="mt-1 w-16 h-1.5 bg-gray-100 dark:bg-slate-800 rounded-full overflow-hidden">
                             <div
-                              className={`h-full rounded-full ${pct <= 25 ? "bg-red-400" : pct <= 50 ? "bg-yellow-400" : "bg-green-400"}`}
-                              style={{ width: `${pct}%` }}
+                              className={`h-full rounded-full ${stockBar.color}`}
+                              style={{ width: `${stockBar.width}%` }}
                             />
                           </div>
                         </div>

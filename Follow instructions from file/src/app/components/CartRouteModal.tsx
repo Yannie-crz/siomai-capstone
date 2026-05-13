@@ -1,5 +1,4 @@
 import React, { useEffect, useRef, useState } from "react";
-const API_BASE = import.meta.env.VITE_API_BASE || "http://localhost:4000";
 import { X, MapPin } from "lucide-react";
 
 // This component attempts to dynamically load react-leaflet at runtime.
@@ -9,8 +8,6 @@ export default function CartRouteModal({ open, onClose, cart, sales }: any) {
   const [playIndex, setPlayIndex] = useState(0);
   const [playing, setPlaying] = useState(false);
   const [RL, setRL] = useState<any>(null);
-  const [routeLatLngs, setRouteLatLngs] = useState<Array<[number, number]> | null>(null);
-  const [leafletCssLoaded, setLeafletCssLoaded] = useState(false);
   const timerRef = useRef<number | null>(null);
 
   useEffect(() => {
@@ -24,7 +21,6 @@ export default function CartRouteModal({ open, onClose, cart, sales }: any) {
         link.rel = 'stylesheet';
         link.href = 'https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.css';
         document.head.appendChild(link);
-        setLeafletCssLoaded(true);
       } catch (e) {
         // ignore
       }
@@ -55,42 +51,6 @@ export default function CartRouteModal({ open, onClose, cart, sales }: any) {
 
   useEffect(() => { setPlayIndex(0); setPlaying(false); }, [cart]);
 
-  // Try to fetch a routed path from the server proxy which in turn calls a routing provider.
-  // This effect must be at component level, not conditionally inside the RL block
-  useEffect(() => {
-    if (!RL || !cart?.path || cart.path.length < 2) {
-      setRouteLatLngs(null);
-      return;
-    }
-    let cancelled = false;
-    const fetchRoute = async () => {
-      const path = cart.path;
-      try {
-        const coords = path.map((p: any) => `${Number(p.lng)},${Number(p.lat)}`).join(';');
-        const url = `${API_BASE}/api/route?coords=${encodeURIComponent(coords)}`;
-        const res = await fetch(url, { credentials: 'include' });
-        if (!res.ok) {
-          // fallback
-          if (!cancelled) setRouteLatLngs(null);
-          return;
-        }
-        const json = await res.json();
-        const coordsGeo = json?.routes?.[0]?.geometry?.coordinates || json?.raw?.routes?.[0]?.geometry?.coordinates;
-        if (Array.isArray(coordsGeo) && coordsGeo.length > 0) {
-          const latlng = coordsGeo.map((c: any) => [Number(c[1]), Number(c[0])]);
-          if (!cancelled) setRouteLatLngs(latlng);
-        } else {
-          if (!cancelled) setRouteLatLngs(null);
-        }
-      } catch (e) {
-        if (!cancelled) setRouteLatLngs(null);
-      }
-    };
-
-    fetchRoute();
-    return () => { cancelled = true; };
-  }, [RL, cart]);
-
   if (!open || !cart) return null;
   const path = cart.path || [];
 
@@ -98,7 +58,6 @@ export default function CartRouteModal({ open, onClose, cart, sales }: any) {
   if (RL) {
     const MapContainer = RL.MapContainer;
     const TileLayer = RL.TileLayer;
-    const Polyline = RL.Polyline;
     const CircleMarker = RL.CircleMarker;
     const useMap = RL.useMap;
 
@@ -136,12 +95,6 @@ export default function CartRouteModal({ open, onClose, cart, sales }: any) {
               <MapContainer style={{ height: 320, width: '100%' }} center={latlngs[latlngs.length-1] || [14.6565, 121.0322]} zoom={13} scrollWheelZoom={false}>
                 <TileLayer url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png" />
                 <FitBounds path={path} />
-                {/* If a routed polyline is available, draw it; otherwise draw straight connections between recorded points. */}
-                {routeLatLngs ? (
-                  <Polyline positions={routeLatLngs} pathOptions={{ color: '#f97316', weight: 4 }} />
-                ) : (
-                  <Polyline positions={latlngs} pathOptions={{ color: '#f97316', weight: 4 }} />
-                )}
                 {latlngs.slice(0, playIndex+1).map((ll: any, i: number) => (
                   <CircleMarker key={i} center={ll} radius={i === playIndex ? 7 : 4} pathOptions={{ color: i === playIndex ? '#10b981' : '#f97316' }} />
                 ))}
@@ -150,7 +103,7 @@ export default function CartRouteModal({ open, onClose, cart, sales }: any) {
 
             <div className="mt-3 flex items-center gap-3">
               <button onClick={() => { setPlaying(!playing); }} className="px-3 py-2 rounded-xl bg-orange-500 text-white text-sm">
-                {playing ? 'Pause' : 'Play Route'}
+                {playing ? 'Pause' : 'Play Dots'}
               </button>
               <div className="text-sm text-gray-600 dark:text-gray-400 dark:text-gray-500">Point {Math.min(playIndex+1, path.length)} / {path.length}</div>
               <div className="ml-auto text-xs text-gray-500 dark:text-gray-400 dark:text-gray-500">Last: {cart.lastLocation?.updatedAt ? new Date(cart.lastLocation.updatedAt).toLocaleString() : (path.length ? new Date(path[path.length-1].createdAt).toLocaleString() : '—')}</div>
@@ -214,7 +167,6 @@ export default function CartRouteModal({ open, onClose, cart, sales }: any) {
     return { x, y };
   };
   const points = coords.map((c: any) => toXY(c.lat, c.lng));
-  const d = points.map((p: any, i: number) => `${i === 0 ? 'M' : 'L'} ${p.x} ${p.y}`).join(' ');
 
   return (
     <div className="fixed inset-0 z-60 flex items-center justify-center p-4">
@@ -237,7 +189,6 @@ export default function CartRouteModal({ open, onClose, cart, sales }: any) {
           <div className="rounded-lg overflow-hidden border border-gray-100 dark:border-slate-800">
             <svg width="100%" height="260" viewBox={`0 0 560 260`} xmlns="http://www.w3.org/2000/svg">
               <rect x="0" y="0" width="560" height="260" fill="#f8fafc" />
-              <path d={d} fill="none" stroke="#f97316" strokeWidth={3} strokeLinecap="round" strokeLinejoin="round" />
               {points.map((p: any, i: number) => (
                 <circle key={i} cx={p.x} cy={p.y} r={i === 0 || i === points.length - 1 ? 5 : 3} fill={i === points.length - 1 ? '#10b981' : '#f97316'} />
               ))}
