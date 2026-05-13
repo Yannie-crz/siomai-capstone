@@ -88,6 +88,130 @@ export function Forecasting() {
   const weeklyProjection = liveWeeklyForecast.reduce((s, d) => s + d.demand, 0);
   const monthlyProjection = avgDailySales * 30;
 
+  // Known forecasting algorithms based on daily historical sales totals
+  const dailyValues = historical.map((h) => Number(h.value) || 0);
+  const forecastHorizon = 7;
+  const fallbackDailyForecast = Math.max(0, Math.round(avgDailySales || dailyValues[dailyValues.length - 1] || 0));
+  const futureDayLabels = Array.from({ length: forecastHorizon }).map((_, i) => {
+    const d = new Date();
+    d.setDate(today.getDate() + i + 1);
+    return dayNames[d.getDay()];
+  });
+
+  // ARIMA(1,1,0) with lightweight coefficient estimation from differenced series
+  const arimaForecast = (() => {
+    if (dailyValues.length < 3) return Array.from({ length: forecastHorizon }, () => fallbackDailyForecast);
+    const diff = dailyValues.slice(1).map((v, i) => v - dailyValues[i]);
+    if (diff.length < 2) return Array.from({ length: forecastHorizon }, () => fallbackDailyForecast);
+
+    let num = 0;
+    let den = 0;
+    for (let t = 1; t < diff.length; t++) {
+      num += diff[t] * diff[t - 1];
+      den += diff[t - 1] * diff[t - 1];
+    }
+    const phiRaw = den !== 0 ? num / den : 0;
+    const phi = Math.max(-0.99, Math.min(0.99, Number.isFinite(phiRaw) ? phiRaw : 0));
+
+    let prevLevel = dailyValues[dailyValues.length - 1];
+    let prevDiff = diff[diff.length - 1];
+    const out: number[] = [];
+    for (let i = 0; i < forecastHorizon; i++) {
+      const nextDiff = phi * prevDiff;
+      const nextLevel = prevLevel + nextDiff;
+      out.push(Math.max(0, Math.round(nextLevel)));
+      prevLevel = nextLevel;
+      prevDiff = nextDiff;
+    }
+    return out;
+  })();
+
+  // SARIMA(1,1,0)(1,0,0,7) with weekly seasonality term
+  const sarimaForecast = (() => {
+    if (dailyValues.length < 10) return arimaForecast;
+    const diff = dailyValues.slice(1).map((v, i) => v - dailyValues[i]);
+    if (diff.length < 8) return arimaForecast;
+
+    let sumX1X1 = 0;
+    let sumX1X2 = 0;
+    let sumX2X2 = 0;
+    let sumX1Y = 0;
+    let sumX2Y = 0;
+    let samples = 0;
+
+    for (let t = 7; t < diff.length; t++) {
+      const x1 = diff[t - 1];
+      const x2 = diff[t - 7];
+      const y = diff[t];
+      sumX1X1 += x1 * x1;
+      sumX1X2 += x1 * x2;
+      sumX2X2 += x2 * x2;
+      sumX1Y += x1 * y;
+      sumX2Y += x2 * y;
+      samples += 1;
+    }
+
+    if (samples < 3) return arimaForecast;
+
+    const det = sumX1X1 * sumX2X2 - sumX1X2 * sumX1X2;
+    if (!Number.isFinite(det) || Math.abs(det) < 1e-9) return arimaForecast;
+
+    const phiRaw = (sumX1Y * sumX2X2 - sumX1X2 * sumX2Y) / det;
+    const seasonalPhiRaw = (sumX1X1 * sumX2Y - sumX1X2 * sumX1Y) / det;
+    const phi = Math.max(-0.99, Math.min(0.99, Number.isFinite(phiRaw) ? phiRaw : 0));
+    const seasonalPhi = Math.max(-0.99, Math.min(0.99, Number.isFinite(seasonalPhiRaw) ? seasonalPhiRaw : 0));
+
+    const diffHistory = [...diff];
+    let prevLevel = dailyValues[dailyValues.length - 1];
+    const out: number[] = [];
+
+    for (let i = 0; i < forecastHorizon; i++) {
+      const lastIdx = diffHistory.length - 1;
+      const lag1 = diffHistory[lastIdx] ?? 0;
+      const lag7 = diffHistory[lastIdx - 6] ?? 0;
+      const nextDiff = phi * lag1 + seasonalPhi * lag7;
+      diffHistory.push(nextDiff);
+      const nextLevel = prevLevel + nextDiff;
+      out.push(Math.max(0, Math.round(nextLevel)));
+      prevLevel = nextLevel;
+    }
+    return out;
+  })();
+
+  const knownAlgorithmForecasts = [
+    {
+      name: "ARIMA(1,1,0)",
+      nextDay: arimaForecast[0] ?? fallbackDailyForecast,
+      next7Days: arimaForecast.reduce((sum, v) => sum + v, 0),
+      detail: "Autoregressive differenced trend",
+      color: "text-blue-600 dark:text-blue-400",
+      bg: "bg-blue-50 dark:bg-slate-800",
+    },
+    {
+      name: "SARIMA(1,1,0)(1,0,0,7)",
+      nextDay: sarimaForecast[0] ?? fallbackDailyForecast,
+      next7Days: sarimaForecast.reduce((sum, v) => sum + v, 0),
+      detail: "Weekly seasonality-aware ARIMA",
+      color: "text-green-600 dark:text-green-400",
+      bg: "bg-green-50 dark:bg-slate-800",
+    },
+  ];
+
+  const algorithmForecastChart = [
+    ...historical.slice(-10).map((h) => ({
+      date: new Date(h.date).toLocaleDateString("en-US", { month: "short", day: "numeric" }),
+      actual: h.value,
+      arima: null as number | null,
+      sarima: null as number | null,
+    })),
+    ...futureDayLabels.map((label, idx) => ({
+      date: label,
+      actual: null as number | null,
+      arima: arimaForecast[idx] ?? fallbackDailyForecast,
+      sarima: sarimaForecast[idx] ?? fallbackDailyForecast,
+    })),
+  ];
+
   // Compute best day from average DAILY revenue per weekday (not per transaction).
   const salesByDayOfWeek: Record<string, { total: number; count: number }> = {};
   historical.forEach((h) => {
@@ -244,6 +368,45 @@ export function Forecasting() {
             </BarChart>
           </ResponsiveContainer>
         </div>
+      </div>
+
+      {/* Known Forecasting Algorithms */}
+      <div className="bg-white dark:bg-slate-900 rounded-2xl p-5 shadow-sm dark:shadow-slate-950 border border-gray-100 dark:border-slate-800">
+        <div className="flex items-center gap-2 mb-1">
+          <TrendingUp className="w-4 h-4 text-blue-500" />
+          <h3 className="font-semibold text-gray-800 dark:text-white">Known Forecasting Algorithms</h3>
+        </div>
+        <p className="text-xs text-gray-400 dark:text-gray-500 mb-4">
+          Additional algorithm-based forecasts using your daily sales history (ARIMA + SARIMA)
+        </p>
+
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-3 mb-4">
+          {knownAlgorithmForecasts.map((algo) => (
+            <div key={algo.name} className={`rounded-xl p-4 border border-gray-100 dark:border-slate-700 ${algo.bg}`}>
+              <p className="text-sm font-semibold text-gray-800 dark:text-white">{algo.name}</p>
+              <p className={`text-lg font-bold mt-1 ${algo.color}`}>₱{algo.nextDay.toLocaleString()}</p>
+              <p className="text-xs text-gray-500 dark:text-gray-400">Next-day forecast</p>
+              <p className="text-xs text-gray-500 dark:text-gray-400 mt-2">7-day projection: <span className="font-semibold">₱{algo.next7Days.toLocaleString()}</span></p>
+              <p className="text-xs text-gray-400 dark:text-gray-500 mt-1">{algo.detail}</p>
+            </div>
+          ))}
+        </div>
+
+        <ResponsiveContainer width="100%" height={220}>
+          <LineChart data={algorithmForecastChart}>
+            <CartesianGrid strokeDasharray="3 3" stroke={isDark ? "#475569" : "#f3f4f6"} />
+            <XAxis dataKey="date" tick={{ fontSize: 10, fill: isDark ? "#9ca3af" : "#9ca3af" }} />
+            <YAxis tick={{ fontSize: 10, fill: isDark ? "#9ca3af" : "#9ca3af" }} tickFormatter={(v) => `₱${v}`} />
+            <Tooltip
+              contentStyle={{ borderRadius: "12px", border: "none", boxShadow: "0 4px 20px rgba(0,0,0,0.1)", fontSize: 12, backgroundColor: isDark ? "#1e293b" : "#ffffff", color: isDark ? "#f1f5f9" : "#1f2937" }}
+              formatter={(val, name) => [`₱${Number(val).toLocaleString()}`, name === "actual" ? "Actual" : name === "arima" ? "ARIMA(1,1,0)" : "SARIMA(1,1,0)(1,0,0,7)"]}
+            />
+            <Legend iconType="circle" iconSize={8} wrapperStyle={{ fontSize: 11, color: isDark ? "#d1d5db" : "#000000" }} />
+            <Line type="monotone" dataKey="actual" stroke="#f97316" strokeWidth={2.5} dot={{ fill: "#f97316", r: 3 }} connectNulls={false} name="actual" />
+            <Line type="monotone" dataKey="arima" stroke="#3b82f6" strokeWidth={2} strokeDasharray="5 5" dot={{ fill: "#3b82f6", r: 2 }} name="arima" />
+            <Line type="monotone" dataKey="sarima" stroke="#10b981" strokeWidth={2} strokeDasharray="5 5" dot={{ fill: "#10b981", r: 2 }} name="sarima" />
+          </LineChart>
+        </ResponsiveContainer>
       </div>
 
       {/* Revenue by Area */}
