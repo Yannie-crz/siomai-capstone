@@ -745,47 +745,50 @@ export function Dispatch() {
                         const isUnavailable = !item.inventoryId || maxQty <= 0;
 
                         return (
-                        <div key={item.itemName} className="flex flex-col sm:flex-row sm:items-center gap-3 p-3 border rounded-lg">
-                          <input
-                            type="checkbox"
-                            checked={itemChecks[item.itemName] ?? true}
-                            disabled={isUnavailable || isRequired}
-                            onChange={(e) => {
-                              const checked = e.target.checked;
-                              setItemChecks((prev) => ({ ...prev, [item.itemName]: checked }));
-                              setDispatchItems((prev) => prev.map((i) =>
-                                i.itemName === item.itemName
-                                  ? {
-                                      ...i,
-                                      quantityOut: checked
-                                        ? Math.min(maxQty, Math.max(i.quantityOut, getDefaultQty(i.itemName), minQty))
-                                        : 0,
-                                    }
-                                  : i
-                              ));
-                            }}
-                            className="mt-1 sm:mt-0"
-                          />
-                          <div className="flex-1">
-                            <p className="font-medium">{item.itemName}</p>
-                            <p className="text-sm text-muted-foreground">
-                              ₱{item.unitPrice} per {item.unit}
-                            </p>
-                            {isRequired && (
-                              <p className="text-xs text-blue-600">
-                                Required per dispatch (min {requiredMinQty} {item.unit})
+                        <div key={item.itemName} className="p-3 border rounded-lg sm:grid sm:grid-cols-[auto_minmax(0,1fr)_auto] sm:items-center sm:gap-3">
+                          <div className="flex items-start gap-3 sm:contents">
+                            <input
+                              type="checkbox"
+                              checked={itemChecks[item.itemName] ?? true}
+                              disabled={isUnavailable || isRequired}
+                              onChange={(e) => {
+                                const checked = e.target.checked;
+                                setItemChecks((prev) => ({ ...prev, [item.itemName]: checked }));
+                                setDispatchItems((prev) => prev.map((i) =>
+                                  i.itemName === item.itemName
+                                    ? {
+                                        ...i,
+                                        quantityOut: checked
+                                          ? Math.min(maxQty, Math.max(i.quantityOut, getDefaultQty(i.itemName), minQty))
+                                          : 0,
+                                      }
+                                    : i
+                                ));
+                              }}
+                              className="mt-1 shrink-0 sm:mt-0 sm:self-center"
+                            />
+                            <div className="min-w-0 flex-1">
+                              <p className="font-medium break-words">{item.itemName}</p>
+                              <p className="text-sm text-muted-foreground">
+                                ₱{item.unitPrice} per {item.unit}
                               </p>
-                            )}
-                            <p className={`text-xs ${isUnavailable ? 'text-red-500' : 'text-muted-foreground'}`}>
-                              {item.inventoryId
-                                ? `Available: ${maxQty} ${item.unit}`
-                                : 'Not linked to inventory'}
-                            </p>
+                              {isRequired && (
+                                <p className="text-xs text-blue-600">
+                                  Required per dispatch (min {requiredMinQty} {item.unit})
+                                </p>
+                              )}
+                              <p className={`text-xs ${isUnavailable ? 'text-red-500' : 'text-muted-foreground'}`}>
+                                {item.inventoryId
+                                  ? `Available: ${maxQty} ${item.unit}`
+                                  : 'Not linked to inventory'}
+                              </p>
+                            </div>
                           </div>
-                          <div className="flex flex-wrap items-center gap-2 justify-between sm:justify-end">
+                          <div className="mt-3 grid grid-cols-[2.5rem_minmax(4rem,1fr)_2.5rem] items-center gap-2 sm:mt-0 sm:flex sm:justify-end">
                             <Button
                               variant="outline"
                               size="icon"
+                              className="h-10 w-10 shrink-0"
                               disabled={!itemChecks[item.itemName] || isUnavailable || (isRequired && item.quantityOut <= minQty)}
                               onClick={() => {
                                 setDispatchItems(prev => prev.map(i => 
@@ -810,11 +813,12 @@ export function Dispatch() {
                                   i.itemName === item.itemName ? { ...i, quantityOut: next } : i
                                 ));
                               }}
-                              className="w-20 text-center"
+                              className="h-10 min-w-0 text-center sm:w-20"
                             />
                             <Button
                               variant="outline"
                               size="icon"
+                              className="h-10 w-10 shrink-0"
                               disabled={!itemChecks[item.itemName] || isUnavailable || item.quantityOut >= maxQty}
                               onClick={() => {
                                 setDispatchItems(prev => prev.map(i =>

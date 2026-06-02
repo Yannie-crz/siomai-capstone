@@ -1626,36 +1626,6 @@ app.post('/api/dispatches', requireAuth, async (req, res) => {
     return res.status(400).json({ error: 'At least one item with quantity greater than 0 is required' });
   }
 
-  const normalizeDispatchItemName = (value) => String(value || '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
-  const requiredConsumables = [
-    { label: 'LPG Gas Tank', minQty: 1, aliases: ['lpg', 'lpg gas tank', 'gas tank'] },
-    { label: 'Cooking Oil', minQty: 5, aliases: ['cooking oil'] },
-    { label: 'Engine Oil', minQty: 1, aliases: ['engine oil', 'motor oil'] },
-  ];
-
-  const requiredMissing = [];
-  for (const required of requiredConsumables) {
-    const totalQty = normalizedItems
-      .filter((item) => {
-        const itemKey = normalizeDispatchItemName(item.itemName);
-        return required.aliases.some((alias) => {
-          const aliasKey = normalizeDispatchItemName(alias);
-          return itemKey === aliasKey || itemKey.includes(aliasKey) || aliasKey.includes(itemKey);
-        });
-      })
-      .reduce((sum, item) => sum + Number(item.quantityOut || 0), 0);
-
-    if (totalQty < required.minQty) {
-      requiredMissing.push(`${required.label} (required minimum: ${required.minQty})`);
-    }
-  }
-
-  if (requiredMissing.length > 0) {
-    return res.status(400).json({
-      error: `Required consumables missing or below minimum: ${requiredMissing.join(', ')}`,
-    });
-  }
-  
   try {
     const { data: cartInUse, error: cartInUseErr } = await supabase
       .from('cart_dispatches')
