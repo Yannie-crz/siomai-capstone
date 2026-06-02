@@ -74,7 +74,16 @@ const MultiCartMap = ({
   const labelMarkersRef = useRef<any[]>([]);
 
   useEffect(() => {
-    if (!mapRef.current || locations.length === 0) return;
+    const validLocations = locations.filter((loc) =>
+      Number.isFinite(Number(loc.lat)) && Number.isFinite(Number(loc.lng))
+    );
+    const validTransactionPoints = transactionPoints.filter((point) =>
+      Number.isFinite(Number(point.lat)) && Number.isFinite(Number(point.lng))
+    );
+
+    if (!mapRef.current || validLocations.length === 0) return;
+
+    let cancelled = false;
 
     // Check if Leaflet is already loaded
     if (!(window as any).L) {
@@ -94,7 +103,7 @@ const MultiCartMap = ({
 
     function initializeMap() {
       const L = (window as any).L;
-      if (!L || !mapRef.current) return;
+      if (!L || !mapRef.current || cancelled) return;
 
       // Destroy existing map if it exists
       if (mapInstanceRef.current) {
@@ -103,8 +112,13 @@ const MultiCartMap = ({
       }
 
       // Create new map
-      const map = L.map(mapRef.current).setView([locations[0].lat, locations[0].lng], 13);
+      const map = L.map(mapRef.current).setView([validLocations[0].lat, validLocations[0].lng], 13);
       mapInstanceRef.current = map;
+      window.setTimeout(() => {
+        if (!cancelled && mapInstanceRef.current === map) {
+          map.invalidateSize();
+        }
+      }, 50);
 
       L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
         maxZoom: 19,
@@ -121,7 +135,7 @@ const MultiCartMap = ({
       if (showGrid) {
         const rows = Math.ceil((GRID_CONFIG.maxLat - GRID_CONFIG.minLat) / GRID_CONFIG.cellSize);
         const cols = Math.ceil((GRID_CONFIG.maxLng - GRID_CONFIG.minLng) / GRID_CONFIG.cellSize);
-        const activeQuadrants = new Set(locations.map((loc) => getQuadrantKey(loc.lat, loc.lng)));
+        const activeQuadrants = new Set(validLocations.map((loc) => getQuadrantKey(loc.lat, loc.lng)));
 
         for (let row = 0; row < rows; row++) {
           for (let col = 0; col < cols; col++) {
@@ -161,7 +175,7 @@ const MultiCartMap = ({
         iconSize: [26, 26],
         iconAnchor: [13, 13],
       });
-      locations.forEach((loc) => {
+      validLocations.forEach((loc) => {
         const marker = L.marker([loc.lat, loc.lng], { title: loc.label, icon: cartIcon }).addTo(map);
         marker.bindPopup(`
           <div style="font-size: 12px;">
@@ -172,9 +186,9 @@ const MultiCartMap = ({
         markers.push(marker);
       });
 
-      const visiblePoints = transactionPoints.slice(
+      const visiblePoints = validTransactionPoints.slice(
         0,
-        Math.max(0, Math.min(transactionPoints.length, replayStep ?? transactionPoints.length))
+        Math.max(0, Math.min(validTransactionPoints.length, replayStep ?? validTransactionPoints.length))
       );
       visiblePoints.forEach((point, idx) => {
         const isLatest = idx === visiblePoints.length - 1;
@@ -217,6 +231,7 @@ const MultiCartMap = ({
     }
 
     return () => {
+      cancelled = true;
       if (overlayRef.current) {
         overlayRef.current.remove();
         overlayRef.current = null;

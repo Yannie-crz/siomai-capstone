@@ -31,6 +31,16 @@ export default function CartRouteModal({ open, onClose, cart, sales }: any) {
   }, []);
 
   useEffect(() => {
+    if (!open) {
+      setPlaying(false);
+      if (timerRef.current) {
+        window.clearInterval(timerRef.current);
+        timerRef.current = null;
+      }
+    }
+  }, [open]);
+
+  useEffect(() => {
     if (!playing) {
       if (timerRef.current) { window.clearInterval(timerRef.current); timerRef.current = null; }
       return;
@@ -64,14 +74,27 @@ export default function CartRouteModal({ open, onClose, cart, sales }: any) {
     function FitBounds({ path }: any) {
       const map = useMap();
       useEffect(() => {
-        if (!path || path.length === 0) return;
-        const latlngs = path.map((p: any) => [Number(p.lat), Number(p.lng)]);
-        map.fitBounds(latlngs, { padding: [20, 20] });
+        const validLatLngs = (path || [])
+          .map((p: any) => [Number(p.lat), Number(p.lng)])
+          .filter(([lat, lng]: number[]) => Number.isFinite(lat) && Number.isFinite(lng));
+
+        const resizeTimer = window.setTimeout(() => {
+          map.invalidateSize();
+          if (validLatLngs.length > 0) {
+            map.fitBounds(validLatLngs, { padding: [20, 20] });
+          }
+        }, 50);
+
+        return () => window.clearTimeout(resizeTimer);
       }, [map, path]);
       return null;
     }
 
-    const latlngs = path.map((p: any) => [Number(p.lat), Number(p.lng)]);
+    const latlngs = path
+      .map((p: any) => [Number(p.lat), Number(p.lng)])
+      .filter(([lat, lng]: number[]) => Number.isFinite(lat) && Number.isFinite(lng));
+    const center = latlngs[latlngs.length - 1] || [14.6565, 121.0322];
+    const visibleLatLngs = latlngs.slice(0, Math.min(playIndex + 1, latlngs.length));
 
     return (
       <div className="fixed inset-0 z-60 flex items-center justify-center p-4">
@@ -92,10 +115,10 @@ export default function CartRouteModal({ open, onClose, cart, sales }: any) {
 
           <div className="p-4">
             <div className="rounded-lg overflow-hidden border border-gray-100 dark:border-slate-800">
-              <MapContainer style={{ height: 320, width: '100%' }} center={latlngs[latlngs.length-1] || [14.6565, 121.0322]} zoom={13} scrollWheelZoom={false}>
+              <MapContainer key={cart.id || cart.vendorId || 'route-map'} style={{ height: 320, width: '100%' }} center={center} zoom={13} scrollWheelZoom={false}>
                 <TileLayer url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png" />
                 <FitBounds path={path} />
-                {latlngs.slice(0, playIndex+1).map((ll: any, i: number) => (
+                {visibleLatLngs.map((ll: any, i: number) => (
                   <CircleMarker key={i} center={ll} radius={i === playIndex ? 7 : 4} pathOptions={{ color: i === playIndex ? '#10b981' : '#f97316' }} />
                 ))}
               </MapContainer>
