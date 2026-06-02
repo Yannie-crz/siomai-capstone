@@ -1089,10 +1089,16 @@ app.post('/api/sales', requireAuth, async (req, res) => {
     }
 
     let activeDispatch = null;
+    let activeDispatchItemForSale = null;
     if (req.user.role !== 'admin') {
       const { data: dispatchRow, error: dispatchErr } = await supabase
         .from('cart_dispatches')
-        .select('id, cart_id, cart:carts!cart_dispatches_cart_id_fkey(id, name)')
+        .select(`
+          id,
+          cart_id,
+          cart:carts!cart_dispatches_cart_id_fkey(id, name),
+          dispatch_items(id, inventory_id, item_name, quantity_out, quantity_sold, actual_revenue)
+        `)
         .eq('vendor_id', resolvedUserId)
         .eq('status', 'dispatched')
         .order('dispatch_time', { ascending: false })
@@ -1116,6 +1122,31 @@ app.post('/api/sales', requireAuth, async (req, res) => {
     const resolvedCartId = req.user.role === 'admin'
       ? normalizedCartId
       : Number(activeDispatch?.cart_id || 0) || null;
+
+    if (req.user.role !== 'admin') {
+      const productKey = canonicalizeProduct(resolvedProductName);
+      const dispatchItems = Array.isArray(activeDispatch?.dispatch_items)
+        ? activeDispatch.dispatch_items
+        : [];
+
+      activeDispatchItemForSale = dispatchItems.find((item) =>
+        (invItem?.id && Number(item.inventory_id) === Number(invItem.id)) ||
+        (item.item_name && canonicalizeProduct(item.item_name) === productKey)
+      ) || null;
+
+      if (!activeDispatchItemForSale) {
+        return res.status(403).json({ error: 'Selected product is not loaded on your active dispatch' });
+      }
+
+      const quantityOut = Number(activeDispatchItemForSale.quantity_out || 0);
+      const quantitySold = Number(activeDispatchItemForSale.quantity_sold || 0);
+      const remainingQty = Math.max(0, quantityOut - quantitySold);
+      if (Number(quantity || 0) > remainingQty) {
+        return res.status(400).json({
+          error: `Insufficient dispatched stock for ${activeDispatchItemForSale.item_name}: requested ${quantity}, remaining ${remainingQty}`,
+        });
+      }
+    }
 
     const { data: locRow, error: locErr } = await supabase
       .from('locations')
@@ -1218,55 +1249,26 @@ app.post('/api/sales', requireAuth, async (req, res) => {
       }
     }
 
-    // Reduce dispatch load-out quantities for active cart
-    if (resolvedCartId) {
-      const { data: dispatch } = await supabase
-        .from('cart_dispatches')
-        .select('id')
-        .eq('vendor_id', resolvedUserId)
-        .eq('cart_id', resolvedCartId)
-        .eq('status', 'dispatched')
-        .order('dispatch_time', { ascending: false })
-        .limit(1)
-        .maybeSingle();
-
-      if (dispatch?.id) {
-        const { data: dItems } = await supabase
-          .from('dispatch_items')
-          .select('id, inventory_id, item_name, quantity_out, quantity_sold, actual_revenue')
-          .eq('dispatch_id', dispatch.id);
-
-        if (Array.isArray(dItems) && dItems.length > 0) {
-          const lowerName = canonicalizeProduct(resolvedProductName);
-          const match = dItems.find((i) =>
-            (invItem?.id && i.inventory_id === invItem.id) ||
-            (i.item_name && canonicalizeProduct(i.item_name) === lowerName)
-          );
-
-          if (match) {
-            const currentSold = Number(match.quantity_sold || 0);
-            const nextSold = Math.min(
-              Number(match.quantity_out || 0),
-              currentSold + Number(quantity || 0)
-            );
-            const nextRevenue = Number(match.actual_revenue || 0) + Number(total || 0);
-            await supabase
-              .from('dispatch_items')
-              .update({ quantity_sold: nextSold, actual_revenue: nextRevenue })
-              .eq('id', match.id);
-            try {
-              // Notify vendor and admin that dispatch item was updated due to a sale
-              emitToUserAndAdmin(resolvedUserId, 'dispatch:updated', {
-                dispatchId: dispatch.id,
-                itemId: match.id,
-                quantitySold: nextSold,
-                actualRevenue: nextRevenue
-              });
-            } catch (e) {
-              console.warn('[sales] emit dispatch:updated failed', e);
-            }
-          }
-        }
+    // Reduce dispatch load-out quantities for vendor sales.
+    if (activeDispatch?.id && activeDispatchItemForSale?.id) {
+      const currentSold = Number(activeDispatchItemForSale.quantity_sold || 0);
+      const nextSold = currentSold + Number(quantity || 0);
+      const nextRevenue = Number(activeDispatchItemForSale.actual_revenue || 0) + Number(total || 0);
+      await supabase
+        .from('dispatch_items')
+        .update({ quantity_sold: nextSold, actual_revenue: nextRevenue })
+        .eq('dispatch_id', activeDispatch.id)
+        .eq('id', activeDispatchItemForSale.id);
+      try {
+        // Notify vendor and admin that dispatch item was updated due to a sale
+        emitToUserAndAdmin(resolvedUserId, 'dispatch:updated', {
+          dispatchId: activeDispatch.id,
+          itemId: activeDispatchItemForSale.id,
+          quantitySold: nextSold,
+          actualRevenue: nextRevenue
+        });
+      } catch (e) {
+        console.warn('[sales] emit dispatch:updated failed', e);
       }
     }
     
@@ -1370,13 +1372,18 @@ app.get('/api/route', requireAuth, async (req, res) => {
   try {
     const coords = String(req.query.coords || '').trim();
     if (!coords) return res.status(400).json({ error: 'coords query parameter required (lng,lat;lng,lat;...)' });
+    const coordPair = '-?\\d+(?:\\.\\d+)?,-?\\d+(?:\\.\\d+)?';
+    const coordPathPattern = new RegExp(`^${coordPair}(;${coordPair})*$`);
+    if (!coordPathPattern.test(coords)) {
+      return res.status(400).json({ error: 'Invalid coords format. Expected lng,lat;lng,lat;...' });
+    }
 
     const cacheKey = coords;
     const cached = await getRouteCache(cacheKey);
     if (cached) return res.json(cached);
 
     const provider = ROUTING_PROVIDER.replace(/\/$/, '');
-    const url = `${provider}/route/v1/driving/${encodeURIComponent(coords)}?overview=full&geometries=geojson`;
+    const url = `${provider}/route/v1/driving/${coords}?overview=full&geometries=geojson`;
     const r = await fetch(url);
     if (!r.ok) {
       const txt = await r.text().catch(() => '');
@@ -1810,6 +1817,16 @@ app.delete('/api/dispatches/:id', requireAuth, async (req, res) => {
       return res.status(400).json({ error: 'Only dispatched carts can be deleted' });
     }
 
+    const soldItems = (dispatch.dispatch_items || [])
+      .filter((item) => Number(item.quantity_sold || 0) > 0)
+      .map((item) => item.item_name)
+      .filter(Boolean);
+    if (soldItems.length > 0) {
+      return res.status(400).json({
+        error: `Cannot delete a dispatch with recorded sales. Archive or return it instead. Sold items: ${soldItems.join(', ')}`,
+      });
+    }
+
     for (const item of dispatch.dispatch_items || []) {
       if (!item.inventory_id || !item.quantity_out) continue;
 
@@ -1885,6 +1902,43 @@ app.put('/api/dispatches/:id/unarchive', requireAuth, async (req, res) => {
   if (!Number.isFinite(dispatchId)) return res.status(400).json({ error: 'Invalid dispatch id' });
 
   try {
+    const { data: existing, error: existingErr } = await supabase
+      .from('cart_dispatches')
+      .select('id, vendor_id, cart_id, status')
+      .eq('id', dispatchId)
+      .maybeSingle();
+    if (existingErr) throw existingErr;
+    if (!existing) return res.status(404).json({ error: 'Dispatch not found' });
+    if (existing.status === 'dispatched') {
+      return res.status(400).json({ error: 'Dispatch is already active' });
+    }
+
+    const { data: vendorConflict, error: vendorConflictErr } = await supabase
+      .from('cart_dispatches')
+      .select('id')
+      .eq('vendor_id', existing.vendor_id)
+      .eq('status', 'dispatched')
+      .neq('id', dispatchId)
+      .maybeSingle();
+    if (vendorConflictErr) throw vendorConflictErr;
+    if (vendorConflict) {
+      return res.status(409).json({ error: 'This vendor already has another active dispatch' });
+    }
+
+    if (existing.cart_id) {
+      const { data: cartConflict, error: cartConflictErr } = await supabase
+        .from('cart_dispatches')
+        .select('id')
+        .eq('cart_id', existing.cart_id)
+        .eq('status', 'dispatched')
+        .neq('id', dispatchId)
+        .maybeSingle();
+      if (cartConflictErr) throw cartConflictErr;
+      if (cartConflict) {
+        return res.status(409).json({ error: 'This cart is already assigned to another active dispatch' });
+      }
+    }
+
     const { data: updated, error: uErr } = await supabase
       .from('cart_dispatches')
       .update({ status: 'dispatched', return_time: null, dispatch_time: new Date().toISOString() })
@@ -1943,7 +1997,7 @@ app.put('/api/dispatches/:id/return', requireAuth, async (req, res) => {
     // Get dispatch and verify ownership
     const { data: dispatch, error: dErr } = await supabase
       .from('cart_dispatches')
-      .select('*')
+      .select('*, dispatch_items(*)')
       .eq('id', dispatchId)
       .single();
     if (dErr) throw dErr;
@@ -1951,30 +2005,62 @@ app.put('/api/dispatches/:id/return', requireAuth, async (req, res) => {
     if (req.user.role !== 'admin' && dispatch.vendor_id !== req.user.id) {
       return res.status(403).json({ error: 'Not authorized' });
     }
+    if (dispatch.status !== 'dispatched') {
+      return res.status(400).json({ error: 'Only active dispatched carts can be returned' });
+    }
+    if (!Array.isArray(items)) {
+      return res.status(400).json({ error: 'items array is required' });
+    }
+
+    const dispatchItemsById = new Map(
+      (dispatch.dispatch_items || []).map((item) => [Number(item.id), item])
+    );
     
     // Update each item with return quantities
     for (const item of items || []) {
-      const quantitySold = item.quantityOut - (item.quantityReturned || 0);
-      await supabase
+      const itemId = Number(item.itemId);
+      const dispatchItem = dispatchItemsById.get(itemId);
+      if (!dispatchItem) {
+        return res.status(400).json({ error: `Return item ${item.itemId} does not belong to this dispatch` });
+      }
+
+      const quantityOut = Number(dispatchItem.quantity_out || 0);
+      const currentSold = Number(dispatchItem.quantity_sold || 0);
+      const quantityReturned = Number(item.quantityReturned || 0);
+      if (!Number.isFinite(quantityReturned) || quantityReturned < 0 || quantityReturned > quantityOut) {
+        return res.status(400).json({
+          error: `${dispatchItem.item_name} returned quantity must be between 0 and ${quantityOut}`,
+        });
+      }
+      if (currentSold > 0 && quantityReturned > Math.max(0, quantityOut - currentSold)) {
+        return res.status(400).json({
+          error: `${dispatchItem.item_name} return quantity conflicts with recorded sales`,
+        });
+      }
+
+      const quantitySold = quantityOut - quantityReturned;
+      const { error: itemUpdateErr } = await supabase
         .from('dispatch_items')
         .update({
-          quantity_returned: item.quantityReturned || 0,
+          quantity_returned: quantityReturned,
           quantity_sold: quantitySold
         })
-        .eq('id', item.itemId);
+        .eq('dispatch_id', dispatchId)
+        .eq('id', itemId);
+      if (itemUpdateErr) throw itemUpdateErr;
       
       // Return unsold items to inventory
-      if (item.inventoryId && item.quantityReturned > 0) {
+      if (dispatchItem.inventory_id && quantityReturned > 0) {
         const { data: inv } = await supabase
           .from('inventory')
           .select('current_stock')
-          .eq('id', item.inventoryId)
+          .eq('id', dispatchItem.inventory_id)
           .single();
         if (inv) {
           await supabase
             .from('inventory')
-            .update({ current_stock: inv.current_stock + item.quantityReturned })
-            .eq('id', item.inventoryId);
+            .update({ current_stock: Number(inv.current_stock || 0) + quantityReturned })
+            .eq('id', dispatchItem.inventory_id);
         }
       }
     }
@@ -2036,7 +2122,7 @@ app.put('/api/dispatches/:id/reconcile', requireAuth, async (req, res) => {
       .from('sales')
       .select('*')
       .eq('user_id', dispatch.vendor_id)
-      .eq('date', dispatch.dispatch_date);
+      .like('date', `${dispatch.dispatch_date}%`);
     if (sErr) throw sErr;
     
     // Match sales to dispatch items and calculate discrepancies

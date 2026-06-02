@@ -340,6 +340,8 @@ export function AppProvider({ children }: { children: ReactNode }) {
   };
 
   useEffect(() => {
+    if (!currentUser) return;
+
     // connect socket and fetch initial locations (send cookies)
     const socket = io(API_BASE, { withCredentials: true });
 
@@ -450,7 +452,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
       socket.disconnect();
       if (locationUpdateTimeoutRef.current) clearTimeout(locationUpdateTimeoutRef.current);
     };
-  }, []);
+  }, [currentUser?.id, currentUser?.role]);
 
   // Refetch locations and carts when the authenticated user changes
   useEffect(() => {
