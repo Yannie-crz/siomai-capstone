@@ -5,13 +5,14 @@ import {
 } from "recharts";
 import {
   ShoppingBag, Receipt, TrendingUp, AlertTriangle,
-  ArrowUp, ArrowDown, Clock, ShoppingCart, Zap, Shield, Package, MapPin,
+  ArrowUp, ArrowDown, Clock, ShoppingCart, Zap, MapPin, Eye,
 } from "lucide-react";
 import CartRouteModal from "../components/CartRouteModal";
 import { useApp } from "../context/AppContext";
 import { useNavigate } from "react-router";
 import { isCartOnline } from "../data/cartStatus";
 import { useEffect } from "react";
+import { getStockBarMeta } from "../utils/inventory";
 
 const StatCard = ({
   title, value, subtitle, icon: Icon, color, trend, onClick, isDark,
@@ -44,6 +45,7 @@ export function Dashboard() {
   const { todaySales, todayExpenses, todayTransactions, lowStockItems, activeLocation, sales, expenses, isAdmin, isVendor, currentUser, carts, notifications } = useApp();
   const navigate = useNavigate();
   const [isDark, setIsDark] = useState(false);
+  const [showAnalyticsFormulas, setShowAnalyticsFormulas] = useState(false);
 
   useEffect(() => {
     const darkMode = localStorage.getItem('darkMode') === 'true';
@@ -119,19 +121,6 @@ export function Dashboard() {
   expenses.forEach((e) => { expensesByCategory[e.category] = (expensesByCategory[e.category] || 0) + e.amount; });
   const colorPalette = ["#f97316", "#ef4444", "#10b981", "#3b82f6", "#a78bfa"];
   const pieData = Object.entries(expensesByCategory).map(([name, value], idx) => ({ name, value, color: colorPalette[idx % colorPalette.length] }));
-  const getLowStockBarMeta = (item: any) => {
-    const current = Math.max(0, Number(item.currentStock) || 0);
-    const reorder = Math.max(0, Number(item.reorderLevel) || 0);
-    const baseline = Math.max(1, Number(item.beginningStock) || 0, reorder * 3);
-    const rawWidth = Math.round((current / baseline) * 100);
-    const width = Math.min(100, Math.max(current > 0 ? 6 : 2, rawWidth));
-
-    if (current === 0) return { width, color: "bg-red-500" };
-    if (current <= reorder) return { width, color: "bg-red-400" };
-    if (reorder > 0 && current <= reorder * 2) return { width, color: "bg-yellow-400" };
-    return { width, color: "bg-green-400" };
-  };
-
   return (
     <div className="p-4 sm:p-6 space-y-6">
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
@@ -473,7 +462,7 @@ export function Dashboard() {
                     <p className={`text-sm font-medium ${isDark ? 'text-gray-200' : 'text-gray-700'}`}>{item.name}</p>
                     <div className={`mt-1.5 h-1.5 ${isDark ? 'bg-slate-700' : 'bg-gray-100'} rounded-full overflow-hidden`}>
                       {(() => {
-                        const bar = getLowStockBarMeta(item);
+                        const bar = getStockBarMeta(item);
                         return (
                           <div
                             className={`h-full rounded-full transition-all ${bar.color}`}
@@ -491,25 +480,39 @@ export function Dashboard() {
           )}
 
           <div className="bg-white dark:bg-slate-900 rounded-2xl p-5 shadow-sm border border-gray-100 dark:border-slate-800">
-            <h3 className="font-semibold text-gray-800 dark:text-white mb-1">Analytics Calculation Reference</h3>
-            <p className="text-xs text-gray-400 dark:text-gray-500 mb-4">How dashboard analytics values are computed from live records</p>
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-              {[
-                { title: "Today's Sales", formula: "todaySales = Σ(s.total where saleDate = today)" },
-                { title: "Today's Expenses", formula: "todayExpenses = Σ(e.amount where expenseDate = today)" },
-                { title: "Gross Profit", formula: "grossProfit = todaySales − todayExpenses" },
-                { title: "Sales Trend (%)", formula: "((todaySales − yesterdaySales) ÷ yesterdaySales) × 100" },
-                { title: "Low Stock Count", formula: "count(items where currentStock ≤ reorderLevel)" },
-                { title: "Daily Sales Trend Chart", formula: "perDaySales[d] = Σ(s.total where saleDate = d), last 10 days" },
-                { title: "Best-Selling Products", formula: "unitsSold[product] = Σ(s.quantity), sorted descending" },
-                { title: "Expense Breakdown", formula: "categoryTotal[c] = Σ(e.amount where e.category = c)" },
-              ].map((row) => (
-                <div key={row.title} className="rounded-xl border border-gray-100 dark:border-slate-800 bg-gray-50 dark:bg-slate-950 p-3">
-                  <p className="text-sm font-semibold text-gray-800 dark:text-white">{row.title}</p>
-                  <p className="text-xs text-gray-500 dark:text-gray-400 mt-1 font-mono">{row.formula}</p>
-                </div>
-              ))}
+            <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+              <div>
+                <h3 className="font-semibold text-gray-800 dark:text-white">Analytics Calculation Reference</h3>
+                <p className="text-xs text-gray-400 dark:text-gray-500 mt-0.5">Dashboard metric formulas</p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setShowAnalyticsFormulas((prev) => !prev)}
+                className="inline-flex items-center justify-center gap-2 px-3 py-2 rounded-xl bg-gray-100 dark:bg-slate-800 text-xs font-medium text-gray-600 dark:text-gray-300 hover:bg-gray-200 dark:hover:bg-slate-700 transition-colors"
+              >
+                <Eye className="w-3.5 h-3.5" />
+                {showAnalyticsFormulas ? "Hide" : "Show"}
+              </button>
             </div>
+            {showAnalyticsFormulas && (
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-3 mt-4">
+                {[
+                  { title: "Today's Sales", formula: "todaySales = sum(s.total where saleDate = today)" },
+                  { title: "Today's Expenses", formula: "todayExpenses = sum(e.amount where expenseDate = today)" },
+                  { title: "Gross Profit", formula: "grossProfit = todaySales - todayExpenses" },
+                  { title: "Sales Trend (%)", formula: "((todaySales - yesterdaySales) / yesterdaySales) * 100" },
+                  { title: "Low Stock Count", formula: "count(items where currentStock <= max(reorderLevel, beginningStock * 15%))" },
+                  { title: "Daily Sales Trend Chart", formula: "perDaySales[d] = sum(s.total where saleDate = d), last 10 days" },
+                  { title: "Best-Selling Products", formula: "unitsSold[product] = sum(s.quantity), sorted descending" },
+                  { title: "Expense Breakdown", formula: "categoryTotal[c] = sum(e.amount where e.category = c)" },
+                ].map((row) => (
+                  <div key={row.title} className="rounded-xl border border-gray-100 dark:border-slate-800 bg-gray-50 dark:bg-slate-950 p-3">
+                    <p className="text-sm font-semibold text-gray-800 dark:text-white">{row.title}</p>
+                    <p className="text-xs text-gray-500 dark:text-gray-400 mt-1 font-mono">{row.formula}</p>
+                  </div>
+                ))}
+              </div>
+            )}
           </div>
 
           {selectedCart && (

@@ -1,7 +1,8 @@
 import { useEffect, useState } from "react";
-import { Package, Plus, Edit2, AlertTriangle, Search, X, Check, RefreshCw, Eye, Trash2 } from "lucide-react";
+import { Package, Plus, Edit2, AlertTriangle, Search, X, Check, RefreshCw, Trash2 } from "lucide-react";
 import { useApp } from "../context/AppContext";
 import type { InventoryItem } from "../context/AppContext";
+import { getStockBarMeta, getStockStatus, getSuggestedRestockQty, isLowStockItem } from "../utils/inventory";
 
 const getCategoryColors = (category: string, isDark: boolean): string => {
   const colorMap: Record<string, Record<string, string>> = {
@@ -26,30 +27,18 @@ const getCategoryColors = (category: string, isDark: boolean): string => {
 };
 
 const StatusBadge = ({ item, isDark }: { item: InventoryItem, isDark: boolean }) => {
-  if (Number(item.currentStock) === 0)
+  const status = getStockStatus(item);
+  if (status === "out")
     return <span className={`px-2 py-0.5 rounded-full text-xs font-medium ${isDark ? "bg-slate-800 text-red-400" : "bg-red-100 text-red-700"}`}>Out of Stock</span>;
-  if (Number(item.currentStock) <= Number(item.reorderLevel))
+  if (status === "low")
     return (
       <span className={`px-2 py-0.5 rounded-full text-xs font-medium flex items-center gap-1 w-fit ${isDark ? "bg-slate-800 text-red-400" : "bg-red-50 text-red-600"}`}>
         <AlertTriangle className="w-3 h-3" /> Low Stock
       </span>
     );
-  if (Number(item.currentStock) <= Number(item.reorderLevel) * 2)
+  if (status === "monitor")
     return <span className={`px-2 py-0.5 rounded-full text-xs font-medium ${isDark ? "bg-slate-800 text-yellow-400" : "bg-yellow-50 text-yellow-600"}`}>Monitor</span>;
   return <span className={`px-2 py-0.5 rounded-full text-xs font-medium ${isDark ? "bg-slate-800 text-green-400" : "bg-green-50 text-green-600"}`}>Good</span>;
-};
-
-const getStockBarMeta = (item: InventoryItem) => {
-  const current = Math.max(0, Number(item.currentStock) || 0);
-  const reorder = Math.max(0, Number(item.reorderLevel) || 0);
-  const baseline = Math.max(1, Number(item.beginningStock) || 0, reorder * 3);
-  const rawWidth = Math.round((current / baseline) * 100);
-  const width = Math.min(100, Math.max(current > 0 ? 6 : 2, rawWidth));
-
-  if (current === 0) return { width, color: "bg-red-500" };
-  if (current <= reorder) return { width, color: "bg-red-400" };
-  if (reorder > 0 && current <= reorder * 2) return { width, color: "bg-yellow-400" };
-  return { width, color: "bg-green-400" };
 };
 
 export function Inventory() {
@@ -142,7 +131,8 @@ export function Inventory() {
   };
 
   const restock = (item: InventoryItem) => {
-    const suggested = item.beginningStock - item.currentStock + item.reorderLevel;
+    const suggested = getSuggestedRestockQty(item);
+    if (suggested <= 0) return;
     (async () => {
       await updateInventory(item.id, { currentStock: item.currentStock + suggested });
     })();
@@ -159,8 +149,9 @@ export function Inventory() {
   };
 
   const getSuggestion = (item: InventoryItem) => {
-    if (item.currentStock > item.reorderLevel) return null;
-    const suggestedOrder = item.beginningStock - item.currentStock + item.reorderLevel;
+    if (!isLowStockItem(item)) return null;
+    const suggestedOrder = getSuggestedRestockQty(item);
+    if (suggestedOrder <= 0) return null;
     return `Suggest reorder: +${suggestedOrder} ${item.unit}`;
   };
 
@@ -191,7 +182,7 @@ export function Inventory() {
           { label: "Total Items", value: displayInventory.length, lightBg: "bg-orange-50", darkBg: isDark ? "bg-slate-800" : "", color: isDark ? "text-orange-400" : "text-orange-600" },
           { label: "Low Stock", value: isVendor ? 0 : lowStockItems.length, lightBg: "bg-red-50", darkBg: isDark ? "bg-slate-800" : "", color: isDark ? "text-red-400" : "text-red-600" },
           { label: "Out of Stock", value: displayInventory.filter((i) => Number(i.currentStock) === 0).length, lightBg: "bg-gray-100", darkBg: isDark ? "bg-slate-800" : "", color: isDark ? "text-gray-400" : "text-gray-600" },
-          { label: "Good Stock", value: displayInventory.filter((i) => Number(i.currentStock) > Number(i.reorderLevel)).length, lightBg: "bg-green-50", darkBg: isDark ? "bg-slate-800" : "", color: isDark ? "text-green-400" : "text-green-600" },
+          { label: "Good Stock", value: displayInventory.filter((i) => getStockStatus(i) === "good").length, lightBg: "bg-green-50", darkBg: isDark ? "bg-slate-800" : "", color: isDark ? "text-green-400" : "text-green-600" },
         ].map((s) => (
           <div key={s.label} className={`${isDark ? s.darkBg : s.lightBg} rounded-2xl p-4 border ${isDark ? 'border-slate-700' : 'border-gray-100'}`}>
             <p className={`text-2xl font-bold ${s.color}`}>{s.value}</p>
@@ -267,7 +258,7 @@ export function Inventory() {
               const currentItem = isEditing ? { ...item, ...editValues } as InventoryItem : item;
               const stockBar = getStockBarMeta(currentItem);
               return (
-                <div key={item.id} className={`rounded-2xl border border-gray-100 dark:border-slate-800 p-4 ${Number(item.currentStock) <= Number(item.reorderLevel) ? isDark ? "bg-slate-800/50" : "bg-red-50/30" : isDark ? "bg-slate-950" : "bg-gray-50"}`}>
+                <div key={item.id} className={`rounded-2xl border border-gray-100 dark:border-slate-800 p-4 ${isLowStockItem(item) ? isDark ? "bg-slate-800/50" : "bg-red-50/30" : isDark ? "bg-slate-950" : "bg-gray-50"}`}>
                   <div className="flex items-start justify-between gap-3">
                     <div className="min-w-0">
                       <p className="text-sm font-semibold text-gray-800 dark:text-white truncate">{item.name}</p>
@@ -297,7 +288,7 @@ export function Inventory() {
                         />
                       ) : (
                         <div className="mt-1">
-                          <span className={`text-sm font-medium ${Number(item.currentStock) <= Number(item.reorderLevel) ? "text-red-600" : "text-gray-800 dark:text-white"}`}>
+                          <span className={`text-sm font-medium ${isLowStockItem(item) ? "text-red-600" : "text-gray-800 dark:text-white"}`}>
                             {item.currentStock}
                           </span>
                           <div className="mt-1 h-1.5 bg-gray-100 dark:bg-slate-800 rounded-full overflow-hidden">
@@ -360,7 +351,7 @@ export function Inventory() {
                           <button onClick={() => removeItem(item)} className={`flex-1 py-2.5 rounded-xl ${isDark ? "bg-slate-700 text-red-400 hover:bg-slate-600" : "bg-red-50 text-red-600 hover:bg-red-100"} text-xs font-medium`}>
                             Delete
                           </button>
-                              {Number(item.currentStock) <= Number(item.reorderLevel) && (
+                          {isLowStockItem(item) && (
                             <button onClick={() => restock(item)} className={`flex-1 py-2.5 rounded-xl ${isDark ? "bg-slate-700 text-blue-400 hover:bg-slate-600" : "bg-blue-50 text-blue-600 hover:bg-blue-100"} text-xs font-medium`}>
                               Quick Restock
                             </button>
@@ -395,7 +386,7 @@ export function Inventory() {
                 const stockBar = getStockBarMeta(currentItem);
 
                 return (
-                  <tr key={item.id} className={`hover:bg-gray-50 dark:hover:bg-slate-800 dark:bg-slate-950 transition-colors ${Number(item.currentStock) <= Number(item.reorderLevel) ? isDark ? "bg-slate-800/30" : "bg-red-50/20" : ""}`}>
+                  <tr key={item.id} className={`hover:bg-gray-50 dark:hover:bg-slate-800 dark:bg-slate-950 transition-colors ${isLowStockItem(item) ? isDark ? "bg-slate-800/30" : "bg-red-50/20" : ""}`}>
                     <td className="px-4 py-3">
                       <div className="flex items-center gap-2">
                         <Package className="w-4 h-4 text-gray-400 dark:text-gray-500 flex-shrink-0" />
@@ -423,7 +414,7 @@ export function Inventory() {
                         />
                       ) : (
                         <div>
-                          <span className={`text-sm font-medium ${Number(item.currentStock) <= Number(item.reorderLevel) ? "text-red-600" : "text-gray-800 dark:text-white"}`}>
+                          <span className={`text-sm font-medium ${isLowStockItem(item) ? "text-red-600" : "text-gray-800 dark:text-white"}`}>
                             {item.currentStock}
                           </span>
                           <div className="mt-1 w-16 h-1.5 bg-gray-100 dark:bg-slate-800 rounded-full overflow-hidden">
@@ -482,7 +473,7 @@ export function Inventory() {
                               <button onClick={() => removeItem(item)} className={`p-1.5 rounded-lg ${isDark ? "bg-slate-700 text-red-400 hover:bg-slate-600" : "bg-red-50 text-red-500 hover:bg-red-100"} transition-colors`} title="Delete">
                                 <Trash2 className="w-4 h-4" />
                               </button>
-                              {item.currentStock <= item.reorderLevel && (
+                              {isLowStockItem(item) && (
                                 <button onClick={() => restock(item)} className={`p-1.5 rounded-lg ${isDark ? "bg-slate-700 text-blue-400 hover:bg-slate-600" : "bg-blue-50 text-blue-500 hover:bg-blue-100"} transition-colors`} title="Quick Restock">
                                   <RefreshCw className="w-4 h-4" />
                                 </button>

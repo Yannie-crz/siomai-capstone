@@ -179,6 +179,34 @@ function toRad(deg: number): number {
   return deg * (Math.PI / 180);
 }
 
+const KNOWN_AREA_LABELS: Array<LocationPoint & { label: string }> = [
+  { label: "Bago Area", lat: 10.5350, lng: 122.8380 },
+  { label: "Bacolod South", lat: 10.6400, lng: 122.9300 },
+  { label: "Bacolod Central", lat: 10.6765, lng: 122.9509 },
+  { label: "Bacolod North", lat: 10.7240, lng: 122.9600 },
+  { label: "Talisay City Area", lat: 10.7370, lng: 122.9660 },
+  { label: "Silay City Area", lat: 10.7990, lng: 122.9740 },
+  { label: "E.B. Magalona Area", lat: 10.8800, lng: 122.9750 },
+  { label: "Victorias City - Estados Area", lat: 10.8920, lng: 123.0780 },
+  { label: "Victorias City Area", lat: 10.9015, lng: 123.0705 },
+];
+
+function getNearestAreaLabel(point: LocationPoint): string {
+  const nearest = KNOWN_AREA_LABELS
+    .map((area) => ({ ...area, distance: distanceKm(point, area) }))
+    .sort((a, b) => a.distance - b.distance)[0];
+
+  if (nearest && nearest.distance <= 12) return nearest.label;
+
+  if (point.lat < 10.64) return "Bago Area";
+  if (point.lat < 10.70) return "Bacolod South";
+  if (point.lat < 10.76) return "Bacolod Central";
+  if (point.lat < 10.80) return "Bacolod North";
+  if (point.lat < 10.84) return "Talisay City Area";
+  if (point.lat < 10.88) return "Silay City Area";
+  return "Victorias City Area";
+}
+
 /**
  * Find locations within a radius of a center point
  */
@@ -201,23 +229,7 @@ export function getQuadrantLabel(key: string): string {
 
   const centerLat = (bounds.minLat + bounds.maxLat) / 2;
   const centerLng = (bounds.minLng + bounds.maxLng) / 2;
-
-  let area = "Bacolod";
-  if (centerLat < 10.64) area = "Bago Area";
-  else if (centerLat < 10.70) area = "Bacolod South";
-  else if (centerLat < 10.76) area = "Bacolod Central";
-  else if (centerLat < 10.80) area = "Bacolod North";
-  else if (centerLat < 10.84) area = "Talisay Area";
-  else if (centerLat < 10.88) area = "Silay Area";
-  else area = "Victorias Area";
-
-  let sector = "Central Sector";
-  if (centerLng < 122.94) sector = "West Sector";
-  else if (centerLng < 123.00) sector = "Central Sector";
-  else if (centerLng < 123.06) sector = "East Sector";
-  else sector = "Far East Sector";
-
-  return `${area} - ${sector}`;
+  return getNearestAreaLabel({ lat: centerLat, lng: centerLng });
 }
 
 /**

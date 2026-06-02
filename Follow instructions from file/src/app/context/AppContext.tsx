@@ -1,6 +1,7 @@
 import { createContext, useContext, useEffect, useState, useRef, ReactNode } from "react";
 // mockData removed — using backend APIs
 import { io } from "socket.io-client";
+import { isLowStockItem } from "../utils/inventory";
 
 // ---- Auth Types ----
 export type UserRole = "admin" | "vendor";
@@ -226,7 +227,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
         return;
       }
 
-      const lowItems = inventory.filter((i) => Number(i.currentStock) <= Number(i.reorderLevel || 0));
+      const lowItems = inventory.filter(isLowStockItem);
       const lowIds = new Set(lowItems.map((i) => Number(i.id)));
 
       // Notify for new low-stock items
@@ -702,8 +703,8 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const todaySales = isVendor ? todaySalesByUser : todaySalesAll;
   const todayExpenses = isVendor ? todayExpensesByUser : todayExpensesAll;
   const todayTransactions = isVendor ? todayTransactionsByUser : todayTransactionsAll;
-  // Low stock: admin sees warehouse low-stock by reorder level, vendors see none (dispatch-only view).
-  const lowStockItems = isVendor ? [] : inventory.filter((i) => Number(i.currentStock) <= Number(i.reorderLevel || 0));
+  // Low stock: admin sees warehouse low-stock, vendors see none (dispatch-only view).
+  const lowStockItems = isVendor ? [] : inventory.filter(isLowStockItem);
   // Prefer the current user's active location.
   // For vendors, only show their own location (no fallback)
   // For admin, show their own if available, otherwise show any active location (for banner display)

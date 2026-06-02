@@ -10,16 +10,18 @@ import {
   BarChart,
   Bar,
 } from "recharts";
-import { TrendingUp, Package, AlertTriangle, Zap, Brain, MapPin } from "lucide-react";
+import { TrendingUp, Package, AlertTriangle, Zap, Brain, MapPin, Eye } from "lucide-react";
 import { useMemo, useState, useEffect } from "react";
 import { useApp } from "../context/AppContext";
 import { AccessDenied } from "../components/AccessDenied";
 import { getQuadrantKey, getQuadrantLabel } from "../utils/quadrant";
 import { isSellableMenuProduct } from "../utils/products";
+import { getSuggestedRestockQty, isLowStockItem } from "../utils/inventory";
 
 export function Forecasting() {
   const { inventory, sales, isAdmin, locationHistory } = useApp();
   const [isDark, setIsDark] = useState(false);
+  const [showFormulaReference, setShowFormulaReference] = useState(false);
 
   useEffect(() => {
     const darkMode = localStorage.getItem('darkMode') === 'true';
@@ -55,12 +57,12 @@ export function Forecasting() {
 
   const restockSuggestions = inventory
     .filter((item) => isSellableMenuProduct(item.category, item.name))
-    .filter((item) => Number(item.currentStock) <= Number(item.reorderLevel || 0))
+    .filter(isLowStockItem)
     .slice(0, 6)
     .map((item) => {
       const avgDailySales = productAvg[item.name] || Math.round(item.beginningStock * 0.25);
       const daysLeft = avgDailySales > 0 ? +(item.currentStock / avgDailySales).toFixed(1) : 99;
-      const suggestedOrder = Math.max(0, item.beginningStock - item.currentStock + item.reorderLevel);
+      const suggestedOrder = getSuggestedRestockQty(item);
       return { item: item.name, currentStock: item.currentStock, avgDailySales, daysLeft, suggestedOrder };
     });
 
@@ -508,27 +510,41 @@ export function Forecasting() {
       </div>
 
       <div className="bg-white dark:bg-slate-900 rounded-2xl p-5 shadow-sm dark:shadow-slate-950 border border-gray-100 dark:border-slate-800">
-        <h3 className="font-semibold text-gray-800 dark:text-white mb-1">Forecasting Formula Reference</h3>
-        <p className="text-xs text-gray-400 dark:text-gray-500 mb-4">How each forecasting metric is computed from validated sales history</p>
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-          {[
-            { title: "Avg Daily Sales", formula: "avgDailySales = Σ(last 10 dailyRevenue) ÷ analysisWindowDays" },
-            { title: "Weekly Projection", formula: "weeklyProjection = Σ(next7DayForecast[demand])" },
-            { title: "Monthly Projection", formula: "monthlyProjection = avgDailySales × 30" },
-            { title: "Best Selling Day", formula: "argmax(dayOfWeek, avgRevenue) where avgRevenue = Σ(dayRevenue) ÷ count(day)" },
-            { title: "Restock Avg Daily Units", formula: "avgDailyUnits[item] = Σ(s.quantity for item) ÷ uniqueSalesDates" },
-            { title: "Days Remaining", formula: "daysLeft = currentStock ÷ avgDailyUnits[item]" },
-            { title: "Suggested Reorder", formula: "max(0, beginningStock − currentStock + reorderLevel)" },
-            { title: "Base Forecast (main)", formula: "dailyForecast = avgDailySales × variation(day), weekend=1.35, weekday≈0.9..1.1" },
-            { title: "ARIMA(1,1,0)", formula: "Δy_t=y_t−y_{t−1}; φ=Σ(Δy_t·Δy_{t−1})/Σ(Δy_{t−1}²); ŷ_{t+1}=y_t+φΔy_t" },
-            { title: "SARIMA(1,1,0)(1,0,0,7)", formula: "Δŷ_{t+1}=φΔy_t+ΦΔy_{t−7}; ŷ_{t+1}=y_t+Δŷ_{t+1}; φ,Φ estimated via least-squares" },
-          ].map((row) => (
-            <div key={row.title} className="rounded-xl border border-gray-100 dark:border-slate-800 bg-gray-50 dark:bg-slate-950 p-3">
-              <p className="text-sm font-semibold text-gray-800 dark:text-white">{row.title}</p>
-              <p className="text-xs text-gray-500 dark:text-gray-400 mt-1 font-mono">{row.formula}</p>
-            </div>
-          ))}
+        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+          <div>
+            <h3 className="font-semibold text-gray-800 dark:text-white">Forecasting Formula Reference</h3>
+            <p className="text-xs text-gray-400 dark:text-gray-500 mt-0.5">Forecasting and restock formulas</p>
+          </div>
+          <button
+            type="button"
+            onClick={() => setShowFormulaReference((prev) => !prev)}
+            className="inline-flex items-center justify-center gap-2 px-3 py-2 rounded-xl bg-gray-100 dark:bg-slate-800 text-xs font-medium text-gray-600 dark:text-gray-300 hover:bg-gray-200 dark:hover:bg-slate-700 transition-colors"
+          >
+            <Eye className="w-3.5 h-3.5" />
+            {showFormulaReference ? "Hide" : "Show"}
+          </button>
         </div>
+        {showFormulaReference && (
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-3 mt-4">
+            {[
+              { title: "Avg Daily Sales", formula: "avgDailySales = sum(last 10 dailyRevenue) / analysisWindowDays" },
+              { title: "Weekly Projection", formula: "weeklyProjection = sum(next7DayForecast[demand])" },
+              { title: "Monthly Projection", formula: "monthlyProjection = avgDailySales * 30" },
+              { title: "Best Selling Day", formula: "argmax(dayOfWeek, avgRevenue) where avgRevenue = sum(dayRevenue) / count(day)" },
+              { title: "Restock Avg Daily Units", formula: "avgDailyUnits[item] = sum(s.quantity for item) / uniqueSalesDates" },
+              { title: "Days Remaining", formula: "daysLeft = currentStock / avgDailyUnits[item]" },
+              { title: "Suggested Reorder", formula: "max(0, targetStock - currentStock), targetStock = max(beginningStock, lowThreshold * 3)" },
+              { title: "Base Forecast", formula: "dailyForecast = avgDailySales * variation(day), weekend=1.35" },
+              { title: "ARIMA(1,1,0)", formula: "difference sales history, estimate phi, project next level" },
+              { title: "SARIMA(1,1,0)(1,0,0,7)", formula: "ARIMA with a 7-day seasonal term estimated from sales history" },
+            ].map((row) => (
+              <div key={row.title} className="rounded-xl border border-gray-100 dark:border-slate-800 bg-gray-50 dark:bg-slate-950 p-3">
+                <p className="text-sm font-semibold text-gray-800 dark:text-white">{row.title}</p>
+                <p className="text-xs text-gray-500 dark:text-gray-400 mt-1 font-mono">{row.formula}</p>
+              </div>
+            ))}
+          </div>
+        )}
       </div>
 
       <div className="bg-gradient-to-r from-orange-500 to-red-500 rounded-2xl p-5 text-white">

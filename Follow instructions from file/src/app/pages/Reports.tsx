@@ -84,6 +84,7 @@ export function Reports() {
   const [consumablesLoading, setConsumablesLoading] = useState(true);
   const [consumablesError, setConsumablesError] = useState<string | null>(null);
   const [isDark, setIsDark] = useState(false);
+  const [showReportFormulas, setShowReportFormulas] = useState(false);
   const [mobileView, setMobileView] = useState<"cards" | "table">(() => {
     if (typeof window === "undefined") return "cards";
     return (localStorage.getItem("bcd_mobile_view") as "cards" | "table") || "cards";
@@ -749,28 +750,40 @@ export function Reports() {
           </table>
         </div>
 
-        {/* Formula note */}
         <div className={`px-4 py-4 ${isDark ? 'bg-slate-800 border-slate-700' : 'bg-blue-50 border-blue-100'} border-t`}>
-          <div className="flex items-center gap-2 mb-3">
-            <FileText className={`w-3.5 h-3.5 ${isDark ? 'text-blue-400' : 'text-blue-500'} flex-shrink-0`} />
-            <p className={`text-sm font-semibold ${isDark ? 'text-blue-300' : 'text-blue-700'}`}>Reports Formula Reference</p>
+          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+            <div className="flex items-center gap-2">
+              <FileText className={`w-3.5 h-3.5 ${isDark ? 'text-blue-400' : 'text-blue-500'} flex-shrink-0`} />
+              <p className={`text-sm font-semibold ${isDark ? 'text-blue-300' : 'text-blue-700'}`}>Reports Formula Reference</p>
+            </div>
+            <button
+              type="button"
+              onClick={() => setShowReportFormulas((prev) => !prev)}
+              className={`inline-flex items-center justify-center px-3 py-2 rounded-xl text-xs font-medium transition-colors ${
+                isDark ? "bg-slate-900 text-blue-300 hover:bg-slate-950" : "bg-white text-blue-700 hover:bg-blue-100"
+              }`}
+            >
+              {showReportFormulas ? "Hide" : "Show"}
+            </button>
           </div>
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-2">
-            {[
-              "Data hygiene: use only valid dated rows with non-negative numeric amounts.",
-              "Daily Sales(d) = Σ(s.total where saleDate = d), Daily Expenses(d) = Σ(e.amount where expenseDate = d)",
-              "Weekly Sales = Σ(last 7 daily sales), Weekly Expenses = Σ(last 7 daily expenses)",
-              "Monthly Sales(m) = Σ(s.total where month(s.date)=m), Monthly Expenses(m) = Σ(e.amount where month(e.date)=m)",
-              "Total Sales = Σ(row.sales), Total Expenses = Σ(row.expenses)",
-              "Gross Profit = Total Sales − Total Expenses",
-              "Profit Margin(%) = (Gross Profit ÷ Total Sales) × 100",
-              "Row Margin(%) = ((row.sales − row.expenses) ÷ row.sales) × 100",
-              "Consumables Used Qty = quantityOut − quantityReturned",
-              "Consumables Used Cost = Used Qty × Unit Price",
-            ].map((line, idx) => (
-              <p key={idx} className={`text-xs ${isDark ? 'text-blue-300' : 'text-blue-700'} font-mono`}>{line}</p>
-            ))}
-          </div>
+          {showReportFormulas && (
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-2 mt-3">
+              {[
+                "Data hygiene: use only valid dated rows with non-negative numeric amounts.",
+                "Daily Sales(d) = sum(s.total where saleDate = d), Daily Expenses(d) = sum(e.amount where expenseDate = d)",
+                "Weekly Sales = sum(last 7 daily sales), Weekly Expenses = sum(last 7 daily expenses)",
+                "Monthly Sales(m) = sum(s.total where month(s.date)=m), Monthly Expenses(m) = sum(e.amount where month(e.date)=m)",
+                "Total Sales = sum(row.sales), Total Expenses = sum(row.expenses)",
+                "Gross Profit = Total Sales - Total Expenses",
+                "Profit Margin(%) = (Gross Profit / Total Sales) * 100",
+                "Row Margin(%) = ((row.sales - row.expenses) / row.sales) * 100",
+                "Consumables Used Qty = quantityOut - quantityReturned",
+                "Consumables Used Cost = Used Qty * Unit Price",
+              ].map((line, idx) => (
+                <p key={idx} className={`text-xs ${isDark ? 'text-blue-300' : 'text-blue-700'} font-mono`}>{line}</p>
+              ))}
+            </div>
+          )}
         </div>
       </div>
     </div>

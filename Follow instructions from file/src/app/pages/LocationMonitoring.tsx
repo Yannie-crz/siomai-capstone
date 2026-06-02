@@ -144,7 +144,7 @@ const MultiCartMap = ({
             if (!bounds) continue;
 
             const isActive = activeQuadrants.has(key);
-            const strokeColor = isActive ? "#f97316" : "#9ca3af";
+            const strokeColor = isActive ? "#dc2626" : "#9ca3af";
             const weight = isActive ? 2 : 1;
 
             L.rectangle(
@@ -170,10 +170,22 @@ const MultiCartMap = ({
       // Add markers for all locations
       const markers: any[] = [];
       const cartIcon = L.divIcon({
-        className: "foodcart-marker",
-        html: `<div style="width:26px;height:26px;border-radius:999px;background:#f97316;color:#fff;display:flex;align-items:center;justify-content:center;box-shadow:0 2px 8px rgba(0,0,0,0.25);font-size:14px;">🛒</div>`,
-        iconSize: [26, 26],
-        iconAnchor: [13, 13],
+        className: "cart-pin-marker",
+        html: `
+          <div class="cart-pin-shape">
+            <svg width="42" height="50" viewBox="0 0 42 50" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+              <path d="M21 1.5C11.1 1.5 3 9.4 3 19.1C3 32.2 21 48 21 48C21 48 39 32.2 39 19.1C39 9.4 29.9 1.5 21 1.5Z" fill="#dc2626"/>
+              <path d="M21 1.5C11.1 1.5 3 9.4 3 19.1C3 32.2 21 48 21 48C21 48 39 32.2 39 19.1C39 9.4 29.9 1.5 21 1.5Z" stroke="#991b1b" stroke-width="2"/>
+              <circle cx="21" cy="19" r="12" fill="white"/>
+              <path d="M13.8 14.5H16L17.5 22.2C17.7 23.1 18.5 23.8 19.4 23.8H26.8C27.6 23.8 28.3 23.3 28.6 22.5L30 18H17" stroke="#dc2626" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+              <circle cx="19.5" cy="27" r="1.7" fill="#dc2626"/>
+              <circle cx="27" cy="27" r="1.7" fill="#dc2626"/>
+            </svg>
+          </div>
+        `,
+        iconSize: [42, 50],
+        iconAnchor: [21, 48],
+        popupAnchor: [0, -42],
       });
       validLocations.forEach((loc) => {
         const marker = L.marker([loc.lat, loc.lng], { title: loc.label, icon: cartIcon }).addTo(map);
@@ -192,12 +204,14 @@ const MultiCartMap = ({
       );
       visiblePoints.forEach((point, idx) => {
         const isLatest = idx === visiblePoints.length - 1;
-        const dot = L.circleMarker([point.lat, point.lng], {
-          radius: isLatest ? 6 : 4,
-          color: isLatest ? "#10b981" : "#f59e0b",
-          weight: 2,
-          fillColor: isLatest ? "#10b981" : "#f97316",
-          fillOpacity: isLatest ? 0.95 : 0.75,
+        const dot = L.marker([point.lat, point.lng], {
+          icon: L.divIcon({
+            className: "sales-activity-marker",
+            html: `<span class="sales-activity-dot${isLatest ? " sales-activity-dot-latest" : ""}"></span>`,
+            iconSize: [28, 28],
+            iconAnchor: [14, 14],
+          }),
+          title: point.label,
         }).addTo(map);
         dot.bindPopup(`
           <div style="font-size: 12px;">
@@ -720,7 +734,7 @@ export function LocationMonitoring() {
                 }`}
               >
                 <Navigation className={`w-3 h-3 ${isReplayingTransactions ? "animate-pulse" : ""}`} />
-                {isReplayingTransactions ? "Stop Replay" : "Replay Transaction Dots"}
+                {isReplayingTransactions ? "Stop Animation" : "Animate Sales Points"}
               </button>
             )}
           </div>
@@ -752,14 +766,6 @@ export function LocationMonitoring() {
             <div className="h-[420px] sm:h-[520px] rounded-2xl border-2 border-dashed border-gray-200 dark:border-slate-800 bg-gray-50 dark:bg-slate-950 flex flex-col items-center justify-center gap-3">
               <MapPin className="w-10 h-10 text-gray-300" />
               <p className="text-sm text-gray-400 dark:text-gray-500 text-center px-4">No location logged yet.<br/>Click "Enable GPS" to start tracking.</p>
-            </div>
-          )}
-
-          {isAdmin && recentTransactionPoints.length > 0 && (
-            <div className={`mt-3 px-3 py-2 rounded-xl border ${isDark ? "bg-slate-800 border-slate-700" : "bg-orange-50 border-orange-100"}`}>
-              <p className={`text-xs ${isDark ? "text-orange-300" : "text-orange-700"}`}>
-                Live map now uses <strong>transaction dots</strong> (no route line). Replay shows the recent {recentTransactionPoints.length} transaction points in sequence.
-              </p>
             </div>
           )}
 

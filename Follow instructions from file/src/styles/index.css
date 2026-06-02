@@ -1,3 +1,62 @@
 @import './fonts.css';
 @import './tailwind.css';
 @import './theme.css';
+
+.cart-pin-marker,
+.sales-activity-marker {
+  background: transparent;
+  border: 0;
+}
+
+.cart-pin-shape {
+  filter: drop-shadow(0 8px 14px rgba(127, 29, 29, 0.32));
+  transform: translateY(-2px);
+}
+
+.sales-activity-dot {
+  position: relative;
+  display: block;
+  width: 28px;
+  height: 28px;
+}
+
+.sales-activity-dot::before {
+  content: "";
+  position: absolute;
+  inset: 3px;
+  border-radius: 9999px;
+  background: rgba(220, 38, 38, 0.24);
+  animation: sales-activity-pulse 1.45s ease-out infinite;
+}
+
+.sales-activity-dot::after {
+  content: "";
+  position: absolute;
+  left: 10px;
+  top: 10px;
+  width: 8px;
+  height: 8px;
+  border-radius: 9999px;
+  background: #dc2626;
+  border: 2px solid #ffffff;
+  box-shadow: 0 2px 8px rgba(127, 29, 29, 0.32);
+}
+
+.sales-activity-dot-latest::before {
+  background: rgba(16, 185, 129, 0.24);
+}
+
+.sales-activity-dot-latest::after {
+  background: #10b981;
+}
+
+@keyframes sales-activity-pulse {
+  0% {
+    opacity: 0.85;
+    transform: scale(0.45);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1.75);
+  }
+}
