@@ -745,8 +745,8 @@ export function Dispatch() {
                         const isUnavailable = !item.inventoryId || maxQty <= 0;
 
                         return (
-                        <div key={item.itemName} className="p-3 border rounded-lg sm:grid sm:grid-cols-[auto_minmax(0,1fr)_auto] sm:items-center sm:gap-3">
-                          <div className="flex items-start gap-3 sm:contents">
+                        <div key={item.itemName} className="p-3 border rounded-lg space-y-3">
+                          <div className="flex items-start gap-3">
                             <input
                               type="checkbox"
                               checked={itemChecks[item.itemName] ?? true}
@@ -765,10 +765,10 @@ export function Dispatch() {
                                     : i
                                 ));
                               }}
-                              className="mt-1 shrink-0 sm:mt-0 sm:self-center"
+                              className="mt-1 shrink-0"
                             />
                             <div className="min-w-0 flex-1">
-                              <p className="font-medium break-words">{item.itemName}</p>
+                              <p className="font-medium whitespace-normal">{item.itemName}</p>
                               <p className="text-sm text-muted-foreground">
                                 ₱{item.unitPrice} per {item.unit}
                               </p>
@@ -784,7 +784,7 @@ export function Dispatch() {
                               </p>
                             </div>
                           </div>
-                          <div className="mt-3 grid grid-cols-[2.5rem_minmax(4rem,1fr)_2.5rem] items-center gap-2 sm:mt-0 sm:flex sm:justify-end">
+                          <div className="grid grid-cols-[2.5rem_minmax(4rem,6rem)_2.5rem] items-center gap-2 sm:flex sm:justify-end">
                             <Button
                               variant="outline"
                               size="icon"
