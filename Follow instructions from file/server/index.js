@@ -1304,6 +1304,7 @@ app.post('/api/sales', requireAuth, async (req, res) => {
       quantity: data.quantity, unitPrice: data.unit_price,
       total: data.total, paymentType: data.payment_type, userId: data.user_id,
       cartId: resolvedCartId,
+      transactionId: data.transaction_id || null,
     };
     emitToUserAndAdmin(resolvedUserId, 'sales:created', mapped);
     
