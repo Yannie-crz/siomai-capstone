@@ -62,6 +62,7 @@ export type SaleTransaction = {
   userId?: number | null;
   cartId?: number | null;
   inventoryId?: number | null;
+  transactionId?: string | null;
 };
 
 export type ExpenseRecord = {
@@ -295,6 +296,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
       userId: row?.userId ?? row?.user_id ?? null,
       cartId: row?.cartId ?? row?.cart_id ?? null,
       inventoryId: row?.inventoryId ?? row?.inventory_id ?? null,
+      transactionId: row?.transactionId ?? row?.transaction_id ?? null,
     };
   };
 
@@ -521,6 +523,8 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const addSales = async (txns: SaleTransaction[]) => {
     const errors: string[] = [];
     let success = 0;
+    // One ID shared across all items in this cart submission so they group as one transaction
+    const transactionId = `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 7)}`;
 
     // Send each txn to backend; no local fallback to prevent unverifiable sales records.
     for (const txn of txns) {
@@ -528,7 +532,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
         const res = await fetch(`${API_BASE}/api/sales`, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ ...txn, userId: currentUser?.id, cartId: txn.cartId }),
+          body: JSON.stringify({ ...txn, userId: currentUser?.id, cartId: txn.cartId, transactionId }),
           credentials: 'include',
         });
         if (!res.ok) {

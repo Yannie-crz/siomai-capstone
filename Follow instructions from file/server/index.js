@@ -944,7 +944,8 @@ app.get('/api/sales', requireAuth, async (req, res) => {
       unitPrice: row.unit_price,
       total: row.total,
       paymentType: row.payment_type,
-      userId: row.user_id
+      userId: row.user_id,
+      transactionId: row.transaction_id || null,
     }));
     res.json(mapped);
   } catch (err) {
@@ -953,7 +954,7 @@ app.get('/api/sales', requireAuth, async (req, res) => {
 });
 
 app.post('/api/sales', requireAuth, async (req, res) => {
-  const { date, product, quantity, unitPrice, total, paymentType, userId, cartId, inventoryId } = req.body;
+  const { date, product, quantity, unitPrice, total, paymentType, userId, cartId, inventoryId, transactionId } = req.body;
   try {
     const MAX_QTY = 200;
     const MAX_UNIT_PRICE = 10000;
@@ -1194,7 +1195,8 @@ app.post('/api/sales', requireAuth, async (req, res) => {
         unit_price: effectiveUnitPrice,
         total,
         payment_type: paymentType,
-        user_id: resolvedUserId
+        user_id: resolvedUserId,
+        transaction_id: transactionId || null,
       })
       .select()
       .single();

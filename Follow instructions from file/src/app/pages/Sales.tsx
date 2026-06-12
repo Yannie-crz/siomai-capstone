@@ -1,4 +1,4 @@
-import { useMemo, useState, useEffect } from "react";
+import React, { useMemo, useState, useEffect } from "react";
 import { Plus, Search, Filter, ShoppingCart, X, Trash2, TrendingUp, Clock } from "lucide-react";
 import { useApp } from "../context/AppContext";
 import { Input } from "../components/ui/input";
@@ -378,6 +378,30 @@ export function Sales() {
     return matchSearch && matchFrom && matchTo;
   });
 
+  // Group line items that share the same transactionId into a single transaction.
+  // Old rows without a transactionId each become their own solo group.
+  const transactionGroups = (() => {
+    const groups = new Map<string, typeof filtered>();
+    for (const t of filtered) {
+      const key = t.transactionId || `solo-${t.id}`;
+      if (!groups.has(key)) groups.set(key, []);
+      groups.get(key)!.push(t);
+    }
+    return [...groups.values()];
+  })();
+
+  const handleDeleteGroup = (group: typeof filtered) => {
+    if (!isAdmin) return;
+    const label = group.length > 1 ? `this transaction (${group.length} items)` : 'this transaction';
+    if (!window.confirm(`Delete ${label}? This cannot be undone.`)) return;
+    group.forEach((t) => deleteSales(t.id));
+    setSelectedTxnIds((prev) => {
+      const next = new Set(prev);
+      group.forEach((t) => next.delete(t.id));
+      return next;
+    });
+  };
+
   const todayCashSales = visibleTransactions
     .filter((t) => dateOnly(t.date) === TODAY)
     .reduce((s, t) => s + t.total, 0);
@@ -644,7 +668,9 @@ export function Sales() {
                 Delete selected ({selectedTxnIds.size})
               </button>
             )}
-            <span className="text-xs text-gray-400 dark:text-gray-500">{filtered.length} records</span>
+            <span className="text-xs text-gray-400 dark:text-gray-500">
+              {transactionGroups.length} transaction{transactionGroups.length !== 1 ? 's' : ''}{filtered.length !== transactionGroups.length ? ` · ${filtered.length} items` : ''}
+            </span>
           </div>
         </div>
         {filtered.length === 0 && mobileView === "cards" && (
@@ -652,52 +678,68 @@ export function Sales() {
             No transactions found. Record your first sale!
           </div>
         )}
-        {filtered.length > 0 && (
+        {transactionGroups.length > 0 && (
           <div className={mobileView === "cards" ? "md:hidden p-4 space-y-3" : "hidden"}>
-            {filtered.map((t) => (
-              <div key={t.id} className="rounded-2xl border border-gray-100 dark:border-slate-800 bg-gray-50 dark:bg-slate-950 p-4">
-                <div className="flex items-start justify-between gap-3">
-                  <div className="min-w-0">
-                    <p className="text-sm font-semibold text-gray-800 dark:text-white truncate">{t.product}</p>
-                    <p className="text-xs text-gray-400 dark:text-gray-500">{dateOnly(t.date)}</p>
-                    {dateOnly(t.date) === TODAY && (
-                      <span className={`inline-block mt-1 text-[11px] ${isDark ? 'bg-slate-800 text-orange-400' : 'bg-orange-100 text-orange-600'} px-2 py-0.5 rounded-full`}>Today</span>
-                    )}
+            {transactionGroups.map((group) => {
+              const groupTotal = group.reduce((s, t) => s + t.total, 0);
+              const firstDate = dateOnly(group[0].date);
+              const isToday = firstDate === TODAY;
+              const groupKey = group[0].transactionId || `solo-${group[0].id}`;
+              return (
+                <div key={groupKey} className="rounded-2xl border border-gray-100 dark:border-slate-800 bg-gray-50 dark:bg-slate-950 overflow-hidden">
+                  {/* Transaction header */}
+                  <div className={`flex items-center justify-between px-4 py-3 border-b border-gray-100 dark:border-slate-800 ${isDark ? 'bg-slate-800' : 'bg-orange-50'}`}>
+                    <div>
+                      <p className="text-sm font-semibold text-gray-800 dark:text-white">{firstDate}</p>
+                      {isToday && <span className={`text-[11px] ${isDark ? 'bg-slate-700 text-orange-400' : 'bg-orange-100 text-orange-600'} px-2 py-0.5 rounded-full`}>Today</span>}
+                    </div>
+                    <div className="text-right">
+                      <p className={`text-sm font-bold ${isDark ? 'text-orange-400' : 'text-orange-600'}`}>₱{groupTotal.toLocaleString()}</p>
+                      <p className="text-xs text-gray-400 dark:text-gray-500">{group.length} item{group.length !== 1 ? 's' : ''}</p>
+                    </div>
                   </div>
-                  <div className="text-right">
-                    <p className={`text-sm font-bold ${isDark ? 'text-orange-400' : 'text-orange-600'}`}>₱{t.total}</p>
-                    <p className="text-xs text-gray-500 dark:text-gray-400">{t.quantity} pcs</p>
+                  {/* Line items */}
+                  <div className="divide-y divide-gray-100 dark:divide-slate-800">
+                    {group.map((t) => (
+                      <div key={t.id} className="px-4 py-3 flex items-center justify-between gap-3">
+                        <div className="min-w-0 flex-1">
+                          <div className="flex items-center gap-2">
+                            <ShoppingCart className="w-3.5 h-3.5 text-orange-400 flex-shrink-0" />
+                            <p className="text-sm text-gray-800 dark:text-white truncate">{t.product}</p>
+                          </div>
+                          <p className="text-xs text-gray-400 dark:text-gray-500 mt-0.5 pl-5">{t.quantity} pcs × ₱{t.unitPrice} = ₱{t.total}</p>
+                        </div>
+                        {isAdmin && (
+                          <button
+                            onClick={() => handleDeleteTransaction(t.id)}
+                            className={`flex-shrink-0 p-1.5 rounded-lg border ${isDark ? 'border-slate-700 text-red-400 hover:bg-slate-700' : 'border-red-200 text-red-500 hover:bg-red-50'}`}
+                          >
+                            <Trash2 className="w-3.5 h-3.5" />
+                          </button>
+                        )}
+                      </div>
+                    ))}
                   </div>
-                </div>
-                <div className="mt-3 flex flex-wrap items-center gap-2 text-xs text-gray-500 dark:text-gray-400">
-                  <span className="px-2 py-1 rounded-full bg-white dark:bg-slate-900 border border-gray-200 dark:border-slate-800">Unit ₱{t.unitPrice}</span>
+                  {/* Footer */}
                   {isAdmin && (
-                    <label className="flex items-center gap-2 px-2 py-1 rounded-full bg-white dark:bg-slate-900 border border-gray-200 dark:border-slate-800">
-                      <input
-                        type="checkbox"
-                        checked={selectedTxnIds.has(t.id)}
-                        onChange={() => toggleTxnSelection(t.id)}
-                      />
-                      Select
-                    </label>
+                    <div className={`px-4 py-2 border-t border-gray-100 dark:border-slate-800 ${isDark ? 'bg-slate-900' : 'bg-white'}`}>
+                      <button
+                        onClick={() => handleDeleteGroup(group)}
+                        className="w-full inline-flex items-center justify-center gap-2 px-3 py-2 text-xs font-medium rounded-lg border border-red-200 text-red-600 hover:bg-red-50 dark:hover:bg-red-900/20"
+                      >
+                        <Trash2 className="w-3.5 h-3.5" />
+                        {group.length > 1 ? `Delete transaction (${group.length} items)` : 'Delete'}
+                      </button>
+                    </div>
                   )}
                 </div>
-                {isAdmin && (
-                  <div className="mt-3">
-                    <button
-                      onClick={() => handleDeleteTransaction(t.id)}
-                      className="w-full inline-flex items-center justify-center gap-2 px-3 py-2.5 text-xs font-medium rounded-lg border border-red-200 text-red-600 hover:bg-red-50"
-                    >
-                      <Trash2 className="w-3.5 h-3.5" />
-                      Delete
-                    </button>
-                  </div>
-                )}
-              </div>
-            ))}
+              );
+            })}
             <div className={`rounded-2xl border p-4 ${isDark ? 'border-slate-700 bg-slate-800' : 'border-orange-100 bg-orange-50'}`}>
               <div className="flex items-center justify-between">
-                <span className="text-sm font-semibold text-gray-700 dark:text-gray-300">Total ({filtered.length} records)</span>
+                <span className="text-sm font-semibold text-gray-700 dark:text-gray-300">
+                  Total ({transactionGroups.length} transaction{transactionGroups.length !== 1 ? 's' : ''})
+                </span>
                 <span className={`text-sm font-bold ${isDark ? 'text-orange-400' : 'text-orange-600'}`}>
                   ₱{filtered.reduce((s, t) => s + t.total, 0).toLocaleString()}
                 </span>
@@ -739,50 +781,100 @@ export function Sales() {
                   </td>
                 </tr>
               ) : (
-                filtered.map((t) => (
-                  <tr key={t.id} className={`hover:bg-gray-50 dark:hover:bg-slate-800 dark:bg-slate-950 transition-colors ${dateOnly(t.date) === TODAY ? isDark ? "bg-slate-800/50" : "bg-orange-50/30" : ""}`}>
-                    {isAdmin && (
-                      <td className="px-4 py-3">
-                        <input
-                          type="checkbox"
-                          checked={selectedTxnIds.has(t.id)}
-                          onChange={() => toggleTxnSelection(t.id)}
-                        />
-                      </td>
-                    )}
-                    <td className="px-4 py-3">
-                      <span className="text-sm text-gray-600 dark:text-gray-400">{dateOnly(t.date)}</span>
-                      {dateOnly(t.date) === TODAY && <span className={`ml-1.5 text-xs ${isDark ? 'bg-slate-800 text-orange-400' : 'bg-orange-100 text-orange-600'} px-1.5 py-0.5 rounded-full`}>Today</span>}
-                    </td>
-                    <td className="px-4 py-3">
-                      <div className="flex items-center gap-2">
-                        <ShoppingCart className="w-4 h-4 text-orange-400 flex-shrink-0" />
-                        <span className="text-sm font-medium text-gray-800 dark:text-white">{t.product}</span>
-                      </div>
-                    </td>
-                    <td className="px-4 py-3 text-sm text-gray-600 dark:text-gray-400">{t.quantity} pcs</td>
-                    <td className="px-4 py-3 text-sm text-gray-600 dark:text-gray-400">₱{t.unitPrice}</td>
-                    <td className={`px-4 py-3 text-sm font-semibold ${isDark ? 'text-orange-400' : 'text-orange-600'}`}>₱{t.total}</td>
-                    {isAdmin && (
-                      <td className="px-4 py-3">
-                        <button
-                          onClick={() => handleDeleteTransaction(t.id)}
-                          className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-medium rounded-lg border ${isDark ? 'border-slate-700 text-red-400 hover:bg-slate-700' : 'border-red-200 text-red-600 hover:bg-red-50'}`}
-                        >
-                          <Trash2 className="w-3.5 h-3.5" />
-                          Delete
-                        </button>
-                      </td>
-                    )}
-                  </tr>
-                ))
+                transactionGroups.map((group) => {
+                  const groupTotal = group.reduce((s, t) => s + t.total, 0);
+                  const firstDate = dateOnly(group[0].date);
+                  const isToday = firstDate === TODAY;
+                  const groupKey = group[0].transactionId || `solo-${group[0].id}`;
+                  return (
+                    <React.Fragment key={groupKey}>
+                      {/* Transaction group header row */}
+                      <tr className={`border-b ${isDark ? 'bg-slate-800 border-slate-700' : 'bg-orange-50/70 border-orange-100'}`}>
+                        {isAdmin && (
+                          <td className="px-4 py-2">
+                            <input
+                              type="checkbox"
+                              checked={group.every((t) => selectedTxnIds.has(t.id))}
+                              onChange={(e) => {
+                                setSelectedTxnIds((prev) => {
+                                  const next = new Set(prev);
+                                  group.forEach((t) => e.target.checked ? next.add(t.id) : next.delete(t.id));
+                                  return next;
+                                });
+                              }}
+                            />
+                          </td>
+                        )}
+                        <td className="px-4 py-2">
+                          <span className={`text-sm font-semibold ${isDark ? 'text-gray-200' : 'text-gray-700'}`}>{firstDate}</span>
+                          {isToday && <span className={`ml-1.5 text-xs ${isDark ? 'bg-slate-700 text-orange-400' : 'bg-orange-100 text-orange-600'} px-1.5 py-0.5 rounded-full`}>Today</span>}
+                        </td>
+                        <td className="px-4 py-2">
+                          <span className={`text-xs font-medium ${isDark ? 'text-gray-400' : 'text-gray-500'}`}>
+                            {group.length} item{group.length !== 1 ? 's' : ''}
+                          </span>
+                        </td>
+                        <td colSpan={2} />
+                        <td className={`px-4 py-2 text-sm font-bold ${isDark ? 'text-orange-400' : 'text-orange-600'}`}>
+                          ₱{groupTotal.toLocaleString()}
+                        </td>
+                        {isAdmin && (
+                          <td className="px-4 py-2">
+                            <button
+                              onClick={() => handleDeleteGroup(group)}
+                              className={`inline-flex items-center gap-1 px-2 py-1 text-xs font-medium rounded-lg border ${isDark ? 'border-slate-600 text-red-400 hover:bg-slate-700' : 'border-red-200 text-red-600 hover:bg-red-50'}`}
+                            >
+                              <Trash2 className="w-3 h-3" />
+                              {group.length > 1 ? 'Delete All' : 'Delete'}
+                            </button>
+                          </td>
+                        )}
+                      </tr>
+                      {/* Line item rows */}
+                      {group.map((t) => (
+                        <tr key={t.id} className={`hover:bg-gray-50 dark:hover:bg-slate-800/60 dark:bg-slate-950 transition-colors border-b border-gray-50 dark:border-slate-800/50`}>
+                          {isAdmin && (
+                            <td className="px-4 py-2.5">
+                              <input
+                                type="checkbox"
+                                checked={selectedTxnIds.has(t.id)}
+                                onChange={() => toggleTxnSelection(t.id)}
+                              />
+                            </td>
+                          )}
+                          <td className="px-4 py-2.5" />
+                          <td className="px-4 py-2.5">
+                            <div className="flex items-center gap-2 pl-3">
+                              <ShoppingCart className="w-3.5 h-3.5 text-orange-400 flex-shrink-0" />
+                              <span className="text-sm text-gray-700 dark:text-gray-200">{t.product}</span>
+                            </div>
+                          </td>
+                          <td className="px-4 py-2.5 text-sm text-gray-500 dark:text-gray-400">{t.quantity} pcs</td>
+                          <td className="px-4 py-2.5 text-sm text-gray-500 dark:text-gray-400">₱{t.unitPrice}</td>
+                          <td className="px-4 py-2.5 text-sm text-gray-600 dark:text-gray-300">₱{t.total}</td>
+                          {isAdmin && (
+                            <td className="px-4 py-2.5">
+                              <button
+                                onClick={() => handleDeleteTransaction(t.id)}
+                                className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-medium rounded-lg border ${isDark ? 'border-slate-700 text-red-400 hover:bg-slate-700' : 'border-red-200 text-red-600 hover:bg-red-50'}`}
+                              >
+                                <Trash2 className="w-3.5 h-3.5" />
+                                Delete
+                              </button>
+                            </td>
+                          )}
+                        </tr>
+                      ))}
+                    </React.Fragment>
+                  );
+                })
               )}
             </tbody>
-            {filtered.length > 0 && (
+            {transactionGroups.length > 0 && (
               <tfoot>
                 <tr className={`${isDark ? 'bg-slate-800 border-slate-700' : 'bg-orange-50 border-orange-100'} border-t`}>
                   <td colSpan={isAdmin ? 6 : 4} className={`px-4 py-3 text-sm font-semibold ${isDark ? 'text-gray-300' : 'text-gray-700'}`}>
-                    Total ({filtered.length} records)
+                    Total ({transactionGroups.length} transaction{transactionGroups.length !== 1 ? 's' : ''})
                   </td>
                   <td className={`px-4 py-3 text-sm font-bold ${isDark ? 'text-orange-400' : 'text-orange-600'}`}>
                     ₱{filtered.reduce((s, t) => s + t.total, 0).toLocaleString()}

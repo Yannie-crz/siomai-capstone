@@ -60,6 +60,7 @@ CREATE TABLE IF NOT EXISTS sales (
   total DOUBLE PRECISION,
   payment_type TEXT,
   user_id INTEGER REFERENCES users(id),
+  transaction_id TEXT,
   created_at TIMESTAMPTZ DEFAULT NOW()
 );
 
