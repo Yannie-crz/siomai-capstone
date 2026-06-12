@@ -81,11 +81,13 @@ const calculateItemTotals = (qty: number, unitPrice: number, addOnPrice: number)
 };
 
 export function Sales() {
-  const { sales: transactions, addSales, deleteSales, todaySales, isAdmin, isVendor, currentUser, inventory, carts } = useApp();
+  const { sales: transactions, addSales, deleteSales, todaySales, isAdmin, isVendor, currentUser, inventory, carts, addLocation, activeLocation } = useApp();
   const TODAY = getToday();
   const [showForm, setShowForm] = useState(false);
   const [isDark, setIsDark] = useState(false);
   const [cart, setCart] = useState<CartItem[]>([]);
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [gpsInProgress, setGpsInProgress] = useState(false);
   const [activeCartId, setActiveCartId] = useState<number | null>(null);
   const [activeCartName, setActiveCartName] = useState<string | null>(null);
   const [vendorDispatchItems, setVendorDispatchItems] = useState<VendorDispatchItem[]>([]);
@@ -272,7 +274,53 @@ export function Sales() {
 
   const cartTotal = cart.reduce((s, i) => s + i.total, 0);
 
+  const refreshGpsBeforeSale = async (): Promise<boolean> => {
+    if (!isVendor) return true;
+    if (!currentUser?.id) {
+      window.alert("Please sign in again before recording a sale.");
+      return false;
+    }
+    if (!navigator.geolocation) {
+      window.alert("GPS is not available in this browser. Please use a GPS-enabled device before recording sales.");
+      return false;
+    }
+
+    setGpsInProgress(true);
+    try {
+      const position = await new Promise<GeolocationPosition>((resolve, reject) => {
+        navigator.geolocation.getCurrentPosition(resolve, reject, {
+          timeout: 10000,
+          enableHighAccuracy: true,
+          maximumAge: 60000,
+        });
+      });
+      const lat = position.coords.latitude;
+      const lng = position.coords.longitude;
+      const saved = await addLocation({
+        userId: currentUser.id,
+        date: TODAY,
+        lat,
+        lng,
+        location: "Live GPS",
+        coordinates: `${lat},${lng}`,
+        sales: Number(activeLocation?.sales || 0),
+        status: "active",
+      } as any);
+      if (!saved) {
+        window.alert("Could not save GPS location. Check your connection and try again.");
+        return false;
+      }
+      return true;
+    } catch (e) {
+      window.alert("Please allow GPS access so this sale can be assigned to the correct area.");
+      return false;
+    } finally {
+      setGpsInProgress(false);
+    }
+  };
+
   const submitTransaction = async () => {
+    if (isSubmitting) return;
     if (cart.length === 0) return;
     if (isVendor && !activeCartId) {
       window.alert("No active dispatched cart found. Ask admin to dispatch your cart first.");
@@ -282,33 +330,44 @@ export function Sales() {
       alert(`Too many line items (${cart.length}). Please split into smaller sales.`);
       return;
     }
-    const newTxns = cart.map((item, idx) => ({
-      id: transactions.length + idx + 1,
-      date: TODAY,
-      product: item.name,
-      quantity: item.qty,
-      inventoryId: item.inventoryId ?? null,
-      unitPrice: item.unitPrice,
-      total: item.total,
-      paymentType: "cash",
-      cartId: activeCartId,
-    }));
-    const result = await addSales(newTxns);
-    if (result.failed === 0) {
-      setCart([]);
-      setShowForm(false);
-      return;
-    }
+    setIsSubmitting(true);
+    try {
+      const hasGps = await refreshGpsBeforeSale();
+      if (!hasGps) return;
 
-    const message = result.errors[0] || "Failed to record sale";
-    if (result.success > 0) {
-      setCart([]);
-      setShowForm(false);
-      window.alert(`Recorded ${result.success} sale line(s), but ${result.failed} failed.\n\n${message}`);
-      return;
-    }
+      const newTxns = cart.map((item, idx) => ({
+        id: transactions.length + idx + 1,
+        date: TODAY,
+        product: item.name,
+        quantity: item.qty,
+        inventoryId: item.inventoryId ?? null,
+        unitPrice: item.unitPrice,
+        total: item.total,
+        paymentType: "cash",
+        cartId: activeCartId,
+      }));
+      const result = await addSales(newTxns);
+      if (result.failed === 0) {
+        setCart([]);
+        setShowForm(false);
+        return;
+      }
 
-    window.alert(message);
+      const message = result.errors[0] || "Failed to record sale";
+      const displayMessage = message.toLowerCase().includes("gps")
+        ? "Please refresh or allow GPS access so this sale can be assigned to the correct area."
+        : message;
+      if (result.success > 0) {
+        setCart([]);
+        setShowForm(false);
+        window.alert(`Recorded ${result.success} sale line(s), but ${result.failed} failed.\n\n${displayMessage}`);
+        return;
+      }
+
+      window.alert(displayMessage);
+    } finally {
+      setIsSubmitting(false);
+    }
   };
 
   const filtered = visibleTransactions.filter((t) => {
@@ -946,15 +1005,15 @@ export function Sales() {
             )}
 
             <div className="flex gap-3">
-              <button onClick={() => { setShowForm(false); setCart([]); }} className="flex-1 py-2.5 rounded-xl border border-gray-200 dark:border-slate-800 text-sm font-medium text-gray-600 dark:text-gray-400 hover:bg-gray-50 dark:hover:bg-slate-800 dark:bg-slate-950">
+              <button onClick={() => { setShowForm(false); setCart([]); }} disabled={isSubmitting} className="flex-1 py-2.5 rounded-xl border border-gray-200 dark:border-slate-800 text-sm font-medium text-gray-600 dark:text-gray-400 hover:bg-gray-50 dark:hover:bg-slate-800 dark:bg-slate-950 disabled:opacity-50 disabled:cursor-not-allowed">
                 Cancel
               </button>
               <button
                 onClick={submitTransaction}
-                disabled={cart.length === 0 || (isVendor && !activeCartId)}
+                disabled={isSubmitting || cart.length === 0 || (isVendor && !activeCartId)}
                 className="flex-1 py-2.5 rounded-xl bg-orange-500 hover:bg-orange-600 disabled:opacity-50 disabled:cursor-not-allowed text-white text-sm font-medium transition-colors"
               >
-                Record Sale {cart.length > 0 ? `(₱${cartTotal})` : ""}
+                {isSubmitting ? (gpsInProgress ? "Getting GPS..." : "Recording...") : `Record Sale ${cart.length > 0 ? `(₱${cartTotal})` : ""}`}
               </button>
             </div>
           </div>

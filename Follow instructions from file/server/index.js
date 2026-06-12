@@ -959,6 +959,7 @@ app.post('/api/sales', requireAuth, async (req, res) => {
     const MAX_UNIT_PRICE = 10000;
     const MAX_TOTAL = 200000;
     const MAX_DAILY_SALES = 500;
+    const GPS_MAX_AGE_MS = 15 * 60 * 1000;
 
     const normalizedProduct = typeof product === 'string' ? product.trim() : '';
     if (!normalizedProduct) {
@@ -1150,7 +1151,7 @@ app.post('/api/sales', requireAuth, async (req, res) => {
 
     const { data: locRow, error: locErr } = await supabase
       .from('locations')
-      .select('id, lat, lng, location, coordinates, sales, status, quadrant_key')
+      .select('id, lat, lng, location, coordinates, sales, status, quadrant_key, updated_at')
       .eq('user_id', resolvedUserId)
       .maybeSingle();
     if (locErr) throw locErr;
@@ -1160,6 +1161,12 @@ app.post('/api/sales', requireAuth, async (req, res) => {
       && Number.isFinite(Number(locRow?.lng));
     if (req.user.role !== 'admin' && !hasCoords) {
       return res.status(400).json({ error: 'GPS must be enabled before recording sales' });
+    }
+    const gpsUpdatedAt = locRow?.updated_at ? new Date(locRow.updated_at).getTime() : NaN;
+    // If updated_at is absent (row predates this feature), skip freshness check rather than blocking all sales
+    const hasFreshGps = !Number.isFinite(gpsUpdatedAt) || (Date.now() - gpsUpdatedAt) <= GPS_MAX_AGE_MS;
+    if (req.user.role !== 'admin' && !hasFreshGps) {
+      return res.status(400).json({ error: 'Please refresh GPS before recording sales' });
     }
 
     if (req.user.role !== 'admin' && locRow?.status !== 'active') {

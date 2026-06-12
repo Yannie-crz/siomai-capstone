@@ -34,37 +34,23 @@ export function Forecasting() {
   }, []);
 
   const dateOnly = (value?: string) => (value || "").split("T")[0];
+  const parseDateKey = (key: string) => {
+    const [year, month, day] = key.split("-").map(Number);
+    return new Date(year, (month || 1) - 1, day || 1);
+  };
+  const formatDateKey = (date: Date) => {
+    const year = date.getFullYear();
+    const month = String(date.getMonth() + 1).padStart(2, "0");
+    const day = String(date.getDate()).padStart(2, "0");
+    return `${year}-${month}-${day}`;
+  };
 
-  if (!isAdmin) return <AccessDenied pageName="Forecasting" />;
-
+  // These computations and the useMemo must stay above the early return to satisfy React Rules of Hooks.
   const cleanSales = sales.filter((s) => {
     const product = String(s.product || "").trim();
     const date = s.date ? new Date(s.date).getTime() : NaN;
     return Boolean(product) && Number.isFinite(date) && Number.isFinite(Number(s.total)) && Number(s.total) >= 0;
   });
-
-  const cleanLocationHistory = (locationHistory || []).filter((loc) => {
-    const date = loc.updatedAt || loc.date;
-    return Number.isFinite(new Date(date).getTime());
-  });
-
-  const uniqueDates = [...new Set(cleanSales.map((s) => dateOnly(s.date)).filter(Boolean))].length || 1;
-  const productAvg: Record<string, number> = {};
-  cleanSales.forEach((s) => {
-    productAvg[s.product] = (productAvg[s.product] || 0) + s.quantity;
-  });
-  Object.keys(productAvg).forEach((k) => { productAvg[k] = Math.round(productAvg[k] / uniqueDates); });
-
-  const restockSuggestions = inventory
-    .filter((item) => isSellableMenuProduct(item.category, item.name))
-    .filter(isLowStockItem)
-    .slice(0, 6)
-    .map((item) => {
-      const avgDailySales = productAvg[item.name] || Math.round(item.beginningStock * 0.25);
-      const daysLeft = avgDailySales > 0 ? +(item.currentStock / avgDailySales).toFixed(1) : 99;
-      const suggestedOrder = getSuggestedRestockQty(item);
-      return { item: item.name, currentStock: item.currentStock, avgDailySales, daysLeft, suggestedOrder };
-    });
 
   const agg: Record<string, number> = {};
   cleanSales.forEach((s) => {
@@ -72,8 +58,20 @@ export function Forecasting() {
     if (!day) return;
     agg[day] = (agg[day] || 0) + s.total;
   });
-  const dates = Object.keys(agg).sort();
-  const historical = dates.map((d) => ({ date: d, value: agg[d] }));
+  const observedDates = Object.keys(agg).sort();
+  const dates = observedDates.length
+    ? (() => {
+        const out: string[] = [];
+        const current = parseDateKey(observedDates[0]);
+        const end = parseDateKey(observedDates[observedDates.length - 1]);
+        while (current <= end) {
+          out.push(formatDateKey(current));
+          current.setDate(current.getDate() + 1);
+        }
+        return out;
+      })()
+    : [];
+  const historical = dates.map((d) => ({ date: d, value: agg[d] || 0 }));
   const recentHistorical = historical.slice(-10);
   const analysisWindowDays = Math.max(1, recentHistorical.length);
   const avgDailySales = recentHistorical.length
@@ -98,11 +96,38 @@ export function Forecasting() {
     });
   }, [todayKey, avgDailySales]);
 
+  if (!isAdmin) return <AccessDenied pageName="Forecasting" />;
+
+  const cleanLocationHistory = (locationHistory || []).filter((loc) => {
+    const date = loc.updatedAt || loc.date;
+    return Number.isFinite(new Date(date).getTime());
+  });
+
+  const uniqueDates = [...new Set(cleanSales.map((s) => dateOnly(s.date)).filter(Boolean))].length || 1;
+  const productAvg: Record<string, number> = {};
+  cleanSales.forEach((s) => {
+    productAvg[s.product] = (productAvg[s.product] || 0) + s.quantity;
+  });
+  Object.keys(productAvg).forEach((k) => { productAvg[k] = Math.round(productAvg[k] / uniqueDates); });
+
+  const restockSuggestions = inventory
+    .filter((item) => isSellableMenuProduct(item.category, item.name))
+    .filter(isLowStockItem)
+    .slice(0, 6)
+    .map((item) => {
+      const avgDailySales = productAvg[item.name] || Math.round(item.beginningStock * 0.25);
+      const daysLeft = avgDailySales > 0 ? +(item.currentStock / avgDailySales).toFixed(1) : 99;
+      const suggestedOrder = getSuggestedRestockQty(item);
+      return { item: item.name, currentStock: item.currentStock, avgDailySales, daysLeft, suggestedOrder };
+    });
+
   const weeklyProjection = liveWeeklyForecast.reduce((s, d) => s + d.demand, 0);
   const monthlyProjection = avgDailySales * 30;
 
   // Known forecasting algorithms based on daily historical sales totals
   const dailyValues = historical.map((h) => Number(h.value) || 0);
+  const chartHistoryWindow = 30;
+  const chartHistoryDays = Math.min(chartHistoryWindow, historical.length);
   const forecastHorizon = 7;
   const fallbackDailyForecast = Math.max(0, Math.round(avgDailySales || dailyValues[dailyValues.length - 1] || 0));
   const futureDayLabels = Array.from({ length: forecastHorizon }).map((_, i) => {
@@ -211,7 +236,7 @@ export function Forecasting() {
   ];
 
   const algorithmForecastChart = [
-    ...historical.slice(-10).map((h) => ({
+    ...historical.slice(-chartHistoryWindow).map((h) => ({
       date: new Date(h.date).toLocaleDateString("en-US", { month: "short", day: "numeric" }),
       actual: h.value,
       arima: null as number | null,
@@ -390,7 +415,7 @@ export function Forecasting() {
           <h3 className="font-semibold text-gray-800 dark:text-white">Known Forecasting Algorithms</h3>
         </div>
         <p className="text-xs text-gray-400 dark:text-gray-500 mb-4">
-          Additional algorithm-based forecasts using your daily sales history (ARIMA + SARIMA)
+          Additional algorithm-based forecasts using your daily sales history (ARIMA + SARIMA). Model trained on {dailyValues.length} day{dailyValues.length === 1 ? "" : "s"}; chart showing latest {chartHistoryDays} day{chartHistoryDays === 1 ? "" : "s"}.
         </p>
 
         <div className="grid grid-cols-1 md:grid-cols-2 gap-3 mb-4">

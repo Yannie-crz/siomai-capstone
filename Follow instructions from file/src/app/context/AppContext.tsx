@@ -142,7 +142,7 @@ type AppContextType = {
   addExpense: (exp: ExpenseRecord) => void;
   deleteExpense: (id: number) => void;
   locationHistory: LocationRecord[];
-  addLocation: (loc: LocationRecord) => void;
+  addLocation: (loc: LocationRecord) => Promise<boolean>;
   // inventory actions
   addInventory: (item: any) => Promise<InventoryItem | null>;
   updateInventory: (id: number, item: any) => Promise<InventoryItem | null>;
@@ -615,7 +615,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
     }
   };
 
-  const addLocation = async (loc: any) => {
+  const addLocation = async (loc: any): Promise<boolean> => {
     // send to backend which will broadcast update
     try {
       const res = await fetch(`${API_BASE}/api/locations`, {
@@ -646,7 +646,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
         recentLocationUpdates.current.delete(updateKey);
         locationUpdateTimeoutRef.current = null;
       }, 3000);
-      
+
       // Update local state immediately so UI reflects the change
       const mapped: LocationRecord = mapLocationRecord(saved);
       console.log('[AppContext] addLocation mapped location:', {
@@ -667,9 +667,10 @@ export function AppProvider({ children }: { children: ReactNode }) {
         // Add new location at the start
         return [mapped, ...prev];
       });
+      return true;
     } catch (e) {
       console.error('[AppContext] addLocation failed, using local fallback:', e);
-      // fallback: local update
+      // fallback: local update only — server GPS record was NOT updated
       const localLoc: LocationRecord = {
         ...loc,
         id: loc.id || Date.now(),
@@ -678,6 +679,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
       setLocationHistory((prev) => [localLoc, ...prev.map((h) =>
         h.userId === localLoc.userId ? { ...h, status: "inactive" } : h
       )]);
+      return false;
     }
   };
 
