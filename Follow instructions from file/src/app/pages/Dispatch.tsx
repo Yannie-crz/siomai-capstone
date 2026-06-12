@@ -235,7 +235,7 @@ export function Dispatch() {
     };
 
     const items: typeof dispatchItems = [];
-    DISPATCH_TEMPLATES.filter(cat => !isConsumableCategory(cat.category)).forEach(cat => {
+    DISPATCH_TEMPLATES.filter(cat => cat.category === 'siomai').forEach(cat => {
       cat.items.forEach(item => {
         const invItem = findInventoryMatch(item);
         const availableStock = Number(invItem?.currentStock || 0);
@@ -814,7 +814,7 @@ export function Dispatch() {
               </div>
 
               {/* Items by Category */}
-              {DISPATCH_TEMPLATES.map(cat => (
+              {DISPATCH_TEMPLATES.filter(cat => cat.category === 'siomai').map(cat => (
                 <div key={cat.category} className="space-y-2">
                   <div className="flex items-center gap-2">
                     {getCategoryIcon(cat.category)}
