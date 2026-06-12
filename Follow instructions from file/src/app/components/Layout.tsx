@@ -249,7 +249,7 @@ export function Layout() {
               )}
             </button>
             {notifOpen && (
-              <div className="fixed left-2 right-2 top-16 w-[calc(100vw-1rem)] sm:absolute sm:left-auto sm:right-0 sm:top-12 sm:w-80 sm:max-w-[24rem] bg-white dark:bg-slate-900 rounded-2xl shadow-xl dark:shadow-2xl dark:shadow-slate-950 border border-gray-100 dark:border-slate-800 z-50 overflow-hidden box-border">
+              <div className="fixed left-2 right-2 top-16 w-[calc(100vw-1rem)] sm:left-auto sm:right-4 sm:w-80 sm:max-w-[24rem] bg-white dark:bg-slate-900 rounded-2xl shadow-xl dark:shadow-2xl dark:shadow-slate-950 border border-gray-100 dark:border-slate-800 z-[50] overflow-hidden box-border">
                 <div className="px-4 py-3 border-b border-gray-100 dark:border-slate-800 flex items-center justify-between">
                   <p className="font-semibold text-gray-800 dark:text-white text-sm">Notifications</p>
                   <span className="text-xs text-orange-500 dark:text-orange-400 font-medium">{unreadCount} unread</span>
@@ -303,7 +303,7 @@ export function Layout() {
               <ChevronDown className="w-4 h-4 text-gray-400 dark:text-gray-400 hidden sm:block" />
             </button>
             {profileOpen && (
-              <div className="absolute right-0 top-12 w-56 bg-white dark:bg-slate-900 rounded-2xl shadow-xl dark:shadow-2xl dark:shadow-slate-950 border border-gray-100 dark:border-slate-800 z-50 overflow-hidden">
+              <div className="fixed top-16 right-4 w-56 bg-white dark:bg-slate-900 rounded-2xl shadow-xl dark:shadow-2xl dark:shadow-slate-950 border border-gray-100 dark:border-slate-800 z-[50] overflow-hidden">
                 <div className="px-4 py-3 border-b border-gray-100 dark:border-slate-800">
                   <div className="flex items-center gap-2 mb-1">
                     <p className="text-sm font-semibold text-gray-800 dark:text-white">{currentUser.name}</p>
@@ -348,9 +348,17 @@ export function Layout() {
         </main>
       </div>
 
-      {/* Mobile overlay */}
+      {/* Mobile sidebar overlay */}
       {sidebarOpen && (
-        <div className="fixed inset-0 bg-black/20 dark:bg-black/40 z-10 md:hidden" onClick={() => setSidebarOpen(false)} />
+        <div className="fixed inset-0 bg-black/20 dark:bg-black/40 z-[35] md:hidden" onClick={() => setSidebarOpen(false)} />
+      )}
+
+      {/* Dropdown backdrop — closes notification/profile when clicking map or page content */}
+      {(notifOpen || profileOpen) && (
+        <div
+          className="fixed inset-0 z-[45]"
+          onClick={() => { setNotifOpen(false); setProfileOpen(false); }}
+        />
       )}
     </div>
   );

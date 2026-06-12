@@ -171,21 +171,10 @@ const MultiCartMap = ({
       const markers: any[] = [];
       const cartIcon = L.divIcon({
         className: "cart-pin-marker",
-        html: `
-          <div class="cart-pin-shape">
-            <svg width="42" height="50" viewBox="0 0 42 50" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
-              <path d="M21 1.5C11.1 1.5 3 9.4 3 19.1C3 32.2 21 48 21 48C21 48 39 32.2 39 19.1C39 9.4 29.9 1.5 21 1.5Z" fill="#dc2626"/>
-              <path d="M21 1.5C11.1 1.5 3 9.4 3 19.1C3 32.2 21 48 21 48C21 48 39 32.2 39 19.1C39 9.4 29.9 1.5 21 1.5Z" stroke="#991b1b" stroke-width="2"/>
-              <circle cx="21" cy="19" r="12" fill="white"/>
-              <path d="M13.8 14.5H16L17.5 22.2C17.7 23.1 18.5 23.8 19.4 23.8H26.8C27.6 23.8 28.3 23.3 28.6 22.5L30 18H17" stroke="#dc2626" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
-              <circle cx="19.5" cy="27" r="1.7" fill="#dc2626"/>
-              <circle cx="27" cy="27" r="1.7" fill="#dc2626"/>
-            </svg>
-          </div>
-        `,
-        iconSize: [42, 50],
-        iconAnchor: [21, 48],
-        popupAnchor: [0, -42],
+        html: `<svg width="44" height="52" viewBox="0 0 44 52" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M22 2C12.6 2 5 9.6 5 19C5 31.5 22 50 22 50C22 50 39 31.5 39 19C39 9.6 31.4 2 22 2Z" fill="#dc2626" style="filter:drop-shadow(0 4px 5px rgba(0,0,0,0.32))"/><circle cx="22" cy="18" r="13" fill="white"/><g transform="translate(13,9) scale(0.75)" stroke="#dc2626" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M2.05 2.05h2l2.66 12.42A2 2 0 0 0 8.71 16h9.58a2 2 0 0 0 1.95-1.57l1.65-7.43H5.12" fill="none"/></g><circle cx="19" cy="24.75" r="1.6" fill="#dc2626"/><circle cx="27.25" cy="24.75" r="1.6" fill="#dc2626"/></svg>`,
+        iconSize: [44, 52],
+        iconAnchor: [22, 50],
+        popupAnchor: [0, -50],
       });
       validLocations.forEach((loc) => {
         const marker = L.marker([loc.lat, loc.lng], { title: loc.label, icon: cartIcon }).addTo(map);
