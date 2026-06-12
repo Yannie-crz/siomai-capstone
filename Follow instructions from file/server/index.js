@@ -1187,7 +1187,7 @@ app.post('/api/sales', requireAuth, async (req, res) => {
       return res.status(429).json({ error: `Daily sales limit reached (${MAX_DAILY_SALES})` });
     }
 
-    const { data, error } = await supabase
+    let insertResult = await supabase
       .from('sales')
       .insert({
         date: date || new Date().toISOString(),
@@ -1200,6 +1200,24 @@ app.post('/api/sales', requireAuth, async (req, res) => {
       })
       .select()
       .single();
+
+    // If transaction_id column doesn't exist yet (migration not run), retry without it
+    if (insertResult.error && insertResult.error.message && insertResult.error.message.includes('transaction_id')) {
+      insertResult = await supabase
+        .from('sales')
+        .insert({
+          date: date || new Date().toISOString(),
+          product: resolvedProductName, quantity,
+          unit_price: effectiveUnitPrice,
+          total,
+          payment_type: paymentType,
+          user_id: resolvedUserId,
+        })
+        .select()
+        .single();
+    }
+
+    const { data, error } = insertResult;
     if (error) throw error;
     
     // Decrement inventory.
