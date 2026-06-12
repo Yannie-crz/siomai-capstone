@@ -49,6 +49,7 @@ export type InventoryItem = {
   reorderLevel: number;
   unit: string;
   price: number;
+  manufacturingDate?: string | null;
 };
 
 export type SaleTransaction = {
@@ -63,6 +64,7 @@ export type SaleTransaction = {
   cartId?: number | null;
   inventoryId?: number | null;
   transactionId?: string | null;
+  productCategory?: string | null;
 };
 
 export type ExpenseRecord = {
@@ -275,6 +277,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
     reorderLevel: Number(it.reorderLevel ?? it.reorder_level ?? 0),
     unit: it.unit ?? 'pcs',
     price: Number(it.price ?? 0),
+    manufacturingDate: it.manufacturingDate ?? it.manufacturing_date ?? null,
   });
 
   const normalizeSaleItem = (row: any): SaleTransaction | null => {
@@ -297,6 +300,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
       cartId: row?.cartId ?? row?.cart_id ?? null,
       inventoryId: row?.inventoryId ?? row?.inventory_id ?? null,
       transactionId: row?.transactionId ?? row?.transaction_id ?? null,
+      productCategory: row?.productCategory ?? row?.product_category ?? null,
     };
   };
 

@@ -1,8 +1,34 @@
 import { useEffect, useState } from "react";
-import { Package, Plus, Edit2, AlertTriangle, Search, X, Check, RefreshCw, Trash2 } from "lucide-react";
+import { Package, Plus, Edit2, AlertTriangle, Search, X, Check, RefreshCw, Trash2, Calendar } from "lucide-react";
 import { useApp } from "../context/AppContext";
 import type { InventoryItem } from "../context/AppContext";
 import { getStockBarMeta, getStockStatus, getSuggestedRestockQty, isLowStockItem } from "../utils/inventory";
+
+const getFreshnessMeta = (mfgDate: string | null | undefined) => {
+  if (!mfgDate) return null;
+  const days = Math.floor((Date.now() - new Date(mfgDate + 'T00:00:00').getTime()) / 86400000);
+  if (days <= 1) return { label: days === 0 ? 'Fresh today' : '1 day old', days, level: 'fresh' as const };
+  if (days <= 3) return { label: `${days} days old`, days, level: 'good' as const };
+  if (days <= 5) return { label: `${days} days old`, days, level: 'monitor' as const };
+  return { label: `${days} days old`, days, level: 'old' as const };
+};
+
+const FreshnessBadge = ({ mfgDate, isDark }: { mfgDate?: string | null; isDark: boolean }) => {
+  const meta = getFreshnessMeta(mfgDate);
+  if (!meta) return <span className={`text-xs ${isDark ? 'text-gray-600' : 'text-gray-300'}`}>—</span>;
+  const colors: Record<string, string> = {
+    fresh: isDark ? 'bg-slate-800 text-green-400' : 'bg-green-100 text-green-700',
+    good: isDark ? 'bg-slate-800 text-blue-400' : 'bg-blue-100 text-blue-700',
+    monitor: isDark ? 'bg-slate-800 text-yellow-400' : 'bg-yellow-100 text-yellow-700',
+    old: isDark ? 'bg-slate-800 text-red-400' : 'bg-red-100 text-red-700',
+  };
+  return (
+    <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-medium ${colors[meta.level]}`}>
+      {meta.level === 'old' && <AlertTriangle className="w-3 h-3" />}
+      {meta.label}
+    </span>
+  );
+};
 
 const getCategoryColors = (category: string, isDark: boolean): string => {
   const colorMap: Record<string, Record<string, string>> = {
@@ -56,7 +82,7 @@ export function Inventory() {
   });
   const [newItem, setNewItem] = useState({
     name: "", category: "siomai", beginningStock: 0,
-    currentStock: 0, reorderLevel: 0, unit: "pcs", price: 0,
+    currentStock: 0, reorderLevel: 0, unit: "pcs", price: 0, manufacturingDate: "",
   });
 
   useEffect(() => {
@@ -111,7 +137,7 @@ export function Inventory() {
 
   const startEdit = (item: InventoryItem) => {
     setEditId(item.id);
-    setEditValues({ currentStock: item.currentStock, reorderLevel: item.reorderLevel, price: item.price });
+    setEditValues({ currentStock: item.currentStock, reorderLevel: item.reorderLevel, price: item.price, manufacturingDate: item.manufacturingDate ?? null });
   };
 
   const saveEdit = (id: number) => {
@@ -143,7 +169,7 @@ export function Inventory() {
       const saved = await addInventory(newItem);
       if (saved) {
         setShowAddModal(false);
-        setNewItem({ name: "", category: "siomai", beginningStock: 0, currentStock: 0, reorderLevel: 0, unit: "pcs", price: 0 });
+        setNewItem({ name: "", category: "siomai", beginningStock: 0, currentStock: 0, reorderLevel: 0, unit: "pcs", price: 0, manufacturingDate: "" });
       }
     })();
   };
@@ -276,6 +302,14 @@ export function Inventory() {
                     </div>
                   </div>
 
+                  {/* Freshness badge for mobile */}
+                  {item.manufacturingDate && (
+                    <div className="mt-2">
+                      <FreshnessBadge mfgDate={item.manufacturingDate} isDark={isDark} />
+                      <p className="text-[11px] text-gray-400 dark:text-gray-500 mt-0.5">Mfg: {item.manufacturingDate}</p>
+                    </div>
+                  )}
+
                   <div className="mt-3 grid grid-cols-2 gap-3 text-xs text-gray-600 dark:text-gray-400">
                     <div>
                       <p className="text-[11px] text-gray-400 dark:text-gray-500">Current</p>
@@ -330,6 +364,17 @@ export function Inventory() {
                         <p className="mt-1 text-sm text-gray-800 dark:text-white">₱{item.price}/{item.unit}</p>
                       )}
                     </div>
+                    {isEditing && (
+                      <div className="col-span-2">
+                        <p className="text-[11px] text-gray-400 dark:text-gray-500">Manufacturing Date</p>
+                        <input
+                          type="date"
+                          value={(editValues as any).manufacturingDate || ""}
+                          onChange={(e) => setEditValues({ ...editValues, manufacturingDate: e.target.value || null } as any)}
+                          className="mt-1 w-full px-2 py-1.5 rounded-lg border border-orange-300 text-sm focus:outline-none focus:ring-2 focus:ring-orange-400"
+                        />
+                      </div>
+                    )}
                   </div>
 
                   <div className="mt-4 flex flex-wrap gap-2">
@@ -371,7 +416,7 @@ export function Inventory() {
           <table className="w-full min-w-[920px]">
             <thead>
               <tr className="border-b border-gray-100 dark:border-slate-800 bg-gray-50 dark:bg-slate-950">
-                {["Item Name", "Category", "Beg. Stock", "Current Stock", "Reorder Level", "Unit Price", "Status", "Actions"].map((h) => (
+                {["Item Name", "Category", "Beg. Stock", "Current Stock", "Reorder Level", "Unit Price", "Mfg. Date", "Status", "Actions"].map((h) => (
                   <th key={h} className="text-left px-4 py-3 text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wide whitespace-nowrap">
                     {h}
                   </th>
@@ -448,6 +493,25 @@ export function Inventory() {
                         />
                       ) : (
                         <span className="text-sm text-gray-600 dark:text-gray-400">₱{item.price}/{item.unit}</span>
+                      )}
+                    </td>
+                    <td className="px-4 py-3">
+                      {isEditing ? (
+                        <input
+                          type="date"
+                          value={(editValues as any).manufacturingDate || ""}
+                          onChange={(e) => setEditValues({ ...editValues, manufacturingDate: e.target.value || null } as any)}
+                          className="w-36 px-2 py-1 rounded-lg border border-orange-300 text-sm focus:outline-none focus:ring-2 focus:ring-orange-400"
+                        />
+                      ) : (
+                        <div>
+                          {item.manufacturingDate
+                            ? <FreshnessBadge mfgDate={item.manufacturingDate} isDark={isDark} />
+                            : <span className={`text-xs ${isDark ? 'text-gray-600' : 'text-gray-300'}`}>Not set</span>}
+                          {item.manufacturingDate && (
+                            <p className="text-[11px] text-gray-400 mt-0.5">{item.manufacturingDate}</p>
+                          )}
+                        </div>
                       )}
                     </td>
                     <td className="px-4 py-3">
@@ -532,6 +596,19 @@ export function Inventory() {
                   />
                 </div>
               ))}
+              <div>
+                <label className="text-sm font-medium text-gray-600 dark:text-gray-400 block mb-1 flex items-center gap-1.5">
+                  <Calendar className="w-3.5 h-3.5" />
+                  Manufacturing Date
+                </label>
+                <input
+                  type="date"
+                  value={newItem.manufacturingDate}
+                  max={new Date().toISOString().split('T')[0]}
+                  onChange={(e) => setNewItem({ ...newItem, manufacturingDate: e.target.value })}
+                  className="w-full px-3 py-2.5 rounded-xl border border-gray-200 dark:border-slate-800 bg-gray-50 dark:bg-slate-950 text-sm focus:outline-none focus:ring-2 focus:ring-orange-400"
+                />
+              </div>
               <div>
                 <label className="text-sm font-medium text-gray-600 dark:text-gray-400 block mb-2">Category</label>
                 <div className="flex flex-wrap gap-2">

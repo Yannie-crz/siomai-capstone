@@ -821,7 +821,8 @@ app.get('/api/inventory', requireAuth, async (req, res) => {
       currentStock: row.current_stock,
       reorderLevel: row.reorder_level,
       unit: row.unit,
-      price: row.price
+      price: row.price,
+      manufacturingDate: row.manufacturing_date || null,
     }));
     res.json(mapped);
   } catch (err) {
@@ -831,9 +832,9 @@ app.get('/api/inventory', requireAuth, async (req, res) => {
 
 app.post('/api/inventory', requireAuth, async (req, res) => {
   if (req.user.role !== 'admin') return res.status(403).json({ error: 'Admin only' });
-  const { name, category, beginningStock, currentStock, reorderLevel, unit, price } = req.body;
+  const { name, category, beginningStock, currentStock, reorderLevel, unit, price, manufacturingDate } = req.body;
   try {
-    const { data, error } = await supabase
+    let insertResult = await supabase
       .from('inventory')
       .insert({
         name, category,
@@ -841,15 +842,32 @@ app.post('/api/inventory', requireAuth, async (req, res) => {
         current_stock: currentStock || 0,
         reorder_level: reorderLevel || 0,
         unit: unit || '',
-        price: price || 0
+        price: price || 0,
+        manufacturing_date: manufacturingDate || null,
       })
       .select()
       .single();
+    if (insertResult.error?.message?.includes('manufacturing_date')) {
+      insertResult = await supabase
+        .from('inventory')
+        .insert({
+          name, category,
+          beginning_stock: beginningStock || 0,
+          current_stock: currentStock || 0,
+          reorder_level: reorderLevel || 0,
+          unit: unit || '',
+          price: price || 0,
+        })
+        .select()
+        .single();
+    }
+    const { data, error } = insertResult;
     if (error) throw error;
     const mapped = {
       id: data.id, name: data.name, category: data.category,
       beginningStock: data.beginning_stock, currentStock: data.current_stock,
-      reorderLevel: data.reorder_level, unit: data.unit, price: data.price
+      reorderLevel: data.reorder_level, unit: data.unit, price: data.price,
+      manufacturingDate: data.manufacturing_date || null,
     };
     emitToAuth('inventory:created', mapped);
     res.json(mapped);
@@ -861,17 +879,19 @@ app.post('/api/inventory', requireAuth, async (req, res) => {
 app.put('/api/inventory/:id', requireAuth, async (req, res) => {
   if (req.user.role !== 'admin') return res.status(403).json({ error: 'Admin only' });
   const id = parseInt(req.params.id);
-  const { name, category, beginningStock, currentStock, reorderLevel, unit, price } = req.body;
+  const { name, category, beginningStock, currentStock, reorderLevel, unit, price, manufacturingDate } = req.body;
+  const updatePayload = {
+    name, category,
+    beginning_stock: beginningStock,
+    current_stock: currentStock,
+    reorder_level: reorderLevel,
+    unit, price,
+  };
+  if (manufacturingDate !== undefined) updatePayload.manufacturing_date = manufacturingDate || null;
   try {
     const { data, error } = await supabase
       .from('inventory')
-      .update({
-        name, category,
-        beginning_stock: beginningStock,
-        current_stock: currentStock,
-        reorder_level: reorderLevel,
-        unit, price
-      })
+      .update(updatePayload)
       .eq('id', id)
       .select()
       .single();
@@ -879,7 +899,8 @@ app.put('/api/inventory/:id', requireAuth, async (req, res) => {
     const mapped = {
       id: data.id, name: data.name, category: data.category,
       beginningStock: data.beginning_stock, currentStock: data.current_stock,
-      reorderLevel: data.reorder_level, unit: data.unit, price: data.price
+      reorderLevel: data.reorder_level, unit: data.unit, price: data.price,
+      manufacturingDate: data.manufacturing_date || null,
     };
     emitToAuth('inventory:updated', mapped);
     res.json(mapped);
@@ -893,7 +914,7 @@ app.put('/api/inventory/:id/price', requireAuth, async (req, res) => {
   const { price } = req.body;
   if (typeof price !== 'number') return res.status(400).json({ error: 'Invalid price' });
   if (req.user.role !== 'admin') return res.status(403).json({ error: 'Admin only' });
-  
+
   try {
     const { data, error } = await supabase
       .from('inventory')
@@ -905,7 +926,8 @@ app.put('/api/inventory/:id/price', requireAuth, async (req, res) => {
     const mapped = {
       id: data.id, name: data.name, category: data.category,
       beginningStock: data.beginning_stock, currentStock: data.current_stock,
-      reorderLevel: data.reorder_level, unit: data.unit, price: data.price
+      reorderLevel: data.reorder_level, unit: data.unit, price: data.price,
+      manufacturingDate: data.manufacturing_date || null,
     };
     emitToAuth('inventory:updated', mapped);
     res.json(mapped);
@@ -946,6 +968,7 @@ app.get('/api/sales', requireAuth, async (req, res) => {
       paymentType: row.payment_type,
       userId: row.user_id,
       transactionId: row.transaction_id || null,
+      productCategory: row.product_category || null,
     }));
     res.json(mapped);
   } catch (err) {
@@ -954,7 +977,7 @@ app.get('/api/sales', requireAuth, async (req, res) => {
 });
 
 app.post('/api/sales', requireAuth, async (req, res) => {
-  const { date, product, quantity, unitPrice, total, paymentType, userId, cartId, inventoryId, transactionId } = req.body;
+  const { date, product, quantity, unitPrice, total, paymentType, userId, cartId, inventoryId, transactionId, productCategory } = req.body;
   try {
     const MAX_QTY = 200;
     const MAX_UNIT_PRICE = 10000;
@@ -1197,12 +1220,13 @@ app.post('/api/sales', requireAuth, async (req, res) => {
         payment_type: paymentType,
         user_id: resolvedUserId,
         transaction_id: transactionId || null,
+        product_category: productCategory || null,
       })
       .select()
       .single();
 
-    // If transaction_id column doesn't exist yet (migration not run), retry without it
-    if (insertResult.error && insertResult.error.message && insertResult.error.message.includes('transaction_id')) {
+    // Retry without optional columns if they don't exist yet (migration not run)
+    if (insertResult.error?.message?.includes('transaction_id') || insertResult.error?.message?.includes('product_category')) {
       insertResult = await supabase
         .from('sales')
         .insert({
@@ -1305,15 +1329,17 @@ app.post('/api/sales', requireAuth, async (req, res) => {
       total: data.total, paymentType: data.payment_type, userId: data.user_id,
       cartId: resolvedCartId,
       transactionId: data.transaction_id || null,
+      productCategory: data.product_category || null,
     };
     emitToUserAndAdmin(resolvedUserId, 'sales:created', mapped);
-    
+
     // Emit updated inventory
     const { data: allInv } = await supabase.from('inventory').select('*');
     const mappedInv = (allInv || []).map(row => ({
       id: row.id, name: row.name, category: row.category,
       beginningStock: row.beginning_stock, currentStock: row.current_stock,
-      reorderLevel: row.reorder_level, unit: row.unit, price: row.price
+      reorderLevel: row.reorder_level, unit: row.unit, price: row.price,
+      manufacturingDate: row.manufacturing_date || null,
     }));
     emitToAuth('inventory:bulk', mappedInv);
     

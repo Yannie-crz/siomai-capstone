@@ -14,6 +14,7 @@ type CartItem = {
   productId: number;
   inventoryId?: number | null;
   name: string;
+  category?: string | null;
   qty: number;
   unitPrice: number;
   addOns: string[];
@@ -229,9 +230,17 @@ export function Sales() {
   };
 
   // Vendors see their own full transaction list for sync with admin records.
-  const visibleTransactions = isVendor
+  // Filter out consumable/expense items — these belong in Expenses, not Sales.
+  const CONSUMABLE_KEYWORDS = ['lpg', 'cooking oil', 'engine oil', 'fuel', 'gas tank', 'toothpick', 'charcoal', 'tissue', 'petroleum'];
+  const isConsumableProduct = (t: { product: string; productCategory?: string | null }) => {
+    if (t.productCategory && ['fuel', 'lpg', 'consumables', 'supplies'].includes(t.productCategory.toLowerCase())) return true;
+    const lower = t.product.toLowerCase();
+    return CONSUMABLE_KEYWORDS.some((kw) => lower.includes(kw));
+  };
+  const visibleTransactions = (isVendor
     ? transactions.filter((t) => t.userId === currentUser?.id)
-    : transactions;
+    : transactions
+  ).filter((t) => !isConsumableProduct(t));
 
   const addToCart = () => {
     if (isVendor && !activeCartId) {
@@ -260,6 +269,7 @@ export function Sales() {
       productId: product.id,
       inventoryId,
       name: product.name,
+      category: product.category ?? null,
       qty: computed.qty,
       unitPrice: computed.unitPrice,
       addOns: chosenAddOns.map((a) => a.name),
@@ -345,6 +355,7 @@ export function Sales() {
         total: item.total,
         paymentType: "cash",
         cartId: activeCartId,
+        productCategory: item.category ?? null,
       }));
       const result = await addSales(newTxns);
       if (result.failed === 0) {

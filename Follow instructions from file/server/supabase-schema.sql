@@ -47,6 +47,7 @@ CREATE TABLE IF NOT EXISTS inventory (
   reorder_level INTEGER,
   unit TEXT,
   price DOUBLE PRECISION,
+  manufacturing_date DATE,
   created_at TIMESTAMPTZ DEFAULT NOW()
 );
 
@@ -61,6 +62,7 @@ CREATE TABLE IF NOT EXISTS sales (
   payment_type TEXT,
   user_id INTEGER REFERENCES users(id),
   transaction_id TEXT,
+  product_category TEXT,
   created_at TIMESTAMPTZ DEFAULT NOW()
 );
 
