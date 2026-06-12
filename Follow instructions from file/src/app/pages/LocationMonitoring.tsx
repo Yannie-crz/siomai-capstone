@@ -963,12 +963,14 @@ export function LocationMonitoring() {
                 <div>
                   <label className="text-sm font-medium text-gray-600 dark:text-gray-400 block mb-1">Latitude</label>
                   <input type="number" step="0.0001" value={form.lat}
+                    onWheel={(e) => e.currentTarget.blur()}
                     onChange={(e) => setForm({ ...form, lat: e.target.value })}
                     className="w-full px-3 py-2.5 rounded-xl border border-gray-200 dark:border-slate-800 bg-gray-50 dark:bg-slate-950 text-sm focus:outline-none focus:ring-2 focus:ring-orange-400" />
                 </div>
                 <div>
                   <label className="text-sm font-medium text-gray-600 dark:text-gray-400 block mb-1">Longitude</label>
                   <input type="number" step="0.0001" value={form.lng}
+                    onWheel={(e) => e.currentTarget.blur()}
                     onChange={(e) => setForm({ ...form, lng: e.target.value })}
                     className="w-full px-3 py-2.5 rounded-xl border border-gray-200 dark:border-slate-800 bg-gray-50 dark:bg-slate-950 text-sm focus:outline-none focus:ring-2 focus:ring-orange-400" />
                 </div>
@@ -981,6 +983,7 @@ export function LocationMonitoring() {
               <div>
                 <label className="text-sm font-medium text-gray-600 dark:text-gray-400 block mb-1">Daily Sales (₱)</label>
                 <input type="number" placeholder="0" value={form.sales}
+                  onWheel={(e) => e.currentTarget.blur()}
                   onChange={(e) => setForm({ ...form, sales: e.target.value })}
                   className="w-full px-3 py-2.5 rounded-xl border border-gray-200 dark:border-slate-800 bg-gray-50 dark:bg-slate-950 text-sm focus:outline-none focus:ring-2 focus:ring-orange-400" />
               </div>

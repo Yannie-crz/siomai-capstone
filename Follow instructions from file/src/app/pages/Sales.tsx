@@ -964,7 +964,8 @@ export function Sales() {
                     min={1}
                     max={MAX_QTY_PER_ITEM}
                     value={qty}
-                    onChange={(e) => setQty(Math.min(MAX_QTY_PER_ITEM, Math.max(1, Number(e.target.value))))}
+                    onWheel={(e) => e.currentTarget.blur()}
+                    onChange={(e) => setQty(Math.min(MAX_QTY_PER_ITEM, Math.max(1, Number(e.target.value) || 1)))}
                     className="flex-1 px-3 py-2.5 rounded-xl border border-gray-200 dark:border-slate-800 bg-gray-50 dark:bg-slate-950 text-sm text-center focus:outline-none focus:ring-2 focus:ring-orange-400"
                   />
                   <button

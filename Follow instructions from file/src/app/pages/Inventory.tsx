@@ -317,6 +317,7 @@ export function Inventory() {
                         <input
                           type="number"
                           value={editValues.currentStock}
+                          onWheel={(e) => e.currentTarget.blur()}
                           onChange={(e) => setEditValues({ ...editValues, currentStock: Number(e.target.value) })}
                           className="mt-1 w-full px-2 py-1.5 rounded-lg border border-orange-300 text-sm focus:outline-none focus:ring-2 focus:ring-orange-400"
                         />
@@ -340,6 +341,7 @@ export function Inventory() {
                         <input
                           type="number"
                           value={editValues.reorderLevel}
+                          onWheel={(e) => e.currentTarget.blur()}
                           onChange={(e) => setEditValues({ ...editValues, reorderLevel: Number(e.target.value) })}
                           className="mt-1 w-full px-2 py-1.5 rounded-lg border border-orange-300 text-sm focus:outline-none focus:ring-2 focus:ring-orange-400"
                         />
@@ -357,6 +359,7 @@ export function Inventory() {
                         <input
                           type="number"
                           value={editValues.price}
+                          onWheel={(e) => e.currentTarget.blur()}
                           onChange={(e) => setEditValues({ ...editValues, price: Number(e.target.value) })}
                           className="mt-1 w-full px-2 py-1.5 rounded-lg border border-orange-300 text-sm focus:outline-none focus:ring-2 focus:ring-orange-400"
                         />
@@ -454,6 +457,7 @@ export function Inventory() {
                         <input
                           type="number"
                           value={editValues.currentStock}
+                          onWheel={(e) => e.currentTarget.blur()}
                           onChange={(e) => setEditValues({ ...editValues, currentStock: Number(e.target.value) })}
                           className="w-20 px-2 py-1 rounded-lg border border-orange-300 text-sm focus:outline-none focus:ring-2 focus:ring-orange-400"
                         />
@@ -476,6 +480,7 @@ export function Inventory() {
                         <input
                           type="number"
                           value={editValues.reorderLevel}
+                          onWheel={(e) => e.currentTarget.blur()}
                           onChange={(e) => setEditValues({ ...editValues, reorderLevel: Number(e.target.value) })}
                           className="w-20 px-2 py-1 rounded-lg border border-orange-300 text-sm focus:outline-none focus:ring-2 focus:ring-orange-400"
                         />
@@ -488,6 +493,7 @@ export function Inventory() {
                         <input
                           type="number"
                           value={editValues.price}
+                          onWheel={(e) => e.currentTarget.blur()}
                           onChange={(e) => setEditValues({ ...editValues, price: Number(e.target.value) })}
                           className="w-20 px-2 py-1 rounded-lg border border-orange-300 text-sm focus:outline-none focus:ring-2 focus:ring-orange-400"
                         />

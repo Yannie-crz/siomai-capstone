@@ -387,6 +387,7 @@ export function Suppliers() {
                     type="number"
                     placeholder="Qty"
                     value={item.qty || ""}
+                    onWheel={(e) => e.currentTarget.blur()}
                     onChange={(e) => { const n = [...poItems]; n[idx].qty = Number(e.target.value); setPoItems(n); }}
                     className="w-20 px-3 py-2 rounded-xl border border-gray-200 dark:border-slate-800 bg-gray-50 dark:bg-slate-950 text-sm focus:outline-none focus:ring-2 focus:ring-orange-400"
                   />

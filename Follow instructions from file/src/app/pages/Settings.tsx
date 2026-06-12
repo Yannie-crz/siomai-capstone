@@ -597,6 +597,7 @@ export function Settings() {
                   <input
                     type="number"
                     value={business.dailyTarget}
+                    onWheel={(e) => e.currentTarget.blur()}
                     onChange={(e) => setBusiness({ ...business, dailyTarget: Number(e.target.value) })}
                     disabled={businessLoading}
                     className={`w-full px-3 py-2.5 rounded-xl border ${isDark ? 'border-slate-800 bg-slate-800 text-white' : 'border-gray-200 bg-gray-50 text-gray-800'} text-sm focus:outline-none focus:ring-2 ${isDark ? 'focus:ring-orange-500' : 'focus:ring-orange-400'}`}
@@ -629,6 +630,7 @@ export function Settings() {
                       min={1}
                       max={50}
                       value={cartCountToAdd}
+                      onWheel={(e) => e.currentTarget.blur()}
                       onChange={(e) => setCartCountToAdd(Number(e.target.value))}
                       className={`w-full px-3 py-2.5 rounded-xl border ${isDark ? 'border-slate-800 bg-slate-800 text-white' : 'border-gray-200 bg-gray-50 text-gray-800'} text-sm focus:outline-none focus:ring-2 ${isDark ? 'focus:ring-orange-500' : 'focus:ring-orange-400'}`}
                     />
