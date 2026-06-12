@@ -90,6 +90,22 @@ CREATE TABLE IF NOT EXISTS suppliers (
   created_at TIMESTAMPTZ DEFAULT NOW()
 );
 
+-- LPG / Consumable replacement tracker (per cart)
+CREATE TABLE IF NOT EXISTS cart_consumables (
+  id SERIAL PRIMARY KEY,
+  cart_id INTEGER,
+  cart_name TEXT,
+  item_name TEXT NOT NULL DEFAULT 'LPG Tank',
+  last_replaced DATE NOT NULL,
+  interval_days INTEGER DEFAULT 105,
+  notes TEXT,
+  replaced_by TEXT,
+  created_at TIMESTAMPTZ DEFAULT NOW()
+);
+
+CREATE POLICY "Allow all for cart_consumables" ON cart_consumables FOR ALL USING (true);
+ALTER TABLE cart_consumables ENABLE ROW LEVEL SECURITY;
+
 -- Business settings (single row)
 CREATE TABLE IF NOT EXISTS business_settings (
   id INTEGER PRIMARY KEY,

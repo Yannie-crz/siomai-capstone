@@ -1547,6 +1547,72 @@ app.delete('/api/cart-units/:id', requireAuth, async (req, res) => {
   }
 });
 
+// ---- Cart Consumables (LPG / Cooking Oil replacement tracker) ----
+
+app.get('/api/cart-consumables', requireAuth, async (req, res) => {
+  if (req.user.role !== 'admin') return res.status(403).json({ error: 'Admin only' });
+  try {
+    const { data, error } = await supabase
+      .from('cart_consumables')
+      .select('*')
+      .order('last_replaced', { ascending: false });
+    if (error) throw error;
+    res.json((data || []).map(r => ({
+      id: r.id,
+      cartId: r.cart_id,
+      cartName: r.cart_name,
+      itemName: r.item_name,
+      lastReplaced: r.last_replaced,
+      intervalDays: r.interval_days,
+      notes: r.notes,
+      replacedBy: r.replaced_by,
+    })));
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
+app.post('/api/cart-consumables', requireAuth, async (req, res) => {
+  if (req.user.role !== 'admin') return res.status(403).json({ error: 'Admin only' });
+  const { cartId, cartName, itemName, lastReplaced, intervalDays, notes } = req.body;
+  if (!lastReplaced) return res.status(400).json({ error: 'lastReplaced is required' });
+  try {
+    const { data, error } = await supabase
+      .from('cart_consumables')
+      .insert({
+        cart_id: cartId || null,
+        cart_name: cartName || null,
+        item_name: itemName || 'LPG Tank',
+        last_replaced: lastReplaced,
+        interval_days: intervalDays || 105,
+        notes: notes || null,
+        replaced_by: req.user.name || null,
+      })
+      .select()
+      .single();
+    if (error) throw error;
+    res.json({
+      id: data.id, cartId: data.cart_id, cartName: data.cart_name,
+      itemName: data.item_name, lastReplaced: data.last_replaced,
+      intervalDays: data.interval_days, notes: data.notes, replacedBy: data.replaced_by,
+    });
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
+app.delete('/api/cart-consumables/:id', requireAuth, async (req, res) => {
+  if (req.user.role !== 'admin') return res.status(403).json({ error: 'Admin only' });
+  const id = parseInt(req.params.id);
+  try {
+    const { error } = await supabase.from('cart_consumables').delete().eq('id', id);
+    if (error) throw error;
+    res.json({ success: true });
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
 // Get all dispatches (admin sees all, vendor sees own)
 app.get('/api/dispatches', requireAuth, async (req, res) => {
   try {

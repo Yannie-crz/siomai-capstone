@@ -10,10 +10,29 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from ".
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "../components/ui/tabs";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from "../components/ui/dialog";
 import { Separator } from "../components/ui/separator";
-import { 
-  Package, Truck, ClipboardCheck, AlertTriangle, Plus, Minus, 
-  CheckCircle, Clock, ArrowRight, Fuel, Flame, ShoppingCart
+import {
+  Package, Truck, ClipboardCheck, AlertTriangle, Plus, Minus,
+  CheckCircle, Clock, ArrowRight, Fuel, Flame, ShoppingCart, Trash2
 } from "lucide-react";
+
+type ConsumableRecord = {
+  id: number;
+  cartId?: number | null;
+  cartName?: string | null;
+  itemName: string;
+  lastReplaced: string;
+  intervalDays: number;
+  notes?: string | null;
+  replacedBy?: string | null;
+};
+
+const getConsumableStatus = (lastReplaced: string, intervalDays: number) => {
+  const daysAgo = Math.floor((Date.now() - new Date(lastReplaced + 'T00:00:00').getTime()) / 86400000);
+  const daysLeft = intervalDays - daysAgo;
+  if (daysLeft < 0) return { daysAgo, daysLeft, level: 'overdue' as const, label: `${Math.abs(daysLeft)}d overdue` };
+  if (daysLeft <= 14) return { daysAgo, daysLeft, level: 'soon' as const, label: `Due in ${daysLeft}d` };
+  return { daysAgo, daysLeft, level: 'ok' as const, label: `${daysLeft}d remaining` };
+};
 
 const API_BASE = import.meta.env.VITE_API_BASE || "http://localhost:4000";
 
@@ -111,6 +130,15 @@ export function Dispatch() {
   const [selectedDispatch, setSelectedDispatch] = useState<CartDispatch | null>(null);
   const [returnItems, setReturnItems] = useState<Array<{itemId: number, quantityReturned: number}>>([]);
 
+  // LPG / Consumable tracker state
+  const [consumables, setConsumables] = useState<ConsumableRecord[]>([]);
+  const [showLpgDialog, setShowLpgDialog] = useState(false);
+  const [lpgForm, setLpgForm] = useState({
+    cartId: "", cartName: "", itemName: "LPG Tank",
+    lastReplaced: new Date().toISOString().split('T')[0],
+    intervalDays: 105, notes: "",
+  });
+
   const activeCartIds = useMemo(() => {
     return new Set(
       dispatches
@@ -157,6 +185,45 @@ export function Dispatch() {
     localStorage.setItem("bcd_mobile_view", mobileView);
   }, [mobileView]);
 
+  // Fetch consumable records (admin only)
+  useEffect(() => {
+    if (!isAdmin) return;
+    fetch(`${API_BASE}/api/cart-consumables`, { credentials: 'include' })
+      .then(r => r.ok ? r.json() : [])
+      .then(data => setConsumables(Array.isArray(data) ? data : []))
+      .catch(() => {});
+  }, [isAdmin]);
+
+  const handleRecordReplacement = async () => {
+    if (!lpgForm.lastReplaced) return;
+    const cartId = Number(lpgForm.cartId) || null;
+    const cartName = cartId
+      ? cartUnits.find(c => c.id === cartId)?.name || lpgForm.cartName
+      : lpgForm.cartName;
+    try {
+      const res = await fetch(`${API_BASE}/api/cart-consumables`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        credentials: 'include',
+        body: JSON.stringify({ ...lpgForm, cartId, cartName }),
+      });
+      if (res.ok) {
+        const saved = await res.json();
+        setConsumables(prev => [saved, ...prev]);
+        setShowLpgDialog(false);
+        setLpgForm({ cartId: "", cartName: "", itemName: "LPG Tank", lastReplaced: new Date().toISOString().split('T')[0], intervalDays: 105, notes: "" });
+      }
+    } catch (_) {}
+  };
+
+  const handleDeleteConsumable = async (id: number) => {
+    if (!window.confirm('Remove this record?')) return;
+    try {
+      await fetch(`${API_BASE}/api/cart-consumables/${id}`, { method: 'DELETE', credentials: 'include' });
+      setConsumables(prev => prev.filter(c => c.id !== id));
+    } catch (_) {}
+  };
+
   // Initialize dispatch items from templates
   const initializeDispatchItems = () => {
     const findInventoryMatch = (templateItem: DispatchTemplateItem) => {
@@ -168,7 +235,7 @@ export function Dispatch() {
     };
 
     const items: typeof dispatchItems = [];
-    DISPATCH_TEMPLATES.forEach(cat => {
+    DISPATCH_TEMPLATES.filter(cat => !isConsumableCategory(cat.category)).forEach(cat => {
       cat.items.forEach(item => {
         const invItem = findInventoryMatch(item);
         const availableStock = Number(invItem?.currentStock || 0);
@@ -470,8 +537,29 @@ export function Dispatch() {
               </div>
             </CardHeader>
             <CardContent>
-              <div className="md:hidden space-y-3">
-                {myDispatch.items.map((item) => (
+              {/* Separate food/supply items from consumables */}
+              {(() => {
+                const foodItems = myDispatch.items.filter(i => !isConsumableItem(i));
+                const consumableItems = myDispatch.items.filter(i => isConsumableItem(i));
+                return (
+                  <>
+                    {consumableItems.length > 0 && (
+                      <div className="mb-4 rounded-xl border border-amber-200 dark:border-amber-900/40 bg-amber-50 dark:bg-amber-950/20 p-3">
+                        <p className="text-xs font-semibold text-amber-700 dark:text-amber-400 uppercase tracking-wide mb-2 flex items-center gap-1.5">
+                          <Flame className="w-3.5 h-3.5" /> Consumables (tracked separately)
+                        </p>
+                        <div className="space-y-1">
+                          {consumableItems.map(item => (
+                            <div key={item.id} className="flex items-center justify-between text-sm">
+                              <span className="text-gray-700 dark:text-gray-300">{item.itemName}</span>
+                              <span className="text-muted-foreground">{item.quantityOut} {item.unit} loaded</span>
+                            </div>
+                          ))}
+                        </div>
+                      </div>
+                    )}
+                    <div className="md:hidden space-y-3">
+                      {foodItems.map((item) => (
                   <div key={item.id} className="rounded-2xl border border-gray-100 dark:border-slate-800 bg-gray-50 dark:bg-slate-950 p-4">
                     <div className="flex items-start justify-between gap-3">
                       <div className="min-w-0">
@@ -502,49 +590,52 @@ export function Dispatch() {
                     </div>
                   </div>
                 ))}
-              </div>
-              <div className="hidden md:block overflow-x-auto">
-                <Table>
-                <TableHeader>
-                  <TableRow>
-                    <TableHead>Item</TableHead>
-                    <TableHead>Category</TableHead>
-                    <TableHead className="text-right">Qty Out</TableHead>
-                    <TableHead className="text-right">Returned</TableHead>
-                    <TableHead className="text-right">Sold / Used</TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {myDispatch.items.map(item => (
-                    <TableRow key={item.id}>
-                      <TableCell className="font-medium">{item.itemName}</TableCell>
-                      <TableCell>
-                        <div className="flex items-center gap-2">
-                          {getCategoryIcon(item.itemCategory)}
-                          <span className="capitalize">{item.itemCategory}</span>
-                        </div>
-                      </TableCell>
-                      <TableCell className="text-right">{item.quantityOut} {item.unit}</TableCell>
-                      <TableCell className="text-right">
-                        {item.quantityReturned !== null ? `${item.quantityReturned} ${item.unit}` : '-'}
-                      </TableCell>
-                      <TableCell className="text-right">
-                        {`${getUsedOrSoldQty(item)} ${item.unit}`}
-                      </TableCell>
-                    </TableRow>
-                  ))}
-                </TableBody>
-                </Table>
-              </div>
-              
+                    </div>
+                    <div className="hidden md:block overflow-x-auto">
+                      <Table>
+                      <TableHeader>
+                        <TableRow>
+                          <TableHead>Item</TableHead>
+                          <TableHead>Category</TableHead>
+                          <TableHead className="text-right">Qty Out</TableHead>
+                          <TableHead className="text-right">Returned</TableHead>
+                          <TableHead className="text-right">Sold / Used</TableHead>
+                        </TableRow>
+                      </TableHeader>
+                      <TableBody>
+                        {foodItems.map(item => (
+                          <TableRow key={item.id}>
+                            <TableCell className="font-medium">{item.itemName}</TableCell>
+                            <TableCell>
+                              <div className="flex items-center gap-2">
+                                {getCategoryIcon(item.itemCategory)}
+                                <span className="capitalize">{item.itemCategory}</span>
+                              </div>
+                            </TableCell>
+                            <TableCell className="text-right">{item.quantityOut} {item.unit}</TableCell>
+                            <TableCell className="text-right">
+                              {item.quantityReturned !== null ? `${item.quantityReturned} ${item.unit}` : '-'}
+                            </TableCell>
+                            <TableCell className="text-right">
+                              {`${getUsedOrSoldQty(item)} ${item.unit}`}
+                            </TableCell>
+                          </TableRow>
+                        ))}
+                      </TableBody>
+                      </Table>
+                    </div>
+                  </>
+                );
+              })()}
+
               <Separator className="my-4" />
-              
+
               <div className="flex justify-between items-center">
                 <div>
                   <p className="text-sm text-muted-foreground">Expected Revenue</p>
                   <p className="text-xl font-bold">₱{getDispatchTotals(myDispatch).expectedRevenue.toLocaleString()}</p>
                 </div>
-                <Button 
+                <Button
                   onClick={() => {
                     setSelectedDispatch(myDispatch);
                     setReturnItems(myDispatch.items.map(i => ({ itemId: i.id, quantityReturned: 0 })));
@@ -1242,6 +1333,171 @@ export function Dispatch() {
           <DialogFooter>
             <Button variant="outline" onClick={() => setShowReturnDialog(false)}>Cancel</Button>
             <Button onClick={handleRecordReturn}>Submit Returns</Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* ── LPG & Consumable Tracker (admin only) ── */}
+      <Card>
+        <CardHeader>
+          <div className="flex items-center justify-between flex-wrap gap-3">
+            <div>
+              <CardTitle className="flex items-center gap-2">
+                <Flame className="h-5 w-5 text-orange-500" />
+                LPG &amp; Consumable Tracker
+              </CardTitle>
+              <CardDescription>
+                Track replacement cycles for LPG tanks, cooking oil, and other consumables per cart.
+                Typical LPG tank lasts 3–4 months.
+              </CardDescription>
+            </div>
+            <Button onClick={() => setShowLpgDialog(true)} variant="outline" size="sm">
+              <Plus className="h-4 w-4 mr-1" />
+              Record Replacement
+            </Button>
+          </div>
+        </CardHeader>
+        <CardContent>
+          {consumables.length === 0 ? (
+            <div className="text-center py-8 text-muted-foreground">
+              <Fuel className="h-10 w-10 mx-auto mb-3 opacity-40" />
+              <p className="text-sm">No replacement records yet.</p>
+              <p className="text-xs mt-1">Use "Record Replacement" to log when an LPG tank or other consumable was replaced for a cart.</p>
+            </div>
+          ) : (
+            <div className="space-y-3">
+              {consumables.map(rec => {
+                const status = getConsumableStatus(rec.lastReplaced, rec.intervalDays);
+                const statusColors = {
+                  ok: 'border-green-200 dark:border-green-900/40 bg-green-50 dark:bg-green-950/20 text-green-700 dark:text-green-400',
+                  soon: 'border-yellow-200 dark:border-yellow-900/40 bg-yellow-50 dark:bg-yellow-950/20 text-yellow-700 dark:text-yellow-400',
+                  overdue: 'border-red-200 dark:border-red-900/40 bg-red-50 dark:bg-red-950/20 text-red-700 dark:text-red-400',
+                };
+                return (
+                  <div key={rec.id} className={`rounded-xl border p-4 ${statusColors[status.level]}`}>
+                    <div className="flex items-start justify-between gap-3">
+                      <div className="min-w-0 flex-1">
+                        <div className="flex items-center gap-2 flex-wrap">
+                          <span className="font-semibold text-sm">{rec.itemName}</span>
+                          {rec.cartName && (
+                            <span className="text-xs opacity-70">— {rec.cartName}</span>
+                          )}
+                          <span className={`text-xs font-medium px-2 py-0.5 rounded-full ${
+                            status.level === 'ok' ? 'bg-green-100 dark:bg-green-900/30' :
+                            status.level === 'soon' ? 'bg-yellow-100 dark:bg-yellow-900/30' :
+                            'bg-red-100 dark:bg-red-900/30'
+                          }`}>
+                            {status.label}
+                          </span>
+                        </div>
+                        <p className="text-xs opacity-70 mt-1">
+                          Last replaced: {rec.lastReplaced} ({status.daysAgo}d ago)
+                          {rec.replacedBy && ` · by ${rec.replacedBy}`}
+                        </p>
+                        <p className="text-xs opacity-70">
+                          Replacement interval: every {rec.intervalDays} days (~{Math.round(rec.intervalDays / 30)} months)
+                        </p>
+                        {rec.notes && <p className="text-xs opacity-60 mt-0.5 italic">{rec.notes}</p>}
+                      </div>
+                      <button
+                        onClick={() => handleDeleteConsumable(rec.id)}
+                        className="shrink-0 p-1.5 rounded-lg hover:bg-black/10 dark:hover:bg-white/10 transition-colors"
+                        title="Remove record"
+                      >
+                        <Trash2 className="h-3.5 w-3.5 opacity-50" />
+                      </button>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          )}
+        </CardContent>
+      </Card>
+
+      {/* Record Replacement Dialog */}
+      <Dialog open={showLpgDialog} onOpenChange={setShowLpgDialog}>
+        <DialogContent className="max-w-md">
+          <DialogHeader>
+            <DialogTitle>Record Consumable Replacement</DialogTitle>
+            <DialogDescription>Log when an LPG tank or other consumable was replaced for a cart.</DialogDescription>
+          </DialogHeader>
+          <div className="space-y-4">
+            <div className="space-y-1">
+              <Label>Cart</Label>
+              <Select
+                value={lpgForm.cartId}
+                onValueChange={(v) => setLpgForm(prev => ({
+                  ...prev,
+                  cartId: v,
+                  cartName: cartUnits.find(c => c.id === Number(v))?.name || "",
+                }))}
+              >
+                <SelectTrigger>
+                  <SelectValue placeholder="Select a cart..." />
+                </SelectTrigger>
+                <SelectContent>
+                  {cartUnits.map(c => (
+                    <SelectItem key={c.id} value={c.id.toString()}>{c.name}</SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+            <div className="space-y-1">
+              <Label>Consumable Item</Label>
+              <Select
+                value={lpgForm.itemName}
+                onValueChange={(v) => setLpgForm(prev => ({ ...prev, itemName: v }))}
+              >
+                <SelectTrigger>
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  {['LPG Tank', 'Cooking Oil (bulk)', 'Charcoal', 'Other'].map(opt => (
+                    <SelectItem key={opt} value={opt}>{opt}</SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+            <div className="space-y-1">
+              <Label>Date Replaced</Label>
+              <Input
+                type="date"
+                max={new Date().toISOString().split('T')[0]}
+                value={lpgForm.lastReplaced}
+                onChange={(e) => setLpgForm(prev => ({ ...prev, lastReplaced: e.target.value }))}
+              />
+            </div>
+            <div className="space-y-1">
+              <Label>Replacement Interval (days)</Label>
+              <div className="flex items-center gap-2">
+                <Input
+                  type="number"
+                  min={7}
+                  max={365}
+                  value={lpgForm.intervalDays}
+                  onChange={(e) => setLpgForm(prev => ({ ...prev, intervalDays: Number(e.target.value) || 105 }))}
+                  className="w-28"
+                />
+                <span className="text-xs text-muted-foreground">
+                  (~{Math.round(lpgForm.intervalDays / 30)} months)
+                </span>
+              </div>
+            </div>
+            <div className="space-y-1">
+              <Label>Notes (optional)</Label>
+              <Input
+                placeholder="e.g. Replaced 11kg Gasul tank"
+                value={lpgForm.notes}
+                onChange={(e) => setLpgForm(prev => ({ ...prev, notes: e.target.value }))}
+              />
+            </div>
+          </div>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setShowLpgDialog(false)}>Cancel</Button>
+            <Button onClick={handleRecordReplacement} disabled={!lpgForm.lastReplaced || !lpgForm.cartId}>
+              Save Record
+            </Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
