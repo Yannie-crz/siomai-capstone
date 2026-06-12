@@ -340,6 +340,14 @@ export function Layout() {
               </div>
             )}
           </div>
+          {/* Backdrop: inside header stacking context so z-[45] is below dropdown z-[50],
+              but top-16 means it only covers content below the header (not the nav buttons) */}
+          {(notifOpen || profileOpen) && (
+            <div
+              className="fixed top-16 inset-x-0 bottom-0 z-[45]"
+              onClick={() => { setNotifOpen(false); setProfileOpen(false); }}
+            />
+          )}
         </header>
 
         {/* Page Content */}
@@ -353,13 +361,6 @@ export function Layout() {
         <div className="fixed inset-0 bg-black/20 dark:bg-black/40 z-[35] md:hidden" onClick={() => setSidebarOpen(false)} />
       )}
 
-      {/* Dropdown backdrop — closes notification/profile when clicking map or page content */}
-      {(notifOpen || profileOpen) && (
-        <div
-          className="fixed inset-0 z-[45]"
-          onClick={() => { setNotifOpen(false); setProfileOpen(false); }}
-        />
-      )}
     </div>
   );
 }
