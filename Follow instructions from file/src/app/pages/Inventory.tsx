@@ -80,7 +80,7 @@ const StatusBadge = ({ item, isDark }: { item: InventoryItem, isDark: boolean })
 };
 
 export function Inventory() {
-  const { inventory, setInventory, lowStockItems, isAdmin, isVendor, addInventory, updateInventory, deleteInventory, toggleInventoryActive } = useApp();
+  const { inventory, setInventory, lowStockItems, isAdmin, isVendor, addInventory, updateInventory, toggleInventoryActive } = useApp();
   const [search, setSearch] = useState("");
   const [filterCategory, setFilterCategory] = useState("all");
   const [showInactive, setShowInactive] = useState(false);

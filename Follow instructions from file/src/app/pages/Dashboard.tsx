@@ -233,48 +233,49 @@ export function Dashboard() {
           <div className="flex flex-col lg:flex-row gap-5 items-start">
             {/* Summary Cards */}
             <div className="flex-1 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-2 gap-4">
-              {!dataReady ? (
+              {dataReady ? (
+                <>
+                  <StatCard
+                    title="Today's Sales"
+                    value={`₱${todaySales.toLocaleString()}`}
+                    subtitle={`${todayTransactions.length} transactions`}
+                    icon={ShoppingBag}
+                    color="bg-orange-500"
+                    trend={salesTrend > 0 ? { value: `${salesTrend}%`, up: todaySales >= yesterdaySales } : undefined}
+                    onClick={() => navigate("/sales")}
+                    isDark={isDark}
+                  />
+                  <StatCard
+                    title="Total Expenses"
+                    value={`₱${todayExpenses.toLocaleString()}`}
+                    subtitle="Today's costs"
+                    icon={Receipt}
+                    color="bg-red-500"
+                    onClick={() => navigate("/expenses")}
+                    isDark={isDark}
+                  />
+                  <StatCard
+                    title="Gross Profit"
+                    value={`${grossProfit >= 0 ? "+" : ""}₱${grossProfit.toLocaleString()}`}
+                    subtitle="Sales − Expenses"
+                    icon={TrendingUp}
+                    color={grossProfit >= 0 ? "bg-green-500" : "bg-red-500"}
+                    trend={grossProfit >= 0 ? { value: "Today", up: true } : { value: "Loss", up: false }}
+                    isDark={isDark}
+                  />
+                  <StatCard
+                    title="Low Stock Items"
+                    value={`${lowStockItems.length}`}
+                    subtitle={lowStockItems.length > 0 ? "Need restocking" : "All good!"}
+                    icon={AlertTriangle}
+                    color={lowStockItems.length > 0 ? "bg-yellow-500" : "bg-green-500"}
+                    onClick={() => navigate("/inventory")}
+                    isDark={isDark}
+                  />
+                </>
+              ) : (
                 <><SkeletonCard /><SkeletonCard /><SkeletonCard /><SkeletonCard /></>
-              ) : null}
-              {dataReady && <>
-                <StatCard
-                  title="Today's Sales"
-                  value={`₱${todaySales.toLocaleString()}`}
-                  subtitle={`${todayTransactions.length} transactions`}
-                  icon={ShoppingBag}
-                  color="bg-orange-500"
-                  trend={salesTrend > 0 ? { value: `${salesTrend}%`, up: todaySales >= yesterdaySales } : undefined}
-                  onClick={() => navigate("/sales")}
-                  isDark={isDark}
-                />
-                <StatCard
-                  title="Total Expenses"
-                  value={`₱${todayExpenses.toLocaleString()}`}
-                  subtitle="Today's costs"
-                  icon={Receipt}
-                  color="bg-red-500"
-                  onClick={() => navigate("/expenses")}
-                  isDark={isDark}
-                />
-                <StatCard
-                  title="Gross Profit"
-                  value={`${grossProfit >= 0 ? "+" : ""}₱${grossProfit.toLocaleString()}`}
-                  subtitle="Sales − Expenses"
-                  icon={TrendingUp}
-                  color={grossProfit >= 0 ? "bg-green-500" : "bg-red-500"}
-                  trend={grossProfit >= 0 ? { value: "Today", up: true } : { value: "Loss", up: false }}
-                  isDark={isDark}
-                />
-                <StatCard
-                  title="Low Stock Items"
-                  value={`${lowStockItems.length}`}
-                  subtitle={lowStockItems.length > 0 ? "Need restocking" : "All good!"}
-                  icon={AlertTriangle}
-                  color={lowStockItems.length > 0 ? "bg-yellow-500" : "bg-green-500"}
-                  onClick={() => navigate("/inventory")}
-                  isDark={isDark}
-                />
-              </>}
+              )}
             </div>
 
             {/* Cart tracker summary instead of local admin GPS */}
