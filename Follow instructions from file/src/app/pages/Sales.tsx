@@ -504,18 +504,45 @@ export function Sales() {
       )}
 
       {/* Stats */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4">
-        {[
-          { label: "Today's Revenue", value: `₱${todaySales.toLocaleString()}`, lightBg: "bg-orange-50", darkBg: isDark ? "bg-slate-800" : "", color: isDark ? "text-orange-400" : "text-orange-600" },
-          { label: "Transactions Today", value: todayTxnCount, lightBg: "bg-blue-50", darkBg: isDark ? "bg-slate-800" : "", color: isDark ? "text-blue-400" : "text-blue-600" },
-          { label: "Cash Sales", value: `₱${todayCashSales.toLocaleString()}`, lightBg: "bg-green-50", darkBg: isDark ? "bg-slate-800" : "", color: isDark ? "text-green-400" : "text-green-600" },
-        ].map((s) => (
-          <div key={s.label} className={`${isDark ? s.darkBg : s.lightBg} rounded-2xl p-4 border ${isDark ? 'border-slate-700' : 'border-gray-100'}`}>
-            <p className={`text-xl font-bold ${s.color}`}>{s.value}</p>
-            <p className={`text-sm ${isDark ? 'text-gray-400' : 'text-gray-500'} mt-0.5`}>{s.label}</p>
-          </div>
-        ))}
-      </div>
+      {(() => {
+        const todaySiomaiTxns = visibleTransactions.filter((t) => dateOnly(t.date) === TODAY && (t.productCategory === 'siomai' || t.product.toLowerCase().includes('siomai')));
+        const todaySiomaiUnits = todaySiomaiTxns.reduce((s, t) => s + t.quantity, 0);
+        const todaySiomaiRevenue = todaySiomaiTxns.reduce((s, t) => s + t.total, 0);
+        return (
+          <>
+            <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4">
+              {[
+                { label: "Today's Revenue", value: `₱${todaySales.toLocaleString()}`, lightBg: "bg-orange-50", darkBg: isDark ? "bg-slate-800" : "", color: isDark ? "text-orange-400" : "text-orange-600" },
+                { label: "Transactions Today", value: todayTxnCount, lightBg: "bg-blue-50", darkBg: isDark ? "bg-slate-800" : "", color: isDark ? "text-blue-400" : "text-blue-600" },
+                { label: "Cash Sales", value: `₱${todayCashSales.toLocaleString()}`, lightBg: "bg-green-50", darkBg: isDark ? "bg-slate-800" : "", color: isDark ? "text-green-400" : "text-green-600" },
+              ].map((s) => (
+                <div key={s.label} className={`${isDark ? s.darkBg : s.lightBg} rounded-2xl p-4 border ${isDark ? 'border-slate-700' : 'border-gray-100'}`}>
+                  <p className={`text-xl font-bold ${s.color}`}>{s.value}</p>
+                  <p className={`text-sm ${isDark ? 'text-gray-400' : 'text-gray-500'} mt-0.5`}>{s.label}</p>
+                </div>
+              ))}
+            </div>
+            {/* Siomai Sales Breakdown */}
+            <div className={`rounded-2xl p-4 border ${isDark ? 'bg-slate-800 border-slate-700' : 'bg-orange-50 border-orange-100'}`}>
+              <p className={`text-xs font-semibold uppercase tracking-wide mb-3 ${isDark ? 'text-orange-400' : 'text-orange-600'}`}>Siomai Sales — Today</p>
+              <div className="flex flex-wrap gap-6">
+                <div>
+                  <p className={`text-2xl font-bold ${isDark ? 'text-white' : 'text-gray-800'}`}>{todaySiomaiUnits}</p>
+                  <p className={`text-xs ${isDark ? 'text-gray-400' : 'text-gray-500'}`}>pcs sold</p>
+                </div>
+                <div>
+                  <p className={`text-2xl font-bold ${isDark ? 'text-orange-400' : 'text-orange-600'}`}>₱{todaySiomaiRevenue.toLocaleString()}</p>
+                  <p className={`text-xs ${isDark ? 'text-gray-400' : 'text-gray-500'}`}>revenue</p>
+                </div>
+                <div>
+                  <p className={`text-2xl font-bold ${isDark ? 'text-white' : 'text-gray-800'}`}>{todaySiomaiTxns.length}</p>
+                  <p className={`text-xs ${isDark ? 'text-gray-400' : 'text-gray-500'}`}>transactions</p>
+                </div>
+              </div>
+            </div>
+          </>
+        );
+      })()}
 
       {/* Admin Sales DTR-like History */}
       {isAdmin && (

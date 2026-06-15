@@ -335,6 +335,20 @@ export function Dispatch() {
   // Record returns
   const handleRecordReturn = async () => {
     if (!selectedDispatch) return;
+
+    // Warn if any siomai items are unaccounted for (neither sold nor returned)
+    const unaccounted = selectedDispatch.items.filter((item) => {
+      const returnQty = returnItems.find(r => r.itemId === item.id)?.quantityReturned || 0;
+      const soldQty = Number(item.quantitySold || 0);
+      return returnQty + soldQty < Number(item.quantityOut || 0);
+    });
+    if (unaccounted.length > 0) {
+      const names = unaccounted.map(i => i.itemName).join(', ');
+      const proceed = window.confirm(
+        `⚠️ Some items are still unaccounted for:\n\n${names}\n\nThe remaining quantity will be recorded as sold. Proceed?`
+      );
+      if (!proceed) return;
+    }
     
     try {
       const res = await fetch(`${API_BASE}/api/dispatches/${selectedDispatch.id}/return`, {

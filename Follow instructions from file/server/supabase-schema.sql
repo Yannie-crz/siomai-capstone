@@ -48,6 +48,9 @@ CREATE TABLE IF NOT EXISTS inventory (
   unit TEXT,
   price DOUBLE PRECISION,
   manufacturing_date DATE,
+  expiration_date DATE,
+  released_date DATE,
+  is_active BOOLEAN DEFAULT TRUE,
   created_at TIMESTAMPTZ DEFAULT NOW()
 );
 

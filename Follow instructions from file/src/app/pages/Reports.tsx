@@ -249,6 +249,37 @@ export function Reports() {
   const grossProfit = totalSales - totalExpenses;
   const profitMargin = totalSales > 0 ? ((grossProfit / totalSales) * 100).toFixed(1) : "0.0";
 
+  // Forecasting: compare last 7 days vs previous 7 days
+  const forecastMeta = (() => {
+    const last7 = Array.from({ length: 7 }).map((_, i) => {
+      const d = new Date(); d.setDate(today.getDate() - i);
+      return dayMapSales[d.toISOString().split('T')[0]] || 0;
+    }).reduce((a, b) => a + b, 0);
+    const prev7 = Array.from({ length: 7 }).map((_, i) => {
+      const d = new Date(); d.setDate(today.getDate() - 7 - i);
+      return dayMapSales[d.toISOString().split('T')[0]] || 0;
+    }).reduce((a, b) => a + b, 0);
+    const avgLast7 = last7 / 7;
+    const growthPct = prev7 > 0 ? ((last7 - prev7) / prev7) * 100 : 0;
+    let outcome: 'increase' | 'maintain' | 'decrease';
+    let recommendation: string;
+    let nextForecast: number;
+    if (growthPct > 5) {
+      outcome = 'increase';
+      recommendation = 'Increase by 10%';
+      nextForecast = avgLast7 * 1.1;
+    } else if (growthPct < -5) {
+      outcome = 'decrease';
+      recommendation = 'Decrease';
+      nextForecast = avgLast7 * 0.9;
+    } else {
+      outcome = 'maintain';
+      recommendation = 'Maintain';
+      nextForecast = avgLast7;
+    }
+    return { outcome, recommendation, growthPct, last7, prev7, avgLast7, nextForecast };
+  })();
+
   // Print function — injects the printable report into a hidden window
   const handlePrint = () => {
     const printContent = printRef.current;
@@ -464,6 +495,80 @@ export function Reports() {
             <p className="text-xs text-gray-400 dark:text-gray-500 mt-1">{c.sub}</p>
           </div>
         ))}
+      </div>
+
+      {/* Forecasting Card */}
+      <div className={`rounded-2xl p-5 border ${isDark ? 'bg-slate-900 border-slate-800' : 'bg-white border-gray-100'} shadow-sm`}>
+        <div className="flex items-center gap-2 mb-4">
+          <TrendingUp className={`w-5 h-5 ${isDark ? 'text-orange-400' : 'text-orange-500'}`} />
+          <h3 className="font-semibold text-gray-800 dark:text-white">Sales Forecast</h3>
+          <span className={`ml-auto text-xs px-2 py-0.5 rounded-full font-medium ${isDark ? 'bg-slate-800 text-gray-400' : 'bg-gray-100 text-gray-500'}`}>Based on last 14 days</span>
+        </div>
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+          {[
+            {
+              label: 'Maintain',
+              active: forecastMeta.outcome === 'maintain',
+              desc: 'Sales trend is stable. Keep current stock and operations.',
+              icon: '📊',
+              color: forecastMeta.outcome === 'maintain'
+                ? isDark ? 'border-blue-500 bg-blue-950/30' : 'border-blue-400 bg-blue-50'
+                : isDark ? 'border-slate-700 bg-slate-800' : 'border-gray-200 bg-gray-50',
+              textColor: forecastMeta.outcome === 'maintain' ? (isDark ? 'text-blue-400' : 'text-blue-600') : (isDark ? 'text-gray-500' : 'text-gray-400'),
+            },
+            {
+              label: 'Increase by 10%',
+              active: forecastMeta.outcome === 'increase',
+              desc: `Sales grew ${forecastMeta.growthPct.toFixed(1)}% vs prior week. Prepare more stock.`,
+              icon: '📈',
+              color: forecastMeta.outcome === 'increase'
+                ? isDark ? 'border-green-500 bg-green-950/30' : 'border-green-400 bg-green-50'
+                : isDark ? 'border-slate-700 bg-slate-800' : 'border-gray-200 bg-gray-50',
+              textColor: forecastMeta.outcome === 'increase' ? (isDark ? 'text-green-400' : 'text-green-600') : (isDark ? 'text-gray-500' : 'text-gray-400'),
+            },
+            {
+              label: 'Decrease',
+              active: forecastMeta.outcome === 'decrease',
+              desc: `Sales dropped ${Math.abs(forecastMeta.growthPct).toFixed(1)}% vs prior week. Reduce dispatch quantity.`,
+              icon: '📉',
+              color: forecastMeta.outcome === 'decrease'
+                ? isDark ? 'border-red-500 bg-red-950/30' : 'border-red-400 bg-red-50'
+                : isDark ? 'border-slate-700 bg-slate-800' : 'border-gray-200 bg-gray-50',
+              textColor: forecastMeta.outcome === 'decrease' ? (isDark ? 'text-red-400' : 'text-red-600') : (isDark ? 'text-gray-500' : 'text-gray-400'),
+            },
+          ].map((o) => (
+            <div key={o.label} className={`rounded-xl border-2 p-4 transition-all ${o.color} ${o.active ? 'shadow-sm' : 'opacity-50'}`}>
+              <div className="flex items-center gap-2 mb-2">
+                <span className="text-lg">{o.icon}</span>
+                <span className={`text-sm font-semibold ${o.textColor}`}>{o.label}</span>
+                {o.active && <span className={`ml-auto text-[10px] px-1.5 py-0.5 rounded font-bold uppercase ${isDark ? 'bg-slate-700 text-white' : 'bg-white text-gray-700 shadow-sm'}`}>Predicted</span>}
+              </div>
+              <p className={`text-xs ${isDark ? 'text-gray-400' : 'text-gray-500'}`}>{o.desc}</p>
+            </div>
+          ))}
+        </div>
+        <div className={`mt-4 pt-4 border-t ${isDark ? 'border-slate-800' : 'border-gray-100'} flex flex-wrap gap-6 text-sm`}>
+          <div>
+            <p className={`text-xs ${isDark ? 'text-gray-500' : 'text-gray-400'}`}>Last 7 days</p>
+            <p className={`font-semibold ${isDark ? 'text-white' : 'text-gray-800'}`}>₱{forecastMeta.last7.toLocaleString()}</p>
+          </div>
+          <div>
+            <p className={`text-xs ${isDark ? 'text-gray-500' : 'text-gray-400'}`}>Prev 7 days</p>
+            <p className={`font-semibold ${isDark ? 'text-white' : 'text-gray-800'}`}>₱{forecastMeta.prev7.toLocaleString()}</p>
+          </div>
+          <div>
+            <p className={`text-xs ${isDark ? 'text-gray-500' : 'text-gray-400'}`}>Daily avg (last 7)</p>
+            <p className={`font-semibold ${isDark ? 'text-white' : 'text-gray-800'}`}>₱{Math.round(forecastMeta.avgLast7).toLocaleString()}</p>
+          </div>
+          <div>
+            <p className={`text-xs ${isDark ? 'text-gray-500' : 'text-gray-400'}`}>Next day forecast</p>
+            <p className={`font-semibold ${forecastMeta.outcome === 'increase' ? isDark ? 'text-green-400' : 'text-green-600' : forecastMeta.outcome === 'decrease' ? isDark ? 'text-red-400' : 'text-red-600' : isDark ? 'text-blue-400' : 'text-blue-600'}`}>₱{Math.round(forecastMeta.nextForecast).toLocaleString()}</p>
+          </div>
+          <div>
+            <p className={`text-xs ${isDark ? 'text-gray-500' : 'text-gray-400'}`}>Growth vs last week</p>
+            <p className={`font-semibold ${forecastMeta.growthPct >= 0 ? isDark ? 'text-green-400' : 'text-green-600' : isDark ? 'text-red-400' : 'text-red-600'}`}>{forecastMeta.growthPct >= 0 ? '+' : ''}{forecastMeta.growthPct.toFixed(1)}%</p>
+          </div>
+        </div>
       </div>
 
       {/* Charts */}

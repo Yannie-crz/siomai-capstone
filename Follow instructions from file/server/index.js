@@ -812,7 +812,6 @@ app.get('/api/inventory', requireAuth, async (req, res) => {
   try {
     const { data, error } = await supabase.from('inventory').select('*');
     if (error) throw error;
-    // Map to camelCase
     const mapped = (data || []).map(row => ({
       id: row.id,
       name: row.name,
@@ -823,6 +822,9 @@ app.get('/api/inventory', requireAuth, async (req, res) => {
       unit: row.unit,
       price: row.price,
       manufacturingDate: row.manufacturing_date || null,
+      expirationDate: row.expiration_date || null,
+      releasedDate: row.released_date || null,
+      isActive: row.is_active !== false,
     }));
     res.json(mapped);
   } catch (err) {
@@ -832,7 +834,7 @@ app.get('/api/inventory', requireAuth, async (req, res) => {
 
 app.post('/api/inventory', requireAuth, async (req, res) => {
   if (req.user.role !== 'admin') return res.status(403).json({ error: 'Admin only' });
-  const { name, category, beginningStock, currentStock, reorderLevel, unit, price, manufacturingDate } = req.body;
+  const { name, category, beginningStock, currentStock, reorderLevel, unit, price, manufacturingDate, expirationDate, releasedDate } = req.body;
   try {
     let insertResult = await supabase
       .from('inventory')
@@ -844,10 +846,13 @@ app.post('/api/inventory', requireAuth, async (req, res) => {
         unit: unit || '',
         price: price || 0,
         manufacturing_date: manufacturingDate || null,
+        expiration_date: expirationDate || null,
+        released_date: releasedDate || null,
+        is_active: true,
       })
       .select()
       .single();
-    if (insertResult.error?.message?.includes('manufacturing_date')) {
+    if (insertResult.error?.message?.includes('manufacturing_date') || insertResult.error?.message?.includes('expiration_date') || insertResult.error?.message?.includes('released_date') || insertResult.error?.message?.includes('is_active')) {
       insertResult = await supabase
         .from('inventory')
         .insert({
@@ -868,6 +873,9 @@ app.post('/api/inventory', requireAuth, async (req, res) => {
       beginningStock: data.beginning_stock, currentStock: data.current_stock,
       reorderLevel: data.reorder_level, unit: data.unit, price: data.price,
       manufacturingDate: data.manufacturing_date || null,
+      expirationDate: data.expiration_date || null,
+      releasedDate: data.released_date || null,
+      isActive: data.is_active !== false,
     };
     emitToAuth('inventory:created', mapped);
     res.json(mapped);
@@ -879,7 +887,7 @@ app.post('/api/inventory', requireAuth, async (req, res) => {
 app.put('/api/inventory/:id', requireAuth, async (req, res) => {
   if (req.user.role !== 'admin') return res.status(403).json({ error: 'Admin only' });
   const id = parseInt(req.params.id);
-  const { name, category, beginningStock, currentStock, reorderLevel, unit, price, manufacturingDate } = req.body;
+  const { name, category, beginningStock, currentStock, reorderLevel, unit, price, manufacturingDate, expirationDate, releasedDate } = req.body;
   const updatePayload = {
     name, category,
     beginning_stock: beginningStock,
@@ -888,6 +896,8 @@ app.put('/api/inventory/:id', requireAuth, async (req, res) => {
     unit, price,
   };
   if (manufacturingDate !== undefined) updatePayload.manufacturing_date = manufacturingDate || null;
+  if (expirationDate !== undefined) updatePayload.expiration_date = expirationDate || null;
+  if (releasedDate !== undefined) updatePayload.released_date = releasedDate || null;
   try {
     const { data, error } = await supabase
       .from('inventory')
@@ -901,6 +911,9 @@ app.put('/api/inventory/:id', requireAuth, async (req, res) => {
       beginningStock: data.beginning_stock, currentStock: data.current_stock,
       reorderLevel: data.reorder_level, unit: data.unit, price: data.price,
       manufacturingDate: data.manufacturing_date || null,
+      expirationDate: data.expiration_date || null,
+      releasedDate: data.released_date || null,
+      isActive: data.is_active !== false,
     };
     emitToAuth('inventory:updated', mapped);
     res.json(mapped);
@@ -944,6 +957,31 @@ app.delete('/api/inventory/:id', requireAuth, async (req, res) => {
     if (error) throw error;
     emitToAuth('inventory:deleted', { id });
     res.json({ success: true });
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
+app.patch('/api/inventory/:id/toggle', requireAuth, async (req, res) => {
+  if (req.user.role !== 'admin') return res.status(403).json({ error: 'Admin only' });
+  const id = parseInt(req.params.id);
+  try {
+    const { data: current, error: fetchErr } = await supabase.from('inventory').select('is_active').eq('id', id).single();
+    if (fetchErr) throw fetchErr;
+    const newActive = current?.is_active === false ? true : false;
+    const { data, error } = await supabase.from('inventory').update({ is_active: newActive }).eq('id', id).select().single();
+    if (error) throw error;
+    const mapped = {
+      id: data.id, name: data.name, category: data.category,
+      beginningStock: data.beginning_stock, currentStock: data.current_stock,
+      reorderLevel: data.reorder_level, unit: data.unit, price: data.price,
+      manufacturingDate: data.manufacturing_date || null,
+      expirationDate: data.expiration_date || null,
+      releasedDate: data.released_date || null,
+      isActive: data.is_active !== false,
+    };
+    emitToAuth('inventory:updated', mapped);
+    res.json(mapped);
   } catch (err) {
     res.status(500).json({ error: err.message });
   }
@@ -1340,6 +1378,9 @@ app.post('/api/sales', requireAuth, async (req, res) => {
       beginningStock: row.beginning_stock, currentStock: row.current_stock,
       reorderLevel: row.reorder_level, unit: row.unit, price: row.price,
       manufacturingDate: row.manufacturing_date || null,
+      expirationDate: row.expiration_date || null,
+      releasedDate: row.released_date || null,
+      isActive: row.is_active !== false,
     }));
     emitToAuth('inventory:bulk', mappedInv);
     

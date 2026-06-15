@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Package, Plus, Edit2, AlertTriangle, Search, X, Check, RefreshCw, Trash2, Calendar } from "lucide-react";
+import { Package, Plus, Edit2, AlertTriangle, Search, X, Check, RefreshCw, Calendar, Eye, EyeOff } from "lucide-react";
 import { useApp } from "../context/AppContext";
 import type { InventoryItem } from "../context/AppContext";
 import { getStockBarMeta, getStockStatus, getSuggestedRestockQty, isLowStockItem } from "../utils/inventory";
@@ -11,6 +11,16 @@ const getFreshnessMeta = (mfgDate: string | null | undefined) => {
   if (days <= 3) return { label: `${days} days old`, days, level: 'good' as const };
   if (days <= 5) return { label: `${days} days old`, days, level: 'monitor' as const };
   return { label: `${days} days old`, days, level: 'old' as const };
+};
+
+const getExpiryMeta = (expDate: string | null | undefined) => {
+  if (!expDate) return null;
+  const days = Math.floor((new Date(expDate + 'T00:00:00').getTime() - Date.now()) / 86400000);
+  if (days < 0) return { label: `Expired ${Math.abs(days)}d ago`, days, level: 'expired' as const };
+  if (days === 0) return { label: 'Expires today!', days, level: 'today' as const };
+  if (days <= 3) return { label: `Expires in ${days}d`, days, level: 'critical' as const };
+  if (days <= 7) return { label: `Expires in ${days}d`, days, level: 'soon' as const };
+  return { label: `Best before ${expDate}`, days, level: 'ok' as const };
 };
 
 const FreshnessBadge = ({ mfgDate, isDark }: { mfgDate?: string | null; isDark: boolean }) => {
@@ -30,24 +40,30 @@ const FreshnessBadge = ({ mfgDate, isDark }: { mfgDate?: string | null; isDark: 
   );
 };
 
+const ExpiryBadge = ({ expDate, isDark }: { expDate?: string | null; isDark: boolean }) => {
+  const meta = getExpiryMeta(expDate);
+  if (!meta) return <span className={`text-xs ${isDark ? 'text-gray-600' : 'text-gray-300'}`}>—</span>;
+  const colors: Record<string, string> = {
+    expired: isDark ? 'bg-slate-800 text-red-400' : 'bg-red-100 text-red-700',
+    today: isDark ? 'bg-slate-800 text-orange-400' : 'bg-orange-100 text-orange-700',
+    critical: isDark ? 'bg-slate-800 text-orange-400' : 'bg-orange-100 text-orange-700',
+    soon: isDark ? 'bg-slate-800 text-yellow-400' : 'bg-yellow-100 text-yellow-700',
+    ok: isDark ? 'bg-slate-800 text-green-400' : 'bg-green-100 text-green-700',
+  };
+  return (
+    <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-medium ${colors[meta.level]}`}>
+      {(meta.level === 'expired' || meta.level === 'today' || meta.level === 'critical') && <AlertTriangle className="w-3 h-3" />}
+      {meta.label}
+    </span>
+  );
+};
+
 const getCategoryColors = (category: string, isDark: boolean): string => {
   const colorMap: Record<string, Record<string, string>> = {
-    siomai: {
-      light: "bg-orange-100 text-orange-700",
-      dark: "bg-slate-800 text-orange-400"
-    },
-    sauce: {
-      light: "bg-red-100 text-red-700",
-      dark: "bg-slate-800 text-red-400"
-    },
-    "add-ons": {
-      light: "bg-yellow-100 text-yellow-700",
-      dark: "bg-slate-800 text-yellow-400"
-    },
-    supplies: {
-      light: "bg-blue-100 text-blue-700",
-      dark: "bg-slate-800 text-blue-400"
-    }
+    siomai: { light: "bg-orange-100 text-orange-700", dark: "bg-slate-800 text-orange-400" },
+    sauce: { light: "bg-red-100 text-red-700", dark: "bg-slate-800 text-red-400" },
+    "add-ons": { light: "bg-yellow-100 text-yellow-700", dark: "bg-slate-800 text-yellow-400" },
+    supplies: { light: "bg-blue-100 text-blue-700", dark: "bg-slate-800 text-blue-400" },
   };
   return colorMap[category]?.[isDark ? "dark" : "light"] || (isDark ? "bg-slate-800 text-gray-400" : "bg-gray-100 text-gray-600");
 };
@@ -57,20 +73,17 @@ const StatusBadge = ({ item, isDark }: { item: InventoryItem, isDark: boolean })
   if (status === "out")
     return <span className={`px-2 py-0.5 rounded-full text-xs font-medium ${isDark ? "bg-slate-800 text-red-400" : "bg-red-100 text-red-700"}`}>Out of Stock</span>;
   if (status === "low")
-    return (
-      <span className={`px-2 py-0.5 rounded-full text-xs font-medium flex items-center gap-1 w-fit ${isDark ? "bg-slate-800 text-red-400" : "bg-red-50 text-red-600"}`}>
-        <AlertTriangle className="w-3 h-3" /> Low Stock
-      </span>
-    );
+    return <span className={`px-2 py-0.5 rounded-full text-xs font-medium flex items-center gap-1 w-fit ${isDark ? "bg-slate-800 text-red-400" : "bg-red-50 text-red-600"}`}><AlertTriangle className="w-3 h-3" /> Low Stock</span>;
   if (status === "monitor")
     return <span className={`px-2 py-0.5 rounded-full text-xs font-medium ${isDark ? "bg-slate-800 text-yellow-400" : "bg-yellow-50 text-yellow-600"}`}>Monitor</span>;
   return <span className={`px-2 py-0.5 rounded-full text-xs font-medium ${isDark ? "bg-slate-800 text-green-400" : "bg-green-50 text-green-600"}`}>Good</span>;
 };
 
 export function Inventory() {
-  const { inventory, setInventory, lowStockItems, isAdmin, isVendor, addInventory, updateInventory, deleteInventory } = useApp();
+  const { inventory, setInventory, lowStockItems, isAdmin, isVendor, addInventory, updateInventory, deleteInventory, toggleInventoryActive } = useApp();
   const [search, setSearch] = useState("");
   const [filterCategory, setFilterCategory] = useState("all");
+  const [showInactive, setShowInactive] = useState(false);
   const [editId, setEditId] = useState<number | null>(null);
   const [editValues, setEditValues] = useState<Partial<InventoryItem>>({});
   const [showAddModal, setShowAddModal] = useState(false);
@@ -82,24 +95,20 @@ export function Inventory() {
   });
   const [newItem, setNewItem] = useState({
     name: "", category: "siomai", beginningStock: 0,
-    currentStock: 0, reorderLevel: 0, unit: "pcs", price: 0, manufacturingDate: "",
+    currentStock: 0, reorderLevel: 0, unit: "pcs", price: 0,
+    manufacturingDate: "", expirationDate: "", releasedDate: "",
   });
 
   useEffect(() => {
     const darkMode = localStorage.getItem('darkMode') === 'true';
     setIsDark(darkMode);
-    const handleDarkModeChange = (e: any) => {
-      setIsDark(e.detail.isDark);
-    };
+    const handleDarkModeChange = (e: any) => setIsDark(e.detail.isDark);
     window.addEventListener('darkModeChange', handleDarkModeChange);
     return () => window.removeEventListener('darkModeChange', handleDarkModeChange);
   }, []);
 
-  useEffect(() => {
-    localStorage.setItem("bcd_mobile_view", mobileView);
-  }, [mobileView]);
+  useEffect(() => { localStorage.setItem("bcd_mobile_view", mobileView); }, [mobileView]);
 
-  // Fetch vendor dispatch items
   useEffect(() => {
     if (!isVendor) return;
     fetch(`${import.meta.env.VITE_API_BASE || "http://localhost:4000"}/api/dispatches/today`, { credentials: "include" })
@@ -121,47 +130,49 @@ export function Inventory() {
           : [];
         setVendorDispatchItems(dispatchItems);
       })
-      .catch(() => {
-        setVendorDispatchItems([]);
-      });
+      .catch(() => setVendorDispatchItems([]));
   }, [isVendor]);
 
-  // Use dispatch items for vendors, warehouse inventory for admins
   const displayInventory = isVendor ? vendorDispatchItems : inventory;
+
+  const today = new Date().toISOString().split('T')[0];
+  const expiringSoonCount = inventory.filter((i) => {
+    if (!i.expirationDate || i.isActive === false) return false;
+    const days = Math.floor((new Date(i.expirationDate + 'T00:00:00').getTime() - Date.now()) / 86400000);
+    return days <= 7;
+  }).length;
 
   const filtered = displayInventory.filter((i) => {
     const matchSearch = i.name.toLowerCase().includes(search.toLowerCase());
     const matchCat = filterCategory === "all" || i.category === filterCategory;
-    return matchSearch && matchCat;
+    const matchActive = showInactive ? true : (i as InventoryItem).isActive !== false;
+    return matchSearch && matchCat && matchActive;
   });
 
   const startEdit = (item: InventoryItem) => {
     setEditId(item.id);
-    setEditValues({ currentStock: item.currentStock, reorderLevel: item.reorderLevel, price: item.price, manufacturingDate: item.manufacturingDate ?? null });
+    setEditValues({
+      currentStock: item.currentStock,
+      reorderLevel: item.reorderLevel,
+      price: item.price,
+      manufacturingDate: item.manufacturingDate ?? null,
+      expirationDate: item.expirationDate ?? null,
+      releasedDate: item.releasedDate ?? null,
+    });
   };
 
   const saveEdit = (id: number) => {
-    (async () => {
-      await updateInventory(id, editValues);
-      setEditId(null);
-    })();
+    (async () => { await updateInventory(id, editValues); setEditId(null); })();
   };
 
-  const removeItem = (item: InventoryItem) => {
-    if (!isAdmin) return;
-    const confirmed = window.confirm(`Delete "${item.name}"? This cannot be undone.`);
-    if (!confirmed) return;
-    (async () => {
-      await deleteInventory(item.id);
-    })();
+  const toggleActive = (item: InventoryItem) => {
+    (async () => { await toggleInventoryActive(item.id); })();
   };
 
   const restock = (item: InventoryItem) => {
     const suggested = getSuggestedRestockQty(item);
     if (suggested <= 0) return;
-    (async () => {
-      await updateInventory(item.id, { currentStock: item.currentStock + suggested });
-    })();
+    (async () => { await updateInventory(item.id, { currentStock: item.currentStock + suggested }); })();
   };
 
   const addItem = () => {
@@ -169,7 +180,7 @@ export function Inventory() {
       const saved = await addInventory(newItem);
       if (saved) {
         setShowAddModal(false);
-        setNewItem({ name: "", category: "siomai", beginningStock: 0, currentStock: 0, reorderLevel: 0, unit: "pcs", price: 0, manufacturingDate: "" });
+        setNewItem({ name: "", category: "siomai", beginningStock: 0, currentStock: 0, reorderLevel: 0, unit: "pcs", price: 0, manufacturingDate: "", expirationDate: "", releasedDate: "" });
       }
     })();
   };
@@ -203,12 +214,12 @@ export function Inventory() {
       </div>
 
       {/* Stats Row */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-4">
+      <div className="grid grid-cols-2 sm:grid-cols-2 md:grid-cols-4 gap-4">
         {[
-          { label: "Total Items", value: displayInventory.length, lightBg: "bg-orange-50", darkBg: isDark ? "bg-slate-800" : "", color: isDark ? "text-orange-400" : "text-orange-600" },
+          { label: "Total Items", value: displayInventory.filter(i => (i as InventoryItem).isActive !== false).length, lightBg: "bg-orange-50", darkBg: isDark ? "bg-slate-800" : "", color: isDark ? "text-orange-400" : "text-orange-600" },
           { label: "Low Stock", value: isVendor ? 0 : lowStockItems.length, lightBg: "bg-red-50", darkBg: isDark ? "bg-slate-800" : "", color: isDark ? "text-red-400" : "text-red-600" },
-          { label: "Out of Stock", value: displayInventory.filter((i) => Number(i.currentStock) === 0).length, lightBg: "bg-gray-100", darkBg: isDark ? "bg-slate-800" : "", color: isDark ? "text-gray-400" : "text-gray-600" },
-          { label: "Good Stock", value: displayInventory.filter((i) => getStockStatus(i) === "good").length, lightBg: "bg-green-50", darkBg: isDark ? "bg-slate-800" : "", color: isDark ? "text-green-400" : "text-green-600" },
+          { label: "Out of Stock", value: displayInventory.filter((i) => Number(i.currentStock) === 0 && (i as InventoryItem).isActive !== false).length, lightBg: "bg-gray-100", darkBg: isDark ? "bg-slate-800" : "", color: isDark ? "text-gray-400" : "text-gray-600" },
+          { label: "Expiring Soon", value: expiringSoonCount, lightBg: "bg-yellow-50", darkBg: isDark ? "bg-slate-800" : "", color: isDark ? "text-yellow-400" : "text-yellow-600" },
         ].map((s) => (
           <div key={s.label} className={`${isDark ? s.darkBg : s.lightBg} rounded-2xl p-4 border ${isDark ? 'border-slate-700' : 'border-gray-100'}`}>
             <p className={`text-2xl font-bold ${s.color}`}>{s.value}</p>
@@ -233,38 +244,27 @@ export function Inventory() {
           <div className="flex flex-wrap gap-2">
             {isAdmin && (
               <div className="flex items-center gap-1 bg-gray-100 dark:bg-slate-800 p-1 rounded-xl">
-                <button
-                  type="button"
-                  onClick={() => setMobileView("cards")}
-                  className={`px-2.5 py-1.5 text-xs font-medium rounded-lg transition-colors ${
-                    mobileView === "cards" ? "bg-white dark:bg-slate-900 text-gray-800 dark:text-white shadow" : "text-gray-500 dark:text-gray-400"
-                  }`}
-                >
-                  Cards
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setMobileView("table")}
-                  className={`px-2.5 py-1.5 text-xs font-medium rounded-lg transition-colors ${
-                    mobileView === "table" ? "bg-white dark:bg-slate-900 text-gray-800 dark:text-white shadow" : "text-gray-500 dark:text-gray-400"
-                  }`}
-                >
-                  Table
-                </button>
+                <button type="button" onClick={() => setMobileView("cards")} className={`px-2.5 py-1.5 text-xs font-medium rounded-lg transition-colors ${mobileView === "cards" ? "bg-white dark:bg-slate-900 text-gray-800 dark:text-white shadow" : "text-gray-500 dark:text-gray-400"}`}>Cards</button>
+                <button type="button" onClick={() => setMobileView("table")} className={`px-2.5 py-1.5 text-xs font-medium rounded-lg transition-colors ${mobileView === "table" ? "bg-white dark:bg-slate-900 text-gray-800 dark:text-white shadow" : "text-gray-500 dark:text-gray-400"}`}>Table</button>
               </div>
             )}
             {["all", "siomai", "sauce", "add-ons", "supplies"].map((cat) => (
               <button
                 key={cat}
                 onClick={() => setFilterCategory(cat)}
-                className={`px-3 py-2 rounded-xl text-sm font-medium capitalize transition-colors ${
-                  filterCategory === cat ? "bg-orange-500 text-white" : "bg-gray-100 dark:bg-slate-800 text-gray-600 dark:text-gray-400 hover:bg-gray-200"
-                }`}
-                disabled={isVendor && cat === 'sauce'} // Disable sauce filter for vendors
-              >
-                {cat}
-              </button>
+                className={`px-3 py-2 rounded-xl text-sm font-medium capitalize transition-colors ${filterCategory === cat ? "bg-orange-500 text-white" : "bg-gray-100 dark:bg-slate-800 text-gray-600 dark:text-gray-400 hover:bg-gray-200"}`}
+                disabled={isVendor && cat === 'sauce'}
+              >{cat}</button>
             ))}
+            {isAdmin && (
+              <button
+                onClick={() => setShowInactive(!showInactive)}
+                className={`px-3 py-2 rounded-xl text-sm font-medium transition-colors flex items-center gap-1.5 ${showInactive ? "bg-gray-500 text-white" : "bg-gray-100 dark:bg-slate-800 text-gray-600 dark:text-gray-400 hover:bg-gray-200"}`}
+              >
+                {showInactive ? <Eye className="w-3.5 h-3.5" /> : <EyeOff className="w-3.5 h-3.5" />}
+                {showInactive ? "Hide Inactive" : "Show Inactive"}
+              </button>
+            )}
           </div>
         </div>
       </div>
@@ -272,9 +272,7 @@ export function Inventory() {
       {/* Table */}
       <div className="bg-white dark:bg-slate-900 rounded-2xl shadow-sm dark:shadow-slate-950 border border-gray-100 dark:border-slate-800 overflow-hidden">
         {filtered.length === 0 && mobileView === "cards" && (
-          <div className="md:hidden px-4 py-8 text-center text-sm text-gray-400 dark:text-gray-500">
-            No items match your filters.
-          </div>
+          <div className="md:hidden px-4 py-8 text-center text-sm text-gray-400 dark:text-gray-500">No items match your filters.</div>
         )}
         {filtered.length > 0 && (
           <div className={mobileView === "cards" ? "md:hidden p-4 space-y-3" : "hidden"}>
@@ -283,54 +281,52 @@ export function Inventory() {
               const suggestion = getSuggestion(item);
               const currentItem = isEditing ? { ...item, ...editValues } as InventoryItem : item;
               const stockBar = getStockBarMeta(currentItem);
+              const isInactive = (item as InventoryItem).isActive === false;
               return (
-                <div key={item.id} className={`rounded-2xl border border-gray-100 dark:border-slate-800 p-4 ${isLowStockItem(item) ? isDark ? "bg-slate-800/50" : "bg-red-50/30" : isDark ? "bg-slate-950" : "bg-gray-50"}`}>
+                <div key={item.id} className={`rounded-2xl border p-4 ${isInactive ? 'border-gray-200 dark:border-slate-800 opacity-60' : isLowStockItem(item) ? isDark ? "border-slate-800 bg-slate-800/50" : "border-gray-100 bg-red-50/30" : isDark ? "border-slate-800 bg-slate-950" : "border-gray-100 bg-gray-50"}`}>
                   <div className="flex items-start justify-between gap-3">
                     <div className="min-w-0">
-                      <p className="text-sm font-semibold text-gray-800 dark:text-white truncate">{item.name}</p>
-                      <div className="mt-1">
-                        <span className={`px-2.5 py-1 rounded-full text-xs font-medium capitalize ${getCategoryColors(item.category, isDark)}`}>
-                          {item.category}
-                        </span>
+                      <div className="flex items-center gap-2 flex-wrap">
+                        <p className="text-sm font-semibold text-gray-800 dark:text-white truncate">{item.name}</p>
+                        {isInactive && <span className={`px-2 py-0.5 rounded-full text-xs font-medium ${isDark ? 'bg-slate-700 text-gray-400' : 'bg-gray-200 text-gray-500'}`}>Inactive</span>}
                       </div>
-                      {suggestion && (
-                        <p className="text-xs text-orange-500 mt-2">{suggestion}</p>
-                      )}
+                      <div className="mt-1">
+                        <span className={`px-2.5 py-1 rounded-full text-xs font-medium capitalize ${getCategoryColors(item.category, isDark)}`}>{item.category}</span>
+                      </div>
+                      {suggestion && <p className="text-xs text-orange-500 mt-2">{suggestion}</p>}
                     </div>
-                    <div>
-                      <StatusBadge item={currentItem} isDark={isDark} />
-                    </div>
+                    <div><StatusBadge item={currentItem} isDark={isDark} /></div>
                   </div>
 
-                  {/* Freshness badge for mobile */}
-                  {item.manufacturingDate && (
-                    <div className="mt-2">
-                      <FreshnessBadge mfgDate={item.manufacturingDate} isDark={isDark} />
-                      <p className="text-[11px] text-gray-400 dark:text-gray-500 mt-0.5">Mfg: {item.manufacturingDate}</p>
-                    </div>
-                  )}
+                  {/* Date badges */}
+                  <div className="mt-2 flex flex-wrap gap-2">
+                    {item.manufacturingDate && (
+                      <div>
+                        <FreshnessBadge mfgDate={item.manufacturingDate} isDark={isDark} />
+                        <p className="text-[11px] text-gray-400 dark:text-gray-500 mt-0.5">Mfg: {item.manufacturingDate}</p>
+                      </div>
+                    )}
+                    {item.expirationDate && (
+                      <div>
+                        <ExpiryBadge expDate={item.expirationDate} isDark={isDark} />
+                        <p className="text-[11px] text-gray-400 dark:text-gray-500 mt-0.5">Exp: {item.expirationDate}</p>
+                      </div>
+                    )}
+                    {item.releasedDate && (
+                      <p className="text-[11px] text-gray-400 dark:text-gray-500 mt-1">Released: {item.releasedDate}</p>
+                    )}
+                  </div>
 
                   <div className="mt-3 grid grid-cols-2 gap-3 text-xs text-gray-600 dark:text-gray-400">
                     <div>
                       <p className="text-[11px] text-gray-400 dark:text-gray-500">Current</p>
                       {isEditing ? (
-                        <input
-                          type="number"
-                          value={editValues.currentStock}
-                          onWheel={(e) => e.currentTarget.blur()}
-                          onChange={(e) => setEditValues({ ...editValues, currentStock: Number(e.target.value) })}
-                          className="mt-1 w-full px-2 py-1.5 rounded-lg border border-orange-300 text-sm focus:outline-none focus:ring-2 focus:ring-orange-400"
-                        />
+                        <input type="number" value={editValues.currentStock} onWheel={(e) => e.currentTarget.blur()} onChange={(e) => setEditValues({ ...editValues, currentStock: Number(e.target.value) })} className="mt-1 w-full px-2 py-1.5 rounded-lg border border-orange-300 text-sm focus:outline-none focus:ring-2 focus:ring-orange-400" />
                       ) : (
                         <div className="mt-1">
-                          <span className={`text-sm font-medium ${isLowStockItem(item) ? "text-red-600" : "text-gray-800 dark:text-white"}`}>
-                            {item.currentStock}
-                          </span>
+                          <span className={`text-sm font-medium ${isLowStockItem(item) ? "text-red-600" : "text-gray-800 dark:text-white"}`}>{item.currentStock}</span>
                           <div className="mt-1 h-1.5 bg-gray-100 dark:bg-slate-800 rounded-full overflow-hidden">
-                            <div
-                              className={`h-full rounded-full ${stockBar.color}`}
-                              style={{ width: `${stockBar.width}%` }}
-                            />
+                            <div className={`h-full rounded-full ${stockBar.color}`} style={{ width: `${stockBar.width}%` }} />
                           </div>
                         </div>
                       )}
@@ -338,13 +334,7 @@ export function Inventory() {
                     <div>
                       <p className="text-[11px] text-gray-400 dark:text-gray-500">Reorder</p>
                       {isEditing ? (
-                        <input
-                          type="number"
-                          value={editValues.reorderLevel}
-                          onWheel={(e) => e.currentTarget.blur()}
-                          onChange={(e) => setEditValues({ ...editValues, reorderLevel: Number(e.target.value) })}
-                          className="mt-1 w-full px-2 py-1.5 rounded-lg border border-orange-300 text-sm focus:outline-none focus:ring-2 focus:ring-orange-400"
-                        />
+                        <input type="number" value={editValues.reorderLevel} onWheel={(e) => e.currentTarget.blur()} onChange={(e) => setEditValues({ ...editValues, reorderLevel: Number(e.target.value) })} className="mt-1 w-full px-2 py-1.5 rounded-lg border border-orange-300 text-sm focus:outline-none focus:ring-2 focus:ring-orange-400" />
                       ) : (
                         <p className="mt-1 text-sm text-gray-800 dark:text-white">{item.reorderLevel}</p>
                       )}
@@ -356,27 +346,26 @@ export function Inventory() {
                     <div>
                       <p className="text-[11px] text-gray-400 dark:text-gray-500">Unit Price</p>
                       {isEditing ? (
-                        <input
-                          type="number"
-                          value={editValues.price}
-                          onWheel={(e) => e.currentTarget.blur()}
-                          onChange={(e) => setEditValues({ ...editValues, price: Number(e.target.value) })}
-                          className="mt-1 w-full px-2 py-1.5 rounded-lg border border-orange-300 text-sm focus:outline-none focus:ring-2 focus:ring-orange-400"
-                        />
+                        <input type="number" value={editValues.price} onWheel={(e) => e.currentTarget.blur()} onChange={(e) => setEditValues({ ...editValues, price: Number(e.target.value) })} className="mt-1 w-full px-2 py-1.5 rounded-lg border border-orange-300 text-sm focus:outline-none focus:ring-2 focus:ring-orange-400" />
                       ) : (
                         <p className="mt-1 text-sm text-gray-800 dark:text-white">₱{item.price}/{item.unit}</p>
                       )}
                     </div>
                     {isEditing && (
-                      <div className="col-span-2">
-                        <p className="text-[11px] text-gray-400 dark:text-gray-500">Manufacturing Date</p>
-                        <input
-                          type="date"
-                          value={(editValues as any).manufacturingDate || ""}
-                          onChange={(e) => setEditValues({ ...editValues, manufacturingDate: e.target.value || null } as any)}
-                          className="mt-1 w-full px-2 py-1.5 rounded-lg border border-orange-300 text-sm focus:outline-none focus:ring-2 focus:ring-orange-400"
-                        />
-                      </div>
+                      <>
+                        <div className="col-span-2">
+                          <p className="text-[11px] text-gray-400 dark:text-gray-500">Manufacturing Date</p>
+                          <input type="date" value={(editValues as any).manufacturingDate || ""} max={today} onChange={(e) => setEditValues({ ...editValues, manufacturingDate: e.target.value || null } as any)} className="mt-1 w-full px-2 py-1.5 rounded-lg border border-orange-300 text-sm focus:outline-none focus:ring-2 focus:ring-orange-400" />
+                        </div>
+                        <div className="col-span-2">
+                          <p className="text-[11px] text-gray-400 dark:text-gray-500">Expiration / Best Before</p>
+                          <input type="date" value={(editValues as any).expirationDate || ""} onChange={(e) => setEditValues({ ...editValues, expirationDate: e.target.value || null } as any)} className="mt-1 w-full px-2 py-1.5 rounded-lg border border-orange-300 text-sm focus:outline-none focus:ring-2 focus:ring-orange-400" />
+                        </div>
+                        <div className="col-span-2">
+                          <p className="text-[11px] text-gray-400 dark:text-gray-500">Released Date</p>
+                          <input type="date" value={(editValues as any).releasedDate || ""} max={today} onChange={(e) => setEditValues({ ...editValues, releasedDate: e.target.value || null } as any)} className="mt-1 w-full px-2 py-1.5 rounded-lg border border-orange-300 text-sm focus:outline-none focus:ring-2 focus:ring-orange-400" />
+                        </div>
+                      </>
                     )}
                   </div>
 
@@ -384,25 +373,22 @@ export function Inventory() {
                     {isAdmin ? (
                       isEditing ? (
                         <>
-                          <button onClick={() => saveEdit(item.id)} className="flex-1 py-2.5 rounded-xl bg-green-100 text-green-600 hover:bg-green-200 text-xs font-medium">
-                            Save
-                          </button>
-                          <button onClick={() => setEditId(null)} className="flex-1 py-2.5 rounded-xl bg-gray-100 dark:bg-slate-800 text-gray-600 dark:text-gray-400 hover:bg-gray-200 text-xs font-medium">
-                            Cancel
-                          </button>
+                          <button onClick={() => saveEdit(item.id)} className="flex-1 py-2.5 rounded-xl bg-green-100 text-green-600 hover:bg-green-200 text-xs font-medium">Save</button>
+                          <button onClick={() => setEditId(null)} className="flex-1 py-2.5 rounded-xl bg-gray-100 dark:bg-slate-800 text-gray-600 dark:text-gray-400 hover:bg-gray-200 text-xs font-medium">Cancel</button>
                         </>
                       ) : (
                         <>
-                          <button onClick={() => startEdit(item)} className={`flex-1 py-2.5 rounded-xl ${isDark ? "bg-slate-700 text-orange-400 hover:bg-slate-600" : "bg-orange-50 text-orange-600 hover:bg-orange-100"} text-xs font-medium`}>
-                            Edit
+                          {!isInactive && (
+                            <button onClick={() => startEdit(item)} className={`flex-1 py-2.5 rounded-xl ${isDark ? "bg-slate-700 text-orange-400 hover:bg-slate-600" : "bg-orange-50 text-orange-600 hover:bg-orange-100"} text-xs font-medium`}>Edit</button>
+                          )}
+                          <button
+                            onClick={() => toggleActive(item as InventoryItem)}
+                            className={`flex-1 py-2.5 rounded-xl flex items-center justify-center gap-1 text-xs font-medium ${isInactive ? isDark ? "bg-slate-700 text-green-400 hover:bg-slate-600" : "bg-green-50 text-green-600 hover:bg-green-100" : isDark ? "bg-slate-700 text-gray-400 hover:bg-slate-600" : "bg-gray-100 text-gray-500 hover:bg-gray-200"}`}
+                          >
+                            {isInactive ? <><Eye className="w-3 h-3" /> Activate</> : <><EyeOff className="w-3 h-3" /> Deactivate</>}
                           </button>
-                          <button onClick={() => removeItem(item)} className={`flex-1 py-2.5 rounded-xl ${isDark ? "bg-slate-700 text-red-400 hover:bg-slate-600" : "bg-red-50 text-red-600 hover:bg-red-100"} text-xs font-medium`}>
-                            Delete
-                          </button>
-                          {isLowStockItem(item) && (
-                            <button onClick={() => restock(item)} className={`flex-1 py-2.5 rounded-xl ${isDark ? "bg-slate-700 text-blue-400 hover:bg-slate-600" : "bg-blue-50 text-blue-600 hover:bg-blue-100"} text-xs font-medium`}>
-                              Quick Restock
-                            </button>
+                          {!isInactive && isLowStockItem(item) && (
+                            <button onClick={() => restock(item)} className={`flex-1 py-2.5 rounded-xl ${isDark ? "bg-slate-700 text-blue-400 hover:bg-slate-600" : "bg-blue-50 text-blue-600 hover:bg-blue-100"} text-xs font-medium`}>Quick Restock</button>
                           )}
                         </>
                       )
@@ -415,14 +401,14 @@ export function Inventory() {
             })}
           </div>
         )}
+
+        {/* Desktop table */}
         <div className={`${mobileView === "table" ? "block" : "hidden"} md:block overflow-x-auto`}>
-          <table className="w-full min-w-[920px]">
+          <table className="w-full min-w-[1100px]">
             <thead>
               <tr className="border-b border-gray-100 dark:border-slate-800 bg-gray-50 dark:bg-slate-950">
-                {["Item Name", "Category", "Beg. Stock", "Current Stock", "Reorder Level", "Unit Price", "Mfg. Date", "Status", "Actions"].map((h) => (
-                  <th key={h} className="text-left px-4 py-3 text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wide whitespace-nowrap">
-                    {h}
-                  </th>
+                {["Item Name", "Category", "Beg. Stock", "Current Stock", "Reorder Level", "Unit Price", "Mfg. Date", "Expiration", "Released", "Status", "Actions"].map((h) => (
+                  <th key={h} className="text-left px-4 py-3 text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wide whitespace-nowrap">{h}</th>
                 ))}
               </tr>
             </thead>
@@ -432,122 +418,105 @@ export function Inventory() {
                 const suggestion = getSuggestion(item);
                 const currentItem = isEditing ? { ...item, ...editValues } as InventoryItem : item;
                 const stockBar = getStockBarMeta(currentItem);
+                const isInactive = (item as InventoryItem).isActive === false;
 
                 return (
-                  <tr key={item.id} className={`hover:bg-gray-50 dark:hover:bg-slate-800 dark:bg-slate-950 transition-colors ${isLowStockItem(item) ? isDark ? "bg-slate-800/30" : "bg-red-50/20" : ""}`}>
+                  <tr key={item.id} className={`hover:bg-gray-50 dark:hover:bg-slate-800 transition-colors ${isInactive ? 'opacity-50 dark:bg-slate-950' : isLowStockItem(item) ? isDark ? "bg-slate-800/30 dark:bg-slate-800/30" : "bg-red-50/20" : "dark:bg-slate-950"}`}>
                     <td className="px-4 py-3">
                       <div className="flex items-center gap-2">
                         <Package className="w-4 h-4 text-gray-400 dark:text-gray-500 flex-shrink-0" />
                         <div>
-                          <p className="text-sm font-medium text-gray-800 dark:text-white">{item.name}</p>
-                          {suggestion && (
-                            <p className="text-xs text-orange-500 mt-0.5">{suggestion}</p>
-                          )}
+                          <div className="flex items-center gap-1.5">
+                            <p className="text-sm font-medium text-gray-800 dark:text-white">{item.name}</p>
+                            {isInactive && <span className={`px-1.5 py-0.5 rounded text-[10px] font-medium ${isDark ? 'bg-slate-700 text-gray-400' : 'bg-gray-200 text-gray-500'}`}>Inactive</span>}
+                          </div>
+                          {suggestion && <p className="text-xs text-orange-500 mt-0.5">{suggestion}</p>}
                         </div>
                       </div>
                     </td>
                     <td className="px-4 py-3">
-                      <span className={`px-2.5 py-1 rounded-full text-xs font-medium capitalize ${getCategoryColors(item.category, isDark)}`}>
-                        {item.category}
-                      </span>
+                      <span className={`px-2.5 py-1 rounded-full text-xs font-medium capitalize ${getCategoryColors(item.category, isDark)}`}>{item.category}</span>
                     </td>
                     <td className="px-4 py-3 text-sm text-gray-600 dark:text-gray-400">{item.beginningStock}</td>
                     <td className="px-4 py-3">
                       {isEditing ? (
-                        <input
-                          type="number"
-                          value={editValues.currentStock}
-                          onWheel={(e) => e.currentTarget.blur()}
-                          onChange={(e) => setEditValues({ ...editValues, currentStock: Number(e.target.value) })}
-                          className="w-20 px-2 py-1 rounded-lg border border-orange-300 text-sm focus:outline-none focus:ring-2 focus:ring-orange-400"
-                        />
+                        <input type="number" value={editValues.currentStock} onWheel={(e) => e.currentTarget.blur()} onChange={(e) => setEditValues({ ...editValues, currentStock: Number(e.target.value) })} className="w-20 px-2 py-1 rounded-lg border border-orange-300 text-sm focus:outline-none focus:ring-2 focus:ring-orange-400" />
                       ) : (
                         <div>
-                          <span className={`text-sm font-medium ${isLowStockItem(item) ? "text-red-600" : "text-gray-800 dark:text-white"}`}>
-                            {item.currentStock}
-                          </span>
+                          <span className={`text-sm font-medium ${isLowStockItem(item) ? "text-red-600" : "text-gray-800 dark:text-white"}`}>{item.currentStock}</span>
                           <div className="mt-1 w-16 h-1.5 bg-gray-100 dark:bg-slate-800 rounded-full overflow-hidden">
-                            <div
-                              className={`h-full rounded-full ${stockBar.color}`}
-                              style={{ width: `${stockBar.width}%` }}
-                            />
+                            <div className={`h-full rounded-full ${stockBar.color}`} style={{ width: `${stockBar.width}%` }} />
                           </div>
                         </div>
                       )}
                     </td>
                     <td className="px-4 py-3">
                       {isEditing ? (
-                        <input
-                          type="number"
-                          value={editValues.reorderLevel}
-                          onWheel={(e) => e.currentTarget.blur()}
-                          onChange={(e) => setEditValues({ ...editValues, reorderLevel: Number(e.target.value) })}
-                          className="w-20 px-2 py-1 rounded-lg border border-orange-300 text-sm focus:outline-none focus:ring-2 focus:ring-orange-400"
-                        />
+                        <input type="number" value={editValues.reorderLevel} onWheel={(e) => e.currentTarget.blur()} onChange={(e) => setEditValues({ ...editValues, reorderLevel: Number(e.target.value) })} className="w-20 px-2 py-1 rounded-lg border border-orange-300 text-sm focus:outline-none focus:ring-2 focus:ring-orange-400" />
                       ) : (
                         <span className="text-sm text-gray-600 dark:text-gray-400">{item.reorderLevel}</span>
                       )}
                     </td>
                     <td className="px-4 py-3">
                       {isEditing ? (
-                        <input
-                          type="number"
-                          value={editValues.price}
-                          onWheel={(e) => e.currentTarget.blur()}
-                          onChange={(e) => setEditValues({ ...editValues, price: Number(e.target.value) })}
-                          className="w-20 px-2 py-1 rounded-lg border border-orange-300 text-sm focus:outline-none focus:ring-2 focus:ring-orange-400"
-                        />
+                        <input type="number" value={editValues.price} onWheel={(e) => e.currentTarget.blur()} onChange={(e) => setEditValues({ ...editValues, price: Number(e.target.value) })} className="w-20 px-2 py-1 rounded-lg border border-orange-300 text-sm focus:outline-none focus:ring-2 focus:ring-orange-400" />
                       ) : (
                         <span className="text-sm text-gray-600 dark:text-gray-400">₱{item.price}/{item.unit}</span>
                       )}
                     </td>
                     <td className="px-4 py-3">
                       {isEditing ? (
-                        <input
-                          type="date"
-                          value={(editValues as any).manufacturingDate || ""}
-                          onChange={(e) => setEditValues({ ...editValues, manufacturingDate: e.target.value || null } as any)}
-                          className="w-36 px-2 py-1 rounded-lg border border-orange-300 text-sm focus:outline-none focus:ring-2 focus:ring-orange-400"
-                        />
+                        <input type="date" value={(editValues as any).manufacturingDate || ""} max={today} onChange={(e) => setEditValues({ ...editValues, manufacturingDate: e.target.value || null } as any)} className="w-36 px-2 py-1 rounded-lg border border-orange-300 text-sm focus:outline-none focus:ring-2 focus:ring-orange-400" />
                       ) : (
                         <div>
-                          {item.manufacturingDate
-                            ? <FreshnessBadge mfgDate={item.manufacturingDate} isDark={isDark} />
-                            : <span className={`text-xs ${isDark ? 'text-gray-600' : 'text-gray-300'}`}>Not set</span>}
-                          {item.manufacturingDate && (
-                            <p className="text-[11px] text-gray-400 mt-0.5">{item.manufacturingDate}</p>
-                          )}
+                          {item.manufacturingDate ? <FreshnessBadge mfgDate={item.manufacturingDate} isDark={isDark} /> : <span className={`text-xs ${isDark ? 'text-gray-600' : 'text-gray-300'}`}>—</span>}
+                          {item.manufacturingDate && <p className="text-[11px] text-gray-400 mt-0.5">{item.manufacturingDate}</p>}
                         </div>
                       )}
                     </td>
                     <td className="px-4 py-3">
-                      <StatusBadge item={currentItem} isDark={isDark} />
+                      {isEditing ? (
+                        <input type="date" value={(editValues as any).expirationDate || ""} onChange={(e) => setEditValues({ ...editValues, expirationDate: e.target.value || null } as any)} className="w-36 px-2 py-1 rounded-lg border border-orange-300 text-sm focus:outline-none focus:ring-2 focus:ring-orange-400" />
+                      ) : (
+                        <div>
+                          {item.expirationDate ? <ExpiryBadge expDate={item.expirationDate} isDark={isDark} /> : <span className={`text-xs ${isDark ? 'text-gray-600' : 'text-gray-300'}`}>—</span>}
+                          {item.expirationDate && <p className="text-[11px] text-gray-400 mt-0.5">{item.expirationDate}</p>}
+                        </div>
+                      )}
                     </td>
+                    <td className="px-4 py-3">
+                      {isEditing ? (
+                        <input type="date" value={(editValues as any).releasedDate || ""} max={today} onChange={(e) => setEditValues({ ...editValues, releasedDate: e.target.value || null } as any)} className="w-36 px-2 py-1 rounded-lg border border-orange-300 text-sm focus:outline-none focus:ring-2 focus:ring-orange-400" />
+                      ) : (
+                        <span className={`text-xs ${item.releasedDate ? 'text-gray-600 dark:text-gray-400' : isDark ? 'text-gray-600' : 'text-gray-300'}`}>{item.releasedDate || '—'}</span>
+                      )}
+                    </td>
+                    <td className="px-4 py-3"><StatusBadge item={currentItem} isDark={isDark} /></td>
                     <td className="px-4 py-3">
                       <div className="flex gap-1">
                         {isAdmin ? (
                           isEditing ? (
                             <>
-                              <button onClick={() => saveEdit(item.id)} className={`p-1.5 rounded-lg ${isDark ? "bg-slate-700 text-green-400 hover:bg-slate-600" : "bg-green-100 text-green-600 hover:bg-green-200"} transition-colors`} title="Save">
-                                <Check className="w-4 h-4" />
-                              </button>
-                              <button onClick={() => setEditId(null)} className={`p-1.5 rounded-lg ${isDark ? "bg-slate-700 text-gray-300 hover:bg-slate-600" : "bg-gray-100 text-gray-600 hover:bg-gray-200"} transition-colors`} title="Cancel">
-                                <X className="w-4 h-4" />
-                              </button>
+                              <button onClick={() => saveEdit(item.id)} className={`p-1.5 rounded-lg ${isDark ? "bg-slate-700 text-green-400 hover:bg-slate-600" : "bg-green-100 text-green-600 hover:bg-green-200"} transition-colors`} title="Save"><Check className="w-4 h-4" /></button>
+                              <button onClick={() => setEditId(null)} className={`p-1.5 rounded-lg ${isDark ? "bg-slate-700 text-gray-300 hover:bg-slate-600" : "bg-gray-100 text-gray-600 hover:bg-gray-200"} transition-colors`} title="Cancel"><X className="w-4 h-4" /></button>
                             </>
                           ) : (
                             <>
-                              <button onClick={() => startEdit(item)} className={`p-1.5 rounded-lg ${isDark ? "bg-slate-700 text-orange-400 hover:bg-slate-600" : "bg-orange-50 text-orange-500 hover:bg-orange-100"} transition-colors`} title="Edit">
-                                <Edit2 className="w-4 h-4" />
-                              </button>
-                              <button onClick={() => removeItem(item)} className={`p-1.5 rounded-lg ${isDark ? "bg-slate-700 text-red-400 hover:bg-slate-600" : "bg-red-50 text-red-500 hover:bg-red-100"} transition-colors`} title="Delete">
-                                <Trash2 className="w-4 h-4" />
-                              </button>
-                              {isLowStockItem(item) && (
-                                <button onClick={() => restock(item)} className={`p-1.5 rounded-lg ${isDark ? "bg-slate-700 text-blue-400 hover:bg-slate-600" : "bg-blue-50 text-blue-500 hover:bg-blue-100"} transition-colors`} title="Quick Restock">
-                                  <RefreshCw className="w-4 h-4" />
-                                </button>
+                              {!isInactive && (
+                                <>
+                                  <button onClick={() => startEdit(item)} className={`p-1.5 rounded-lg ${isDark ? "bg-slate-700 text-orange-400 hover:bg-slate-600" : "bg-orange-50 text-orange-500 hover:bg-orange-100"} transition-colors`} title="Edit"><Edit2 className="w-4 h-4" /></button>
+                                  {isLowStockItem(item) && (
+                                    <button onClick={() => restock(item)} className={`p-1.5 rounded-lg ${isDark ? "bg-slate-700 text-blue-400 hover:bg-slate-600" : "bg-blue-50 text-blue-500 hover:bg-blue-100"} transition-colors`} title="Quick Restock"><RefreshCw className="w-4 h-4" /></button>
+                                  )}
+                                </>
                               )}
+                              <button
+                                onClick={() => toggleActive(item as InventoryItem)}
+                                className={`p-1.5 rounded-lg transition-colors ${isInactive ? isDark ? "bg-slate-700 text-green-400 hover:bg-slate-600" : "bg-green-50 text-green-500 hover:bg-green-100" : isDark ? "bg-slate-700 text-gray-400 hover:bg-slate-600" : "bg-gray-100 text-gray-500 hover:bg-gray-200"}`}
+                                title={isInactive ? "Activate" : "Deactivate"}
+                              >
+                                {isInactive ? <Eye className="w-4 h-4" /> : <EyeOff className="w-4 h-4" />}
+                              </button>
                             </>
                           )
                         ) : (
@@ -578,9 +547,7 @@ export function Inventory() {
           <div className="bg-white dark:bg-slate-900 rounded-3xl p-6 w-full max-w-md shadow-2xl max-h-[90vh] overflow-y-auto">
             <div className="flex items-center justify-between mb-5">
               <h3 className="font-bold text-gray-800 dark:text-white">Add New Item</h3>
-              <button onClick={() => setShowAddModal(false)} className="p-2 rounded-xl hover:bg-gray-100 dark:hover:bg-slate-800 dark:bg-slate-800">
-                <X className="w-4 h-4 text-gray-500 dark:text-gray-400" />
-              </button>
+              <button onClick={() => setShowAddModal(false)} className="p-2 rounded-xl hover:bg-gray-100 dark:hover:bg-slate-800 dark:bg-slate-800"><X className="w-4 h-4 text-gray-500 dark:text-gray-400" /></button>
             </div>
             <div className="space-y-3">
               {[
@@ -597,53 +564,36 @@ export function Inventory() {
                     type={field.type}
                     placeholder={field.placeholder}
                     value={(newItem as Record<string, string | number>)[field.key]}
+                    onWheel={field.type === "number" ? (e) => (e.target as HTMLInputElement).blur() : undefined}
                     onChange={(e) => setNewItem({ ...newItem, [field.key]: field.type === "number" ? Number(e.target.value) : e.target.value })}
                     className="w-full px-3 py-2.5 rounded-xl border border-gray-200 dark:border-slate-800 bg-gray-50 dark:bg-slate-950 text-sm focus:outline-none focus:ring-2 focus:ring-orange-400"
                   />
                 </div>
               ))}
               <div>
-                <label className="text-sm font-medium text-gray-600 dark:text-gray-400 block mb-1 flex items-center gap-1.5">
-                  <Calendar className="w-3.5 h-3.5" />
-                  Manufacturing Date
-                </label>
-                <input
-                  type="date"
-                  value={newItem.manufacturingDate}
-                  max={new Date().toISOString().split('T')[0]}
-                  onChange={(e) => setNewItem({ ...newItem, manufacturingDate: e.target.value })}
-                  className="w-full px-3 py-2.5 rounded-xl border border-gray-200 dark:border-slate-800 bg-gray-50 dark:bg-slate-950 text-sm focus:outline-none focus:ring-2 focus:ring-orange-400"
-                />
+                <label className="text-sm font-medium text-gray-600 dark:text-gray-400 block mb-1 flex items-center gap-1.5"><Calendar className="w-3.5 h-3.5" />Manufacturing Date</label>
+                <input type="date" value={newItem.manufacturingDate} max={today} onChange={(e) => setNewItem({ ...newItem, manufacturingDate: e.target.value })} className="w-full px-3 py-2.5 rounded-xl border border-gray-200 dark:border-slate-800 bg-gray-50 dark:bg-slate-950 text-sm focus:outline-none focus:ring-2 focus:ring-orange-400" />
+              </div>
+              <div>
+                <label className="text-sm font-medium text-gray-600 dark:text-gray-400 block mb-1 flex items-center gap-1.5"><Calendar className="w-3.5 h-3.5" />Expiration / Best Before</label>
+                <input type="date" value={newItem.expirationDate} onChange={(e) => setNewItem({ ...newItem, expirationDate: e.target.value })} className="w-full px-3 py-2.5 rounded-xl border border-gray-200 dark:border-slate-800 bg-gray-50 dark:bg-slate-950 text-sm focus:outline-none focus:ring-2 focus:ring-orange-400" />
+              </div>
+              <div>
+                <label className="text-sm font-medium text-gray-600 dark:text-gray-400 block mb-1 flex items-center gap-1.5"><Calendar className="w-3.5 h-3.5" />Released Date</label>
+                <input type="date" value={newItem.releasedDate} max={today} onChange={(e) => setNewItem({ ...newItem, releasedDate: e.target.value })} className="w-full px-3 py-2.5 rounded-xl border border-gray-200 dark:border-slate-800 bg-gray-50 dark:bg-slate-950 text-sm focus:outline-none focus:ring-2 focus:ring-orange-400" />
               </div>
               <div>
                 <label className="text-sm font-medium text-gray-600 dark:text-gray-400 block mb-2">Category</label>
                 <div className="flex flex-wrap gap-2">
                   {["siomai", "sauce", "add-ons", "supplies"].map((c) => (
-                    <button
-                      key={c}
-                      type="button"
-                      onClick={() => setNewItem({ ...newItem, category: c })}
-                      className={`px-3 py-1.5 rounded-xl text-sm font-medium capitalize transition-colors ${
-                        newItem.category === c ? "bg-orange-500 text-white" : "bg-gray-100 dark:bg-slate-800 text-gray-600 dark:text-gray-400 hover:bg-gray-200"
-                      }`}
-                    >
-                      {c}
-                    </button>
+                    <button key={c} type="button" onClick={() => setNewItem({ ...newItem, category: c })} className={`px-3 py-1.5 rounded-xl text-sm font-medium capitalize transition-colors ${newItem.category === c ? "bg-orange-500 text-white" : "bg-gray-100 dark:bg-slate-800 text-gray-600 dark:text-gray-400 hover:bg-gray-200"}`}>{c}</button>
                   ))}
                 </div>
               </div>
             </div>
             <div className="flex gap-3 mt-5">
-              <button onClick={() => setShowAddModal(false)} className="flex-1 py-2.5 rounded-xl border border-gray-200 dark:border-slate-800 text-sm font-medium text-gray-600 dark:text-gray-400 hover:bg-gray-50 dark:hover:bg-slate-800 dark:bg-slate-950">
-                Cancel
-              </button>
-              <button
-                onClick={addItem}
-                disabled={!newItem.name}
-                className="flex-1 py-2.5 rounded-xl bg-orange-500 hover:bg-orange-600 disabled:opacity-50 text-white text-sm font-medium"
-              >
-                Add Item
-              </button>
+              <button onClick={() => setShowAddModal(false)} className="flex-1 py-2.5 rounded-xl border border-gray-200 dark:border-slate-800 text-sm font-medium text-gray-600 dark:text-gray-400 hover:bg-gray-50 dark:hover:bg-slate-800 dark:bg-slate-950">Cancel</button>
+              <button onClick={addItem} disabled={!newItem.name} className="flex-1 py-2.5 rounded-xl bg-orange-500 hover:bg-orange-600 disabled:opacity-50 text-white text-sm font-medium">Add Item</button>
             </div>
           </div>
         </div>

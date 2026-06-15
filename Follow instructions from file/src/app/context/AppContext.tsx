@@ -50,6 +50,9 @@ export type InventoryItem = {
   unit: string;
   price: number;
   manufacturingDate?: string | null;
+  expirationDate?: string | null;
+  releasedDate?: string | null;
+  isActive?: boolean;
 };
 
 export type SaleTransaction = {
@@ -150,6 +153,7 @@ type AppContextType = {
   addInventory: (item: any) => Promise<InventoryItem | null>;
   updateInventory: (id: number, item: any) => Promise<InventoryItem | null>;
   deleteInventory: (id: number) => Promise<boolean>;
+  toggleInventoryActive: (id: number) => Promise<InventoryItem | null>;
   // Computed
   todaySales: number;
   todayExpenses: number;
@@ -272,12 +276,16 @@ export function AppProvider({ children }: { children: ReactNode }) {
     id: Number(it.id),
     name: it.name,
     category: it.category,
+
     beginningStock: Number(it.beginningStock ?? it.beginning_stock ?? 0),
     currentStock: Number(it.currentStock ?? it.current_stock ?? 0),
     reorderLevel: Number(it.reorderLevel ?? it.reorder_level ?? 0),
     unit: it.unit ?? 'pcs',
     price: Number(it.price ?? 0),
     manufacturingDate: it.manufacturingDate ?? it.manufacturing_date ?? null,
+    expirationDate: it.expirationDate ?? it.expiration_date ?? null,
+    releasedDate: it.releasedDate ?? it.released_date ?? null,
+    isActive: it.isActive !== false && it.is_active !== false,
   });
 
   const normalizeSaleItem = (row: any): SaleTransaction | null => {
@@ -585,6 +593,14 @@ export function AppProvider({ children }: { children: ReactNode }) {
     } catch (e) { return false; }
   };
 
+  const toggleInventoryActive = async (id: number) => {
+    try {
+      const res = await fetch(`${API_BASE}/api/inventory/${id}/toggle`, { method: 'PATCH', credentials: 'include' });
+      if (!res.ok) return null;
+      return await res.json();
+    } catch (e) { return null; }
+  };
+
   const addExpense = async (exp: ExpenseRecord) => {
     try {
       const res = await fetch(`${API_BASE}/api/expenses`, { method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify(exp), credentials: 'include' });
@@ -730,7 +746,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
       value={{
         currentUser, login, logout, isAdmin, isVendor,
         inventory, setInventory,
-        addInventory, updateInventory, deleteInventory,
+        addInventory, updateInventory, deleteInventory, toggleInventoryActive,
         sales, addSales, deleteSales,
         expenses, addExpense, deleteExpense,
         locationHistory, addLocation,
