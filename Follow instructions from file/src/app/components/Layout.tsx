@@ -31,6 +31,7 @@ export function Layout() {
   const location = useLocation();
   const notifRef = useRef<HTMLDivElement>(null);
   const profileRef = useRef<HTMLDivElement>(null);
+  const mainRef = useRef<HTMLElement>(null);
   const { lowStockItems, todaySales, todayExpenses, currentUser, logout, isAdmin, isVendor, markAllNotificationsRead } = useApp();
 
   // Apply dark mode globally
@@ -56,6 +57,11 @@ export function Layout() {
   useEffect(() => {
     if (!currentUser) navigate("/");
   }, [currentUser, navigate]);
+
+  // Reset scroll position on every page navigation
+  useEffect(() => {
+    mainRef.current?.scrollTo(0, 0);
+  }, [location.pathname]);
 
   const role = currentUser?.role ?? "vendor";
   const navItems = ALL_NAV_ITEMS.filter((item) => item.roles.includes(role as "admin" | "vendor"));
@@ -351,7 +357,7 @@ export function Layout() {
         </header>
 
         {/* Page Content */}
-        <main className="flex-1 overflow-y-auto bg-gray-50 dark:bg-slate-950">
+        <main ref={mainRef} className="flex-1 overflow-y-auto bg-gray-50 dark:bg-slate-950">
           <Outlet />
         </main>
       </div>
