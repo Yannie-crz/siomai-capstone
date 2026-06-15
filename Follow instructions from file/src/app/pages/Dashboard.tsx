@@ -178,7 +178,7 @@ export function Dashboard() {
               <div className={`w-9 h-9 sm:w-10 sm:h-10 ${isDark ? 'bg-purple-600' : 'bg-purple-500'} rounded-xl flex items-center justify-center mb-3`}>
                 <MapPin className="w-4 h-4 sm:w-5 sm:h-5 text-white" />
               </div>
-              <p className={`text-sm font-bold ${isDark ? 'text-purple-400' : 'text-purple-700'} mt-1 leading-tight`}>{activeLocation?.location ?? "Not set"}</p>
+              <p className={`text-sm font-bold truncate ${isDark ? 'text-purple-400' : 'text-purple-700'} mt-1 leading-tight`} title={activeLocation?.location ?? "Not set"}>{activeLocation?.location ?? "Not set"}</p>
               <p className={`text-sm font-medium ${isDark ? 'text-gray-300' : 'text-gray-600'} mt-0.5`}>Current Location</p>
               <p className={`text-xs ${isDark ? 'text-gray-400' : 'text-gray-400'}`}>Tap to update</p>
             </div>
@@ -203,17 +203,17 @@ export function Dashboard() {
             ) : (
               <div className="space-y-2">
                 {todayTransactions.slice(0, 8).map((t) => (
-                  <div key={t.id} className="flex items-center justify-between py-2 border-b border-gray-50 last:border-0">
-                    <div className="flex items-center gap-2.5">
-                      <div className={`w-8 h-8 ${isDark ? 'bg-slate-800' : 'bg-blue-50'} rounded-lg flex items-center justify-center`}>
+                  <div key={t.id} className="flex items-center justify-between gap-3 py-2 border-b border-gray-50 last:border-0">
+                    <div className="flex items-center gap-2.5 min-w-0 flex-1">
+                      <div className={`w-8 h-8 flex-shrink-0 ${isDark ? 'bg-slate-800' : 'bg-blue-50'} rounded-lg flex items-center justify-center`}>
                         <ShoppingCart className="w-4 h-4 text-blue-400" />
                       </div>
-                      <div>
-                        <p className="text-sm font-medium text-gray-800 dark:text-white">{t.product}</p>
+                      <div className="min-w-0">
+                        <p className="text-sm font-medium text-gray-800 dark:text-white truncate">{t.product}</p>
                         <p className="text-xs text-gray-400">{t.quantity} pcs · {t.paymentType}</p>
                       </div>
                     </div>
-                    <span className="text-sm font-semibold text-green-600">+₱{t.total}</span>
+                    <span className="text-sm font-semibold text-green-600 flex-shrink-0">+₱{t.total}</span>
                   </div>
                 ))}
                 <div className="flex justify-between pt-2 border-t border-gray-100 dark:border-slate-800">
