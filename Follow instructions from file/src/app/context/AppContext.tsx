@@ -149,6 +149,7 @@ type AppContextType = {
   deleteExpense: (id: number) => void;
   locationHistory: LocationRecord[];
   addLocation: (loc: LocationRecord) => Promise<boolean>;
+  dataReady: boolean;
   // inventory actions
   addInventory: (item: any) => Promise<InventoryItem | null>;
   updateInventory: (id: number, item: any) => Promise<InventoryItem | null>;
@@ -187,6 +188,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
       return stored ? JSON.parse(stored) : null;
     } catch { return null; }
   });
+  const [dataReady, setDataReady] = useState(false);
   const [inventory, setInventory] = useState<InventoryItem[]>([]);
   const [sales, setSales] = useState<SaleTransaction[]>([]);
   const [expenses, setExpenses] = useState<ExpenseRecord[]>([]);
@@ -492,16 +494,12 @@ export function AppProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     if (!currentUser) return;
-    // fetch inventory, sales, expenses after login (needs auth cookie)
-    fetch(`${API_BASE}/api/inventory`, { credentials: 'include' }).then((r) => r.ok ? r.json() : []).then((data) => setInventory(Array.isArray(data) ? data.map(normalizeInventoryItem) : [])).catch(() => {});
-    fetch(`${API_BASE}/api/sales`, { credentials: 'include' })
-      .then((r) => r.ok ? r.json() : [])
-      .then((data) => setSales((Array.isArray(data) ? data : []).map(normalizeSaleItem).filter(Boolean) as SaleTransaction[]))
-      .catch(() => {});
-    fetch(`${API_BASE}/api/expenses`, { credentials: 'include' })
-      .then((r) => r.ok ? r.json() : [])
-      .then((data) => setExpenses((Array.isArray(data) ? data : []).map(normalizeExpenseItem).filter(Boolean) as ExpenseRecord[]))
-      .catch(() => {});
+    setDataReady(false);
+    Promise.all([
+      fetch(`${API_BASE}/api/inventory`, { credentials: 'include' }).then((r) => r.ok ? r.json() : []).then((data) => setInventory(Array.isArray(data) ? data.map(normalizeInventoryItem) : [])).catch(() => {}),
+      fetch(`${API_BASE}/api/sales`, { credentials: 'include' }).then((r) => r.ok ? r.json() : []).then((data) => setSales((Array.isArray(data) ? data : []).map(normalizeSaleItem).filter(Boolean) as SaleTransaction[])).catch(() => {}),
+      fetch(`${API_BASE}/api/expenses`, { credentials: 'include' }).then((r) => r.ok ? r.json() : []).then((data) => setExpenses((Array.isArray(data) ? data : []).map(normalizeExpenseItem).filter(Boolean) as ExpenseRecord[])).catch(() => {}),
+    ]).finally(() => setDataReady(true));
   }, [currentUser]);
 
   const login = async (email: string, password: string): Promise<AppUser | null> => {
@@ -745,6 +743,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
     <AppContext.Provider
       value={{
         currentUser, login, logout, isAdmin, isVendor,
+        dataReady,
         inventory, setInventory,
         addInventory, updateInventory, deleteInventory, toggleInventoryActive,
         sales, addSales, deleteSales,

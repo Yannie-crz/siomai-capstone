@@ -504,7 +504,7 @@ export function Reports() {
           <h3 className="font-semibold text-gray-800 dark:text-white">Sales Forecast</h3>
           <span className={`ml-auto text-xs px-2 py-0.5 rounded-full font-medium ${isDark ? 'bg-slate-800 text-gray-400' : 'bg-gray-100 text-gray-500'}`}>Based on last 14 days</span>
         </div>
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
           {[
             {
               label: 'Maintain',
@@ -537,7 +537,7 @@ export function Reports() {
               textColor: forecastMeta.outcome === 'decrease' ? (isDark ? 'text-red-400' : 'text-red-600') : (isDark ? 'text-gray-500' : 'text-gray-400'),
             },
           ].map((o) => (
-            <div key={o.label} className={`rounded-xl border-2 p-4 transition-all ${o.color} ${o.active ? 'shadow-sm' : 'opacity-50'}`}>
+            <div key={o.label} className={`rounded-xl border-2 p-4 transition-all ${o.color} ${o.active ? 'shadow-md scale-[1.02]' : 'opacity-40'}`}>
               <div className="flex items-center gap-2 mb-2">
                 <span className="text-lg">{o.icon}</span>
                 <span className={`text-sm font-semibold ${o.textColor}`}>{o.label}</span>

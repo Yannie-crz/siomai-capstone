@@ -303,11 +303,11 @@ export function Expenses() {
               <h4 className="font-semibold mb-3">Today's P&L Summary</h4>
               <div className="space-y-2">
                 <div className="flex justify-between text-sm">
-                  <span className="text-orange-100">Gross Sales</span>
+                  <span className="text-white/70">Gross Sales</span>
                   <span className="font-semibold">₱{todaySales.toLocaleString()}</span>
                 </div>
                 <div className="flex justify-between text-sm">
-                  <span className="text-orange-100">Total Expenses</span>
+                  <span className="text-white/70">Total Expenses</span>
                   <span className="font-semibold">− ₱{todayExpenses.toLocaleString()}</span>
                 </div>
                 <div className="h-px bg-white dark:bg-slate-900/30 my-2" />

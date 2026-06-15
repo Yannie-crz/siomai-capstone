@@ -298,24 +298,26 @@ export function Inventory() {
                     <div><StatusBadge item={currentItem} isDark={isDark} /></div>
                   </div>
 
-                  {/* Date badges */}
-                  <div className="mt-2 flex flex-wrap gap-2">
-                    {item.manufacturingDate && (
-                      <div>
-                        <FreshnessBadge mfgDate={item.manufacturingDate} isDark={isDark} />
-                        <p className="text-[11px] text-gray-400 dark:text-gray-500 mt-0.5">Mfg: {item.manufacturingDate}</p>
-                      </div>
-                    )}
-                    {item.expirationDate && (
-                      <div>
-                        <ExpiryBadge expDate={item.expirationDate} isDark={isDark} />
-                        <p className="text-[11px] text-gray-400 dark:text-gray-500 mt-0.5">Exp: {item.expirationDate}</p>
-                      </div>
-                    )}
-                    {item.releasedDate && (
-                      <p className="text-[11px] text-gray-400 dark:text-gray-500 mt-1">Released: {item.releasedDate}</p>
-                    )}
-                  </div>
+                  {/* Date badges — compact row */}
+                  {(item.manufacturingDate || item.expirationDate || item.releasedDate) && (
+                    <div className="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1 text-[11px] text-gray-400 dark:text-gray-500">
+                      {item.manufacturingDate && (
+                        <span className="flex items-center gap-1">Mfg <FreshnessBadge mfgDate={item.manufacturingDate} isDark={isDark} /></span>
+                      )}
+                      {item.expirationDate && (
+                        <>
+                          {item.manufacturingDate && <span className="text-gray-200 dark:text-gray-700">·</span>}
+                          <span className="flex items-center gap-1">Exp <ExpiryBadge expDate={item.expirationDate} isDark={isDark} /></span>
+                        </>
+                      )}
+                      {item.releasedDate && (
+                        <>
+                          {(item.manufacturingDate || item.expirationDate) && <span className="text-gray-200 dark:text-gray-700">·</span>}
+                          <span>Released {item.releasedDate}</span>
+                        </>
+                      )}
+                    </div>
+                  )}
 
                   <div className="mt-3 grid grid-cols-2 gap-3 text-xs text-gray-600 dark:text-gray-400">
                     <div>

@@ -522,23 +522,13 @@ export function Sales() {
                 </div>
               ))}
             </div>
-            {/* Siomai Sales Breakdown */}
-            <div className={`rounded-2xl p-4 border ${isDark ? 'bg-slate-800 border-slate-700' : 'bg-orange-50 border-orange-100'}`}>
-              <p className={`text-xs font-semibold uppercase tracking-wide mb-3 ${isDark ? 'text-orange-400' : 'text-orange-600'}`}>Siomai Sales — Today</p>
-              <div className="flex flex-wrap gap-6">
-                <div>
-                  <p className={`text-2xl font-bold ${isDark ? 'text-white' : 'text-gray-800'}`}>{todaySiomaiUnits}</p>
-                  <p className={`text-xs ${isDark ? 'text-gray-400' : 'text-gray-500'}`}>pcs sold</p>
-                </div>
-                <div>
-                  <p className={`text-2xl font-bold ${isDark ? 'text-orange-400' : 'text-orange-600'}`}>₱{todaySiomaiRevenue.toLocaleString()}</p>
-                  <p className={`text-xs ${isDark ? 'text-gray-400' : 'text-gray-500'}`}>revenue</p>
-                </div>
-                <div>
-                  <p className={`text-2xl font-bold ${isDark ? 'text-white' : 'text-gray-800'}`}>{todaySiomaiTxns.length}</p>
-                  <p className={`text-xs ${isDark ? 'text-gray-400' : 'text-gray-500'}`}>transactions</p>
-                </div>
-              </div>
+            {/* Siomai Sales — compact inline strip */}
+            <div className={`rounded-xl px-4 py-2.5 border flex flex-wrap items-center gap-x-4 gap-y-1.5 ${isDark ? 'bg-slate-800 border-slate-700' : 'bg-orange-50 border-orange-100'}`}>
+              <span className={`text-xs font-bold uppercase tracking-wide ${isDark ? 'text-orange-400' : 'text-orange-600'}`}>Siomai Today</span>
+              <span className={`hidden sm:block h-3.5 w-px ${isDark ? 'bg-slate-600' : 'bg-orange-200'}`} />
+              <span className={`text-sm font-semibold ${isDark ? 'text-white' : 'text-gray-800'}`}>{todaySiomaiUnits} <span className={`text-xs font-normal ${isDark ? 'text-gray-400' : 'text-gray-500'}`}>pcs sold</span></span>
+              <span className={`text-sm font-semibold ${isDark ? 'text-orange-400' : 'text-orange-600'}`}>₱{todaySiomaiRevenue.toLocaleString()} <span className={`text-xs font-normal ${isDark ? 'text-gray-400' : 'text-gray-500'}`}>revenue</span></span>
+              <span className={`text-sm font-semibold ${isDark ? 'text-white' : 'text-gray-800'}`}>{todaySiomaiTxns.length} <span className={`text-xs font-normal ${isDark ? 'text-gray-400' : 'text-gray-500'}`}>transactions</span></span>
             </div>
           </>
         );
