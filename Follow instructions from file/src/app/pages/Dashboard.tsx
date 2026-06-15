@@ -476,7 +476,7 @@ export function Dashboard() {
               <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-2">
                 {lowStockItems.map((item) => (
                   <div key={item.id} className={`${isDark ? 'bg-slate-800 border-red-900' : 'bg-white border-red-100'} rounded-xl px-3 py-2.5 border`}>
-                    <p className={`text-sm font-medium ${isDark ? 'text-gray-200' : 'text-gray-700'}`}>{item.name}</p>
+                    <p className={`text-sm font-medium truncate ${isDark ? 'text-gray-200' : 'text-gray-700'}`} title={item.name}>{item.name}</p>
                     <div className={`mt-1.5 h-1.5 ${isDark ? 'bg-slate-700' : 'bg-gray-100'} rounded-full overflow-hidden`}>
                       {(() => {
                         const bar = getStockBarMeta(item);
@@ -525,7 +525,7 @@ export function Dashboard() {
                 ].map((row) => (
                   <div key={row.title} className="rounded-xl border border-gray-100 dark:border-slate-800 bg-gray-50 dark:bg-slate-950 p-3">
                     <p className="text-sm font-semibold text-gray-800 dark:text-white">{row.title}</p>
-                    <p className="text-xs text-gray-500 dark:text-gray-400 mt-1 font-mono">{row.formula}</p>
+                    <p className="text-xs text-gray-500 dark:text-gray-400 mt-1 font-mono break-all">{row.formula}</p>
                   </div>
                 ))}
               </div>

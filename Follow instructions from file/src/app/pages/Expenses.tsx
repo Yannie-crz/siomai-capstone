@@ -174,14 +174,14 @@ export function Expenses() {
               {filtered.map((e) => (
                 <div key={e.id} className="rounded-2xl border border-gray-100 dark:border-slate-800 bg-gray-50 dark:bg-slate-950 p-4">
                   <div className="flex items-start justify-between gap-3">
-                    <div>
-                      <p className="text-sm font-semibold text-gray-800 dark:text-white">{e.description}</p>
+                    <div className="min-w-0 flex-1">
+                      <p className="text-sm font-semibold text-gray-800 dark:text-white truncate" title={e.description}>{e.description}</p>
                       <p className="text-xs text-gray-400 dark:text-gray-500">{e.date.split("T")[0]}</p>
                       {e.date.split("T")[0] === TODAY && (
                         <span className="inline-block mt-1 text-[11px] bg-orange-100 text-orange-600 px-2 py-0.5 rounded-full">Today</span>
                       )}
                     </div>
-                    <p className="text-sm font-bold text-red-600">₱{e.amount.toLocaleString()}</p>
+                    <p className="text-sm font-bold text-red-600 flex-shrink-0">₱{e.amount.toLocaleString()}</p>
                   </div>
                   <div className="mt-3 flex items-center justify-between">
                     <span className={`px-2.5 py-1 rounded-full text-xs font-medium ${categoryColors[e.category] || "bg-gray-100 dark:bg-slate-800 text-gray-600 dark:text-gray-400"}`}>
@@ -279,9 +279,9 @@ export function Expenses() {
                   const pct = Math.round((total / totalExpenses) * 100);
                   return (
                     <div key={cat}>
-                      <div className="flex items-center justify-between mb-1">
-                        <span className="text-sm text-gray-600 dark:text-gray-400">{cat}</span>
-                        <span className="text-sm font-medium text-gray-800 dark:text-white">₱{total.toLocaleString()}</span>
+                      <div className="flex items-center justify-between gap-2 mb-1">
+                        <span className="text-sm text-gray-600 dark:text-gray-400 truncate">{cat}</span>
+                        <span className="text-sm font-medium text-gray-800 dark:text-white flex-shrink-0">₱{total.toLocaleString()}</span>
                       </div>
                       <div className="h-2 bg-gray-100 dark:bg-slate-800 rounded-full overflow-hidden">
                         <div
