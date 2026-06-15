@@ -71,12 +71,12 @@ const getCategoryColors = (category: string, isDark: boolean): string => {
 const StatusBadge = ({ item, isDark }: { item: InventoryItem, isDark: boolean }) => {
   const status = getStockStatus(item);
   if (status === "out")
-    return <span className={`px-2 py-0.5 rounded-full text-xs font-medium ${isDark ? "bg-slate-800 text-red-400" : "bg-red-100 text-red-700"}`}>Out of Stock</span>;
+    return <span className={`px-2 py-0.5 rounded-full text-xs font-medium whitespace-nowrap ${isDark ? "bg-slate-800 text-red-400" : "bg-red-100 text-red-700"}`}>Out of Stock</span>;
   if (status === "low")
-    return <span className={`px-2 py-0.5 rounded-full text-xs font-medium flex items-center gap-1 w-fit ${isDark ? "bg-slate-800 text-red-400" : "bg-red-50 text-red-600"}`}><AlertTriangle className="w-3 h-3" /> Low Stock</span>;
+    return <span className={`px-2 py-0.5 rounded-full text-xs font-medium whitespace-nowrap flex items-center gap-1 w-fit ${isDark ? "bg-slate-800 text-red-400" : "bg-red-50 text-red-600"}`}><AlertTriangle className="w-3 h-3" /> Low Stock</span>;
   if (status === "monitor")
-    return <span className={`px-2 py-0.5 rounded-full text-xs font-medium ${isDark ? "bg-slate-800 text-yellow-400" : "bg-yellow-50 text-yellow-600"}`}>Monitor</span>;
-  return <span className={`px-2 py-0.5 rounded-full text-xs font-medium ${isDark ? "bg-slate-800 text-green-400" : "bg-green-50 text-green-600"}`}>Good</span>;
+    return <span className={`px-2 py-0.5 rounded-full text-xs font-medium whitespace-nowrap ${isDark ? "bg-slate-800 text-yellow-400" : "bg-yellow-50 text-yellow-600"}`}>Monitor</span>;
+  return <span className={`px-2 py-0.5 rounded-full text-xs font-medium whitespace-nowrap ${isDark ? "bg-slate-800 text-green-400" : "bg-green-50 text-green-600"}`}>Good</span>;
 };
 
 export function Inventory() {
