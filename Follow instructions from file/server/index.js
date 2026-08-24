@@ -1348,7 +1348,8 @@ app.post('/api/sales', requireAuth, async (req, res) => {
         updatedAt: locUpdatedAt,
       });
 
-      const { error: histErr } = await supabase
+      const historyCreatedAt = new Date().toISOString();
+      const { data: histData, error: histErr } = await supabase
         .from('location_history')
         .insert({
           user_id: resolvedUserId,
@@ -1359,10 +1360,26 @@ app.post('/api/sales', requireAuth, async (req, res) => {
           sales: Number(total || 0),
           status: 'active',
           quadrant_key: locRow.quadrant_key,
-          created_at: new Date().toISOString(),
-        });
+          created_at: historyCreatedAt,
+        })
+        .select('id, created_at')
+        .single();
       if (histErr) {
         console.warn('[sales] location history sale log failed:', histErr.message);
+      } else {
+        emitToUserAndAdmin(resolvedUserId, 'location:sale', {
+          id: `sale-${histData?.id || data.id}`,
+          userId: resolvedUserId,
+          lat: locRow.lat,
+          lng: locRow.lng,
+          location: locRow.location,
+          coordinates: locRow.coordinates,
+          sales: Number(total || 0),
+          status: 'active',
+          quadrantKey: locRow.quadrant_key,
+          updatedAt: histData?.created_at || historyCreatedAt,
+          recordType: 'sale',
+        });
       }
     }
 

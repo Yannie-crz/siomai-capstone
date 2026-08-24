@@ -450,16 +450,19 @@ export function LocationMonitoring() {
         .filter(Boolean) as Array<{ lat: number; lng: number; label: string; id?: number }>
     : [];
 
+  const deploymentLocations = locationHistory.filter((loc) => loc.recordType !== "sale");
+
   const displayLocationHistory = isAdmin
-    ? locationHistory.map((loc) => ({
+    ? deploymentLocations.map((loc) => ({
         ...loc,
         vendorName: loc.vendorName || vendorNameById.get(Number(loc.userId)) || null,
         cartName: loc.cartName || cartNameByVendorId.get(Number(loc.userId)) || null,
       }))
-    : locationHistory;
+    : deploymentLocations;
 
   const recentTransactionPoints = isAdmin
-    ? displayLocationHistory
+    ? locationHistory
+        .filter((loc) => loc.recordType === "sale")
         .map((loc) => {
           const fallbackCoords = parseCoords(loc.coordinates);
           const lat = Number.isFinite(Number(loc.lat)) ? Number(loc.lat) : fallbackCoords?.lat;

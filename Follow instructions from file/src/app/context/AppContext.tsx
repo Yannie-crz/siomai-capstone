@@ -79,7 +79,7 @@ export type ExpenseRecord = {
 };
 
 export type LocationRecord = {
-  id: number;
+  id: number | string;
   userId?: number | null;
   lat?: number;
   lng?: number;
@@ -93,6 +93,7 @@ export type LocationRecord = {
   vendorName?: string | null;
   vendorEmail?: string | null;
   cartName?: string | null;
+  recordType?: "location" | "sale";
 };
 
 // Dispatch types for cart load-out system
@@ -257,7 +258,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
   }, [inventory, currentUser?.role, addNotification]);
 
   const mapLocationRecord = (l: any): LocationRecord => ({
-    id: Number(l.id),
+    id: Number.isFinite(Number(l.id)) ? Number(l.id) : String(l.id || `location-${Date.now()}`),
     userId: l.userId ?? null,
     lat: Number.isFinite(Number(l.lat)) ? Number(l.lat) : undefined,
     lng: Number.isFinite(Number(l.lng)) ? Number(l.lng) : undefined,
@@ -271,6 +272,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
     vendorName: l.vendorName ?? null,
     vendorEmail: l.vendorEmail ?? null,
     cartName: l.cartName ?? null,
+    recordType: l.recordType === "sale" ? "sale" : "location",
   });
 
   // Normalize inventory rows from the backend (Supabase may return numeric fields as strings)
@@ -329,10 +331,9 @@ export function AppProvider({ children }: { children: ReactNode }) {
   };
 
   const sanitizeLocationRows = (rows: any[]): LocationRecord[] => {
-    const byId = new Map<number, LocationRecord>();
+    const byId = new Map<number | string, LocationRecord>();
     (Array.isArray(rows) ? rows : []).forEach((row) => {
       const mapped = mapLocationRecord(row);
-      if (!Number.isFinite(Number(mapped.id))) return;
       const current = byId.get(mapped.id);
       if (!current) {
         byId.set(mapped.id, mapped);
@@ -408,6 +409,20 @@ export function AppProvider({ children }: { children: ReactNode }) {
       addNotification({ id: `loc-${mapped.id}-${Date.now()}`, type: 'location', text: `Location updated: ${mapped.location}` });
       // refresh carts list so admin sees path updates
       refreshCarts();
+    });
+
+    socket.on("location:sale", (loc) => {
+      const mapped: LocationRecord = mapLocationRecord({ ...loc, recordType: "sale" });
+      setLocationHistory((prev) => {
+        const exists = prev.some((p) => p.id === mapped.id);
+        if (exists) return prev;
+        return [mapped, ...prev].slice(0, 250);
+      });
+      addNotification({
+        id: `location-sale-${mapped.id}`,
+        type: 'sales',
+        text: `Live sale ping: ${mapped.location} ₱${mapped.sales.toLocaleString()}`,
+      });
     });
 
     socket.on('dispatch:created', refreshCarts);
@@ -734,9 +749,9 @@ export function AppProvider({ children }: { children: ReactNode }) {
   // For admin, show their own if available, otherwise show any active location (for banner display)
   const activeLocation = currentUser
     ? (isVendor
-        ? locationHistory.find((l) => Number((l as any).userId) === Number(currentUser.id) && l.status === "active")
-        : locationHistory.find((l) => Number((l as any).userId) === Number(currentUser.id) && l.status === "active")
-          || locationHistory.find((l) => l.status === "active"))
+        ? locationHistory.find((l) => l.recordType !== "sale" && Number((l as any).userId) === Number(currentUser.id) && l.status === "active")
+        : locationHistory.find((l) => l.recordType !== "sale" && Number((l as any).userId) === Number(currentUser.id) && l.status === "active")
+          || locationHistory.find((l) => l.recordType !== "sale" && l.status === "active"))
     : undefined;
 
   return (
