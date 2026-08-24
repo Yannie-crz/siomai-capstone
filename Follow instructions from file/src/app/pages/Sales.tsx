@@ -313,7 +313,7 @@ export function Sales() {
         lng,
         location: "Live GPS",
         coordinates: `${lat},${lng}`,
-        sales: Number(activeLocation?.sales || 0),
+        sales: activeLocation?.sales,
         status: "active",
       } as any);
       if (!saved) {

@@ -584,12 +584,14 @@ app.post("/api/locations", requireAuth, async (req, res) => {
   try {
     const { data: existing } = await supabase
       .from('locations')
-      .select('id')
+      .select('id, sales')
       .eq('user_id', userId)
       .single();
     
     let result;
     const quadrant_key = getQuadrantKey(lat, lng);
+    const hasSalesValue = sales !== undefined && sales !== null && sales !== '';
+    const normalizedSales = hasSalesValue ? Number(sales || 0) : Number(existing?.sales || 0);
     
     if (existing) {
       console.log('[locations] Updating existing location for user:', userId, 'status:', status);
@@ -597,7 +599,7 @@ app.post("/api/locations", requireAuth, async (req, res) => {
         .from('locations')
         .update({
           lat, lng, location, coordinates,
-          sales: sales || 0,
+          sales: Number.isFinite(normalizedSales) ? normalizedSales : 0,
           status: status || 'active',
           quadrant_key,
           updated_at: now
@@ -614,7 +616,7 @@ app.post("/api/locations", requireAuth, async (req, res) => {
         .insert({
           user_id: userId,
           lat, lng, location, coordinates,
-          sales: sales || 0,
+          sales: Number.isFinite(normalizedSales) ? normalizedSales : 0,
           status: status || 'active',
           quadrant_key,
           updated_at: now
@@ -628,7 +630,7 @@ app.post("/api/locations", requireAuth, async (req, res) => {
     await supabase.from('location_history').insert({
       user_id: userId,
       lat, lng, location, coordinates,
-      sales: sales || 0,
+      sales: hasSalesValue && Number.isFinite(normalizedSales) ? normalizedSales : 0,
       status: status || 'active',
       quadrant_key,
       created_at: now
