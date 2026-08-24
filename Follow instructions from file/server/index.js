@@ -256,7 +256,11 @@ app.get("/api/demo-credentials", requireAuth, async (req, res) => {
 app.get("/api/users", requireAuth, async (req, res) => {
   if (req.user.role !== 'admin') return res.status(403).json({ error: 'Admin only' });
   try {
-    const { data, error } = await supabase.from('users').select('id, name, email, role, initials, title, phone');
+    const { data, error } = await supabase
+      .from('users')
+      .select('id, name, email, role, initials, title, phone')
+      .order('role', { ascending: true })
+      .order('name', { ascending: true });
     if (error) throw error;
     res.json(data || []);
   } catch (err) {
@@ -267,23 +271,30 @@ app.get("/api/users", requireAuth, async (req, res) => {
 app.post("/api/users", requireAuth, async (req, res) => {
   if (req.user.role !== 'admin') return res.status(403).json({ error: 'Admin only' });
   
-  const { name, email, password, role } = req.body;
-  if (!name || !email || !password) return res.status(400).json({ error: 'Missing required fields' });
-  if (!['vendor', 'admin'].includes(role)) return res.status(400).json({ error: 'Invalid role' });
+  const { name, email, password, role, phone } = req.body;
+  const normalizedName = String(name || '').trim();
+  const normalizedEmail = String(email || '').trim().toLowerCase();
+  const normalizedRole = role || 'vendor';
+  const normalizedPhone = phone === undefined ? null : String(phone || '').trim();
+  if (!normalizedName || !normalizedEmail || !password) return res.status(400).json({ error: 'Missing required fields' });
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(normalizedEmail)) return res.status(400).json({ error: 'Invalid email address' });
+  if (String(password).length < 8) return res.status(400).json({ error: 'Password must be at least 8 characters' });
+  if (!['vendor', 'admin'].includes(normalizedRole)) return res.status(400).json({ error: 'Invalid role' });
   
   try {
-    const initials = name.split(' ').filter(Boolean).map((n) => n[0]).join('').toUpperCase().slice(0, 2);
+    const initials = normalizedName.split(' ').filter(Boolean).map((n) => n[0]).join('').toUpperCase().slice(0, 2);
     const hashedPassword = await bcrypt.hash(password, 10);
     
     const { data, error } = await supabase
       .from('users')
       .insert({
-        name,
-        email,
+        name: normalizedName,
+        email: normalizedEmail,
         password: hashedPassword,
-        role: role || 'vendor',
+        role: normalizedRole,
         initials,
-        title: role === 'admin' ? 'Administrator' : 'Vendor'
+        title: normalizedRole === 'admin' ? 'Administrator' : 'Vendor',
+        phone: normalizedPhone || null
       })
       .select('id, name, email, role, initials, title, phone')
       .single();
@@ -292,6 +303,9 @@ app.post("/api/users", requireAuth, async (req, res) => {
     io.to('admin').emit('user:created', data);
     res.json(data);
   } catch (err) {
+    if (err?.code === '23505' || String(err?.message || '').toLowerCase().includes('duplicate')) {
+      return res.status(409).json({ error: 'An account with this email already exists' });
+    }
     res.status(500).json({ error: err.message });
   }
 });
@@ -304,12 +318,18 @@ app.put('/api/users/:id/profile', requireAuth, async (req, res) => {
   const { name, email, phone } = req.body;
   try {
     const updateFields = {};
-    if (name !== undefined) updateFields.name = name;
-    if (email !== undefined) updateFields.email = email;
-    if (phone !== undefined) updateFields.phone = phone;
-    if (name) {
-      updateFields.initials = name.split(' ').filter(Boolean).map(n => n[0]).join('').toUpperCase().slice(0, 2);
+    if (name !== undefined) {
+      const normalizedName = String(name || '').trim();
+      if (!normalizedName) return res.status(400).json({ error: 'Name is required' });
+      updateFields.name = normalizedName;
+      updateFields.initials = normalizedName.split(' ').filter(Boolean).map(n => n[0]).join('').toUpperCase().slice(0, 2);
     }
+    if (email !== undefined) {
+      const normalizedEmail = String(email || '').trim().toLowerCase();
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(normalizedEmail)) return res.status(400).json({ error: 'Invalid email address' });
+      updateFields.email = normalizedEmail;
+    }
+    if (phone !== undefined) updateFields.phone = String(phone || '').trim() || null;
     const { data, error } = await supabase
       .from('users')
       .update(updateFields)
@@ -319,6 +339,9 @@ app.put('/api/users/:id/profile', requireAuth, async (req, res) => {
     if (error) throw error;
     res.json(data);
   } catch (err) {
+    if (err?.code === '23505' || String(err?.message || '').toLowerCase().includes('duplicate')) {
+      return res.status(409).json({ error: 'An account with this email already exists' });
+    }
     res.status(500).json({ error: err.message });
   }
 });
@@ -336,6 +359,15 @@ app.delete('/api/users/:id', requireAuth, async (req, res) => {
       .single();
     if (fetchErr || !user) return res.status(404).json({ error: 'User not found' });
     if (user.role !== 'vendor') return res.status(400).json({ error: 'Only vendor accounts can be deleted' });
+
+    const { count: salesCount, error: salesCountErr } = await supabase
+      .from('sales')
+      .select('*', { count: 'exact', head: true })
+      .eq('user_id', id);
+    if (salesCountErr) throw salesCountErr;
+    if ((salesCount || 0) > 0) {
+      return res.status(409).json({ error: 'Cannot delete a vendor with recorded sales history' });
+    }
 
     const { data: dispatches, error: dispatchFetchErr } = await supabase
       .from('cart_dispatches')
@@ -375,12 +407,6 @@ app.delete('/api/users/:id', requireAuth, async (req, res) => {
       .delete()
       .eq('user_id', id);
     if (historyErr) throw historyErr;
-
-    const { error: salesErr } = await supabase
-      .from('sales')
-      .delete()
-      .eq('user_id', id);
-    if (salesErr) throw salesErr;
 
     const { error: deleteErr } = await supabase
       .from('users')

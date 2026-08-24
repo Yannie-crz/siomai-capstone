@@ -111,9 +111,10 @@ export function Settings() {
 
   const [password, setPassword] = useState({ current: "", newPass: "", confirm: "" });
 
-  const [newVendor, setNewVendor] = useState({ name: "", email: "", password: "", passwordConfirm: "" });
+  const [newVendor, setNewVendor] = useState({ name: "", email: "", phone: "", password: "", passwordConfirm: "" });
   const [vendorError, setVendorError] = useState("");
   const [vendorSuccess, setVendorSuccess] = useState("");
+  const [creatingVendor, setCreatingVendor] = useState(false);
 
   const [cartUnits, setCartUnits] = useState<Array<{ id: number; name: string }>>([]);
   const [cartCountToAdd, setCartCountToAdd] = useState(1);
@@ -242,24 +243,39 @@ export function Settings() {
   const handleCreateVendor = async () => {
     setVendorError("");
     setVendorSuccess("");
-    
-    if (!newVendor.name || !newVendor.email || !newVendor.password) {
+
+    const name = newVendor.name.trim();
+    const email = newVendor.email.trim().toLowerCase();
+    const phone = newVendor.phone.trim();
+    const passwordValue = newVendor.password;
+
+    if (!name || !email || !passwordValue) {
       setVendorError("Please fill all required fields");
       return;
     }
-    if (newVendor.password !== newVendor.passwordConfirm) {
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+      setVendorError("Enter a valid email address");
+      return;
+    }
+    if (passwordValue.length < 8) {
+      setVendorError("Password must be at least 8 characters");
+      return;
+    }
+    if (passwordValue !== newVendor.passwordConfirm) {
       setVendorError("Passwords do not match");
       return;
     }
     
     try {
+      setCreatingVendor(true);
       const res = await fetch(`${API_BASE}/api/users`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          name: newVendor.name,
-          email: newVendor.email,
-          password: newVendor.password,
+          name,
+          email,
+          phone,
+          password: passwordValue,
           role: 'vendor'
         }),
         credentials: 'include',
@@ -273,7 +289,7 @@ export function Settings() {
       
       const created = await res.json();
       setVendorSuccess(`Vendor "${created.name}" created successfully!`);
-      setNewVendor({ name: "", email: "", password: "", passwordConfirm: "" });
+      setNewVendor({ name: "", email: "", phone: "", password: "", passwordConfirm: "" });
       // Optimistically update the team list so the new vendor appears immediately
       setTeam((prev) => Array.isArray(prev) ? [created, ...prev] : [created]);
       
@@ -286,6 +302,8 @@ export function Settings() {
       }, 2000);
     } catch (e) {
       setVendorError('Network error');
+    } finally {
+      setCreatingVendor(false);
     }
   };
 
@@ -293,7 +311,7 @@ export function Settings() {
     setVendorError("");
     setVendorSuccess("");
 
-    const confirmed = window.confirm(`Delete vendor "${vendor.name}"? This cannot be undone.`);
+    const confirmed = window.confirm(`Delete vendor "${vendor.name}"? This removes the account only if it has no recorded sales history.`);
     if (!confirmed) return;
 
     try {
@@ -354,6 +372,7 @@ export function Settings() {
     { id: "security", label: "Security", icon: Shield, roles: ["admin", "vendor"] },
   ];
   const tabs = allTabs.filter((t) => t.roles.includes(currentUser?.role ?? "vendor"));
+  const vendorAccounts = Array.isArray(team) ? team.filter((u: any) => u.role === 'vendor') : [];
 
   return (
     <div className={`p-4 sm:p-6 space-y-6 ${isDark ? 'bg-slate-950 min-h-screen' : ''}`}>
@@ -474,7 +493,7 @@ export function Settings() {
                 </div>
                 <div>
                   <h3 className={`font-semibold ${isDark ? 'text-white' : 'text-gray-800'}`}>Manage Vendors</h3>
-                  <p className={`text-sm ${isDark ? 'text-gray-400' : 'text-gray-500'}`}>Create and manage vendor accounts</p>
+                  <p className={`text-sm ${isDark ? 'text-gray-400' : 'text-gray-500'}`}>Create and manage vendor login accounts</p>
                 </div>
               </div>
 
@@ -508,8 +527,15 @@ export function Settings() {
                     className={`px-3 py-2.5 rounded-xl border ${isDark ? 'border-slate-800 bg-slate-800 text-white placeholder-gray-400' : 'border-gray-200 bg-gray-50 text-gray-800'} text-sm focus:outline-none focus:ring-2 focus:ring-orange-500`}
                   />
                   <input
+                    type="tel"
+                    placeholder="Phone Number (optional)"
+                    value={newVendor.phone}
+                    onChange={(e) => setNewVendor({ ...newVendor, phone: e.target.value })}
+                    className={`px-3 py-2.5 rounded-xl border ${isDark ? 'border-slate-800 bg-slate-800 text-white placeholder-gray-400' : 'border-gray-200 bg-gray-50 text-gray-800'} text-sm focus:outline-none focus:ring-2 focus:ring-orange-500`}
+                  />
+                  <input
                     type="password"
-                    placeholder="Password"
+                    placeholder="Password (min 8 characters)"
                     value={newVendor.password}
                     onChange={(e) => setNewVendor({ ...newVendor, password: e.target.value })}
                     className={`px-3 py-2.5 rounded-xl border ${isDark ? 'border-slate-800 bg-slate-800 text-white placeholder-gray-400' : 'border-gray-200 bg-gray-50 text-gray-800'} text-sm focus:outline-none focus:ring-2 focus:ring-orange-500`}
@@ -524,19 +550,23 @@ export function Settings() {
                 </div>
                 <button
                   onClick={handleCreateVendor}
-                  className={`flex items-center gap-2 px-5 py-2.5 ${isDark ? 'bg-orange-600 hover:bg-orange-700' : 'bg-orange-500 hover:bg-orange-600'} text-white rounded-xl text-sm font-medium transition-colors`}
+                  disabled={creatingVendor}
+                  className={`flex items-center gap-2 px-5 py-2.5 ${isDark ? 'bg-orange-600 hover:bg-orange-700' : 'bg-orange-500 hover:bg-orange-600'} text-white rounded-xl text-sm font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-60`}
                 >
-                  <UserPlus className="w-4 h-4" /> Create Vendor Account
+                  <UserPlus className="w-4 h-4" /> {creatingVendor ? "Creating..." : "Create Vendor Account"}
                 </button>
               </div>
 
               <div className="space-y-3">
-                <h4 className={`font-semibold ${isDark ? 'text-gray-300' : 'text-gray-700'} text-sm`}>Existing Vendors</h4>
-                {(!Array.isArray(team) || team.length === 0) ? (
+                <div className="flex items-center justify-between gap-3">
+                  <h4 className={`font-semibold ${isDark ? 'text-gray-300' : 'text-gray-700'} text-sm`}>Existing Vendors</h4>
+                  <span className={`text-xs px-2 py-1 rounded-full ${isDark ? 'bg-slate-800 text-gray-300' : 'bg-gray-100 text-gray-600'}`}>{vendorAccounts.length} vendor{vendorAccounts.length === 1 ? "" : "s"}</span>
+                </div>
+                {vendorAccounts.length === 0 ? (
                   <p className={`text-sm ${isDark ? 'text-gray-500' : 'text-gray-400'}`}>No vendor accounts yet</p>
                 ) : (
                   <div className="space-y-2 max-h-96 overflow-y-auto">
-                    {(Array.isArray(team) ? team : []).filter((u: any) => u.role === 'vendor').map((vendor: any) => (
+                    {vendorAccounts.map((vendor: any) => (
                       <div key={vendor.id} className={`flex items-center justify-between p-3 ${isDark ? 'bg-slate-800 border-slate-800' : 'bg-gray-50 border-gray-100'} rounded-xl border`}>
                         <div className="flex items-center gap-3">
                           <div className={`w-8 h-8 ${isDark ? 'bg-orange-900' : 'bg-orange-100'} rounded-lg flex items-center justify-center`}>
@@ -545,6 +575,7 @@ export function Settings() {
                           <div>
                             <p className={`text-sm font-medium ${isDark ? 'text-white' : 'text-gray-800'}`}>{vendor.name}</p>
                             <p className={`text-xs ${isDark ? 'text-gray-400' : 'text-gray-500'}`}>{vendor.email}</p>
+                            {vendor.phone && <p className={`text-xs ${isDark ? 'text-gray-500' : 'text-gray-400'}`}>{vendor.phone}</p>}
                           </div>
                         </div>
                         <div className="flex items-center gap-2">
