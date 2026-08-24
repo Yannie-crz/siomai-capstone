@@ -2400,6 +2400,9 @@ app.get('/api/reports/consumables', requireAuth, async (req, res) => {
     for (const dispatch of dispatchRows) {
       for (const item of dispatch.dispatch_items || []) {
         if (!isConsumableItem(item)) continue;
+        if (item.quantity_returned === null || item.quantity_returned === undefined) {
+          continue;
+        }
 
         const quantityOut = Number(item.quantity_out || 0);
         const quantityReturned = Number(item.quantity_returned || 0);

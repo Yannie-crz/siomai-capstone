@@ -69,10 +69,16 @@ export function Dashboard() {
   }, []);
 
   const dateOnly = (value?: string) => (value || "").split("T")[0];
+  const formatDateKey = (date: Date) => {
+    const year = date.getFullYear();
+    const month = String(date.getMonth() + 1).padStart(2, "0");
+    const day = String(date.getDate()).padStart(2, "0");
+    return `${year}-${month}-${day}`;
+  };
 
-  const grossProfit = todaySales - todayExpenses;
+  const netProfit = todaySales - todayExpenses;
   const yesterday = new Date(); yesterday.setDate(yesterday.getDate() - 1);
-  const yesterdayStr = yesterday.toISOString().split('T')[0];
+  const yesterdayStr = formatDateKey(yesterday);
   const yesterdaySales = sales.filter((s) => s.date.split('T')[0] === yesterdayStr).reduce((sum, s) => sum + s.total, 0);
   const salesTrendPercent = yesterdaySales > 0 ? Math.round(((todaySales - yesterdaySales) / yesterdaySales) * 100) : 0;
   const salesTrend = Math.abs(salesTrendPercent);
@@ -113,8 +119,16 @@ export function Dashboard() {
     if (!day) return;
     salesAgg[day] = (salesAgg[day] || 0) + s.total;
   });
-  const lastDates = Object.keys(salesAgg).sort().slice(-10);
-  const liveChartData = lastDates.map((d) => ({ date: new Date(d).toLocaleDateString('en-US',{month:'short',day:'numeric'}), sales: salesAgg[d] }));
+  const today = new Date();
+  const lastDates = Array.from({ length: 10 }).map((_, i) => {
+    const d = new Date(today);
+    d.setDate(today.getDate() - (9 - i));
+    return formatDateKey(d);
+  });
+  const liveChartData = lastDates.map((d) => ({
+    date: new Date(`${d}T00:00:00`).toLocaleDateString('en-US',{month:'short',day:'numeric'}),
+    sales: salesAgg[d] || 0,
+  }));
 
   const productSales: Record<string, number> = {};
   sales.forEach((s) => {
@@ -129,7 +143,10 @@ export function Dashboard() {
   const [selectedCart, setSelectedCart] = useState<any | null>(null);
 
   const expensesByCategory: Record<string, number> = {};
-  expenses.forEach((e) => { expensesByCategory[e.category] = (expensesByCategory[e.category] || 0) + e.amount; });
+  const currentMonthKey = formatDateKey(today).slice(0, 7);
+  expenses
+    .filter((e) => dateOnly(e.date).startsWith(currentMonthKey))
+    .forEach((e) => { expensesByCategory[e.category] = (expensesByCategory[e.category] || 0) + e.amount; });
   const colorPalette = ["#f97316", "#ef4444", "#10b981", "#3b82f6", "#a78bfa"];
   const pieData = Object.entries(expensesByCategory).map(([name, value], idx) => ({ name, value, color: colorPalette[idx % colorPalette.length] }));
   return (
@@ -255,12 +272,12 @@ export function Dashboard() {
                     isDark={isDark}
                   />
                   <StatCard
-                    title="Gross Profit"
-                    value={`${grossProfit >= 0 ? "+" : ""}₱${grossProfit.toLocaleString()}`}
-                    subtitle="Sales − Expenses"
+                    title="Net Profit"
+                    value={`${netProfit >= 0 ? "+" : ""}₱${netProfit.toLocaleString()}`}
+                    subtitle="Sales - Expenses"
                     icon={TrendingUp}
-                    color={grossProfit >= 0 ? "bg-green-500" : "bg-red-500"}
-                    trend={grossProfit >= 0 ? { value: "Today", up: true } : { value: "Loss", up: false }}
+                    color={netProfit >= 0 ? "bg-green-500" : "bg-red-500"}
+                    trend={netProfit >= 0 ? { value: "Today", up: true } : { value: "Loss", up: false }}
                     isDark={isDark}
                   />
                   <StatCard
@@ -328,7 +345,7 @@ export function Dashboard() {
               <div className="flex items-center justify-between mb-4">
                 <div>
                   <h3 className="font-semibold text-gray-800 dark:text-white">Daily Sales Trend</h3>
-                  <p className="text-xs text-gray-400">Last 10 days · updates with new sales</p>
+                  <p className="text-xs text-gray-400">Last 10 calendar days</p>
                 </div>
                 <div className="flex items-center gap-1.5 text-xs text-orange-500 font-medium bg-orange-50 px-2.5 py-1 rounded-full">
                   <Zap className="w-3 h-3" />
@@ -516,12 +533,12 @@ export function Dashboard() {
                 {[
                   { title: "Today's Sales", formula: "todaySales = sum(s.total where saleDate = today)" },
                   { title: "Today's Expenses", formula: "todayExpenses = sum(e.amount where expenseDate = today)" },
-                  { title: "Gross Profit", formula: "grossProfit = todaySales - todayExpenses" },
+                  { title: "Net Profit", formula: "netProfit = todaySales - todayExpenses" },
                   { title: "Sales Trend (%)", formula: "((todaySales - yesterdaySales) / yesterdaySales) * 100" },
                   { title: "Low Stock Count", formula: "count(items where currentStock <= max(reorderLevel, beginningStock * 15%))" },
                   { title: "Daily Sales Trend Chart", formula: "perDaySales[d] = sum(s.total where saleDate = d), last 10 days" },
                   { title: "Best-Selling Products", formula: "unitsSold[product] = sum(s.quantity), sorted descending" },
-                  { title: "Expense Breakdown", formula: "categoryTotal[c] = sum(e.amount where e.category = c)" },
+                  { title: "Expense Breakdown", formula: "categoryTotal[c] = sum(e.amount where expenseMonth = currentMonth and e.category = c)" },
                 ].map((row) => (
                   <div key={row.title} className="rounded-xl border border-gray-100 dark:border-slate-800 bg-gray-50 dark:bg-slate-950 p-3">
                     <p className="text-sm font-semibold text-gray-800 dark:text-white">{row.title}</p>

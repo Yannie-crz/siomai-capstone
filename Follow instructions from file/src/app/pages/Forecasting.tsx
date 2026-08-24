@@ -44,6 +44,9 @@ export function Forecasting() {
     const day = String(date.getDate()).padStart(2, "0");
     return `${year}-${month}-${day}`;
   };
+  const dayNames = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+  const today = new Date();
+  const todayKey = formatDateKey(today);
 
   // These computations and the useMemo must stay above the early return to satisfy React Rules of Hooks.
   const cleanSales = sales.filter((s) => {
@@ -63,7 +66,7 @@ export function Forecasting() {
     ? (() => {
         const out: string[] = [];
         const current = parseDateKey(observedDates[0]);
-        const end = parseDateKey(observedDates[observedDates.length - 1]);
+        const end = parseDateKey(observedDates[observedDates.length - 1] > todayKey ? observedDates[observedDates.length - 1] : todayKey);
         while (current <= end) {
           out.push(formatDateKey(current));
           current.setDate(current.getDate() + 1);
@@ -74,13 +77,10 @@ export function Forecasting() {
   const historical = dates.map((d) => ({ date: d, value: agg[d] || 0 }));
   const recentHistorical = historical.slice(-10);
   const analysisWindowDays = Math.max(1, recentHistorical.length);
-  const avgDailySales = recentHistorical.length
+  const avgDailyRevenue = recentHistorical.length
     ? Math.round(recentHistorical.reduce((s, h) => s + h.value, 0) / recentHistorical.length)
     : 0;
 
-  const dayNames = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
-  const today = new Date();
-  const todayKey = today.toISOString().split('T')[0];
   const liveWeeklyForecast = useMemo(() => {
     // Simple seeded random based on date so values are stable across re-renders
     let seed = 0;
@@ -92,9 +92,9 @@ export function Forecasting() {
       const dayName = dayNames[d.getDay()];
       const isWeekend = d.getDay() === 0 || d.getDay() === 6;
       const variation = isWeekend ? 1.35 : (0.9 + seededRandom() * 0.2);
-      return { day: dayName, demand: Math.round(avgDailySales * variation) };
+      return { day: dayName, demand: Math.round(avgDailyRevenue * variation) };
     });
-  }, [todayKey, avgDailySales]);
+  }, [todayKey, avgDailyRevenue]);
 
   if (!isAdmin) return <AccessDenied pageName="Forecasting" />;
 
@@ -103,33 +103,35 @@ export function Forecasting() {
     return Number.isFinite(new Date(date).getTime());
   });
 
-  const uniqueDates = [...new Set(cleanSales.map((s) => dateOnly(s.date)).filter(Boolean))].length || 1;
+  const recentDemandDates = historical.slice(-30).map((row) => row.date);
+  const recentDemandDateSet = new Set(recentDemandDates);
+  const restockAnalysisDays = Math.max(1, recentDemandDates.length);
   const productAvg: Record<string, number> = {};
-  cleanSales.forEach((s) => {
+  cleanSales.filter((s) => recentDemandDateSet.has(dateOnly(s.date))).forEach((s) => {
     productAvg[s.product] = (productAvg[s.product] || 0) + s.quantity;
   });
-  Object.keys(productAvg).forEach((k) => { productAvg[k] = Math.round(productAvg[k] / uniqueDates); });
+  Object.keys(productAvg).forEach((k) => { productAvg[k] = Math.round(productAvg[k] / restockAnalysisDays); });
 
   const restockSuggestions = inventory
     .filter((item) => isSellableMenuProduct(item.category, item.name))
     .filter(isLowStockItem)
     .slice(0, 6)
     .map((item) => {
-      const avgDailySales = productAvg[item.name] || Math.round(item.beginningStock * 0.25);
-      const daysLeft = avgDailySales > 0 ? +(item.currentStock / avgDailySales).toFixed(1) : 99;
+      const avgDailyUnits = productAvg[item.name] || 0;
+      const daysLeft = item.currentStock <= 0 ? 0 : avgDailyUnits > 0 ? +(item.currentStock / avgDailyUnits).toFixed(1) : 99;
       const suggestedOrder = getSuggestedRestockQty(item);
-      return { item: item.name, currentStock: item.currentStock, avgDailySales, daysLeft, suggestedOrder };
+      return { item: item.name, currentStock: item.currentStock, avgDailyUnits, daysLeft, suggestedOrder };
     });
 
   const weeklyProjection = liveWeeklyForecast.reduce((s, d) => s + d.demand, 0);
-  const monthlyProjection = avgDailySales * 30;
+  const monthlyProjection = avgDailyRevenue * 30;
 
   // Known forecasting algorithms based on daily historical sales totals
   const dailyValues = historical.map((h) => Number(h.value) || 0);
   const chartHistoryWindow = 30;
   const chartHistoryDays = Math.min(chartHistoryWindow, historical.length);
   const forecastHorizon = 7;
-  const fallbackDailyForecast = Math.max(0, Math.round(avgDailySales || dailyValues[dailyValues.length - 1] || 0));
+  const fallbackDailyForecast = Math.max(0, Math.round(avgDailyRevenue || dailyValues[dailyValues.length - 1] || 0));
   const futureDayLabels = Array.from({ length: forecastHorizon }).map((_, i) => {
     const d = new Date();
     d.setDate(today.getDate() + i + 1);
@@ -261,7 +263,7 @@ export function Forecasting() {
   });
   const bestDay = Object.entries(salesByDayOfWeek)
     .map(([day, data]) => ({ day, avg: data.count > 0 ? Math.round(data.total / data.count) : 0 }))
-    .sort((a, b) => b.avg - a.avg)[0] || { day: 'Saturday', avg: avgDailySales };
+    .sort((a, b) => b.avg - a.avg)[0] || { day: 'Saturday', avg: avgDailyRevenue };
 
   // Aggregate revenue by quadrant using closest same-day location point per sale
   const revenueByQuadrant: Record<string, number> = {};
@@ -337,8 +339,8 @@ export function Forecasting() {
       <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
         {[
           {
-            label: "Avg Daily Sales",
-            value: `₱${avgDailySales.toLocaleString()}`,
+            label: "Avg Daily Revenue",
+            value: `₱${avgDailyRevenue.toLocaleString()}`,
             sub: `Based on last ${analysisWindowDays} day${analysisWindowDays === 1 ? "" : "s"}`,
             lightBg: "bg-orange-50",
             darkBg: "dark:bg-slate-800",
@@ -362,7 +364,7 @@ export function Forecasting() {
         <div className="bg-white dark:bg-slate-900 rounded-2xl p-5 shadow-sm dark:shadow-slate-950 border border-gray-100 dark:border-slate-800">
           <div className="flex items-center gap-2 mb-1">
             <TrendingUp className="w-4 h-4 text-orange-500" />
-            <h3 className="font-semibold text-gray-800 dark:text-white">Historical vs Predicted Sales</h3>
+            <h3 className="font-semibold text-gray-800 dark:text-white">Historical vs Predicted Revenue</h3>
           </div>
           <p className="text-xs text-gray-400 dark:text-gray-500 mb-4">Dashed line = forecast · Solid = actual</p>
           <ResponsiveContainer width="100%" height={220}>
@@ -388,9 +390,9 @@ export function Forecasting() {
         <div className="bg-white dark:bg-slate-900 rounded-2xl p-5 shadow-sm dark:shadow-slate-950 border border-gray-100 dark:border-slate-800">
           <div className="flex items-center gap-2 mb-1">
             <Zap className="w-4 h-4 text-blue-500" />
-            <h3 className="font-semibold text-gray-800 dark:text-white">Next 7-Day Demand Forecast</h3>
+            <h3 className="font-semibold text-gray-800 dark:text-white">Next 7-Day Revenue Forecast</h3>
           </div>
-          <p className="text-xs text-gray-400 dark:text-gray-500 mb-4">Projected daily revenue · Weekends highlighted</p>
+          <p className="text-xs text-gray-400 dark:text-gray-500 mb-4">Projected daily revenue from recent calendar-day sales</p>
           <ResponsiveContainer width="100%" height={220}>
             <BarChart data={liveWeeklyForecast}>
               <CartesianGrid strokeDasharray="3 3" stroke={isDark ? "#475569" : "#f3f4f6"} />
@@ -415,7 +417,7 @@ export function Forecasting() {
           <h3 className="font-semibold text-gray-800 dark:text-white">Known Forecasting Algorithms</h3>
         </div>
         <p className="text-xs text-gray-400 dark:text-gray-500 mb-4">
-          Additional algorithm-based forecasts using your daily sales history (ARIMA + SARIMA). Model trained on {dailyValues.length} day{dailyValues.length === 1 ? "" : "s"}; chart showing latest {chartHistoryDays} day{chartHistoryDays === 1 ? "" : "s"}.
+          Additional algorithm-based forecasts using daily revenue history (ARIMA + SARIMA). Model trained on {dailyValues.length} day{dailyValues.length === 1 ? "" : "s"}; chart showing latest {chartHistoryDays} day{chartHistoryDays === 1 ? "" : "s"}.
         </p>
 
         <div className="grid grid-cols-1 md:grid-cols-2 gap-3 mb-4">
@@ -483,7 +485,7 @@ export function Forecasting() {
           <h3 className="font-semibold text-gray-800 dark:text-white">Recommended Restock Quantities</h3>
         </div>
         <p className="text-xs text-gray-400 dark:text-gray-500 mb-4">
-          Based on average daily demand from {cleanSales.length} transactions across {uniqueDates} days
+          Based on average daily unit demand over the last {restockAnalysisDays} calendar day{restockAnalysisDays === 1 ? "" : "s"}
         </p>
         {restockSuggestions.length === 0 ? (
           <div className="text-center py-8 text-gray-400 dark:text-gray-500">
@@ -506,8 +508,8 @@ export function Forecasting() {
                       <span className="font-medium text-gray-700 dark:text-gray-300">{s.currentStock} pcs</span>
                     </div>
                     <div className="flex justify-between">
-                      <span>Avg Daily Sales</span>
-                      <span className="font-medium text-gray-700 dark:text-gray-300">{s.avgDailySales} pcs</span>
+                      <span>Avg Daily Units</span>
+                      <span className="font-medium text-gray-700 dark:text-gray-300">{s.avgDailyUnits} pcs</span>
                     </div>
                     <div className="flex justify-between">
                       <span>Days Remaining</span>
@@ -552,14 +554,14 @@ export function Forecasting() {
         {showFormulaReference && (
           <div className="grid grid-cols-1 md:grid-cols-2 gap-3 mt-4">
             {[
-              { title: "Avg Daily Sales", formula: "avgDailySales = sum(last 10 dailyRevenue) / analysisWindowDays" },
+              { title: "Avg Daily Revenue", formula: "avgDailyRevenue = sum(last 10 calendar-day revenue) / analysisWindowDays" },
               { title: "Weekly Projection", formula: "weeklyProjection = sum(next7DayForecast[demand])" },
-              { title: "Monthly Projection", formula: "monthlyProjection = avgDailySales * 30" },
+              { title: "Monthly Projection", formula: "monthlyProjection = avgDailyRevenue * 30" },
               { title: "Best Selling Day", formula: "argmax(dayOfWeek, avgRevenue) where avgRevenue = sum(dayRevenue) / count(day)" },
-              { title: "Restock Avg Daily Units", formula: "avgDailyUnits[item] = sum(s.quantity for item) / uniqueSalesDates" },
+              { title: "Restock Avg Daily Units", formula: "avgDailyUnits[item] = sum(s.quantity for item in last 30 calendar days) / calendarDays" },
               { title: "Days Remaining", formula: "daysLeft = currentStock / avgDailyUnits[item]" },
               { title: "Suggested Reorder", formula: "max(0, targetStock - currentStock), targetStock = max(beginningStock, lowThreshold * 3)" },
-              { title: "Base Forecast", formula: "dailyForecast = avgDailySales * variation(day), weekend=1.35" },
+              { title: "Base Forecast", formula: "dailyForecast = avgDailyRevenue * variation(day), weekend=1.35" },
               { title: "ARIMA(1,1,0)", formula: "difference sales history, estimate phi, project next level" },
               { title: "SARIMA(1,1,0)(1,0,0,7)", formula: "ARIMA with a 7-day seasonal term estimated from sales history" },
             ].map((row) => (

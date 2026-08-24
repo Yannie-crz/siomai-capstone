@@ -9,10 +9,6 @@ import { AccessDenied } from "../components/AccessDenied";
 
 const API_BASE = import.meta.env.VITE_API_BASE || "http://localhost:4000";
 
-const weeklyData = []; // will be generated dynamically
-
-const monthlyData = []; // will be generated dynamically
-
 type ReportType = "daily" | "weekly" | "monthly";
 
 type ConsumablesSummary = {
@@ -246,8 +242,8 @@ export function Reports() {
 
   const totalSales = chartData.reduce((s, d) => s + d.sales, 0);
   const totalExpenses = chartData.reduce((s, d) => s + (d.expenses || 0), 0);
-  const grossProfit = totalSales - totalExpenses;
-  const profitMargin = totalSales > 0 ? ((grossProfit / totalSales) * 100).toFixed(1) : "0.0";
+  const netProfit = totalSales - totalExpenses;
+  const netMargin = totalSales > 0 ? ((netProfit / totalSales) * 100).toFixed(1) : "0.0";
 
   // Forecasting: compare last 7 days vs previous 7 days
   const forecastMeta = (() => {
@@ -337,13 +333,13 @@ export function Reports() {
             <div class="label">Total Expenses</div>
             <div class="value">₱${totalExpenses.toLocaleString()}</div>
           </div>
-          <div class="stat-card ${grossProfit >= 0 ? "green" : "red"}">
-            <div class="label">Gross Profit</div>
-            <div class="value ${grossProfit >= 0 ? "profit-positive" : "profit-negative"}">${grossProfit >= 0 ? "+" : ""}₱${grossProfit.toLocaleString()}</div>
+          <div class="stat-card ${netProfit >= 0 ? "green" : "red"}">
+            <div class="label">Net Profit</div>
+            <div class="value ${netProfit >= 0 ? "profit-positive" : "profit-negative"}">${netProfit >= 0 ? "+" : ""}₱${netProfit.toLocaleString()}</div>
           </div>
           <div class="stat-card blue">
-            <div class="label">Profit Margin</div>
-            <div class="value">${profitMargin}%</div>
+            <div class="label">Net Margin</div>
+            <div class="value">${netMargin}%</div>
           </div>
         </div>
 
@@ -353,7 +349,7 @@ export function Reports() {
               <th>Period</th>
               <th>Sales</th>
               <th>Expenses</th>
-              <th>Gross Profit</th>
+              <th>Net Profit</th>
               <th>Margin</th>
             </tr>
           </thead>
@@ -375,15 +371,15 @@ export function Reports() {
               <td>TOTAL</td>
               <td>₱${totalSales.toLocaleString()}</td>
               <td>₱${totalExpenses.toLocaleString()}</td>
-              <td class="${grossProfit >= 0 ? "profit-positive" : "profit-negative"}">${grossProfit >= 0 ? "+" : ""}₱${grossProfit.toLocaleString()}</td>
-              <td>${profitMargin}%</td>
+              <td class="${netProfit >= 0 ? "profit-positive" : "profit-negative"}">${netProfit >= 0 ? "+" : ""}₱${netProfit.toLocaleString()}</td>
+              <td>${netMargin}%</td>
             </tr>
           </tfoot>
         </table>
 
         <div class="footer">
           <span>BCD Siomai · Alexander De Asis · Owner</span>
-          <span>Formula: Gross Profit = Total Sales − Total Expenses</span>
+          <span>Formula: Net Profit = Total Sales - Total Expenses</span>
         </div>
       </body>
       </html>
@@ -400,7 +396,7 @@ export function Reports() {
   };
 
   const handleExportCSV = () => {
-    const headers = ["Period", "Sales", "Expenses", "Gross Profit", "Margin (%)"];
+    const headers = ["Period", "Sales", "Expenses", "Net Profit", "Net Margin (%)"];
     const rows = chartData.map((row) => {
       const profit = row.sales - (row.expenses || 0);
       const margin = row.sales > 0 ? ((profit / row.sales) * 100).toFixed(1) : "0.0";
@@ -483,8 +479,8 @@ export function Reports() {
         {[
           { label: "Total Sales", value: `₱${totalSales.toLocaleString()}`, sub: `${reportType} period`, icon: TrendingUp, lightBg: "bg-orange-50", darkBg: "dark:bg-slate-800", color: "text-orange-600 dark:text-orange-400" },
           { label: "Total Expenses", value: `₱${totalExpenses.toLocaleString()}`, sub: `${reportType} period`, icon: TrendingDown, lightBg: "bg-red-50", darkBg: "dark:bg-slate-800", color: "text-red-600 dark:text-red-400" },
-          { label: "Gross Profit", value: `${grossProfit >= 0 ? "+" : ""}₱${grossProfit.toLocaleString()}`, sub: "Sales − Expenses", icon: DollarSign, lightBg: grossProfit >= 0 ? "bg-green-50" : "bg-red-50", darkBg: "dark:bg-slate-800", color: grossProfit >= 0 ? "text-green-600 dark:text-green-400" : "text-red-600 dark:text-red-400" },
-          { label: "Profit Margin", value: `${profitMargin}%`, sub: "Gross / Sales", icon: FileText, lightBg: "bg-blue-50", darkBg: "dark:bg-slate-800", color: "text-blue-600 dark:text-blue-400" },
+          { label: "Net Profit", value: `${netProfit >= 0 ? "+" : ""}₱${netProfit.toLocaleString()}`, sub: "Sales - Expenses", icon: DollarSign, lightBg: netProfit >= 0 ? "bg-green-50" : "bg-red-50", darkBg: "dark:bg-slate-800", color: netProfit >= 0 ? "text-green-600 dark:text-green-400" : "text-red-600 dark:text-red-400" },
+          { label: "Net Margin", value: `${netMargin}%`, sub: "Net / Sales", icon: FileText, lightBg: "bg-blue-50", darkBg: "dark:bg-slate-800", color: "text-blue-600 dark:text-blue-400" },
         ].map((c) => (
           <div key={c.label} className={`${c.lightBg} ${c.darkBg} rounded-2xl p-4 border border-gray-100 dark:border-slate-700`}>
             <div className="flex items-center gap-2 mb-2">
@@ -594,7 +590,7 @@ export function Reports() {
 
         <div className="bg-white dark:bg-slate-900 rounded-2xl p-5 shadow-sm dark:shadow-slate-950 border border-gray-100 dark:border-slate-800">
           <h3 className="font-semibold text-gray-800 dark:text-white mb-1">Profit Trend</h3>
-          <p className="text-xs text-gray-400 dark:text-gray-500 mb-4">Gross profit over time</p>
+          <p className="text-xs text-gray-400 dark:text-gray-500 mb-4">Net profit over time</p>
           <ResponsiveContainer width="100%" height={220}>
             <LineChart data={chartData.map((d) => ({ ...d, profit: d.sales - (d.expenses || 0) }))}>
               <CartesianGrid strokeDasharray="3 3" stroke={isDark ? "#475569" : "#f3f4f6"} />
@@ -602,7 +598,7 @@ export function Reports() {
               <YAxis tick={{ fontSize: 10, fill: isDark ? "#9ca3af" : "#9ca3af" }} tickFormatter={(v) => `₱${(v / 1000).toFixed(0)}k`} />
               <Tooltip
                 contentStyle={{ borderRadius: "12px", border: "none", boxShadow: "0 4px 20px rgba(0,0,0,0.1)", fontSize: 12, backgroundColor: isDark ? "#1e293b" : "#ffffff", color: isDark ? "#f1f5f9" : "#1f2937" }}
-                formatter={(val) => [`₱${Number(val).toLocaleString()}`, "Profit"]}
+                formatter={(val) => [`₱${Number(val).toLocaleString()}`, "Net Profit"]}
               />
               <Line type="monotone" dataKey="profit" stroke="#22c55e" strokeWidth={2.5} dot={{ fill: "#22c55e", r: 4 }} />
             </LineChart>
@@ -614,8 +610,8 @@ export function Reports() {
       <div className="bg-white dark:bg-slate-900 rounded-2xl shadow-sm dark:shadow-slate-950 border border-gray-100 dark:border-slate-800 overflow-hidden">
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 p-4 border-b border-gray-100 dark:border-slate-800">
           <div>
-            <h3 className="font-semibold text-gray-800 dark:text-white text-sm">Consumables Report (Dispatch / Return)</h3>
-            <p className="text-xs text-gray-400 dark:text-gray-500">Tracks LPG, Cooking Oil, Engine Oil and other fuel consumables as used quantity</p>
+            <h3 className="font-semibold text-gray-800 dark:text-white text-sm">Consumables Report (Returned Dispatches)</h3>
+            <p className="text-xs text-gray-400 dark:text-gray-500">Tracks LPG, Cooking Oil, Engine Oil and other fuel consumables after return quantities are recorded</p>
           </div>
           <span className="text-xs text-gray-400 dark:text-gray-500">{consumablesReport.summary.dispatchCount} dispatches</span>
         </div>
@@ -764,7 +760,7 @@ export function Reports() {
                       <p className="text-sm text-red-500">₱{(row.expenses || 0).toLocaleString()}</p>
                     </div>
                     <div className="rounded-lg bg-white dark:bg-slate-900 border border-gray-100 dark:border-slate-800 p-2">
-                      <p className="text-[11px]">Gross Profit</p>
+                      <p className="text-[11px]">Net Profit</p>
                       <p className={`text-sm font-semibold ${isProfit ? "text-green-600" : "text-red-600"}`}>
                         {isProfit ? "+" : ""}₱{profit.toLocaleString()}
                       </p>
@@ -782,7 +778,7 @@ export function Reports() {
                 <span className={`text-sm font-semibold ${isDark ? 'text-gray-300' : 'text-gray-700'}`}>TOTAL</span>
                 <span className={`text-sm font-bold ${isDark ? 'text-orange-400' : 'text-orange-600'}`}>₱{totalSales.toLocaleString()}</span>
               </div>
-              <p className={`text-xs ${isDark ? 'text-gray-400' : 'text-gray-500'} mt-1`}>Profit margin: {profitMargin}%</p>
+              <p className={`text-xs ${isDark ? 'text-gray-400' : 'text-gray-500'} mt-1`}>Net margin: {netMargin}%</p>
             </div>
           </div>
         )}
@@ -790,7 +786,7 @@ export function Reports() {
           <table className="w-full">
             <thead>
               <tr className="bg-gray-50 dark:bg-slate-950 border-b border-gray-100 dark:border-slate-800">
-                {["Period", "Total Sales", "Total Expenses", "Gross Profit", "Profit Margin", "Status"].map((h) => (
+                {["Period", "Total Sales", "Total Expenses", "Net Profit", "Net Margin", "Status"].map((h) => (
                   <th key={h} className="text-left px-4 py-3 text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wide whitespace-nowrap">
                     {h}
                   </th>
@@ -843,10 +839,10 @@ export function Reports() {
                 <td className={`px-4 py-3 text-sm ${isDark ? 'text-gray-300' : 'text-gray-700'}`}>TOTAL</td>
                 <td className={`px-4 py-3 text-sm ${isDark ? 'text-orange-400' : 'text-orange-600'}`}>₱{totalSales.toLocaleString()}</td>
                 <td className={`px-4 py-3 text-sm ${isDark ? 'text-red-400' : 'text-red-500'}`}>₱{totalExpenses.toLocaleString()}</td>
-                <td className={`px-4 py-3 text-sm ${grossProfit >= 0 ? (isDark ? 'text-green-400' : 'text-green-600') : (isDark ? 'text-red-400' : 'text-red-600')}`}>
-                  {grossProfit >= 0 ? "+" : ""}₱{grossProfit.toLocaleString()}
+                <td className={`px-4 py-3 text-sm ${netProfit >= 0 ? (isDark ? 'text-green-400' : 'text-green-600') : (isDark ? 'text-red-400' : 'text-red-600')}`}>
+                  {netProfit >= 0 ? "+" : ""}₱{netProfit.toLocaleString()}
                 </td>
-                <td className={`px-4 py-3 text-sm ${isDark ? 'text-blue-400' : 'text-blue-600'}`}>{profitMargin}%</td>
+                <td className={`px-4 py-3 text-sm ${isDark ? 'text-blue-400' : 'text-blue-600'}`}>{netMargin}%</td>
                 <td className={`px-4 py-3 text-sm ${isDark ? 'text-gray-400' : 'text-gray-500'}`}>
                   {chartData.filter((r) => r.sales > (r.expenses || 0)).length}/{chartData.length} profitable
                 </td>
@@ -879,10 +875,10 @@ export function Reports() {
                 "Weekly Sales = sum(last 7 daily sales), Weekly Expenses = sum(last 7 daily expenses)",
                 "Monthly Sales(m) = sum(s.total where month(s.date)=m), Monthly Expenses(m) = sum(e.amount where month(e.date)=m)",
                 "Total Sales = sum(row.sales), Total Expenses = sum(row.expenses)",
-                "Gross Profit = Total Sales - Total Expenses",
-                "Profit Margin(%) = (Gross Profit / Total Sales) * 100",
+                "Net Profit = Total Sales - Total Expenses",
+                "Net Margin(%) = (Net Profit / Total Sales) * 100",
                 "Row Margin(%) = ((row.sales - row.expenses) / row.sales) * 100",
-                "Consumables Used Qty = quantityOut - quantityReturned",
+                "Consumables Used Qty = quantityOut - quantityReturned, after return quantity is recorded",
                 "Consumables Used Cost = Used Qty * Unit Price",
               ].map((line, idx) => (
                 <p key={idx} className={`text-xs ${isDark ? 'text-blue-300' : 'text-blue-700'} font-mono`}>{line}</p>
