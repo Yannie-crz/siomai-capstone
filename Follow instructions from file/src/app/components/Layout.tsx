@@ -21,7 +21,10 @@ const ALL_NAV_ITEMS = [
 ];
 
 export function Layout() {
-  const [sidebarOpen, setSidebarOpen] = useState(true);
+  const [sidebarOpen, setSidebarOpen] = useState(() => {
+    if (typeof window === "undefined") return true;
+    return window.innerWidth >= 768;
+  });
   const [notifOpen, setNotifOpen] = useState(false);
   const [profileOpen, setProfileOpen] = useState(false);
   const [darkMode, setDarkMode] = useState(() => {
@@ -98,7 +101,7 @@ export function Layout() {
       <aside
         className={`${
           sidebarOpen ? "w-64" : "w-0 md:w-16"
-        } transition-all duration-300 bg-white dark:bg-slate-900 border-r border-gray-200 dark:border-slate-800 flex flex-col shadow-sm dark:shadow-slate-950 z-20 overflow-hidden flex-shrink-0`}
+        } transition-all duration-300 bg-white dark:bg-slate-900 border-r border-gray-200 dark:border-slate-800 flex flex-col shadow-sm dark:shadow-slate-950 z-40 md:z-20 overflow-hidden flex-shrink-0`}
       >
         {/* Logo */}
         <div className="h-16 flex items-center px-4 border-b border-gray-100 dark:border-slate-800 gap-3 flex-shrink-0">
@@ -364,7 +367,7 @@ export function Layout() {
 
       {/* Mobile sidebar overlay */}
       {sidebarOpen && (
-        <div className="fixed inset-0 bg-black/20 dark:bg-black/40 z-[35] md:hidden" onClick={() => setSidebarOpen(false)} />
+        <div className="fixed inset-0 bg-black/20 dark:bg-black/40 z-30 md:hidden" onClick={() => setSidebarOpen(false)} />
       )}
 
     </div>
