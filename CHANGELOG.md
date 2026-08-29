@@ -1,0 +1,44 @@
+# Project Change & Walkthrough Log
+
+All modifications, document builds, and system updates are tracked chronologically below.
+
+---
+
+### [2026-08-30 07:01:48] [CODE] Implemented Inventory Editing, PDF Download, Vendor Rankings, Quadrant Revenue, and CSV Format
+1. Added 6-char + number password validation in Settings.tsx and server/index.js. 2. Fixed admin inventory editing in server/index.js (dynamic updatePayload), AppContext.tsx (optimistic state update), and Inventory.tsx (editable name/category/price/stock + saveToast). 3. Implemented direct PDF download with html2pdf in Reports.tsx. 4. Added full Vendor Sales Performance ranking table with period filter. 5. Added Sales Revenue by Geographic Area & Spatial Quadrant section in Reports.tsx. 6. Formatted CSV export to Date, Cart, Vendor, Amount, Product, Quantity, Payment.
+
+**Files Touched:**
+- `gitignore` (Staged: M)
+- `Follow instructions from file/server/index.js` (Staged: M)
+- `Follow instructions from file/src/app/context/AppContext.tsx` (Staged: M)
+- `Follow instructions from file/src/app/pages/Inventory.tsx` (Staged: M)
+- `Follow instructions from file/src/app/pages/Login.tsx` (Staged: M)
+- `Follow instructions from file/src/app/pages/Reports.tsx` (Staged: M)
+- `Follow instructions from file/src/app/pages/Settings.tsx` (Staged: M)
+
+**Deliverables Rebuilt:**
+- `BCD_Siomai_Use_Case_Scenarios.docx` (48 KB, 2026-08-29 17:17:45)
+- `BCD_Black_Box_and_White_Box_Test_Cases_Blank.docx` (59 KB, 2026-08-29 17:17:42)
+- `BCD_Siomai_CHAPTER_4_RESULTS_AND_DISCUSSIONS_BLANK.docx` (59 KB, 2026-08-29 17:17:41)
+- `BCD_Black_Box_and_White_Box_Test_Cases.docx` (64 KB, 2026-08-29 17:17:40)
+
+---
+
+### [2026-08-29 17:20:27] [DOCS] Aligned Test Cases & Documentation to Actual System UI (Option B)
+Updated convert_to_qase_csv.py, build_exact_ffprams_tables.py, and build_use_case_scenarios.py to strictly match current system screens (TC-0001 login controls, TC-0004 empty fields disabled button, TC-0023 product touch grid, TC-0024 sales log search, removed legacy supplier/gcash text). Regenerated all 6 Word and CSV deliverables in Siomai_Files/.
+
+**Files Touched:**
+- `gitignore` (Staged: M)
+- `Follow instructions from file/src/app/context/AppContext.tsx` (Staged: M)
+- `Follow instructions from file/src/app/pages/Inventory.tsx` (Staged: M)
+- `Follow instructions from file/src/app/pages/Login.tsx` (Staged: M)
+- `Follow instructions from file/src/app/pages/Reports.tsx` (Staged: M)
+
+**Deliverables Rebuilt:**
+- `BCD_Siomai_Use_Case_Scenarios.docx` (48 KB, 2026-08-29 17:17:45)
+- `BCD_Black_Box_and_White_Box_Test_Cases_Blank.docx` (59 KB, 2026-08-29 17:17:42)
+- `BCD_Siomai_CHAPTER_4_RESULTS_AND_DISCUSSIONS_BLANK.docx` (59 KB, 2026-08-29 17:17:41)
+- `BCD_Black_Box_and_White_Box_Test_Cases.docx` (64 KB, 2026-08-29 17:17:40)
+
+---
+

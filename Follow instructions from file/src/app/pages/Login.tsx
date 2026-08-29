@@ -17,7 +17,7 @@ const ROLE_INFO = {
       "Expenses with full financial summary",
       "Forecasting & demand prediction",
       "Location monitoring & analytics",
-      "Supplier management & purchase orders",
+      "Food cart fleet management & tracking",
       "Reports with PDF & CSV export",
       "System settings & configuration",
     ],

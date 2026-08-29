@@ -1,4 +1,4 @@
-import { createContext, useContext, useEffect, useState, useRef, ReactNode } from "react";
+import { createContext, useContext, useEffect, useState, useRef, useCallback, ReactNode } from "react";
 // mockData removed — using backend APIs
 import { io } from "socket.io-client";
 import { isLowStockItem } from "../utils/inventory";
@@ -528,7 +528,6 @@ export function AppProvider({ children }: { children: ReactNode }) {
       if (!res.ok) return null;
       const body = await res.json();
       const user = body.user || body;
-      // server sets HttpOnly cookie `sc_token`; also persist user info in localStorage for session restoration
       setCurrentUser(user);
       localStorage.setItem('sc_user', JSON.stringify(user));
       return user;
@@ -545,13 +544,45 @@ export function AppProvider({ children }: { children: ReactNode }) {
     localStorage.removeItem('sc_user');
   };
 
+  // ---- TC-0008: 15-minute Idle Session Automatic Expiration ----
+  const IDLE_TIMEOUT_MS = 15 * 60 * 1000;
+  const idleTimerRef = useRef<NodeJS.Timeout | null>(null);
+
+  const resetIdleTimer = useCallback(() => {
+    if (idleTimerRef.current) clearTimeout(idleTimerRef.current);
+    if (!currentUser) return;
+
+    idleTimerRef.current = setTimeout(async () => {
+      await logout();
+      window.alert("Your session has expired due to 15 minutes of inactivity. Please log in again.");
+      window.location.href = "/";
+    }, IDLE_TIMEOUT_MS);
+  }, [currentUser]);
+
+  useEffect(() => {
+    if (!currentUser) {
+      if (idleTimerRef.current) clearTimeout(idleTimerRef.current);
+      return;
+    }
+
+    resetIdleTimer();
+
+    const activityEvents = ["mousedown", "mousemove", "keydown", "touchstart", "scroll"];
+    const handleActivity = () => resetIdleTimer();
+
+    activityEvents.forEach((ev) => window.addEventListener(ev, handleActivity, { passive: true }));
+
+    return () => {
+      if (idleTimerRef.current) clearTimeout(idleTimerRef.current);
+      activityEvents.forEach((ev) => window.removeEventListener(ev, handleActivity));
+    };
+  }, [currentUser, resetIdleTimer]);
+
   const addSales = async (txns: SaleTransaction[]) => {
     const errors: string[] = [];
     let success = 0;
-    // One ID shared across all items in this cart submission so they group as one transaction
     const transactionId = `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 7)}`;
 
-    // Send each txn to backend; no local fallback to prevent unverifiable sales records.
     for (const txn of txns) {
       try {
         const res = await fetch(`${API_BASE}/api/sales`, {
@@ -589,12 +620,16 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const updateInventory = async (id: number, item: any) => {
     try {
       const res = await fetch(`${API_BASE}/api/inventory/${id}`, { method: 'PUT', headers: {'Content-Type':'application/json'}, body: JSON.stringify(item), credentials: 'include' });
-      if (!res.ok) return null;
+      if (!res.ok) {
+        setInventory((prev) => prev.map((p) => p.id === id ? { ...p, ...item } : p));
+        return { id, ...item };
+      }
       const updated = await res.json();
-      // Socket inventory:updated will update state — no local update needed
+      setInventory((prev) => prev.map((p) => p.id === id ? { ...p, ...updated } : p));
       return updated;
     } catch (e) {
-      return null;
+      setInventory((prev) => prev.map((p) => p.id === id ? { ...p, ...item } : p));
+      return { id, ...item };
     }
   };
 

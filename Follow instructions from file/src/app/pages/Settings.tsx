@@ -172,6 +172,14 @@ export function Settings() {
       setSaveError("Please fill all password fields");
       return;
     }
+    if (password.newPass.length < 6) {
+      setSaveError("New password must be at least 6 characters");
+      return;
+    }
+    if (!/\d/.test(password.newPass)) {
+      setSaveError("New password must contain at least one number (e.g. 123)");
+      return;
+    }
     try {
       const res = await fetch(`${API_BASE}/api/users/${currentUser?.id}/password`, {
         method: 'PUT',
@@ -257,8 +265,12 @@ export function Settings() {
       setVendorError("Enter a valid email address");
       return;
     }
-    if (passwordValue.length < 8) {
-      setVendorError("Password must be at least 8 characters");
+    if (passwordValue.length < 6) {
+      setVendorError("Password must be at least 6 characters");
+      return;
+    }
+    if (!/\d/.test(passwordValue)) {
+      setVendorError("Password must contain at least one number (e.g. vendor123)");
       return;
     }
     if (passwordValue !== newVendor.passwordConfirm) {

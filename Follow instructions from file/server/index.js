@@ -916,13 +916,14 @@ app.put('/api/inventory/:id', requireAuth, async (req, res) => {
   if (req.user.role !== 'admin') return res.status(403).json({ error: 'Admin only' });
   const id = parseInt(req.params.id);
   const { name, category, beginningStock, currentStock, reorderLevel, unit, price, manufacturingDate, expirationDate, releasedDate } = req.body;
-  const updatePayload = {
-    name, category,
-    beginning_stock: beginningStock,
-    current_stock: currentStock,
-    reorder_level: reorderLevel,
-    unit, price,
-  };
+  const updatePayload = {};
+  if (name !== undefined) updatePayload.name = name;
+  if (category !== undefined) updatePayload.category = category;
+  if (beginningStock !== undefined) updatePayload.beginning_stock = beginningStock;
+  if (currentStock !== undefined) updatePayload.current_stock = currentStock;
+  if (reorderLevel !== undefined) updatePayload.reorder_level = reorderLevel;
+  if (unit !== undefined) updatePayload.unit = unit;
+  if (price !== undefined) updatePayload.price = price;
   if (manufacturingDate !== undefined) updatePayload.manufacturing_date = manufacturingDate || null;
   if (expirationDate !== undefined) updatePayload.expiration_date = expirationDate || null;
   if (releasedDate !== undefined) updatePayload.released_date = releasedDate || null;

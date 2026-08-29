@@ -1,9 +1,10 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, useMemo } from "react";
 import {
   LineChart, Line, BarChart, Bar, XAxis, YAxis, CartesianGrid,
   Tooltip, ResponsiveContainer, Legend,
 } from "recharts";
-import { FileText, Download, Calendar, TrendingUp, TrendingDown, DollarSign, Printer, ChefHat } from "lucide-react";
+import { FileText, Download, Calendar, TrendingUp, TrendingDown, DollarSign, Printer, ChefHat, Trophy, MapPin, Compass, Loader2 } from "lucide-react";
+import { getQuadrantKey, getQuadrantLabel } from "../utils/quadrant";
 import { useApp } from "../context/AppContext";
 import { AccessDenied } from "../components/AccessDenied";
 
@@ -75,16 +76,27 @@ const EMPTY_CONSUMABLES_REPORT: ConsumablesReportData = {
 export function Reports() {
   const [reportType, setReportType] = useState<ReportType>("daily");
   const printRef = useRef<HTMLDivElement>(null);
-  const { sales, expenses, isAdmin } = useApp();
+  const { sales, expenses, isAdmin, carts, locationHistory } = useApp();
+  const [downloadingPdf, setDownloadingPdf] = useState(false);
+  const [vendorPeriodFilter, setVendorPeriodFilter] = useState<"current" | "all">("current");
   const [consumablesReport, setConsumablesReport] = useState<ConsumablesReportData>(EMPTY_CONSUMABLES_REPORT);
   const [consumablesLoading, setConsumablesLoading] = useState(true);
   const [consumablesError, setConsumablesError] = useState<string | null>(null);
+  const [users, setUsers] = useState<any[]>([]);
   const [isDark, setIsDark] = useState(false);
   const [showReportFormulas, setShowReportFormulas] = useState(false);
   const [mobileView, setMobileView] = useState<"cards" | "table">(() => {
     if (typeof window === "undefined") return "cards";
     return (localStorage.getItem("bcd_mobile_view") as "cards" | "table") || "cards";
   });
+
+  useEffect(() => {
+    if (!isAdmin) return;
+    fetch(`${API_BASE}/api/users`, { credentials: "include" })
+      .then((r) => (r.ok ? r.json() : []))
+      .then((d) => setUsers(Array.isArray(d) ? d : []))
+      .catch(() => {});
+  }, [isAdmin]);
 
   useEffect(() => {
     const darkMode = localStorage.getItem('darkMode') === 'true';
@@ -245,6 +257,106 @@ export function Reports() {
   const netProfit = totalSales - totalExpenses;
   const netMargin = totalSales > 0 ? ((netProfit / totalSales) * 100).toFixed(1) : "0.0";
 
+  // Top-Performing Vendor Leaderboard calculation (TC-0087)
+  const vendorLeaderboard = useMemo(() => {
+    const userMap: Record<number, string> = {};
+    users.forEach((u) => {
+      if (u?.id) userMap[u.id] = u.name;
+    });
+
+    const cartMap: Record<number, { name: string; vendorName?: string }> = {};
+    carts.forEach((c) => {
+      if (c?.id) cartMap[c.id] = { name: c.name, vendorName: c.vendorName };
+    });
+
+    const vendorStats: Record<
+      string,
+      { vendorId: string; name: string; cartName: string; totalRevenue: number; totalQty: number; txnCount: number }
+    > = {};
+
+    const todayIso = today.toISOString().split("T")[0];
+
+    cleanSales.forEach((s) => {
+      const sDate = s.date ? s.date.split("T")[0] : "";
+      if (vendorPeriodFilter === "current") {
+        const isMatch = reportType === "daily" ? sDate === todayIso : true;
+        if (!isMatch) return;
+      }
+
+      const vId = s.userId ? String(s.userId) : (s.cartId ? `cart-${s.cartId}` : "direct");
+      const vName = s.userId && userMap[s.userId]
+        ? userMap[s.userId]
+        : (s.cartId && cartMap[s.cartId]?.vendorName)
+        ? cartMap[s.cartId].vendorName!
+        : (s.userId ? `Vendor #${s.userId}` : "Alexander De Asis");
+
+      const cartName = s.cartId && cartMap[s.cartId] ? cartMap[s.cartId].name : "Standard Cart";
+
+      if (!vendorStats[vId]) {
+        vendorStats[vId] = { vendorId: vId, name: vName, cartName, totalRevenue: 0, totalQty: 0, txnCount: 0 };
+      }
+      vendorStats[vId].totalRevenue += Number(s.total || 0);
+      vendorStats[vId].totalQty += Number(s.quantity || 0);
+      vendorStats[vId].txnCount += 1;
+    });
+
+    return Object.values(vendorStats).sort((a, b) => b.totalRevenue - a.totalRevenue);
+  }, [users, carts, cleanSales, reportType, today, vendorPeriodFilter]);
+
+  // Spatial Quadrant and Territory Revenue Aggregation
+  const areaRevenueData = useMemo(() => {
+    const areaStats: Record<
+      string,
+      { areaName: string; quadrantKey: string; revenue: number; txnCount: number; unitsSold: number; carts: Set<string> }
+    > = {};
+
+    cleanSales.forEach((s) => {
+      const matchingLoc = locationHistory.find(
+        (l) => l.userId === s.userId || (s.cartId && l.id === s.cartId)
+      );
+
+      let quadrantKey = matchingLoc?.quadrantKey;
+      let areaName = matchingLoc?.location;
+
+      if (!quadrantKey && matchingLoc?.lat && matchingLoc?.lng) {
+        quadrantKey = getQuadrantKey(matchingLoc.lat, matchingLoc.lng);
+      }
+      if (!areaName && quadrantKey) {
+        areaName = getQuadrantLabel(quadrantKey);
+      }
+      if (!areaName) {
+        areaName = s.cartId === 2 ? "Bacolod South" : s.cartId === 3 ? "Talisay City Area" : "Bacolod Central";
+        quadrantKey = s.cartId === 2 ? "Q1406" : s.cartId === 3 ? "Q2007" : "Q1605";
+      }
+
+      const key = areaName;
+      if (!areaStats[key]) {
+        areaStats[key] = {
+          areaName,
+          quadrantKey: quadrantKey || "Q1605",
+          revenue: 0,
+          txnCount: 0,
+          unitsSold: 0,
+          carts: new Set<string>(),
+        };
+      }
+      areaStats[key].revenue += Number(s.total || 0);
+      areaStats[key].txnCount += 1;
+      areaStats[key].unitsSold += Number(s.quantity || 0);
+      if (s.cartId) areaStats[key].carts.add(`Cart #${s.cartId}`);
+    });
+
+    const totalRev = Object.values(areaStats).reduce((sum, a) => sum + a.revenue, 0) || 1;
+
+    return Object.values(areaStats)
+      .map((a) => ({
+        ...a,
+        cartCount: Math.max(1, a.carts.size),
+        percentage: ((a.revenue / totalRev) * 100).toFixed(1),
+      }))
+      .sort((a, b) => b.revenue - a.revenue);
+  }, [cleanSales, locationHistory]);
+
   // Forecasting: compare last 7 days vs previous 7 days
   const forecastMeta = (() => {
     const last7 = Array.from({ length: 7 }).map((_, i) => {
@@ -395,19 +507,170 @@ export function Reports() {
     }, 500);
   };
 
+  const handleDownloadPDF = async () => {
+    setDownloadingPdf(true);
+    try {
+      if (!(window as any).html2pdf) {
+        await new Promise<void>((resolve, reject) => {
+          const script = document.createElement("script");
+          script.src = "https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js";
+          script.onload = () => resolve();
+          script.onerror = () => reject(new Error("Failed to load html2pdf"));
+          document.head.appendChild(script);
+        });
+      }
+
+      const reportTitle = `BCD Siomai — ${reportType.charAt(0).toUpperCase() + reportType.slice(1)} Report`;
+      const todayStr = new Date().toLocaleDateString("en-PH", { year: "numeric", month: "long", day: "numeric" });
+
+      const container = document.createElement("div");
+      container.style.padding = "24px";
+      container.style.fontFamily = "Arial, sans-serif";
+      container.style.color = "#1f2937";
+      container.style.background = "#ffffff";
+      container.innerHTML = `
+        <div style="display:flex; align-items:center; justify-content:space-between; border-bottom:2px solid #f97316; padding-bottom:12px; margin-bottom:16px;">
+          <div>
+            <h1 style="font-size:20px; font-weight:bold; color:#1f2937; margin:0;">${reportTitle}</h1>
+            <p style="font-size:12px; color:#6b7280; margin:4px 0 0 0;">Generated on ${todayStr} · BCD Siomai Management System</p>
+          </div>
+          <div style="font-size:24px;">🍜</div>
+        </div>
+
+        <div style="display:grid; grid-template-columns:repeat(4, 1fr); gap:10px; margin-bottom:20px;">
+          <div style="padding:10px; border-radius:8px; border:1px solid #fed7aa; background:#fff7ed;">
+            <div style="font-size:10px; color:#9a3412; font-weight:bold; text-transform:uppercase;">Total Sales</div>
+            <div style="font-size:18px; font-weight:bold; color:#ea580c; margin-top:2px;">₱${totalSales.toLocaleString()}</div>
+          </div>
+          <div style="padding:10px; border-radius:8px; border:1px solid #fecaca; background:#fef2f2;">
+            <div style="font-size:10px; color:#991b1b; font-weight:bold; text-transform:uppercase;">Total Expenses</div>
+            <div style="font-size:18px; font-weight:bold; color:#dc2626; margin-top:2px;">₱${totalExpenses.toLocaleString()}</div>
+          </div>
+          <div style="padding:10px; border-radius:8px; border:1px solid #bbf7d0; background:#f0fdf4;">
+            <div style="font-size:10px; color:#166534; font-weight:bold; text-transform:uppercase;">Net Profit</div>
+            <div style="font-size:18px; font-weight:bold; color:#16a34a; margin-top:2px;">${netProfit >= 0 ? "+" : ""}₱${netProfit.toLocaleString()}</div>
+          </div>
+          <div style="padding:10px; border-radius:8px; border:1px solid #bfdbfe; background:#eff6ff;">
+            <div style="font-size:10px; color:#1e40af; font-weight:bold; text-transform:uppercase;">Profit Margin</div>
+            <div style="font-size:18px; font-weight:bold; color:#2563eb; margin-top:2px;">${netMargin}%</div>
+          </div>
+        </div>
+
+        <h3 style="font-size:14px; font-weight:bold; margin-bottom:8px; color:#374151;">Financial Performance Summary</h3>
+        <table style="width:100%; border-collapse:collapse; margin-bottom:20px; font-size:12px;">
+          <thead>
+            <tr style="background:#f9fafb; border-bottom:1px solid #e5e7eb;">
+              <th style="text-align:left; padding:8px 10px;">Period</th>
+              <th style="text-align:right; padding:8px 10px;">Sales</th>
+              <th style="text-align:right; padding:8px 10px;">Expenses</th>
+              <th style="text-align:right; padding:8px 10px;">Net Profit</th>
+              <th style="text-align:right; padding:8px 10px;">Margin</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${chartData.map((row) => {
+              const profit = row.sales - (row.expenses || 0);
+              const margin = row.sales > 0 ? ((profit / row.sales) * 100).toFixed(1) : "0.0";
+              return `<tr style="border-bottom:1px solid #f3f4f6;">
+                <td style="padding:8px 10px; font-weight:bold;">${row.label}</td>
+                <td style="padding:8px 10px; text-align:right;">₱${row.sales.toLocaleString()}</td>
+                <td style="padding:8px 10px; text-align:right;">₱${(row.expenses || 0).toLocaleString()}</td>
+                <td style="padding:8px 10px; text-align:right; color:${profit >= 0 ? '#16a34a' : '#dc2626'}; font-weight:bold;">
+                  ${profit >= 0 ? "+" : ""}₱${profit.toLocaleString()}
+                </td>
+                <td style="padding:8px 10px; text-align:right;">${margin}%</td>
+              </tr>`;
+            }).join("")}
+          </tbody>
+          <tfoot>
+            <tr style="background:#fff7ed; font-weight:bold; border-top:2px solid #fed7aa;">
+              <td style="padding:8px 10px;">TOTAL</td>
+              <td style="padding:8px 10px; text-align:right;">₱${totalSales.toLocaleString()}</td>
+              <td style="padding:8px 10px; text-align:right;">₱${totalExpenses.toLocaleString()}</td>
+              <td style="padding:8px 10px; text-align:right; color:${netProfit >= 0 ? '#16a34a' : '#dc2626'};">
+                ${netProfit >= 0 ? "+" : ""}₱${netProfit.toLocaleString()}
+              </td>
+              <td style="padding:8px 10px; text-align:right;">${netMargin}%</td>
+            </tr>
+          </tfoot>
+        </table>
+
+        ${vendorLeaderboard.length > 0 ? `
+          <h3 style="font-size:14px; font-weight:bold; margin-bottom:8px; color:#374151;">Vendor Sales Rankings</h3>
+          <table style="width:100%; border-collapse:collapse; margin-bottom:20px; font-size:12px;">
+            <thead>
+              <tr style="background:#f9fafb; border-bottom:1px solid #e5e7eb;">
+                <th style="text-align:left; padding:8px 10px;">Rank</th>
+                <th style="text-align:left; padding:8px 10px;">Vendor</th>
+                <th style="text-align:center; padding:8px 10px;">Orders</th>
+                <th style="text-align:center; padding:8px 10px;">Units Sold</th>
+                <th style="text-align:right; padding:8px 10px;">Revenue</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${vendorLeaderboard.slice(0, 8).map((v, i) => `
+                <tr style="border-bottom:1px solid #f3f4f6;">
+                  <td style="padding:8px 10px; font-weight:bold;">#${i + 1}</td>
+                  <td style="padding:8px 10px;">${v.name}</td>
+                  <td style="padding:8px 10px; text-align:center;">${v.txnCount}</td>
+                  <td style="padding:8px 10px; text-align:center;">${v.totalQty}</td>
+                  <td style="padding:8px 10px; text-align:right; font-weight:bold; color:#ea580c;">₱${v.totalRevenue.toLocaleString()}</td>
+                </tr>
+              `).join("")}
+            </tbody>
+          </table>
+        ` : ''}
+
+        <div style="margin-top:24px; padding-top:12px; border-top:1px solid #e5e7eb; font-size:11px; color:#9ca3af; display:flex; justify-content:space-between;">
+          <span>BCD Siomai Management System · Alexander De Asis</span>
+          <span>Official Business Performance Report</span>
+        </div>
+      `;
+
+      const opt = {
+        margin: [10, 10, 10, 10],
+        filename: `BCD_Siomai_${reportType}_Report_${new Date().toISOString().split("T")[0]}.pdf`,
+        image: { type: "jpeg", quality: 0.98 },
+        html2canvas: { scale: 2, useCORS: true },
+        jsPDF: { unit: "mm", format: "a4", orientation: "portrait" },
+      };
+
+      await (window as any).html2pdf().set(opt).from(container).save();
+    } catch (err) {
+      console.error("PDF download failed, falling back to print window:", err);
+      handlePrint();
+    } finally {
+      setDownloadingPdf(false);
+    }
+  };
+
   const handleExportCSV = () => {
-    const headers = ["Period", "Sales", "Expenses", "Net Profit", "Net Margin (%)"];
-    const rows = chartData.map((row) => {
-      const profit = row.sales - (row.expenses || 0);
-      const margin = row.sales > 0 ? ((profit / row.sales) * 100).toFixed(1) : "0.0";
-      return [row.label, row.sales, row.expenses || 0, profit, margin];
+    const userMap: Record<number, string> = {};
+    users.forEach((u) => { if (u?.id) userMap[u.id] = u.name; });
+
+    const cartMap: Record<number, { name: string; vendorName?: string }> = {};
+    carts.forEach((c) => {
+      if (c?.id) cartMap[c.id] = { name: c.name, vendorName: c.vendorName };
     });
-    const csv = [headers, ...rows].map((r) => r.join(",")).join("\n");
-    const blob = new Blob([csv], { type: "text/csv" });
+
+    const headers = ["Date", "Cart", "Vendor", "Amount", "Product", "Quantity", "Payment Method"];
+    const rows = cleanSales.map((s) => {
+      const dateStr = s.date ? s.date.replace("T", " ").slice(0, 16) : new Date().toISOString().slice(0, 16);
+      const cartName = s.cartId ? (cartMap[s.cartId]?.name || `Cart #${s.cartId}`) : "Main Cart";
+      const vendorName = s.userId ? (userMap[s.userId] || `Vendor #${s.userId}`) : (s.cartId && cartMap[s.cartId]?.vendorName ? cartMap[s.cartId]?.vendorName! : "Alexander De Asis");
+      const amount = Number(s.total || 0).toFixed(2);
+      const product = `"${(s.product || "").replace(/"/g, '""')}"`;
+      const quantity = s.quantity || 1;
+      const payment = s.paymentType || "cash";
+      return [dateStr, `"${cartName}"`, `"${vendorName}"`, amount, product, quantity, payment];
+    });
+
+    const csv = [headers.join(","), ...rows.map((r) => r.join(","))].join("\n");
+    const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a");
     a.href = url;
-    a.download = `siomaiCart-${reportType}-report-${new Date().toISOString().split("T")[0]}.csv`;
+    a.download = `BCD_Siomai_Sales_Transactions_${new Date().toISOString().split("T")[0]}.csv`;
     a.click();
     URL.revokeObjectURL(url);
   };
@@ -443,14 +706,25 @@ export function Reports() {
           </div>
           <button
             onClick={handlePrint}
-            className="flex items-center gap-2 px-4 py-2.5 rounded-xl bg-gray-700 hover:bg-gray-800 text-white text-sm font-medium transition-colors"
+            className="flex items-center gap-2 px-3.5 py-2.5 rounded-xl bg-gray-700 hover:bg-gray-800 text-white text-sm font-medium transition-colors"
+            title="Open printable view"
           >
             <Printer className="w-4 h-4" />
-            Print / PDF
+            <span className="hidden sm:inline">Print</span>
+          </button>
+          <button
+            onClick={handleDownloadPDF}
+            disabled={downloadingPdf}
+            className="flex items-center gap-2 px-4 py-2.5 rounded-xl bg-red-600 hover:bg-red-700 disabled:opacity-50 text-white text-sm font-medium transition-colors shadow-sm"
+            title="Download formatted executive PDF report"
+          >
+            {downloadingPdf ? <Loader2 className="w-4 h-4 animate-spin" /> : <FileText className="w-4 h-4" />}
+            <span>{downloadingPdf ? "Generating..." : "Download PDF"}</span>
           </button>
           <button
             onClick={handleExportCSV}
-            className="flex items-center gap-2 px-4 py-2.5 rounded-xl bg-green-600 hover:bg-green-700 text-white text-sm font-medium transition-colors"
+            className="flex items-center gap-2 px-4 py-2.5 rounded-xl bg-green-600 hover:bg-green-700 text-white text-sm font-medium transition-colors shadow-sm"
+            title="Export detailed sales transactions with Date, Cart, Vendor, Amount"
           >
             <Download className="w-4 h-4" />
             Export CSV
@@ -604,6 +878,231 @@ export function Reports() {
             </LineChart>
           </ResponsiveContainer>
         </div>
+      </div>
+
+      {/* Top-Performing Food Cart Vendor Leaderboard (TC-0087) */}
+      <div className="bg-white dark:bg-slate-900 rounded-2xl shadow-sm dark:shadow-slate-950 border border-gray-100 dark:border-slate-800 overflow-hidden">
+        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 p-4 border-b border-gray-100 dark:border-slate-800">
+          <div className="flex items-center gap-2">
+            <Trophy className="w-5 h-5 text-amber-500" />
+            <div>
+              <h3 className="font-semibold text-gray-800 dark:text-white text-sm">
+                Top-Performing Food Cart Vendor Leaderboard
+              </h3>
+              <p className="text-xs text-gray-400 dark:text-gray-500">
+                Ranked by gross sales revenue for {reportType === "daily" ? "today" : `${reportType} period`}
+              </p>
+            </div>
+          </div>
+          <div className="flex items-center gap-2">
+            <div className="flex items-center gap-1 bg-gray-100 dark:bg-slate-800 p-0.5 rounded-lg text-xs">
+              <button
+                type="button"
+                onClick={() => setVendorPeriodFilter("current")}
+                className={`px-2.5 py-1 rounded-md transition-colors ${vendorPeriodFilter === "current" ? "bg-white dark:bg-slate-900 text-gray-800 dark:text-white shadow-xs font-semibold" : "text-gray-500"}`}
+              >
+                Current Period
+              </button>
+              <button
+                type="button"
+                onClick={() => setVendorPeriodFilter("all")}
+                className={`px-2.5 py-1 rounded-md transition-colors ${vendorPeriodFilter === "all" ? "bg-white dark:bg-slate-900 text-gray-800 dark:text-white shadow-xs font-semibold" : "text-gray-500"}`}
+              >
+                All-Time
+              </button>
+            </div>
+            <span className="text-xs px-2.5 py-1 rounded-full bg-amber-50 dark:bg-amber-950/40 text-amber-600 dark:text-amber-400 font-semibold border border-amber-200 dark:border-amber-900/50">
+              {vendorLeaderboard.length} Active Vendors
+            </span>
+          </div>
+        </div>
+
+        {vendorLeaderboard.length === 0 ? (
+          <div className="px-4 py-8 text-center text-sm text-gray-400 dark:text-gray-500">
+            No vendor sales transactions recorded for this {reportType} period yet.
+          </div>
+        ) : (
+          <div className="p-4 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+            {vendorLeaderboard.map((vendor, index) => {
+              const medal = index === 0 ? "🥇 1st" : index === 1 ? "🥈 2nd" : index === 2 ? "🥉 3rd" : `#${index + 1}`;
+              const rankColor = index === 0 ? "border-amber-300 bg-gradient-to-br from-amber-50/60 to-orange-50/40 dark:from-amber-950/30 dark:to-slate-900"
+                : index === 1 ? "border-slate-300 bg-slate-50/60 dark:from-slate-800/40 dark:to-slate-900"
+                : index === 2 ? "border-amber-700/30 bg-amber-50/20 dark:from-amber-950/10 dark:to-slate-900"
+                : "border-gray-200 dark:border-slate-800 bg-white dark:bg-slate-900";
+              return (
+                <div key={vendor.vendorId} className={`rounded-xl border p-4 flex flex-col justify-between ${rankColor}`}>
+                  <div className="flex items-center justify-between mb-2">
+                    <span className="text-base font-bold text-gray-800 dark:text-white">{medal}</span>
+                    <span className="text-xs font-medium text-gray-500 dark:text-gray-400">
+                      {vendor.txnCount} order{vendor.txnCount === 1 ? "" : "s"}
+                    </span>
+                  </div>
+                  <div>
+                    <h4 className="font-bold text-gray-900 dark:text-white text-base truncate">{vendor.name}</h4>
+                    <p className="text-xs text-gray-500 dark:text-gray-400 mt-0.5">{vendor.totalQty} total units sold</p>
+                  </div>
+                  <div className="mt-3 pt-3 border-t border-gray-100 dark:border-slate-800 flex items-center justify-between">
+                    <span className="text-xs font-medium text-gray-500 dark:text-gray-400">Gross Revenue</span>
+                    <span className="text-base font-bold text-orange-600 dark:text-orange-400">
+                      ₱{vendor.totalRevenue.toLocaleString()}
+                    </span>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        )}
+
+        {/* Detailed Vendor Rankings Table */}
+        {vendorLeaderboard.length > 0 && (
+          <div className="p-4 border-t border-gray-100 dark:border-slate-800">
+            <h4 className="text-xs font-semibold uppercase tracking-wider text-gray-500 dark:text-gray-400 mb-3">
+              Full Vendor Sales Performance Table
+            </h4>
+            <div className="rounded-xl border border-gray-100 dark:border-slate-800 overflow-hidden overflow-x-auto">
+              <table className="w-full text-left text-xs">
+                <thead className="bg-gray-50 dark:bg-slate-950 text-gray-500 dark:text-gray-400 uppercase font-semibold border-b border-gray-100 dark:border-slate-800">
+                  <tr>
+                    <th className="px-4 py-3">Rank</th>
+                    <th className="px-4 py-3">Vendor / Operator</th>
+                    <th className="px-4 py-3">Assigned Cart</th>
+                    <th className="px-4 py-3 text-center">Orders</th>
+                    <th className="px-4 py-3 text-center">Units Sold</th>
+                    <th className="px-4 py-3 text-right">Avg Order</th>
+                    <th className="px-4 py-3 text-right">Gross Sales</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-gray-100 dark:divide-slate-800">
+                  {vendorLeaderboard.map((v, i) => (
+                    <tr key={v.vendorId} className="hover:bg-gray-50 dark:hover:bg-slate-800/50 transition-colors">
+                      <td className="px-4 py-3 font-bold">
+                        {i === 0 ? "🥇 1st" : i === 1 ? "🥈 2nd" : i === 2 ? "🥉 3rd" : `#${i + 1}`}
+                      </td>
+                      <td className="px-4 py-3 font-semibold text-gray-900 dark:text-white">
+                        {v.name}
+                      </td>
+                      <td className="px-4 py-3 text-gray-500 dark:text-gray-400">
+                        {v.cartName || "Main Cart"}
+                      </td>
+                      <td className="px-4 py-3 text-center text-gray-700 dark:text-gray-300">
+                        {v.txnCount}
+                      </td>
+                      <td className="px-4 py-3 text-center text-gray-700 dark:text-gray-300">
+                        {v.totalQty} pcs
+                      </td>
+                      <td className="px-4 py-3 text-right text-gray-600 dark:text-gray-400">
+                        ₱{(v.totalRevenue / Math.max(1, v.txnCount)).toFixed(2)}
+                      </td>
+                      <td className="px-4 py-3 text-right font-bold text-orange-600 dark:text-orange-400">
+                        ₱{v.totalRevenue.toLocaleString()}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        )}
+      </div>
+
+      {/* Revenue by Area & Spatial Quadrant Section */}
+      <div className="bg-white dark:bg-slate-900 rounded-2xl shadow-sm dark:shadow-slate-950 border border-gray-100 dark:border-slate-800 overflow-hidden">
+        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 p-4 border-b border-gray-100 dark:border-slate-800">
+          <div className="flex items-center gap-2">
+            <Compass className="w-5 h-5 text-blue-500" />
+            <div>
+              <h3 className="font-semibold text-gray-800 dark:text-white text-sm">
+                Sales Revenue by Geographic Area & Spatial Quadrant
+              </h3>
+              <p className="text-xs text-gray-400 dark:text-gray-500">
+                0.01° spatial quadrant sales performance aggregation across fleet territories
+              </p>
+            </div>
+          </div>
+          <span className="text-xs px-2.5 py-1 rounded-full bg-blue-50 dark:bg-blue-950/40 text-blue-600 dark:text-blue-400 font-semibold border border-blue-200 dark:border-blue-900/50">
+            {areaRevenueData.length} Active Sales Territories
+          </span>
+        </div>
+
+        {areaRevenueData.length === 0 ? (
+          <div className="px-4 py-8 text-center text-sm text-gray-400 dark:text-gray-500">
+            No geographic revenue data recorded yet.
+          </div>
+        ) : (
+          <div className="p-4 space-y-4">
+            {/* Territory Cards */}
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+              {areaRevenueData.slice(0, 4).map((area, idx) => (
+                <div key={area.areaName} className="rounded-xl border border-gray-100 dark:border-slate-800 bg-gray-50/50 dark:bg-slate-800/40 p-3 flex flex-col justify-between">
+                  <div className="flex items-center justify-between">
+                    <span className="text-xs font-mono font-bold text-blue-600 dark:text-blue-400 bg-blue-50 dark:bg-blue-950/60 px-2 py-0.5 rounded border border-blue-200 dark:border-blue-900/40">
+                      {area.quadrantKey}
+                    </span>
+                    <span className="text-[11px] text-gray-400 font-medium">#{idx + 1} Territory</span>
+                  </div>
+                  <div className="my-2">
+                    <h4 className="font-bold text-gray-800 dark:text-white text-sm truncate">{area.areaName}</h4>
+                    <p className="text-xs text-gray-500 dark:text-gray-400">{area.txnCount} orders · {area.unitsSold} units</p>
+                  </div>
+                  <div className="pt-2 border-t border-gray-200/60 dark:border-slate-700/60 flex items-center justify-between">
+                    <span className="text-xs text-gray-500 dark:text-gray-400">{area.percentage}% of sales</span>
+                    <span className="text-sm font-bold text-orange-600 dark:text-orange-400">₱{area.revenue.toLocaleString()}</span>
+                  </div>
+                </div>
+              ))}
+            </div>
+
+            {/* Territory Breakdown Table */}
+            <div className="border border-gray-100 dark:border-slate-800 rounded-xl overflow-hidden overflow-x-auto">
+              <table className="w-full text-left text-xs">
+                <thead className="bg-gray-50 dark:bg-slate-950 text-gray-500 dark:text-gray-400 uppercase font-semibold border-b border-gray-100 dark:border-slate-800">
+                  <tr>
+                    <th className="px-4 py-3">Area / Neighborhood</th>
+                    <th className="px-4 py-3">Quadrant Key</th>
+                    <th className="px-4 py-3 text-center">Active Carts</th>
+                    <th className="px-4 py-3 text-center">Orders</th>
+                    <th className="px-4 py-3 text-center">Units Sold</th>
+                    <th className="px-4 py-3 text-right">Gross Revenue</th>
+                    <th className="px-4 py-3 text-right">Revenue Share</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-gray-100 dark:divide-slate-800">
+                  {areaRevenueData.map((area) => (
+                    <tr key={area.areaName} className="hover:bg-gray-50 dark:hover:bg-slate-800/50 transition-colors">
+                      <td className="px-4 py-3 font-semibold text-gray-900 dark:text-white flex items-center gap-1.5">
+                        <MapPin className="w-3.5 h-3.5 text-orange-500 flex-shrink-0" />
+                        <span>{area.areaName}</span>
+                      </td>
+                      <td className="px-4 py-3 font-mono text-blue-600 dark:text-blue-400 font-medium">
+                        {area.quadrantKey}
+                      </td>
+                      <td className="px-4 py-3 text-center text-gray-600 dark:text-gray-400">
+                        {area.cartCount}
+                      </td>
+                      <td className="px-4 py-3 text-center text-gray-700 dark:text-gray-300">
+                        {area.txnCount}
+                      </td>
+                      <td className="px-4 py-3 text-center text-gray-700 dark:text-gray-300">
+                        {area.unitsSold}
+                      </td>
+                      <td className="px-4 py-3 text-right font-bold text-orange-600 dark:text-orange-400">
+                        ₱{area.revenue.toLocaleString()}
+                      </td>
+                      <td className="px-4 py-3 text-right">
+                        <div className="flex items-center justify-end gap-2">
+                          <span className="font-semibold text-gray-700 dark:text-gray-300">{area.percentage}%</span>
+                          <div className="w-16 h-1.5 bg-gray-100 dark:bg-slate-800 rounded-full overflow-hidden">
+                            <div className="h-full bg-blue-500 rounded-full" style={{ width: `${Math.min(100, Number(area.percentage))}%` }} />
+                          </div>
+                        </div>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        )}
       </div>
 
       {/* Consumables Report */}

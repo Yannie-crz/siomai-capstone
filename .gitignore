@@ -1,17 +1,118 @@
-# Local editor and machine files
-.vscode/
-compose.log
-siomaicart.db
-npm
-package-lock.json
+# ============================================================================
+# GITIGNORE - BCD SIOMAI CAPSTONE & REPOSITORY
+# ============================================================================
 
-# Nested project artifacts
-Follow instructions from file/node_modules/
-Follow instructions from file/dist/
+# --- Agent Customizations & Skills ---
+.agents/
+.gemini/
+
+# --- Documentation & Conversion Tools ---
+Follow instructions from file/docs/
+Follow instructions from file/tools/
+*.ps1
+
+# --- Test Suites & White-Box Runners ---
+Follow instructions from file/server/test/
+/run_whitebox_tests.js
+/test_domain*.js
+run_whitebox_tests.js
+test_domain1_security.js
+test_domain2_logic.js
+test_domain3_system.js
+whitebox.test.js
+whitebox_test_results.json
+
+# --- Microsoft Office, Spreadsheets, Data & Document Files ---
+*.docx
+*.doc
+*.docm
+*.dotx
+*.xlsx
+*.xls
+*.xlsm
+*.csv
+*.tsv
+*.pptx
+*.ppt
+*.pptm
+*.pdf
+~$*
+Siomai_Files/
+
+# --- Python Caches & Virtual Environments ---
+__pycache__/
+*/__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+env/
+venv/
+.venv/
+.pytest_cache/
+
+# --- Specific Root Document Generator & Scratch Python Scripts ---
+/build_*.py
+/convert_*.py
+/inspect_*.py
+/dump_*.py
+/temp_*.py
+/generate_*.py
+
+# --- Environment & Secret Keys ---
+.env
+.env.*
+*.env
 Follow instructions from file/.env
-Follow instructions from file/server/node_modules/
 Follow instructions from file/server/.env
 
-# Common
+# --- Node & Package Dependencies ---
+node_modules/
+*/node_modules/
+Follow instructions from file/node_modules/
+Follow instructions from file/server/node_modules/
+npm
+package-lock.json
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+.pnpm-debug.log*
+
+# --- Build Outputs & Bundles ---
+dist/
+build/
+out/
+.next/
+Follow instructions from file/dist/
+
+# --- Local Databases & Storage ---
+*.sqlite
+*.sqlite3
+*.db
+*.db-journal
+siomaicart.db
+Follow instructions from file/server/siomaicart.db
+
+# --- Logs & Runtime Temporary Files ---
 *.log
+compose.log
+logs/
+*.tmp
+*.bak
+*.swp
+*.swo
+*~
+
+# --- Scratch & Intermediate Files ---
+*analysis.txt
+scratch/
+tmp/
+temp/
+
+# --- IDE & Operating System Artifacts ---
+.vscode/
+.idea/
 .DS_Store
+Thumbs.db
+desktop.ini
+$RECYCLE.BIN/

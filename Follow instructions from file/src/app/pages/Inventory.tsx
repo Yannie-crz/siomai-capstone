@@ -149,9 +149,15 @@ export function Inventory() {
     return matchSearch && matchCat && matchActive;
   });
 
+  const [saveToast, setSaveToast] = useState<string | null>(null);
+
   const startEdit = (item: InventoryItem) => {
     setEditId(item.id);
     setEditValues({
+      name: item.name,
+      category: item.category,
+      unit: item.unit,
+      beginningStock: item.beginningStock,
       currentStock: item.currentStock,
       reorderLevel: item.reorderLevel,
       price: item.price,
@@ -161,8 +167,16 @@ export function Inventory() {
     });
   };
 
-  const saveEdit = (id: number) => {
-    (async () => { await updateInventory(id, editValues); setEditId(null); })();
+  const saveEdit = async (id: number) => {
+    try {
+      await updateInventory(id, editValues);
+      setEditId(null);
+      setSaveToast("Item updated successfully!");
+      setTimeout(() => setSaveToast(null), 3000);
+    } catch (e) {
+      setSaveToast("Failed to save changes.");
+      setTimeout(() => setSaveToast(null), 3000);
+    }
   };
 
   const toggleActive = (item: InventoryItem) => {
@@ -194,6 +208,15 @@ export function Inventory() {
 
   return (
     <div className="p-4 sm:p-6 space-y-6">
+      {saveToast && (
+        <div className="px-4 py-3 rounded-xl bg-emerald-50 dark:bg-emerald-950/50 border border-emerald-200 dark:border-emerald-800 text-emerald-800 dark:text-emerald-200 text-sm font-medium flex items-center justify-between shadow-sm animate-in fade-in slide-in-from-top-2">
+          <div className="flex items-center gap-2">
+            <Check className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
+            <span>{saveToast}</span>
+          </div>
+          <button onClick={() => setSaveToast(null)} className="text-emerald-600 dark:text-emerald-400 hover:text-emerald-800 text-xs">Dismiss</button>
+        </div>
+      )}
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
         <div>
@@ -285,14 +308,37 @@ export function Inventory() {
               return (
                 <div key={item.id} className={`rounded-2xl border p-4 ${isInactive ? 'border-gray-200 dark:border-slate-800 opacity-60' : isLowStockItem(item) ? isDark ? "border-slate-800 bg-slate-800/50" : "border-gray-100 bg-red-50/30" : isDark ? "border-slate-800 bg-slate-950" : "border-gray-100 bg-gray-50"}`}>
                   <div className="flex items-start justify-between gap-3">
-                    <div className="min-w-0">
-                      <div className="flex items-center gap-2 flex-wrap">
-                        <p className="text-sm font-semibold text-gray-800 dark:text-white truncate">{item.name}</p>
-                        {isInactive && <span className={`px-2 py-0.5 rounded-full text-xs font-medium ${isDark ? 'bg-slate-700 text-gray-400' : 'bg-gray-200 text-gray-500'}`}>Inactive</span>}
-                      </div>
-                      <div className="mt-1">
-                        <span className={`px-2.5 py-1 rounded-full text-xs font-medium capitalize ${getCategoryColors(item.category, isDark)}`}>{item.category}</span>
-                      </div>
+                    <div className="min-w-0 flex-1">
+                      {isEditing ? (
+                        <div className="space-y-1.5 w-full">
+                          <input
+                            type="text"
+                            value={editValues.name ?? item.name}
+                            onChange={(e) => setEditValues({ ...editValues, name: e.target.value })}
+                            className="w-full px-2.5 py-1.5 rounded-lg border border-orange-400 bg-white dark:bg-slate-900 text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-orange-400"
+                            placeholder="Product name"
+                          />
+                          <select
+                            value={editValues.category ?? item.category}
+                            onChange={(e) => setEditValues({ ...editValues, category: e.target.value })}
+                            className="text-xs px-2 py-1 rounded-lg border border-orange-300 bg-white dark:bg-slate-900 capitalize"
+                          >
+                            {["siomai", "sauce", "add-ons", "supplies"].map((c) => (
+                              <option key={c} value={c}>{c}</option>
+                            ))}
+                          </select>
+                        </div>
+                      ) : (
+                        <>
+                          <div className="flex items-center gap-2 flex-wrap">
+                            <p className="text-sm font-semibold text-gray-800 dark:text-white truncate">{item.name}</p>
+                            {isInactive && <span className={`px-2 py-0.5 rounded-full text-xs font-medium ${isDark ? 'bg-slate-700 text-gray-400' : 'bg-gray-200 text-gray-500'}`}>Inactive</span>}
+                          </div>
+                          <div className="mt-1">
+                            <span className={`px-2.5 py-1 rounded-full text-xs font-medium capitalize ${getCategoryColors(item.category, isDark)}`}>{item.category}</span>
+                          </div>
+                        </>
+                      )}
                       {suggestion && <p className="text-xs text-orange-500 mt-2">{suggestion}</p>}
                     </div>
                     <div><StatusBadge item={currentItem} isDark={isDark} /></div>
@@ -428,16 +474,44 @@ export function Inventory() {
                       <div className="flex items-center gap-2">
                         <Package className="w-4 h-4 text-gray-400 dark:text-gray-500 flex-shrink-0" />
                         <div>
-                          <div className="flex items-center gap-1.5">
-                            <p className="text-sm font-medium text-gray-800 dark:text-white">{item.name}</p>
-                            {isInactive && <span className={`px-1.5 py-0.5 rounded text-[10px] font-medium ${isDark ? 'bg-slate-700 text-gray-400' : 'bg-gray-200 text-gray-500'}`}>Inactive</span>}
-                          </div>
+                          {isEditing ? (
+                            <input
+                              type="text"
+                              value={editValues.name ?? item.name}
+                              onChange={(e) => setEditValues({ ...editValues, name: e.target.value })}
+                              className="px-2.5 py-1 rounded-lg border border-orange-400 bg-white dark:bg-slate-900 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-orange-400 min-w-[160px]"
+                            />
+                          ) : (
+                            <div className="flex items-center gap-1.5">
+                              <p className="text-sm font-medium text-gray-800 dark:text-white">{item.name}</p>
+                              {isInactive && <span className={`px-1.5 py-0.5 rounded text-[10px] font-medium ${isDark ? 'bg-slate-700 text-gray-400' : 'bg-gray-200 text-gray-500'}`}>Inactive</span>}
+                            </div>
+                          )}
                           {suggestion && <p className="text-xs text-orange-500 mt-0.5">{suggestion}</p>}
                         </div>
                       </div>
                     </td>
                     <td className="px-4 py-3">
-                      <span className={`px-2.5 py-1 rounded-full text-xs font-medium capitalize ${getCategoryColors(item.category, isDark)}`}>{item.category}</span>
+                      {isEditing ? (
+                        <select
+                          value={editValues.category ?? item.category}
+                          onChange={(e) => setEditValues({ ...editValues, category: e.target.value })}
+                          className="text-xs px-2 py-1 rounded-lg border border-orange-300 bg-white dark:bg-slate-900 capitalize"
+                        >
+                          {["siomai", "sauce", "add-ons", "supplies"].map((c) => (
+                            <option key={c} value={c}>{c}</option>
+                          ))}
+                        </select>
+                      ) : (
+                        <div className="flex items-center gap-1.5 flex-wrap">
+                          <span className={`px-2.5 py-1 rounded-full text-xs font-medium capitalize ${getCategoryColors(item.category, isDark)}`}>{item.category}</span>
+                          {item.category === "siomai" && (
+                            <span className="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-orange-100 dark:bg-orange-950/60 text-orange-700 dark:text-orange-300 border border-orange-200 dark:border-orange-900/50">
+                              3-for-₱20
+                            </span>
+                          )}
+                        </div>
+                      )}
                     </td>
                     <td className="px-4 py-3 text-sm text-gray-600 dark:text-gray-400">{item.beginningStock}</td>
                     <td className="px-4 py-3">
@@ -591,6 +665,33 @@ export function Inventory() {
                     <button key={c} type="button" onClick={() => setNewItem({ ...newItem, category: c })} className={`px-3 py-1.5 rounded-xl text-sm font-medium capitalize transition-colors ${newItem.category === c ? "bg-orange-500 text-white" : "bg-gray-100 dark:bg-slate-800 text-gray-600 dark:text-gray-400 hover:bg-gray-200"}`}>{c}</button>
                   ))}
                 </div>
+              </div>
+
+              {/* Promo Rule Applicability (TC-0050) */}
+              <div className={`p-3 rounded-2xl border ${newItem.category === "siomai" ? "bg-orange-50 dark:bg-orange-950/30 border-orange-200 dark:border-orange-900/50" : "bg-gray-50 dark:bg-slate-950 border-gray-200 dark:border-slate-800"}`}>
+                <div className="flex items-center justify-between">
+                  <div className="flex items-center gap-2">
+                    <input
+                      type="checkbox"
+                      id="promoEligibleCheckbox"
+                      checked={newItem.category === "siomai"}
+                      readOnly
+                      disabled
+                      className="w-4 h-4 text-orange-500 rounded border-gray-300 focus:ring-orange-400 cursor-not-allowed"
+                    />
+                    <label htmlFor="promoEligibleCheckbox" className="text-sm font-medium text-gray-800 dark:text-white">
+                      3-for-₱20 Bundle Promo
+                    </label>
+                  </div>
+                  <span className={`text-xs px-2 py-0.5 rounded-full font-semibold ${newItem.category === "siomai" ? "bg-orange-200 dark:bg-orange-900 text-orange-800 dark:text-orange-200" : "bg-gray-200 dark:bg-slate-800 text-gray-600 dark:text-gray-400"}`}>
+                    {newItem.category === "siomai" ? "Eligible" : "Not Applicable"}
+                  </span>
+                </div>
+                <p className="text-xs text-gray-500 dark:text-gray-400 mt-1.5">
+                  {newItem.category === "siomai" 
+                    ? "✓ Promo rule is active: customer orders will automatically bundle 3 pieces for ₱20." 
+                    : "⚠️ Promo bundling is restricted strictly to food items under the Siomai category."}
+                </p>
               </div>
             </div>
             <div className="flex gap-3 mt-5">
