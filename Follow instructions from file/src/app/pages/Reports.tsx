@@ -497,18 +497,46 @@ export function Reports() {
       </html>
     `;
 
-    const win = window.open("", "_blank", "width=900,height=700");
-    if (!win) return;
-    win.document.write(html);
-    win.document.close();
-    win.focus();
+    // Non-blocking hidden iframe avoids browser popup freeze and window thread locking
+    const existingFrame = document.getElementById("bcd-print-frame");
+    if (existingFrame) existingFrame.remove();
+
+    const iframe = document.createElement("iframe");
+    iframe.id = "bcd-print-frame";
+    iframe.style.position = "fixed";
+    iframe.style.right = "0";
+    iframe.style.bottom = "0";
+    iframe.style.width = "0";
+    iframe.style.height = "0";
+    iframe.style.border = "none";
+    iframe.style.visibility = "hidden";
+    document.body.appendChild(iframe);
+
+    const doc = iframe.contentWindow?.document;
+    if (!doc) return;
+    doc.open();
+    doc.write(html);
+    doc.close();
+
     setTimeout(() => {
-      win.print();
-    }, 500);
+      try {
+        iframe.contentWindow?.focus();
+        iframe.contentWindow?.print();
+      } catch (err) {
+        console.error("Print error:", err);
+      } finally {
+        setTimeout(() => {
+          const f = document.getElementById("bcd-print-frame");
+          if (f) f.remove();
+          document.body.style.pointerEvents = "auto";
+        }, 1000);
+      }
+    }, 350);
   };
 
   const handleDownloadPDF = async () => {
     setDownloadingPdf(true);
+    let container: HTMLDivElement | null = null;
     try {
       if (!(window as any).html2pdf) {
         await new Promise<void>((resolve, reject) => {
@@ -523,7 +551,14 @@ export function Reports() {
       const reportTitle = `BCD Siomai — ${reportType.charAt(0).toUpperCase() + reportType.slice(1)} Report`;
       const todayStr = new Date().toLocaleDateString("en-PH", { year: "numeric", month: "long", day: "numeric" });
 
-      const container = document.createElement("div");
+      container = document.createElement("div");
+      container.id = "bcd-pdf-render-box";
+      container.style.position = "fixed";
+      container.style.left = "-9999px";
+      container.style.top = "0";
+      container.style.width = "800px";
+      container.style.zIndex = "-9999";
+      container.style.pointerEvents = "none";
       container.style.padding = "24px";
       container.style.fontFamily = "Arial, sans-serif";
       container.style.color = "#1f2937";
@@ -627,6 +662,8 @@ export function Reports() {
         </div>
       `;
 
+      document.body.appendChild(container);
+
       const opt = {
         margin: [10, 10, 10, 10],
         filename: `BCD_Siomai_${reportType}_Report_${new Date().toISOString().split("T")[0]}.pdf`,
@@ -637,9 +674,15 @@ export function Reports() {
 
       await (window as any).html2pdf().set(opt).from(container).save();
     } catch (err) {
-      console.error("PDF download failed, falling back to print window:", err);
+      console.error("PDF download failed, falling back to clean print:", err);
       handlePrint();
     } finally {
+      if (container && document.body.contains(container)) {
+        container.remove();
+      }
+      document.querySelectorAll(".html2pdf__container").forEach((el) => el.remove());
+      document.querySelectorAll("#bcd-pdf-render-box").forEach((el) => el.remove());
+      document.body.style.pointerEvents = "auto";
       setDownloadingPdf(false);
     }
   };
