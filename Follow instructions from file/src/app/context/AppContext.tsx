@@ -538,6 +538,22 @@ export function AppProvider({ children }: { children: ReactNode }) {
 
   const logout = async () => {
     try {
+      if (currentUser?.role === 'vendor') {
+        try {
+          await fetch(`${API_BASE}/api/locations`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              userId: currentUser.id,
+              status: 'inactive',
+              location: 'Offline',
+            }),
+            credentials: 'include',
+          });
+        } catch (locErr) {
+          console.warn('[logout] Inactive location update warning:', locErr);
+        }
+      }
       await fetch(`${API_BASE}/api/logout`, { method: 'POST', credentials: 'include' });
     } catch (e) {}
     setCurrentUser(null);

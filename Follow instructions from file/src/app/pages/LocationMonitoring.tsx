@@ -1,5 +1,5 @@
-import { useState, useEffect, useRef } from "react";
-import { MapPin, Navigation, Clock, Plus, X, ExternalLink, Grid3X3 } from "lucide-react";
+import { useState, useEffect, useRef, useCallback } from "react";
+import { MapPin, Navigation, Clock, Plus, X, ExternalLink, Grid3X3, AlertTriangle } from "lucide-react";
 import { useApp } from "../context/AppContext";
 import { CART_ONLINE_THRESHOLD_MINUTES, getCartLastSeen, isCartOnline } from "../data/cartStatus";
 import { getQuadrantKey, getQuadrantBounds, GRID_CONFIG, getQuadrantLabel } from "../utils/quadrant";
@@ -501,6 +501,41 @@ export function LocationMonitoring() {
     }
   };
 
+  // ---- 15-Minute Automatic GPS Inactivity Shutdown (TC-0008 & WB-SYS-07) ----
+  const [gpsInactivityNotice, setGpsInactivityNotice] = useState<string | null>(null);
+  const GPS_IDLE_TIMEOUT_MS = 15 * 60 * 1000;
+  const gpsIdleTimerRef = useRef<NodeJS.Timeout | null>(null);
+
+  const resetGpsIdleTimer = useCallback(() => {
+    if (gpsIdleTimerRef.current) clearTimeout(gpsIdleTimerRef.current);
+    if (!isGpsEnabled || !isVendor) return;
+
+    gpsIdleTimerRef.current = setTimeout(async () => {
+      await disableTracking();
+      setGpsInactivityNotice("GPS tracking was automatically turned off after 15 minutes of vendor inactivity.");
+      setTimeout(() => setGpsInactivityNotice(null), 10000);
+    }, GPS_IDLE_TIMEOUT_MS);
+  }, [isGpsEnabled, isVendor]);
+
+  useEffect(() => {
+    if (!isGpsEnabled || !isVendor) {
+      if (gpsIdleTimerRef.current) clearTimeout(gpsIdleTimerRef.current);
+      return;
+    }
+
+    resetGpsIdleTimer();
+
+    const activityEvents = ["mousedown", "mousemove", "keydown", "touchstart", "scroll"];
+    const handleActivity = () => resetGpsIdleTimer();
+
+    activityEvents.forEach((ev) => window.addEventListener(ev, handleActivity, { passive: true }));
+
+    return () => {
+      if (gpsIdleTimerRef.current) clearTimeout(gpsIdleTimerRef.current);
+      activityEvents.forEach((ev) => window.removeEventListener(ev, handleActivity));
+    };
+  }, [isGpsEnabled, isVendor, resetGpsIdleTimer]);
+
   const handleAddLocation = async () => {
     if (!form.location) return;
     const latNum = Number(form.lat);
@@ -717,6 +752,17 @@ export function LocationMonitoring() {
           )}
         </div>
       </div>
+
+      {/* GPS Inactivity Auto-Off Notification Banner */}
+      {gpsInactivityNotice && (
+        <div className="p-3.5 rounded-2xl bg-amber-50 dark:bg-amber-950/60 border border-amber-300 dark:border-amber-700 text-amber-900 dark:text-amber-200 text-xs font-semibold flex items-center justify-between shadow-sm animate-in fade-in slide-in-from-top-1">
+          <div className="flex items-center gap-2">
+            <AlertTriangle className="w-4 h-4 text-amber-600 dark:text-amber-400 flex-shrink-0" />
+            <span>{gpsInactivityNotice}</span>
+          </div>
+          <button onClick={() => setGpsInactivityNotice(null)} className="text-amber-700 dark:text-amber-300 hover:text-amber-900 text-xs font-bold ml-2">✕</button>
+        </div>
+      )}
 
       {/* Admin Cart Locator Indicators */}
       {isAdmin && (

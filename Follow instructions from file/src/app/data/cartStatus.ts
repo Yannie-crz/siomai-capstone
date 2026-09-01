@@ -1,4 +1,4 @@
-export const CART_ONLINE_THRESHOLD_MINUTES = 10;
+export const CART_ONLINE_THRESHOLD_MINUTES = 15;
 
 export function getCartLastSeen(cart: any) {
   return cart?.lastLocation?.updatedAt || (cart?.path?.length ? cart.path[cart.path.length - 1]?.createdAt : null);

@@ -4,6 +4,22 @@ All modifications, document builds, and system updates are tracked chronological
 
 ---
 
+### [2026-09-01 19:28:26] [CODE] Implemented 15-minute GPS inactivity auto-turnoff and logout offline status sync
+Added client-side inactivity watcher to turn off live GPS tracking after 15 minutes of vendor idle time, automatically broadcast offline status to the server, and updated session logout to cleanly mark vendor location as inactive.
+
+**Files Touched:**
+- `Follow instructions from file/src/app/context/AppContext.tsx` (Staged: M)
+- `Follow instructions from file/src/app/data/cartStatus.ts` (Staged: M)
+- `Follow instructions from file/src/app/pages/LocationMonitoring.tsx` (Staged: M)
+
+**Deliverables Rebuilt:**
+- `BCD_Black_Box_and_White_Box_Test_Cases_Blank.docx` (59 KB, 2026-09-01 12:08:40)
+- `BCD_Siomai_CHAPTER_4_RESULTS_AND_DISCUSSIONS_BLANK.docx` (59 KB, 2026-09-01 12:08:39)
+- `BCD_Black_Box_and_White_Box_Test_Cases.docx` (64 KB, 2026-09-01 12:08:39)
+- `BCD_Siomai_CHAPTER_4_RESULTS_AND_DISCUSSIONS.docx` (64 KB, 2026-09-01 12:08:38)
+
+---
+
 ### [2026-09-01 19:15:27] [CODE] Fixed low stock calculation to strictly exclude deleted and inactive items
 Updated isLowStockItem utility and AppContext state management to filter out inactive items and automatically purge deleted item IDs from low stock notifications and dashboard alert lists.
 
