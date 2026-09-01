@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Package, Plus, Edit2, AlertTriangle, Search, X, Check, RefreshCw, Calendar, Eye, EyeOff } from "lucide-react";
+import { Package, Plus, Edit2, AlertTriangle, Search, X, Check, RefreshCw, Calendar, Eye, EyeOff, Trash2 } from "lucide-react";
 import { useApp } from "../context/AppContext";
 import type { InventoryItem } from "../context/AppContext";
 import { getStockBarMeta, getStockStatus, getSuggestedRestockQty, isLowStockItem } from "../utils/inventory";
@@ -80,7 +80,7 @@ const StatusBadge = ({ item, isDark }: { item: InventoryItem, isDark: boolean })
 };
 
 export function Inventory() {
-  const { inventory, setInventory, lowStockItems, isAdmin, isVendor, addInventory, updateInventory, toggleInventoryActive } = useApp();
+  const { inventory, setInventory, lowStockItems, isAdmin, isVendor, addInventory, updateInventory, deleteInventory, toggleInventoryActive } = useApp();
   const [search, setSearch] = useState("");
   const [filterCategory, setFilterCategory] = useState("all");
   const [showInactive, setShowInactive] = useState(false);
@@ -206,6 +206,25 @@ export function Inventory() {
     const suggested = getSuggestedRestockQty(item);
     if (suggested <= 0) return;
     (async () => { await updateInventory(item.id, { currentStock: item.currentStock + suggested }); })();
+  };
+
+  const [itemToDelete, setItemToDelete] = useState<InventoryItem | null>(null);
+  const [isDeleting, setIsDeleting] = useState(false);
+
+  const handleDelete = async () => {
+    if (!itemToDelete) return;
+    setIsDeleting(true);
+    try {
+      await deleteInventory(itemToDelete.id);
+      setSaveToast(`✓ "${itemToDelete.name}" was deleted successfully.`);
+      setTimeout(() => setSaveToast(null), 3000);
+      setItemToDelete(null);
+    } catch (err: any) {
+      setSaveToast(`⚠️ ${err.message || 'Failed to delete item.'}`);
+      setTimeout(() => setSaveToast(null), 4000);
+    } finally {
+      setIsDeleting(false);
+    }
   };
 
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -523,6 +542,14 @@ export function Inventory() {
                           {!isInactive && isLowStockItem(item) && (
                             <button onClick={() => restock(item)} className={`flex-1 py-2.5 rounded-xl ${isDark ? "bg-slate-700 text-blue-400 hover:bg-slate-600" : "bg-blue-50 text-blue-600 hover:bg-blue-100"} text-xs font-medium`}>Quick Restock</button>
                           )}
+                          <button
+                            onClick={() => setItemToDelete(item as InventoryItem)}
+                            className="px-3 py-2.5 rounded-xl bg-red-50 dark:bg-red-950/40 text-red-600 dark:text-red-400 hover:bg-red-100 dark:hover:bg-red-900/40 text-xs font-medium flex items-center justify-center gap-1 transition-colors"
+                            title="Delete Item"
+                          >
+                            <Trash2 className="w-3.5 h-3.5" />
+                            Delete
+                          </button>
                         </>
                       )
                     ) : (
@@ -699,6 +726,13 @@ export function Inventory() {
                               >
                                 {isInactive ? <Eye className="w-4 h-4" /> : <EyeOff className="w-4 h-4" />}
                               </button>
+                              <button
+                                onClick={() => setItemToDelete(item as InventoryItem)}
+                                className="p-1.5 rounded-lg bg-red-50 dark:bg-red-950/40 text-red-500 dark:text-red-400 hover:bg-red-100 dark:hover:bg-red-900/50 transition-colors"
+                                title="Delete Item"
+                              >
+                                <Trash2 className="w-4 h-4" />
+                              </button>
                             </>
                           )
                         ) : (
@@ -843,6 +877,36 @@ export function Inventory() {
                 className="flex-1 py-2.5 rounded-xl bg-orange-500 hover:bg-orange-600 disabled:opacity-50 text-white text-sm font-medium transition-all"
               >
                 {isSubmitting ? "Adding..." : "Add Item"}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+      {/* Delete Item Confirmation Modal */}
+      {itemToDelete && (
+        <div className="fixed inset-0 bg-black/50 backdrop-blur-xs flex items-center justify-center z-50 p-4 animate-in fade-in">
+          <div className="bg-white dark:bg-slate-900 rounded-3xl p-6 w-full max-w-sm shadow-2xl border border-gray-100 dark:border-slate-800 text-center">
+            <div className="w-12 h-12 rounded-2xl bg-red-100 dark:bg-red-950/60 text-red-600 dark:text-red-400 flex items-center justify-center mx-auto mb-4">
+              <Trash2 className="w-6 h-6" />
+            </div>
+            <h3 className="text-lg font-bold text-gray-800 dark:text-white">Delete Item?</h3>
+            <p className="text-sm text-gray-500 dark:text-gray-400 mt-2">
+              Are you sure you want to delete <strong className="text-gray-800 dark:text-white">&quot;{itemToDelete.name}&quot;</strong> from the inventory?
+            </p>
+            <div className="flex gap-3 mt-6">
+              <button
+                onClick={() => setItemToDelete(null)}
+                disabled={isDeleting}
+                className="flex-1 py-2.5 rounded-xl border border-gray-200 dark:border-slate-800 text-sm font-medium text-gray-600 dark:text-gray-400 hover:bg-gray-50 dark:hover:bg-slate-800"
+              >
+                Cancel
+              </button>
+              <button
+                onClick={handleDelete}
+                disabled={isDeleting}
+                className="flex-1 py-2.5 rounded-xl bg-red-600 hover:bg-red-700 disabled:opacity-50 text-white text-sm font-semibold transition-all shadow-sm shadow-red-200 dark:shadow-none"
+              >
+                {isDeleting ? "Deleting..." : "Delete"}
               </button>
             </div>
           </div>
