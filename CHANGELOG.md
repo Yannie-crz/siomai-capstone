@@ -4,6 +4,21 @@ All modifications, document builds, and system updates are tracked chronological
 
 ---
 
+### [2026-09-01 11:58:34] [CODE] Enhanced fleet map pins with active green/gray indicators and hover status tooltips
+Added dynamic SVG marker pin styling (Green with pulse ring for active/online carts, Gray for inactive carts), and interactive glassmorphic hover status cards showing cart name, vendor, area quadrant, sales, and last seen timestamp.
+
+**Files Touched:**
+- `Follow instructions from file/src/app/pages/LocationMonitoring.tsx` (Staged: M)
+- `Follow instructions from file/src/styles/index.css` (Staged: M)
+
+**Deliverables Rebuilt:**
+- `BCD_Siomai_Use_Case_Scenarios.docx` (48 KB, 2026-08-29 17:17:45)
+- `BCD_Black_Box_and_White_Box_Test_Cases_Blank.docx` (59 KB, 2026-08-29 17:17:42)
+- `BCD_Siomai_CHAPTER_4_RESULTS_AND_DISCUSSIONS_BLANK.docx` (59 KB, 2026-08-29 17:17:41)
+- `BCD_Black_Box_and_White_Box_Test_Cases.docx` (64 KB, 2026-08-29 17:17:40)
+
+---
+
 ### [2026-09-01 11:43:14] [CODE] Customized inventory data and enhanced dynamic product metadata
 Cleaned up duplicate Sharkfin Siomai ID 25, fixed Cooking Oil typo, seeded Add-ons category items, balanced stock levels across all 4 statuses (Good, Monitor, Low Stock, Out of Stock), and added dynamic manufacturing/expiry metadata store.
 

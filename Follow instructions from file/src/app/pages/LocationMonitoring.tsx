@@ -54,7 +54,22 @@ const OSMMap = ({
   );
 };
 
-// Multi-marker map for showing all active carts
+interface CartMapLocation {
+  lat: number;
+  lng: number;
+  label: string;
+  id?: number;
+  cartName?: string;
+  vendorName?: string;
+  online?: boolean;
+  status?: string;
+  lastSeen?: string;
+  quadrantLabel?: string;
+  sales?: number;
+  locationText?: string;
+}
+
+// Multi-marker map for showing all carts with dynamic status pins and hover cards
 const MultiCartMap = ({
   locations,
   showGrid,
@@ -62,7 +77,7 @@ const MultiCartMap = ({
   replayStep,
   height = "h-72",
 }: {
-  locations: Array<{ lat: number; lng: number; label: string; id?: number }>;
+  locations: Array<CartMapLocation>;
   showGrid: boolean;
   transactionPoints?: Array<{ lat: number; lng: number; label: string; sales: number; at: string }>;
   replayStep?: number;
@@ -99,6 +114,87 @@ const MultiCartMap = ({
       document.head.appendChild(script);
     } else {
       initializeMap();
+    }
+
+    function createCartMarkerIcon(L: any, isOnline: boolean) {
+      const primaryColor = isOnline ? "#10b981" : "#64748b";
+      const stopColor = isOnline ? "#059669" : "#475569";
+      const pulseHtml = isOnline ? `<div class="cart-pin-pulse-ring"></div>` : '';
+      const shadowColor = isOnline ? "rgba(5, 150, 105, 0.35)" : "rgba(0, 0, 0, 0.28)";
+
+      const svgHtml = `
+        <div class="cart-pin-wrapper ${isOnline ? 'cart-pin-active' : 'cart-pin-inactive'}">
+          ${pulseHtml}
+          <svg width="44" height="52" viewBox="0 0 44 52" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <defs>
+              <linearGradient id="pinGrad_${isOnline ? 'on' : 'off'}" x1="22" y1="2" x2="22" y2="50" gradientUnits="userSpaceOnUse">
+                <stop stop-color="${primaryColor}"/>
+                <stop offset="1" stop-color="${stopColor}"/>
+              </linearGradient>
+              <filter id="pinShadow_${isOnline ? 'on' : 'off'}" x="0" y="0" width="44" height="56" filterUnits="userSpaceOnUse">
+                <feDropShadow dx="0" dy="4" stdDeviation="3.5" flood-color="${shadowColor}" flood-opacity="0.35"/>
+              </filter>
+            </defs>
+            <path d="M22 2C12.6 2 5 9.6 5 19C5 31.5 22 50 22 50C22 50 39 31.5 39 19C39 9.6 31.4 2 22 2Z" fill="url(#pinGrad_${isOnline ? 'on' : 'off'})" filter="url(#pinShadow_${isOnline ? 'on' : 'off'})"/>
+            <circle cx="22" cy="18" r="13" fill="${isOnline ? '#ffffff' : '#f8fafc'}"/>
+            <g transform="translate(13,9) scale(0.75)" stroke="${primaryColor}" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M2.05 2.05h2l2.66 12.42A2 2 0 0 0 8.71 16h9.58a2 2 0 0 0 1.95-1.57l1.65-7.43H5.12" fill="none"/>
+            </g>
+            <circle cx="19" cy="24.75" r="1.6" fill="${primaryColor}"/>
+            <circle cx="27.25" cy="24.75" r="1.6" fill="${primaryColor}"/>
+          </svg>
+        </div>
+      `;
+
+      return L.divIcon({
+        className: "cart-pin-marker",
+        html: svgHtml,
+        iconSize: [44, 52],
+        iconAnchor: [22, 50],
+        popupAnchor: [0, -50],
+        tooltipAnchor: [0, -50],
+      });
+    }
+
+    function buildCartTooltipHtml(loc: CartMapLocation) {
+      const isOnline = Boolean(loc.online ?? (loc.status === 'active'));
+      const cartTitle = loc.cartName || loc.label?.split(' - ')[0] || 'Food Cart';
+      const vendorName = loc.vendorName || (loc.label?.includes(' - ') ? loc.label.split(' - ')[1] : 'Assigned Vendor');
+      const locText = loc.locationText || `${loc.lat.toFixed(4)}° N, ${loc.lng.toFixed(4)}° E`;
+      const timeStr = loc.lastSeen ? new Date(loc.lastSeen).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : null;
+
+      return `
+        <div class="cart-map-hover-card">
+          <div class="cart-tooltip-header">
+            <span class="cart-tooltip-title">${cartTitle}</span>
+            <span class="cart-tooltip-badge ${isOnline ? 'badge-online' : 'badge-offline'}">
+              <span class="pulse-dot"></span>${isOnline ? 'Active' : 'Offline'}
+            </span>
+          </div>
+          <div class="cart-tooltip-vendor">👤 ${vendorName}</div>
+          <div class="cart-tooltip-meta">
+            <div class="cart-tooltip-row">
+              <span class="cart-tooltip-label">📍 Location:</span>
+              <span class="cart-tooltip-val">${locText}</span>
+            </div>
+            ${loc.quadrantLabel ? `
+            <div class="cart-tooltip-row">
+              <span class="cart-tooltip-label">🗺️ Area:</span>
+              <span class="cart-tooltip-val" style="color:#ea580c;font-weight:600;">${loc.quadrantLabel}</span>
+            </div>` : ''}
+            ${loc.sales !== undefined && loc.sales > 0 ? `
+            <div class="cart-tooltip-row">
+              <span class="cart-tooltip-label">💰 Sales:</span>
+              <span class="cart-tooltip-val" style="color:#10b981;font-weight:700;">₱${Number(loc.sales).toLocaleString()}</span>
+            </div>` : ''}
+            ${timeStr ? `
+            <div class="cart-tooltip-row">
+              <span class="cart-tooltip-label">🕒 Last Seen:</span>
+              <span class="cart-tooltip-val">${timeStr}</span>
+            </div>` : ''}
+          </div>
+        </div>
+      `;
     }
 
     function initializeMap() {
@@ -144,7 +240,7 @@ const MultiCartMap = ({
             if (!bounds) continue;
 
             const isActive = activeQuadrants.has(key);
-            const strokeColor = isActive ? "#dc2626" : "#9ca3af";
+            const strokeColor = isActive ? "#10b981" : "#9ca3af";
             const weight = isActive ? 2 : 1;
 
             L.rectangle(
@@ -167,21 +263,32 @@ const MultiCartMap = ({
         }
       }
 
-      // Add markers for all locations
+      // Add markers for all cart locations with dynamic Green/Gray pins and hover status cards
       const markers: any[] = [];
-      const cartIcon = L.divIcon({
-        className: "cart-pin-marker",
-        html: `<svg width="44" height="52" viewBox="0 0 44 52" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M22 2C12.6 2 5 9.6 5 19C5 31.5 22 50 22 50C22 50 39 31.5 39 19C39 9.6 31.4 2 22 2Z" fill="#dc2626" style="filter:drop-shadow(0 4px 5px rgba(0,0,0,0.32))"/><circle cx="22" cy="18" r="13" fill="white"/><g transform="translate(13,9) scale(0.75)" stroke="#dc2626" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M2.05 2.05h2l2.66 12.42A2 2 0 0 0 8.71 16h9.58a2 2 0 0 0 1.95-1.57l1.65-7.43H5.12" fill="none"/></g><circle cx="19" cy="24.75" r="1.6" fill="#dc2626"/><circle cx="27.25" cy="24.75" r="1.6" fill="#dc2626"/></svg>`,
-        iconSize: [44, 52],
-        iconAnchor: [22, 50],
-        popupAnchor: [0, -50],
-      });
       validLocations.forEach((loc) => {
-        const marker = L.marker([loc.lat, loc.lng], { title: loc.label, icon: cartIcon }).addTo(map);
+        const isOnline = Boolean(loc.online ?? (loc.status === 'active'));
+        const icon = createCartMarkerIcon(L, isOnline);
+        const marker = L.marker([loc.lat, loc.lng], { title: loc.label, icon }).addTo(map);
+        
+        // Hover status window tooltip directly above the pin
+        marker.bindTooltip(buildCartTooltipHtml(loc), {
+          direction: 'top',
+          offset: [0, -48],
+          opacity: 1,
+          className: 'cart-status-leaflet-tooltip'
+        });
+
+        // Click popup fallback
         marker.bindPopup(`
-          <div style="font-size: 12px;">
-            <p style="font-weight: bold; margin: 0;">${loc.label}</p>
-            <p style="margin: 4px 0 0 0; color: #666;">${loc.lat.toFixed(4)}° N, ${loc.lng.toFixed(4)}° E</p>
+          <div style="font-size: 12px; min-width: 170px; padding: 2px;">
+            <p style="font-weight: bold; margin: 0; color: #0f172a;">${loc.cartName || loc.label}</p>
+            <p style="margin: 2px 0 6px 0; color: #64748b; font-size: 11px;">Vendor: ${loc.vendorName || 'Assigned Vendor'}</p>
+            <div style="display: inline-block; font-size: 10px; font-weight: 600; padding: 2px 8px; border-radius: 999px; background: ${isOnline ? '#ecfdf5' : '#f1f5f9'}; color: ${isOnline ? '#059669' : '#64748b'}; border: 1px solid ${isOnline ? '#a7f3d0' : '#cbd5e1'}; margin-bottom: 6px;">
+              ${isOnline ? '● ACTIVE / ONLINE' : '○ INACTIVE / OFFLINE'}
+            </div>
+            <p style="margin: 2px 0 0 0; color: #475569;">📍 ${loc.lat.toFixed(4)}° N, ${loc.lng.toFixed(4)}° E</p>
+            ${loc.quadrantLabel ? `<p style="margin: 2px 0 0 0; color: #ea580c; font-weight: 600;">Area: ${loc.quadrantLabel}</p>` : ''}
+            ${loc.sales ? `<p style="margin: 2px 0 0 0; color: #10b981; font-weight: 600;">Sales: ₱${Number(loc.sales).toLocaleString()}</p>` : ''}
           </div>
         `);
         markers.push(marker);
@@ -431,23 +538,36 @@ export function LocationMonitoring() {
     ? (carts || []).filter((cart: any) => Boolean(cart.assignedCartId)).length
     : 0;
 
-  // Get all active cart locations for admin map view
+  // Get all cart locations for admin map view (showing both active and inactive with dynamic pins)
   const activeCartLocations = isAdmin 
     ? (carts || [])
-        .filter((cart: any) => cart.lastLocation?.status === 'active')
         .map((cart: any) => {
           const coords = parseCoords(cart.lastLocation?.coordinates);
           if (!coords) return null;
-          const cartLabel = cart.assignedCartName || `Cart ${cart.assignedCartId}`;
+          const cartLabel = cart.assignedCartName || (cart.assignedCartId ? `Cart ${cart.assignedCartId}` : `Cart (Vendor ${cart.vendorId})`);
           const vendorLabel = cart.vendorName || 'Unknown Vendor';
+          const online = isCartOnline(cart);
+          const isLocActive = cart.lastLocation?.status === 'active';
+          const isActive = online && isLocActive;
+          const lastSeen = getCartLastSeen(cart);
+          const quadrantLabel = cart.lastLocation ? getQuadrantLabelWithCoords(cart.lastLocation.quadrantKey, coords.lat, coords.lng) : "Unknown";
+          const sales = Number(cart.lastLocation?.sales || 0);
           return {
             lat: coords.lat,
             lng: coords.lng,
             label: `${cartLabel} - ${vendorLabel}`,
             id: cart.vendorId,
+            cartName: cartLabel,
+            vendorName: vendorLabel,
+            online: isActive,
+            status: cart.lastLocation?.status || (isActive ? 'active' : 'inactive'),
+            lastSeen: lastSeen,
+            quadrantLabel: quadrantLabel,
+            sales: sales,
+            locationText: cart.lastLocation?.location || `${coords.lat.toFixed(4)}° N, ${coords.lng.toFixed(4)}° E`,
           };
         })
-        .filter(Boolean) as Array<{ lat: number; lng: number; label: string; id?: number }>
+        .filter(Boolean) as Array<CartMapLocation>
     : [];
 
   const deploymentLocations = locationHistory.filter((loc) => loc.recordType !== "sale");
@@ -747,11 +867,21 @@ export function LocationMonitoring() {
               </div>
             )
           ) : hasLocation ? (
-            <OSMMap
-              lat={mapLat}
-              lng={mapLng}
-              label={mapLabel}
-              quadrantLabel={getQuadrantLabelWithCoords(activeLocation?.quadrantKey, mapLat, mapLng)}
+            <MultiCartMap
+              locations={[{
+                lat: mapLat,
+                lng: mapLng,
+                label: mapLabel,
+                cartName: "My Food Cart",
+                vendorName: currentUser?.name || "Vendor",
+                online: isGpsEnabled,
+                status: isGpsEnabled ? "active" : "inactive",
+                lastSeen: activeLocation?.updatedAt || activeLocation?.date || new Date().toISOString(),
+                quadrantLabel: getQuadrantLabelWithCoords(activeLocation?.quadrantKey, mapLat, mapLng),
+                sales: Number(activeLocation?.sales || 0),
+                locationText: activeLocation?.location || `${mapLat.toFixed(4)}° N, ${mapLng.toFixed(4)}° E`,
+              }]}
+              showGrid={false}
               height="h-[420px] sm:h-[520px]"
             />
           ) : (

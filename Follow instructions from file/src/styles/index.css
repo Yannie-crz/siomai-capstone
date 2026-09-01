@@ -8,11 +8,217 @@
   border: 0;
 }
 
+.cart-pin-wrapper {
+  position: relative;
+  width: 44px;
+  height: 52px;
+  cursor: pointer;
+  transition: transform 0.2s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+.cart-pin-wrapper:hover {
+  transform: scale(1.15) translateY(-4px);
+  z-index: 1000 !important;
+}
+
+.cart-pin-pulse-ring {
+  position: absolute;
+  top: 6px;
+  left: 10px;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: rgba(16, 185, 129, 0.4);
+  animation: cart-pin-pulse-anim 1.8s cubic-bezier(0.24, 0, 0.38, 1) infinite;
+  pointer-events: none;
+}
+
+@keyframes cart-pin-pulse-anim {
+  0% {
+    transform: scale(0.6);
+    opacity: 0.9;
+  }
+  70% {
+    transform: scale(2.2);
+    opacity: 0;
+  }
+  100% {
+    transform: scale(2.4);
+    opacity: 0;
+  }
+}
+
 .cart-pin-shape {
-  filter: drop-shadow(0 8px 14px rgba(127, 29, 29, 0.32));
+  filter: drop-shadow(0 8px 14px rgba(0, 0, 0, 0.28));
   transform: translateY(-2px);
 }
 
+/* Custom Floating Status Tooltip on Map Hover */
+.leaflet-tooltip.cart-status-leaflet-tooltip {
+  background: transparent !important;
+  border: none !important;
+  box-shadow: none !important;
+  padding: 0 !important;
+  pointer-events: none;
+}
+
+.leaflet-tooltip.cart-status-leaflet-tooltip::before {
+  display: none !important;
+}
+
+.cart-map-hover-card {
+  background: rgba(255, 255, 255, 0.96);
+  backdrop-filter: blur(8px);
+  border: 1px solid rgba(226, 232, 240, 0.9);
+  border-radius: 14px;
+  padding: 10px 14px;
+  box-shadow: 0 12px 28px -4px rgba(0, 0, 0, 0.18), 0 4px 10px -2px rgba(0, 0, 0, 0.08);
+  min-width: 210px;
+  max-width: 280px;
+  color: #1e293b;
+  font-family: inherit;
+  animation: tooltip-fade-in 0.15s ease-out;
+}
+
+.dark .cart-map-hover-card {
+  background: rgba(15, 23, 42, 0.95);
+  border: 1px solid rgba(51, 65, 85, 0.8);
+  box-shadow: 0 14px 30px -4px rgba(0, 0, 0, 0.5);
+  color: #f1f5f9;
+}
+
+@keyframes tooltip-fade-in {
+  from {
+    opacity: 0;
+    transform: translateY(4px) scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.cart-tooltip-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 4px;
+}
+
+.cart-tooltip-title {
+  font-weight: 700;
+  font-size: 13px;
+  line-height: 1.2;
+  color: #0f172a;
+}
+
+.dark .cart-tooltip-title {
+  color: #ffffff;
+}
+
+.cart-tooltip-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 10px;
+  font-weight: 600;
+  padding: 2px 8px;
+  border-radius: 9999px;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  flex-shrink: 0;
+}
+
+.cart-tooltip-badge.badge-online {
+  background: #ecfdf5;
+  color: #059669;
+  border: 1px solid #a7f3d0;
+}
+
+.dark .cart-tooltip-badge.badge-online {
+  background: rgba(6, 78, 59, 0.5);
+  color: #34d399;
+  border: 1px solid rgba(5, 150, 105, 0.4);
+}
+
+.cart-tooltip-badge.badge-offline {
+  background: #f1f5f9;
+  color: #64748b;
+  border: 1px solid #cbd5e1;
+}
+
+.dark .cart-tooltip-badge.badge-offline {
+  background: rgba(30, 41, 59, 0.6);
+  color: #94a3b8;
+  border: 1px solid rgba(71, 85, 105, 0.4);
+}
+
+.cart-tooltip-badge .pulse-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+}
+
+.cart-tooltip-badge.badge-online .pulse-dot {
+  background: #10b981;
+  box-shadow: 0 0 6px #10b981;
+}
+
+.cart-tooltip-badge.badge-offline .pulse-dot {
+  background: #94a3b8;
+}
+
+.cart-tooltip-vendor {
+  font-size: 11.5px;
+  color: #475569;
+  font-weight: 500;
+  margin-bottom: 6px;
+}
+
+.dark .cart-tooltip-vendor {
+  color: #94a3b8;
+}
+
+.cart-tooltip-meta {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  padding-top: 4px;
+  border-top: 1px solid #f1f5f9;
+}
+
+.dark .cart-tooltip-meta {
+  border-top: 1px solid rgba(51, 65, 85, 0.6);
+}
+
+.cart-tooltip-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 11px;
+  line-height: 1.3;
+}
+
+.cart-tooltip-label {
+  color: #64748b;
+}
+
+.dark .cart-tooltip-label {
+  color: #94a3b8;
+}
+
+.cart-tooltip-val {
+  font-weight: 500;
+  color: #334155;
+  text-align: right;
+}
+
+.dark .cart-tooltip-val {
+  color: #e2e8f0;
+}
+
+/* Sales Activity Markers */
 .sales-activity-dot {
   position: relative;
   display: block;
