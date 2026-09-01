@@ -4,6 +4,17 @@ All modifications, document builds, and system updates are tracked chronological
 
 ---
 
+### [2026-09-01 19:07:04] [DATA] Seeded 15-day rolling sales transactions for 7-Day Forecasting and Reports
+Populated 878 realistic sales records across 15 operating days (Aug 18 to Sep 1, 2026) for 14 active vendor accounts with 3-for-₱20 promo bundling and weekend seasonal demand patterns to fully power 7-Day SMA, ARIMA, and SARIMA forecasting models.
+
+**Deliverables Rebuilt:**
+- `BCD_Black_Box_and_White_Box_Test_Cases_Blank.docx` (59 KB, 2026-09-01 12:08:40)
+- `BCD_Siomai_CHAPTER_4_RESULTS_AND_DISCUSSIONS_BLANK.docx` (59 KB, 2026-09-01 12:08:39)
+- `BCD_Black_Box_and_White_Box_Test_Cases.docx` (64 KB, 2026-09-01 12:08:39)
+- `BCD_Siomai_CHAPTER_4_RESULTS_AND_DISCUSSIONS.docx` (64 KB, 2026-09-01 12:08:38)
+
+---
+
 ### [2026-09-01 17:00:25] [CODE] Added Delete button and confirmation modal for inventory items
 Implemented Delete action buttons in both mobile card view and desktop table view with a safety confirmation modal to allow administrators to permanently delete added or unwanted inventory items.
 
