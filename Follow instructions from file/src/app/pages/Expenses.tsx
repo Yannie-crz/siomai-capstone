@@ -367,10 +367,14 @@ export function Expenses() {
               </div>
               <div>
                 <label className="text-sm font-medium text-gray-600 dark:text-gray-400 block mb-1">Amount (₱)</label>
-                <input type="number" placeholder="0.00" value={form.amount}
-                  onWheel={(e) => e.currentTarget.blur()}
-                  onChange={(e) => setForm({ ...form, amount: e.target.value })}
-                  className="w-full px-3 py-2.5 rounded-xl border border-gray-200 dark:border-slate-800 bg-gray-50 dark:bg-slate-950 text-sm focus:outline-none focus:ring-2 focus:ring-orange-400" />
+                <input
+                  type="text"
+                  inputMode="decimal"
+                  placeholder="0.00"
+                  value={form.amount}
+                  onChange={(e) => setForm({ ...form, amount: e.target.value.replace(/[^0-9.]/g, '') })}
+                  className="w-full px-3 py-2.5 rounded-xl border border-gray-200 dark:border-slate-800 bg-gray-50 dark:bg-slate-950 text-sm font-medium text-gray-800 dark:text-white focus:outline-none focus:ring-2 focus:ring-orange-400"
+                />
               </div>
             </div>
             <div className="flex gap-3 mt-5">

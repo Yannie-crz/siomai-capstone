@@ -638,12 +638,13 @@ export function Settings() {
                 <div>
                   <label className={`text-sm font-medium ${isDark ? 'text-gray-400' : 'text-gray-600'} block mb-1`}>Daily Sales Target (₱)</label>
                   <input
-                    type="number"
-                    value={business.dailyTarget}
-                    onWheel={(e) => e.currentTarget.blur()}
-                    onChange={(e) => setBusiness({ ...business, dailyTarget: Number(e.target.value) })}
+                    type="text"
+                    inputMode="numeric"
+                    value={business.dailyTarget === 0 ? "" : business.dailyTarget}
+                    placeholder="0"
+                    onChange={(e) => setBusiness({ ...business, dailyTarget: Number(e.target.value.replace(/[^0-9]/g, '')) || 0 })}
                     disabled={businessLoading}
-                    className={`w-full px-3 py-2.5 rounded-xl border ${isDark ? 'border-slate-800 bg-slate-800 text-white' : 'border-gray-200 bg-gray-50 text-gray-800'} text-sm focus:outline-none focus:ring-2 ${isDark ? 'focus:ring-orange-500' : 'focus:ring-orange-400'}`}
+                    className={`w-full px-3 py-2.5 rounded-xl border ${isDark ? 'border-slate-800 bg-slate-800 text-white' : 'border-gray-200 bg-gray-50 text-gray-800'} text-sm font-medium focus:outline-none focus:ring-2 ${isDark ? 'focus:ring-orange-500' : 'focus:ring-orange-400'}`}
                   />
                 </div>
               </div>
@@ -669,13 +670,12 @@ export function Settings() {
                   <div className="flex-1">
                     <label className={`text-sm font-medium ${isDark ? 'text-gray-400' : 'text-gray-600'} block mb-1`}>Add number of carts</label>
                     <input
-                      type="number"
-                      min={1}
-                      max={50}
-                      value={cartCountToAdd}
-                      onWheel={(e) => e.currentTarget.blur()}
-                      onChange={(e) => setCartCountToAdd(Number(e.target.value))}
-                      className={`w-full px-3 py-2.5 rounded-xl border ${isDark ? 'border-slate-800 bg-slate-800 text-white' : 'border-gray-200 bg-gray-50 text-gray-800'} text-sm focus:outline-none focus:ring-2 ${isDark ? 'focus:ring-orange-500' : 'focus:ring-orange-400'}`}
+                      type="text"
+                      inputMode="numeric"
+                      value={cartCountToAdd === 0 ? "" : cartCountToAdd}
+                      placeholder="1"
+                      onChange={(e) => setCartCountToAdd(Math.min(50, Math.max(0, Number(e.target.value.replace(/[^0-9]/g, '')) || 0)))}
+                      className={`w-full px-3 py-2.5 rounded-xl border ${isDark ? 'border-slate-800 bg-slate-800 text-white' : 'border-gray-200 bg-gray-50 text-gray-800'} text-sm font-medium focus:outline-none focus:ring-2 ${isDark ? 'focus:ring-orange-500' : 'focus:ring-orange-400'}`}
                     />
                   </div>
                   <button

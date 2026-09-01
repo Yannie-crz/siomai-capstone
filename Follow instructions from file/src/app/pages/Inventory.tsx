@@ -93,9 +93,9 @@ export function Inventory() {
     if (typeof window === "undefined") return "cards";
     return (localStorage.getItem("bcd_mobile_view") as "cards" | "table") || "cards";
   });
-  const [newItem, setNewItem] = useState({
-    name: "", category: "siomai", beginningStock: 0,
-    currentStock: 0, reorderLevel: 0, unit: "pcs", price: 0,
+  const [newItem, setNewItem] = useState<Record<string, any>>({
+    name: "", category: "siomai", beginningStock: "",
+    currentStock: "", reorderLevel: "", unit: "pcs", price: "",
     manufacturingDate: "", expirationDate: "", releasedDate: "",
   });
 
@@ -169,7 +169,13 @@ export function Inventory() {
 
   const saveEdit = async (id: number) => {
     try {
-      await updateInventory(id, editValues);
+      const sanitized = {
+        ...editValues,
+        currentStock: Number(editValues.currentStock) || 0,
+        reorderLevel: Number(editValues.reorderLevel) || 0,
+        price: Number(editValues.price) || 0,
+      };
+      await updateInventory(id, sanitized);
       setEditId(null);
       setSaveToast("Item updated successfully!");
       setTimeout(() => setSaveToast(null), 3000);
@@ -191,10 +197,26 @@ export function Inventory() {
 
   const addItem = () => {
     (async () => {
-      const saved = await addInventory(newItem);
+      const payload: any = {
+        name: String(newItem.name || '').trim(),
+        category: newItem.category || 'siomai',
+        beginningStock: Number(newItem.beginningStock) || 0,
+        currentStock: Number(newItem.currentStock) || 0,
+        reorderLevel: Number(newItem.reorderLevel) || 0,
+        unit: newItem.unit || 'pcs',
+        price: Number(newItem.price) || 0,
+        manufacturingDate: newItem.manufacturingDate || null,
+        expirationDate: newItem.expirationDate || null,
+        releasedDate: newItem.releasedDate || null,
+      };
+      const saved = await addInventory(payload);
       if (saved) {
         setShowAddModal(false);
-        setNewItem({ name: "", category: "siomai", beginningStock: 0, currentStock: 0, reorderLevel: 0, unit: "pcs", price: 0, manufacturingDate: "", expirationDate: "", releasedDate: "" });
+        setNewItem({
+          name: "", category: "siomai", beginningStock: "",
+          currentStock: "", reorderLevel: "", unit: "pcs", price: "",
+          manufacturingDate: "", expirationDate: "", releasedDate: ""
+        });
       }
     })();
   };
@@ -369,7 +391,14 @@ export function Inventory() {
                     <div>
                       <p className="text-[11px] text-gray-400 dark:text-gray-500">Current</p>
                       {isEditing ? (
-                        <input type="number" value={editValues.currentStock} onWheel={(e) => e.currentTarget.blur()} onChange={(e) => setEditValues({ ...editValues, currentStock: Number(e.target.value) })} className="mt-1 w-full px-2 py-1.5 rounded-lg border border-orange-300 text-sm focus:outline-none focus:ring-2 focus:ring-orange-400" />
+                        <input
+                          type="text"
+                          inputMode="numeric"
+                          value={editValues.currentStock === undefined || editValues.currentStock === 0 ? "" : editValues.currentStock}
+                          placeholder="0"
+                          onChange={(e) => setEditValues({ ...editValues, currentStock: Number(e.target.value.replace(/[^0-9]/g, '')) || 0 })}
+                          className="mt-1 w-full px-2 py-1.5 rounded-lg border border-orange-300 text-sm focus:outline-none focus:ring-2 focus:ring-orange-400 font-medium"
+                        />
                       ) : (
                         <div className="mt-1">
                           <span className={`text-sm font-medium ${isLowStockItem(item) ? "text-red-600" : "text-gray-800 dark:text-white"}`}>{item.currentStock}</span>
@@ -382,7 +411,14 @@ export function Inventory() {
                     <div>
                       <p className="text-[11px] text-gray-400 dark:text-gray-500">Reorder</p>
                       {isEditing ? (
-                        <input type="number" value={editValues.reorderLevel} onWheel={(e) => e.currentTarget.blur()} onChange={(e) => setEditValues({ ...editValues, reorderLevel: Number(e.target.value) })} className="mt-1 w-full px-2 py-1.5 rounded-lg border border-orange-300 text-sm focus:outline-none focus:ring-2 focus:ring-orange-400" />
+                        <input
+                          type="text"
+                          inputMode="numeric"
+                          value={editValues.reorderLevel === undefined || editValues.reorderLevel === 0 ? "" : editValues.reorderLevel}
+                          placeholder="0"
+                          onChange={(e) => setEditValues({ ...editValues, reorderLevel: Number(e.target.value.replace(/[^0-9]/g, '')) || 0 })}
+                          className="mt-1 w-full px-2 py-1.5 rounded-lg border border-orange-300 text-sm focus:outline-none focus:ring-2 focus:ring-orange-400 font-medium"
+                        />
                       ) : (
                         <p className="mt-1 text-sm text-gray-800 dark:text-white">{item.reorderLevel}</p>
                       )}
@@ -394,7 +430,14 @@ export function Inventory() {
                     <div>
                       <p className="text-[11px] text-gray-400 dark:text-gray-500">Unit Price</p>
                       {isEditing ? (
-                        <input type="number" value={editValues.price} onWheel={(e) => e.currentTarget.blur()} onChange={(e) => setEditValues({ ...editValues, price: Number(e.target.value) })} className="mt-1 w-full px-2 py-1.5 rounded-lg border border-orange-300 text-sm focus:outline-none focus:ring-2 focus:ring-orange-400" />
+                        <input
+                          type="text"
+                          inputMode="numeric"
+                          value={editValues.price === undefined || editValues.price === 0 ? "" : editValues.price}
+                          placeholder="0"
+                          onChange={(e) => setEditValues({ ...editValues, price: Number(e.target.value.replace(/[^0-9.]/g, '')) || 0 })}
+                          className="mt-1 w-full px-2 py-1.5 rounded-lg border border-orange-300 text-sm focus:outline-none focus:ring-2 focus:ring-orange-400 font-medium"
+                        />
                       ) : (
                         <p className="mt-1 text-sm text-gray-800 dark:text-white">₱{item.price}/{item.unit}</p>
                       )}
@@ -516,7 +559,14 @@ export function Inventory() {
                     <td className="px-4 py-3 text-sm text-gray-600 dark:text-gray-400">{item.beginningStock}</td>
                     <td className="px-4 py-3">
                       {isEditing ? (
-                        <input type="number" value={editValues.currentStock} onWheel={(e) => e.currentTarget.blur()} onChange={(e) => setEditValues({ ...editValues, currentStock: Number(e.target.value) })} className="w-20 px-2 py-1 rounded-lg border border-orange-300 text-sm focus:outline-none focus:ring-2 focus:ring-orange-400" />
+                        <input
+                          type="text"
+                          inputMode="numeric"
+                          value={editValues.currentStock === undefined || editValues.currentStock === 0 ? "" : editValues.currentStock}
+                          placeholder="0"
+                          onChange={(e) => setEditValues({ ...editValues, currentStock: Number(e.target.value.replace(/[^0-9]/g, '')) || 0 })}
+                          className="w-20 px-2 py-1 rounded-lg border border-orange-300 text-sm focus:outline-none focus:ring-2 focus:ring-orange-400 font-medium"
+                        />
                       ) : (
                         <div>
                           <span className={`text-sm font-medium ${isLowStockItem(item) ? "text-red-600" : "text-gray-800 dark:text-white"}`}>{item.currentStock}</span>
@@ -528,14 +578,28 @@ export function Inventory() {
                     </td>
                     <td className="px-4 py-3">
                       {isEditing ? (
-                        <input type="number" value={editValues.reorderLevel} onWheel={(e) => e.currentTarget.blur()} onChange={(e) => setEditValues({ ...editValues, reorderLevel: Number(e.target.value) })} className="w-20 px-2 py-1 rounded-lg border border-orange-300 text-sm focus:outline-none focus:ring-2 focus:ring-orange-400" />
+                        <input
+                          type="text"
+                          inputMode="numeric"
+                          value={editValues.reorderLevel === undefined || editValues.reorderLevel === 0 ? "" : editValues.reorderLevel}
+                          placeholder="0"
+                          onChange={(e) => setEditValues({ ...editValues, reorderLevel: Number(e.target.value.replace(/[^0-9]/g, '')) || 0 })}
+                          className="w-20 px-2 py-1 rounded-lg border border-orange-300 text-sm focus:outline-none focus:ring-2 focus:ring-orange-400 font-medium"
+                        />
                       ) : (
                         <span className="text-sm text-gray-600 dark:text-gray-400">{item.reorderLevel}</span>
                       )}
                     </td>
                     <td className="px-4 py-3">
                       {isEditing ? (
-                        <input type="number" value={editValues.price} onWheel={(e) => e.currentTarget.blur()} onChange={(e) => setEditValues({ ...editValues, price: Number(e.target.value) })} className="w-20 px-2 py-1 rounded-lg border border-orange-300 text-sm focus:outline-none focus:ring-2 focus:ring-orange-400" />
+                        <input
+                          type="text"
+                          inputMode="numeric"
+                          value={editValues.price === undefined || editValues.price === 0 ? "" : editValues.price}
+                          placeholder="0"
+                          onChange={(e) => setEditValues({ ...editValues, price: Number(e.target.value.replace(/[^0-9.]/g, '')) || 0 })}
+                          className="w-20 px-2 py-1 rounded-lg border border-orange-300 text-sm focus:outline-none focus:ring-2 focus:ring-orange-400 font-medium"
+                        />
                       ) : (
                         <span className="text-sm text-gray-600 dark:text-gray-400">₱{item.price}/{item.unit}</span>
                       )}
@@ -629,20 +693,28 @@ export function Inventory() {
               {[
                 { label: "Item Name", key: "name", type: "text", placeholder: "e.g. Pork Siomai" },
                 { label: "Unit", key: "unit", type: "text", placeholder: "e.g. pcs, packs" },
-                { label: "Beginning Stock", key: "beginningStock", type: "number", placeholder: "0" },
-                { label: "Current Stock", key: "currentStock", type: "number", placeholder: "0" },
-                { label: "Reorder Level", key: "reorderLevel", type: "number", placeholder: "0" },
-                { label: "Unit Price (₱)", key: "price", type: "number", placeholder: "0" },
+                { label: "Beginning Stock", key: "beginningStock", type: "numeric", placeholder: "e.g. 200" },
+                { label: "Current Stock", key: "currentStock", type: "numeric", placeholder: "e.g. 180" },
+                { label: "Reorder Level", key: "reorderLevel", type: "numeric", placeholder: "e.g. 20" },
+                { label: "Unit Price (₱)", key: "price", type: "numeric", placeholder: "e.g. 8" },
               ].map((field) => (
                 <div key={field.key}>
                   <label className="text-sm font-medium text-gray-600 dark:text-gray-400 block mb-1">{field.label}</label>
                   <input
-                    type={field.type}
+                    type="text"
+                    inputMode={field.type === "numeric" ? "numeric" : undefined}
                     placeholder={field.placeholder}
-                    value={(newItem as Record<string, string | number>)[field.key]}
-                    onWheel={field.type === "number" ? (e) => (e.target as HTMLInputElement).blur() : undefined}
-                    onChange={(e) => setNewItem({ ...newItem, [field.key]: field.type === "number" ? Number(e.target.value) : e.target.value })}
-                    className="w-full px-3 py-2.5 rounded-xl border border-gray-200 dark:border-slate-800 bg-gray-50 dark:bg-slate-950 text-sm focus:outline-none focus:ring-2 focus:ring-orange-400"
+                    value={newItem[field.key] ?? ""}
+                    onChange={(e) => {
+                      const val = e.target.value;
+                      if (field.type === "numeric") {
+                        const clean = field.key === "price" ? val.replace(/[^0-9.]/g, '') : val.replace(/[^0-9]/g, '');
+                        setNewItem({ ...newItem, [field.key]: clean });
+                      } else {
+                        setNewItem({ ...newItem, [field.key]: val });
+                      }
+                    }}
+                    className="w-full px-3 py-2.5 rounded-xl border border-gray-200 dark:border-slate-800 bg-gray-50 dark:bg-slate-950 text-sm font-medium text-gray-800 dark:text-white focus:outline-none focus:ring-2 focus:ring-orange-400"
                   />
                 </div>
               ))}

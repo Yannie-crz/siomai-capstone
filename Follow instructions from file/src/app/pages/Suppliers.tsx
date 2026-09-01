@@ -384,12 +384,12 @@ export function Suppliers() {
                     {showPO.products.map((p) => <option key={p} value={p}>{p}</option>)}
                   </select>
                   <input
-                    type="number"
+                    type="text"
+                    inputMode="numeric"
                     placeholder="Qty"
                     value={item.qty || ""}
-                    onWheel={(e) => e.currentTarget.blur()}
-                    onChange={(e) => { const n = [...poItems]; n[idx].qty = Number(e.target.value); setPoItems(n); }}
-                    className="w-20 px-3 py-2 rounded-xl border border-gray-200 dark:border-slate-800 bg-gray-50 dark:bg-slate-950 text-sm focus:outline-none focus:ring-2 focus:ring-orange-400"
+                    onChange={(e) => { const n = [...poItems]; n[idx].qty = Number(e.target.value.replace(/[^0-9]/g, '')) || 0; setPoItems(n); }}
+                    className="w-20 px-3 py-2 rounded-xl border border-gray-200 dark:border-slate-800 bg-gray-50 dark:bg-slate-950 text-sm font-medium text-gray-800 dark:text-white focus:outline-none focus:ring-2 focus:ring-orange-400"
                   />
                   {poItems.length > 1 && (
                     <button onClick={() => setPoItems(poItems.filter((_, i) => i !== idx))} className="p-2 text-gray-400 dark:text-gray-500 hover:text-red-500">

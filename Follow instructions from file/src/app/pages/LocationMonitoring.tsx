@@ -1095,17 +1095,25 @@ export function LocationMonitoring() {
               <div className="grid grid-cols-2 gap-3">
                 <div>
                   <label className="text-sm font-medium text-gray-600 dark:text-gray-400 block mb-1">Latitude</label>
-                  <input type="number" step="0.0001" value={form.lat}
-                    onWheel={(e) => e.currentTarget.blur()}
-                    onChange={(e) => setForm({ ...form, lat: e.target.value })}
-                    className="w-full px-3 py-2.5 rounded-xl border border-gray-200 dark:border-slate-800 bg-gray-50 dark:bg-slate-950 text-sm focus:outline-none focus:ring-2 focus:ring-orange-400" />
+                  <input
+                    type="text"
+                    inputMode="decimal"
+                    placeholder="10.6676"
+                    value={form.lat}
+                    onChange={(e) => setForm({ ...form, lat: e.target.value.replace(/[^0-9.-]/g, '') })}
+                    className="w-full px-3 py-2.5 rounded-xl border border-gray-200 dark:border-slate-800 bg-gray-50 dark:bg-slate-950 text-sm font-medium text-gray-800 dark:text-white focus:outline-none focus:ring-2 focus:ring-orange-400"
+                  />
                 </div>
                 <div>
                   <label className="text-sm font-medium text-gray-600 dark:text-gray-400 block mb-1">Longitude</label>
-                  <input type="number" step="0.0001" value={form.lng}
-                    onWheel={(e) => e.currentTarget.blur()}
-                    onChange={(e) => setForm({ ...form, lng: e.target.value })}
-                    className="w-full px-3 py-2.5 rounded-xl border border-gray-200 dark:border-slate-800 bg-gray-50 dark:bg-slate-950 text-sm focus:outline-none focus:ring-2 focus:ring-orange-400" />
+                  <input
+                    type="text"
+                    inputMode="decimal"
+                    placeholder="122.9456"
+                    value={form.lng}
+                    onChange={(e) => setForm({ ...form, lng: e.target.value.replace(/[^0-9.-]/g, '') })}
+                    className="w-full px-3 py-2.5 rounded-xl border border-gray-200 dark:border-slate-800 bg-gray-50 dark:bg-slate-950 text-sm font-medium text-gray-800 dark:text-white focus:outline-none focus:ring-2 focus:ring-orange-400"
+                  />
                 </div>
               </div>
               <div>
@@ -1115,10 +1123,14 @@ export function LocationMonitoring() {
               </div>
               <div>
                 <label className="text-sm font-medium text-gray-600 dark:text-gray-400 block mb-1">Daily Sales (₱)</label>
-                <input type="number" placeholder="0" value={form.sales}
-                  onWheel={(e) => e.currentTarget.blur()}
-                  onChange={(e) => setForm({ ...form, sales: e.target.value })}
-                  className="w-full px-3 py-2.5 rounded-xl border border-gray-200 dark:border-slate-800 bg-gray-50 dark:bg-slate-950 text-sm focus:outline-none focus:ring-2 focus:ring-orange-400" />
+                <input
+                  type="text"
+                  inputMode="numeric"
+                  placeholder="0"
+                  value={form.sales}
+                  onChange={(e) => setForm({ ...form, sales: e.target.value.replace(/[^0-9.]/g, '') })}
+                  className="w-full px-3 py-2.5 rounded-xl border border-gray-200 dark:border-slate-800 bg-gray-50 dark:bg-slate-950 text-sm font-medium text-gray-800 dark:text-white focus:outline-none focus:ring-2 focus:ring-orange-400"
+                />
               </div>
               <button
                 onClick={() => {

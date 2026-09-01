@@ -971,8 +971,8 @@ export function Sales() {
                 <div className="flex items-center gap-2">
                   <button
                     type="button"
-                    onClick={() => setQty(Math.max(1, qty - 1))}
-                    className="w-9 h-9 rounded-xl bg-gray-100 dark:bg-slate-800 hover:bg-gray-200 flex items-center justify-center text-gray-700 dark:text-gray-300 font-bold text-lg"
+                    onClick={() => setQty(Math.max(1, (Number(qty) || 1) - 1))}
+                    className="w-10 h-10 rounded-xl bg-gray-100 dark:bg-slate-800 hover:bg-gray-200 dark:hover:bg-slate-700 flex items-center justify-center text-gray-700 dark:text-gray-300 font-bold text-lg transition-colors"
                   >
                     −
                   </button>
@@ -980,15 +980,29 @@ export function Sales() {
                     type="number"
                     min={1}
                     max={MAX_QTY_PER_ITEM}
-                    value={qty}
+                    value={qty === 0 ? "" : qty}
+                    placeholder="1"
                     onWheel={(e) => e.currentTarget.blur()}
-                    onChange={(e) => setQty(Math.min(MAX_QTY_PER_ITEM, Math.max(1, Number(e.target.value) || 1)))}
-                    className="flex-1 px-3 py-2.5 rounded-xl border border-gray-200 dark:border-slate-800 bg-gray-50 dark:bg-slate-950 text-sm text-center focus:outline-none focus:ring-2 focus:ring-orange-400"
+                    onChange={(e) => {
+                      const val = e.target.value;
+                      if (val === "") {
+                        setQty(0);
+                      } else {
+                        const num = parseInt(val, 10);
+                        if (!isNaN(num)) {
+                          setQty(Math.min(MAX_QTY_PER_ITEM, Math.max(0, num)));
+                        }
+                      }
+                    }}
+                    onBlur={() => {
+                      if (!qty || Number(qty) < 1) setQty(1);
+                    }}
+                    className="flex-1 px-3 py-2.5 rounded-xl border border-gray-200 dark:border-slate-800 bg-gray-50 dark:bg-slate-950 text-sm text-center font-bold text-gray-800 dark:text-white focus:outline-none focus:ring-2 focus:ring-orange-400"
                   />
                   <button
                     type="button"
-                    onClick={() => setQty(qty + 1)}
-                    className="w-9 h-9 rounded-xl bg-gray-100 dark:bg-slate-800 hover:bg-gray-200 flex items-center justify-center text-gray-700 dark:text-gray-300 font-bold text-lg"
+                    onClick={() => setQty(Math.min(MAX_QTY_PER_ITEM, (Number(qty) || 0) + 1))}
+                    className="w-10 h-10 rounded-xl bg-gray-100 dark:bg-slate-800 hover:bg-gray-200 dark:hover:bg-slate-700 flex items-center justify-center text-gray-700 dark:text-gray-300 font-bold text-lg transition-colors"
                   >
                     +
                   </button>
