@@ -4,6 +4,20 @@ All modifications, document builds, and system updates are tracked chronological
 
 ---
 
+### [2026-09-01 16:23:57] [CODE] Removed duplicate inventory item ID 28 and added server-level duplicate name guard
+Deleted extraneous duplicate Pork Siomai record (ID: 28) from Supabase and enhanced /api/inventory POST and PUT endpoints with case-insensitive unique name validation to permanently block duplicate item entries.
+
+**Files Touched:**
+- `Follow instructions from file/server/index.js` (Staged: M)
+
+**Deliverables Rebuilt:**
+- `BCD_Black_Box_and_White_Box_Test_Cases_Blank.docx` (59 KB, 2026-09-01 12:08:40)
+- `BCD_Siomai_CHAPTER_4_RESULTS_AND_DISCUSSIONS_BLANK.docx` (59 KB, 2026-09-01 12:08:39)
+- `BCD_Black_Box_and_White_Box_Test_Cases.docx` (64 KB, 2026-09-01 12:08:39)
+- `BCD_Siomai_CHAPTER_4_RESULTS_AND_DISCUSSIONS.docx` (64 KB, 2026-09-01 12:08:38)
+
+---
+
 ### [2026-09-01 12:09:12] [DOCS] Recompiled Qase.io Manual Testing CSV and Chapter 4 Word documents
 Re-exported BCD_Siomai_Manual_Test_Cases_Qase.csv (86 cases, 26 columns) with unchanged suite IDs and names so no manual suite reorganization is needed in Qase.io.
 

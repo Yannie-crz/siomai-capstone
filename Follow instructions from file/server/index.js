@@ -923,9 +923,23 @@ app.get('/api/inventory', requireAuth, async (req, res) => {
 app.post('/api/inventory', requireAuth, async (req, res) => {
   if (req.user.role !== 'admin') return res.status(403).json({ error: 'Admin only' });
   const { name, category, beginningStock, currentStock, reorderLevel, unit, price, manufacturingDate, expirationDate, releasedDate } = req.body;
+  if (!name || typeof name !== 'string' || !name.trim()) {
+    return res.status(400).json({ error: 'Product name is required' });
+  }
+  const cleanName = name.trim();
   try {
+    const { data: existing, error: checkErr } = await supabase
+      .from('inventory')
+      .select('id, name')
+      .ilike('name', cleanName)
+      .limit(1);
+    if (checkErr) throw checkErr;
+    if (existing && existing.length > 0) {
+      return res.status(400).json({ error: `An item named "${cleanName}" already exists in inventory` });
+    }
+
     const dbPayload = {
-      name,
+      name: cleanName,
       category,
       beginning_stock: Number(beginningStock) || 0,
       current_stock: Number(currentStock) || 0,
@@ -974,16 +988,34 @@ app.put('/api/inventory/:id', requireAuth, async (req, res) => {
   const id = parseInt(req.params.id);
   const { name, category, beginningStock, currentStock, reorderLevel, unit, price, manufacturingDate, expirationDate, releasedDate } = req.body;
   
-  const updatePayload = {};
-  if (name !== undefined) updatePayload.name = name;
-  if (category !== undefined) updatePayload.category = category;
-  if (beginningStock !== undefined) updatePayload.beginning_stock = Number(beginningStock);
-  if (currentStock !== undefined) updatePayload.current_stock = Number(currentStock);
-  if (reorderLevel !== undefined) updatePayload.reorder_level = Number(reorderLevel);
-  if (unit !== undefined) updatePayload.unit = unit;
-  if (price !== undefined) updatePayload.price = Number(price);
+  if (name !== undefined && (typeof name !== 'string' || !name.trim())) {
+    return res.status(400).json({ error: 'Product name cannot be empty' });
+  }
 
   try {
+    if (name !== undefined) {
+      const cleanName = name.trim();
+      const { data: existing, error: checkErr } = await supabase
+        .from('inventory')
+        .select('id, name')
+        .ilike('name', cleanName)
+        .neq('id', id)
+        .limit(1);
+      if (checkErr) throw checkErr;
+      if (existing && existing.length > 0) {
+        return res.status(400).json({ error: `An item named "${cleanName}" already exists in inventory` });
+      }
+    }
+
+    const updatePayload = {};
+    if (name !== undefined) updatePayload.name = name.trim();
+    if (category !== undefined) updatePayload.category = category;
+    if (beginningStock !== undefined) updatePayload.beginning_stock = Number(beginningStock);
+    if (currentStock !== undefined) updatePayload.current_stock = Number(currentStock);
+    if (reorderLevel !== undefined) updatePayload.reorder_level = Number(reorderLevel);
+    if (unit !== undefined) updatePayload.unit = unit;
+    if (price !== undefined) updatePayload.price = Number(price);
+
     let data = null;
     if (Object.keys(updatePayload).length > 0) {
       const resDb = await supabase
