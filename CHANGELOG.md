@@ -4,6 +4,31 @@ All modifications, document builds, and system updates are tracked chronological
 
 ---
 
+### [2026-09-01 19:39:25] [DOCS] Rebuilt and synchronized all Word documentation and blank evaluation templates in Siomai_Files
+Re-rendered Chapter 4, Blank Evaluation, Black/White-Box Test Cases, and Use Case Scenario Word documents to align with updated real-time duplicate alert banner, item deletion safety modal, and 15-minute GPS inactivity auto-turnoff.
+
+**Files Touched:**
+- `HANGELOG.md` (Staged: M)
+
+**Deliverables Rebuilt:**
+- `BCD_Siomai_Use_Case_Scenarios.docx` (48 KB, 2026-09-01 19:39:02)
+- `BCD_Black_Box_and_White_Box_Test_Cases_Blank.docx` (59 KB, 2026-09-01 19:39:02)
+- `BCD_Siomai_CHAPTER_4_RESULTS_AND_DISCUSSIONS_BLANK.docx` (59 KB, 2026-09-01 19:39:01)
+- `BCD_Black_Box_and_White_Box_Test_Cases.docx` (64 KB, 2026-09-01 19:39:00)
+
+---
+
+### [2026-09-01 19:35:56] [QA] Exported refreshed Qase.io CSV with updated duplicate guard, deletion, and GPS inactivity test cases
+Generated updated BCD_Siomai_Manual_Test_Cases_Qase.csv (86 test cases across 5 original suites) including real-time duplicate product alert banners, item deletion confirmation modals, and 15-minute GPS inactivity auto-turnoff.
+
+**Deliverables Rebuilt:**
+- `BCD_Black_Box_and_White_Box_Test_Cases_Blank.docx` (58 KB, 2026-09-01 19:34:06)
+- `BCD_Black_Box_and_White_Box_Test_Cases.docx` (60 KB, 2026-09-01 19:34:06)
+- `BCD_Siomai_Manual_Test_Cases_Qase.csv` (66 KB, 2026-09-01 19:33:58)
+- `BCD_Siomai_CHAPTER_4_RESULTS_AND_DISCUSSIONS_BLANK.docx` (59 KB, 2026-09-01 12:08:39)
+
+---
+
 ### [2026-09-01 19:28:26] [CODE] Implemented 15-minute GPS inactivity auto-turnoff and logout offline status sync
 Added client-side inactivity watcher to turn off live GPS tracking after 15 minutes of vendor idle time, automatically broadcast offline status to the server, and updated session logout to cleanly mark vendor location as inactive.
 
