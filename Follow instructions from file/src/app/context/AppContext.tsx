@@ -612,6 +612,10 @@ export function AppProvider({ children }: { children: ReactNode }) {
       throw new Error(errJson.error || `HTTP ${res.status}: Failed to add item`);
     }
     const saved = await res.json();
+    setInventory((prev) => {
+      const exists = prev.some((p) => p.id === saved.id);
+      return exists ? prev.map((p) => p.id === saved.id ? saved : p) : [...prev, saved];
+    });
     return saved;
   };
 

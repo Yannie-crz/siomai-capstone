@@ -208,53 +208,56 @@ export function Inventory() {
     (async () => { await updateInventory(item.id, { currentStock: item.currentStock + suggested }); })();
   };
 
-  const addItem = () => {
-    (async () => {
-      const trimmedName = String(newItem.name || '').trim();
-      if (!trimmedName) {
-        setAddError("Please enter an item name.");
-        return;
-      }
+  const [isSubmitting, setIsSubmitting] = useState(false);
 
-      // Check for existing duplicate item name (case-insensitive)
-      const existing = inventory.find(
-        (i) => i.name.trim().toLowerCase() === trimmedName.toLowerCase()
-      );
-      if (existing) {
-        setAddError(`An item named "${trimmedName}" already exists in the inventory.`);
-        return;
-      }
+  const addItem = async () => {
+    const trimmedName = String(newItem.name || '').trim();
+    if (!trimmedName) {
+      setAddError("Please enter an item name.");
+      return;
+    }
 
-      const payload: any = {
-        name: trimmedName,
-        category: newItem.category || 'siomai',
-        beginningStock: Number(newItem.beginningStock) || 0,
-        currentStock: Number(newItem.currentStock) || 0,
-        reorderLevel: Number(newItem.reorderLevel) || 0,
-        unit: newItem.unit || 'pcs',
-        price: Number(newItem.price) || 0,
-        manufacturingDate: newItem.manufacturingDate || null,
-        expirationDate: newItem.expirationDate || null,
-        releasedDate: newItem.releasedDate || null,
-      };
+    // Check for existing duplicate item name (case-insensitive)
+    const existing = inventory.find(
+      (i) => i.name.trim().toLowerCase() === trimmedName.toLowerCase()
+    );
+    if (existing) {
+      setAddError(`An item named "${trimmedName}" already exists in the inventory.`);
+      return;
+    }
 
-      try {
-        const saved = await addInventory(payload);
-        if (saved) {
-          setShowAddModal(false);
-          setAddError(null);
-          setSaveToast(`✓ "${trimmedName}" added successfully!`);
-          setTimeout(() => setSaveToast(null), 3000);
-          setNewItem({
-            name: "", category: "siomai", beginningStock: "",
-            currentStock: "", reorderLevel: "", unit: "pcs", price: "",
-            manufacturingDate: "", expirationDate: "", releasedDate: ""
-          });
-        }
-      } catch (err: any) {
-        setAddError(err.message || `An item named "${trimmedName}" already exists in the inventory.`);
+    const payload: any = {
+      name: trimmedName,
+      category: newItem.category || 'siomai',
+      beginningStock: Number(newItem.beginningStock) || 0,
+      currentStock: Number(newItem.currentStock) || 0,
+      reorderLevel: Number(newItem.reorderLevel) || 0,
+      unit: newItem.unit || 'pcs',
+      price: Number(newItem.price) || 0,
+      manufacturingDate: newItem.manufacturingDate || null,
+      expirationDate: newItem.expirationDate || null,
+      releasedDate: newItem.releasedDate || null,
+    };
+
+    setIsSubmitting(true);
+    try {
+      const saved = await addInventory(payload);
+      if (saved) {
+        setShowAddModal(false);
+        setAddError(null);
+        setSaveToast(`✓ "${trimmedName}" added successfully!`);
+        setTimeout(() => setSaveToast(null), 3000);
+        setNewItem({
+          name: "", category: "siomai", beginningStock: "",
+          currentStock: "", reorderLevel: "", unit: "pcs", price: "",
+          manufacturingDate: "", expirationDate: "", releasedDate: ""
+        });
       }
-    })();
+    } catch (err: any) {
+      setAddError(err.message || `An item named "${trimmedName}" already exists in the inventory.`);
+    } finally {
+      setIsSubmitting(false);
+    }
   };
 
   const getSuggestion = (item: InventoryItem) => {
@@ -834,7 +837,13 @@ export function Inventory() {
             </div>
             <div className="flex gap-3 mt-5">
               <button onClick={() => setShowAddModal(false)} className="flex-1 py-2.5 rounded-xl border border-gray-200 dark:border-slate-800 text-sm font-medium text-gray-600 dark:text-gray-400 hover:bg-gray-50 dark:hover:bg-slate-800 dark:bg-slate-950">Cancel</button>
-              <button onClick={addItem} disabled={!newItem.name} className="flex-1 py-2.5 rounded-xl bg-orange-500 hover:bg-orange-600 disabled:opacity-50 text-white text-sm font-medium">Add Item</button>
+              <button
+                onClick={addItem}
+                disabled={!String(newItem.name || '').trim() || isSubmitting}
+                className="flex-1 py-2.5 rounded-xl bg-orange-500 hover:bg-orange-600 disabled:opacity-50 text-white text-sm font-medium transition-all"
+              >
+                {isSubmitting ? "Adding..." : "Add Item"}
+              </button>
             </div>
           </div>
         </div>
