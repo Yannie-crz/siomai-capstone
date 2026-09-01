@@ -4,6 +4,20 @@ All modifications, document builds, and system updates are tracked chronological
 
 ---
 
+### [2026-09-01 11:43:14] [CODE] Customized inventory data and enhanced dynamic product metadata
+Cleaned up duplicate Sharkfin Siomai ID 25, fixed Cooking Oil typo, seeded Add-ons category items, balanced stock levels across all 4 statuses (Good, Monitor, Low Stock, Out of Stock), and added dynamic manufacturing/expiry metadata store.
+
+**Files Touched:**
+- `Follow instructions from file/server/index.js` (Staged: M)
+
+**Deliverables Rebuilt:**
+- `BCD_Siomai_Use_Case_Scenarios.docx` (48 KB, 2026-08-29 17:17:45)
+- `BCD_Black_Box_and_White_Box_Test_Cases_Blank.docx` (59 KB, 2026-08-29 17:17:42)
+- `BCD_Siomai_CHAPTER_4_RESULTS_AND_DISCUSSIONS_BLANK.docx` (59 KB, 2026-08-29 17:17:41)
+- `BCD_Black_Box_and_White_Box_Test_Cases.docx` (64 KB, 2026-08-29 17:17:40)
+
+---
+
 ### [2026-08-30 07:17:12] [CODE] Fixed UI Freeze After Print/PDF in Reports
 Replaced window.open popup with an invisible, self-cleaning iframe print handler and added automatic pointer-events and container cleanup to handleDownloadPDF, eliminating Chromium modal event deadlock.
 

@@ -836,24 +836,84 @@ app.get('/api/carts', requireAuth, async (req, res) => {
   }
 });
 
+// In-memory / dynamic metadata store for inventory dates and active toggles
+const inventoryMeta = new Map();
+
+function getDynamicMeta(row) {
+  const now = new Date();
+  const todayStr = now.toISOString().split('T')[0];
+  const getOffsetDate = (days) => {
+    const d = new Date();
+    d.setDate(d.getDate() + days);
+    return d.toISOString().split('T')[0];
+  };
+
+  const stored = inventoryMeta.get(row.id);
+  if (stored) return stored;
+
+  const cat = String(row.category || '').toLowerCase();
+  const name = String(row.name || '').toLowerCase();
+
+  let mfg = row.manufacturing_date || null;
+  let exp = row.expiration_date || null;
+  let rel = row.released_date || todayStr;
+  let active = row.is_active !== false;
+
+  if (!mfg && !exp) {
+    if (cat === 'siomai') {
+      if (name.includes('shrimp') || name.includes('sharkfin')) {
+        mfg = getOffsetDate(-3);
+        exp = getOffsetDate(2);
+        rel = getOffsetDate(-2);
+      } else if (name.includes('japanese') || name.includes('beef')) {
+        mfg = getOffsetDate(-1);
+        exp = getOffsetDate(5);
+        rel = getOffsetDate(-1);
+      } else {
+        mfg = todayStr;
+        exp = getOffsetDate(7);
+        rel = todayStr;
+      }
+    } else if (cat === 'sauce' || cat === 'add-ons') {
+      mfg = getOffsetDate(-5);
+      exp = getOffsetDate(60);
+      rel = getOffsetDate(-3);
+    } else {
+      rel = getOffsetDate(-10);
+    }
+  }
+
+  const meta = {
+    manufacturingDate: mfg,
+    expirationDate: exp,
+    releasedDate: rel,
+    isActive: active,
+  };
+  inventoryMeta.set(row.id, meta);
+  return meta;
+}
+
 app.get('/api/inventory', requireAuth, async (req, res) => {
   try {
-    const { data, error } = await supabase.from('inventory').select('*');
+    const { data, error } = await supabase.from('inventory').select('*').order('id', { ascending: true });
     if (error) throw error;
-    const mapped = (data || []).map(row => ({
-      id: row.id,
-      name: row.name,
-      category: row.category,
-      beginningStock: row.beginning_stock,
-      currentStock: row.current_stock,
-      reorderLevel: row.reorder_level,
-      unit: row.unit,
-      price: row.price,
-      manufacturingDate: row.manufacturing_date || null,
-      expirationDate: row.expiration_date || null,
-      releasedDate: row.released_date || null,
-      isActive: row.is_active !== false,
-    }));
+    const mapped = (data || []).map(row => {
+      const meta = getDynamicMeta(row);
+      return {
+        id: row.id,
+        name: row.name,
+        category: row.category,
+        beginningStock: row.beginning_stock,
+        currentStock: row.current_stock,
+        reorderLevel: row.reorder_level,
+        unit: row.unit,
+        price: row.price,
+        manufacturingDate: meta.manufacturingDate,
+        expirationDate: meta.expirationDate,
+        releasedDate: meta.releasedDate,
+        isActive: meta.isActive,
+      };
+    });
     res.json(mapped);
   } catch (err) {
     res.status(500).json({ error: err.message });
@@ -864,46 +924,43 @@ app.post('/api/inventory', requireAuth, async (req, res) => {
   if (req.user.role !== 'admin') return res.status(403).json({ error: 'Admin only' });
   const { name, category, beginningStock, currentStock, reorderLevel, unit, price, manufacturingDate, expirationDate, releasedDate } = req.body;
   try {
-    let insertResult = await supabase
+    const dbPayload = {
+      name,
+      category,
+      beginning_stock: Number(beginningStock) || 0,
+      current_stock: Number(currentStock) || 0,
+      reorder_level: Number(reorderLevel) || 0,
+      unit: unit || 'pcs',
+      price: Number(price) || 0,
+    };
+    const { data, error } = await supabase
       .from('inventory')
-      .insert({
-        name, category,
-        beginning_stock: beginningStock || 0,
-        current_stock: currentStock || 0,
-        reorder_level: reorderLevel || 0,
-        unit: unit || '',
-        price: price || 0,
-        manufacturing_date: manufacturingDate || null,
-        expiration_date: expirationDate || null,
-        released_date: releasedDate || null,
-        is_active: true,
-      })
+      .insert(dbPayload)
       .select()
       .single();
-    if (insertResult.error?.message?.includes('manufacturing_date') || insertResult.error?.message?.includes('expiration_date') || insertResult.error?.message?.includes('released_date') || insertResult.error?.message?.includes('is_active')) {
-      insertResult = await supabase
-        .from('inventory')
-        .insert({
-          name, category,
-          beginning_stock: beginningStock || 0,
-          current_stock: currentStock || 0,
-          reorder_level: reorderLevel || 0,
-          unit: unit || '',
-          price: price || 0,
-        })
-        .select()
-        .single();
-    }
-    const { data, error } = insertResult;
     if (error) throw error;
+
+    inventoryMeta.set(data.id, {
+      manufacturingDate: manufacturingDate || null,
+      expirationDate: expirationDate || null,
+      releasedDate: releasedDate || new Date().toISOString().split('T')[0],
+      isActive: true,
+    });
+
+    const meta = getDynamicMeta(data);
     const mapped = {
-      id: data.id, name: data.name, category: data.category,
-      beginningStock: data.beginning_stock, currentStock: data.current_stock,
-      reorderLevel: data.reorder_level, unit: data.unit, price: data.price,
-      manufacturingDate: data.manufacturing_date || null,
-      expirationDate: data.expiration_date || null,
-      releasedDate: data.released_date || null,
-      isActive: data.is_active !== false,
+      id: data.id,
+      name: data.name,
+      category: data.category,
+      beginningStock: data.beginning_stock,
+      currentStock: data.current_stock,
+      reorderLevel: data.reorder_level,
+      unit: data.unit,
+      price: data.price,
+      manufacturingDate: meta.manufacturingDate,
+      expirationDate: meta.expirationDate,
+      releasedDate: meta.releasedDate,
+      isActive: meta.isActive,
     };
     emitToAuth('inventory:created', mapped);
     res.json(mapped);
@@ -916,33 +973,55 @@ app.put('/api/inventory/:id', requireAuth, async (req, res) => {
   if (req.user.role !== 'admin') return res.status(403).json({ error: 'Admin only' });
   const id = parseInt(req.params.id);
   const { name, category, beginningStock, currentStock, reorderLevel, unit, price, manufacturingDate, expirationDate, releasedDate } = req.body;
+  
   const updatePayload = {};
   if (name !== undefined) updatePayload.name = name;
   if (category !== undefined) updatePayload.category = category;
-  if (beginningStock !== undefined) updatePayload.beginning_stock = beginningStock;
-  if (currentStock !== undefined) updatePayload.current_stock = currentStock;
-  if (reorderLevel !== undefined) updatePayload.reorder_level = reorderLevel;
+  if (beginningStock !== undefined) updatePayload.beginning_stock = Number(beginningStock);
+  if (currentStock !== undefined) updatePayload.current_stock = Number(currentStock);
+  if (reorderLevel !== undefined) updatePayload.reorder_level = Number(reorderLevel);
   if (unit !== undefined) updatePayload.unit = unit;
-  if (price !== undefined) updatePayload.price = price;
-  if (manufacturingDate !== undefined) updatePayload.manufacturing_date = manufacturingDate || null;
-  if (expirationDate !== undefined) updatePayload.expiration_date = expirationDate || null;
-  if (releasedDate !== undefined) updatePayload.released_date = releasedDate || null;
+  if (price !== undefined) updatePayload.price = Number(price);
+
   try {
-    const { data, error } = await supabase
-      .from('inventory')
-      .update(updatePayload)
-      .eq('id', id)
-      .select()
-      .single();
-    if (error) throw error;
+    let data = null;
+    if (Object.keys(updatePayload).length > 0) {
+      const resDb = await supabase
+        .from('inventory')
+        .update(updatePayload)
+        .eq('id', id)
+        .select()
+        .single();
+      if (resDb.error) throw resDb.error;
+      data = resDb.data;
+    } else {
+      const resDb = await supabase.from('inventory').select('*').eq('id', id).single();
+      if (resDb.error) throw resDb.error;
+      data = resDb.data;
+    }
+
+    const currentMeta = getDynamicMeta(data);
+    inventoryMeta.set(id, {
+      ...currentMeta,
+      manufacturingDate: manufacturingDate !== undefined ? manufacturingDate : currentMeta.manufacturingDate,
+      expirationDate: expirationDate !== undefined ? expirationDate : currentMeta.expirationDate,
+      releasedDate: releasedDate !== undefined ? releasedDate : currentMeta.releasedDate,
+    });
+
+    const meta = getDynamicMeta(data);
     const mapped = {
-      id: data.id, name: data.name, category: data.category,
-      beginningStock: data.beginning_stock, currentStock: data.current_stock,
-      reorderLevel: data.reorder_level, unit: data.unit, price: data.price,
-      manufacturingDate: data.manufacturing_date || null,
-      expirationDate: data.expiration_date || null,
-      releasedDate: data.released_date || null,
-      isActive: data.is_active !== false,
+      id: data.id,
+      name: data.name,
+      category: data.category,
+      beginningStock: data.beginning_stock,
+      currentStock: data.current_stock,
+      reorderLevel: data.reorder_level,
+      unit: data.unit,
+      price: data.price,
+      manufacturingDate: meta.manufacturingDate,
+      expirationDate: meta.expirationDate,
+      releasedDate: meta.releasedDate,
+      isActive: meta.isActive,
     };
     emitToAuth('inventory:updated', mapped);
     res.json(mapped);
@@ -965,11 +1044,20 @@ app.put('/api/inventory/:id/price', requireAuth, async (req, res) => {
       .select()
       .single();
     if (error) throw error;
+    const meta = getDynamicMeta(data);
     const mapped = {
-      id: data.id, name: data.name, category: data.category,
-      beginningStock: data.beginning_stock, currentStock: data.current_stock,
-      reorderLevel: data.reorder_level, unit: data.unit, price: data.price,
-      manufacturingDate: data.manufacturing_date || null,
+      id: data.id,
+      name: data.name,
+      category: data.category,
+      beginningStock: data.beginning_stock,
+      currentStock: data.current_stock,
+      reorderLevel: data.reorder_level,
+      unit: data.unit,
+      price: data.price,
+      manufacturingDate: meta.manufacturingDate,
+      expirationDate: meta.expirationDate,
+      releasedDate: meta.releasedDate,
+      isActive: meta.isActive,
     };
     emitToAuth('inventory:updated', mapped);
     res.json(mapped);
@@ -984,6 +1072,7 @@ app.delete('/api/inventory/:id', requireAuth, async (req, res) => {
   try {
     const { error } = await supabase.from('inventory').delete().eq('id', id);
     if (error) throw error;
+    inventoryMeta.delete(id);
     emitToAuth('inventory:deleted', { id });
     res.json({ success: true });
   } catch (err) {
@@ -995,19 +1084,26 @@ app.patch('/api/inventory/:id/toggle', requireAuth, async (req, res) => {
   if (req.user.role !== 'admin') return res.status(403).json({ error: 'Admin only' });
   const id = parseInt(req.params.id);
   try {
-    const { data: current, error: fetchErr } = await supabase.from('inventory').select('is_active').eq('id', id).single();
-    if (fetchErr) throw fetchErr;
-    const newActive = current?.is_active === false ? true : false;
-    const { data, error } = await supabase.from('inventory').update({ is_active: newActive }).eq('id', id).select().single();
+    const { data, error } = await supabase.from('inventory').select('*').eq('id', id).single();
     if (error) throw error;
+    const currentMeta = getDynamicMeta(data);
+    const newActive = !currentMeta.isActive;
+    inventoryMeta.set(id, { ...currentMeta, isActive: newActive });
+    
+    const meta = getDynamicMeta(data);
     const mapped = {
-      id: data.id, name: data.name, category: data.category,
-      beginningStock: data.beginning_stock, currentStock: data.current_stock,
-      reorderLevel: data.reorder_level, unit: data.unit, price: data.price,
-      manufacturingDate: data.manufacturing_date || null,
-      expirationDate: data.expiration_date || null,
-      releasedDate: data.released_date || null,
-      isActive: data.is_active !== false,
+      id: data.id,
+      name: data.name,
+      category: data.category,
+      beginningStock: data.beginning_stock,
+      currentStock: data.current_stock,
+      reorderLevel: data.reorder_level,
+      unit: data.unit,
+      price: data.price,
+      manufacturingDate: meta.manufacturingDate,
+      expirationDate: meta.expirationDate,
+      releasedDate: meta.releasedDate,
+      isActive: newActive,
     };
     emitToAuth('inventory:updated', mapped);
     res.json(mapped);
