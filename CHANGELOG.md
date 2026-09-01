@@ -4,6 +4,21 @@ All modifications, document builds, and system updates are tracked chronological
 
 ---
 
+### [2026-09-01 16:49:40] [CODE] Added duplicate item detection and alert popup notification in Inventory
+Implemented real-time duplicate name warning banner and field highlight in the Add New Item modal, as well as toast notification guard on inline table rename, preventing duplicate products from being submitted.
+
+**Files Touched:**
+- `Follow instructions from file/src/app/context/AppContext.tsx` (Staged: M)
+- `Follow instructions from file/src/app/pages/Inventory.tsx` (Staged: M)
+
+**Deliverables Rebuilt:**
+- `BCD_Black_Box_and_White_Box_Test_Cases_Blank.docx` (59 KB, 2026-09-01 12:08:40)
+- `BCD_Siomai_CHAPTER_4_RESULTS_AND_DISCUSSIONS_BLANK.docx` (59 KB, 2026-09-01 12:08:39)
+- `BCD_Black_Box_and_White_Box_Test_Cases.docx` (64 KB, 2026-09-01 12:08:39)
+- `BCD_Siomai_CHAPTER_4_RESULTS_AND_DISCUSSIONS.docx` (64 KB, 2026-09-01 12:08:38)
+
+---
+
 ### [2026-09-01 16:41:00] [CODE] Fixed 0100 numeric input prepend bug and removed browser spinner arrows across all modals
 Refactored Add New Item modal, inline inventory editors, POS sales, and settings inputs to store clean string values with numeric mode instead of pre-filled 0s, eliminating the 0100 prepend behavior and suppressing native browser spin buttons.
 

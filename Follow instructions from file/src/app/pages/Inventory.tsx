@@ -98,6 +98,7 @@ export function Inventory() {
     currentStock: "", reorderLevel: "", unit: "pcs", price: "",
     manufacturingDate: "", expirationDate: "", releasedDate: "",
   });
+  const [addError, setAddError] = useState<string | null>(null);
 
   useEffect(() => {
     const darkMode = localStorage.getItem('darkMode') === 'true';
@@ -169,6 +170,18 @@ export function Inventory() {
 
   const saveEdit = async (id: number) => {
     try {
+      const newName = String(editValues.name || '').trim();
+      if (newName) {
+        const existing = inventory.find(
+          (i) => i.id !== id && i.name.trim().toLowerCase() === newName.toLowerCase()
+        );
+        if (existing) {
+          setSaveToast(`⚠️ An item named "${newName}" already exists in the inventory.`);
+          setTimeout(() => setSaveToast(null), 4000);
+          return;
+        }
+      }
+
       const sanitized = {
         ...editValues,
         currentStock: Number(editValues.currentStock) || 0,
@@ -179,9 +192,9 @@ export function Inventory() {
       setEditId(null);
       setSaveToast("Item updated successfully!");
       setTimeout(() => setSaveToast(null), 3000);
-    } catch (e) {
-      setSaveToast("Failed to save changes.");
-      setTimeout(() => setSaveToast(null), 3000);
+    } catch (e: any) {
+      setSaveToast(e.message || "Failed to save changes.");
+      setTimeout(() => setSaveToast(null), 4000);
     }
   };
 
@@ -197,8 +210,23 @@ export function Inventory() {
 
   const addItem = () => {
     (async () => {
+      const trimmedName = String(newItem.name || '').trim();
+      if (!trimmedName) {
+        setAddError("Please enter an item name.");
+        return;
+      }
+
+      // Check for existing duplicate item name (case-insensitive)
+      const existing = inventory.find(
+        (i) => i.name.trim().toLowerCase() === trimmedName.toLowerCase()
+      );
+      if (existing) {
+        setAddError(`An item named "${trimmedName}" already exists in the inventory.`);
+        return;
+      }
+
       const payload: any = {
-        name: String(newItem.name || '').trim(),
+        name: trimmedName,
         category: newItem.category || 'siomai',
         beginningStock: Number(newItem.beginningStock) || 0,
         currentStock: Number(newItem.currentStock) || 0,
@@ -209,14 +237,22 @@ export function Inventory() {
         expirationDate: newItem.expirationDate || null,
         releasedDate: newItem.releasedDate || null,
       };
-      const saved = await addInventory(payload);
-      if (saved) {
-        setShowAddModal(false);
-        setNewItem({
-          name: "", category: "siomai", beginningStock: "",
-          currentStock: "", reorderLevel: "", unit: "pcs", price: "",
-          manufacturingDate: "", expirationDate: "", releasedDate: ""
-        });
+
+      try {
+        const saved = await addInventory(payload);
+        if (saved) {
+          setShowAddModal(false);
+          setAddError(null);
+          setSaveToast(`✓ "${trimmedName}" added successfully!`);
+          setTimeout(() => setSaveToast(null), 3000);
+          setNewItem({
+            name: "", category: "siomai", beginningStock: "",
+            currentStock: "", reorderLevel: "", unit: "pcs", price: "",
+            manufacturingDate: "", expirationDate: "", releasedDate: ""
+          });
+        }
+      } catch (err: any) {
+        setAddError(err.message || `An item named "${trimmedName}" already exists in the inventory.`);
       }
     })();
   };
@@ -249,7 +285,10 @@ export function Inventory() {
         </div>
         {isAdmin && (
           <button
-            onClick={() => setShowAddModal(true)}
+            onClick={() => {
+              setAddError(null);
+              setShowAddModal(true);
+            }}
             className="flex w-full sm:w-auto items-center justify-center gap-2 bg-orange-500 hover:bg-orange-600 text-white px-4 py-2.5 rounded-xl text-sm font-medium transition-colors shadow-sm dark:shadow-slate-950 shadow-orange-200"
           >
             <Plus className="w-4 h-4" />
@@ -685,10 +724,21 @@ export function Inventory() {
       {showAddModal && (
         <div className="fixed inset-0 bg-black/40 flex items-center justify-center z-50 p-4">
           <div className="bg-white dark:bg-slate-900 rounded-3xl p-6 w-full max-w-md shadow-2xl max-h-[90vh] overflow-y-auto">
-            <div className="flex items-center justify-between mb-5">
+            <div className="flex items-center justify-between mb-4">
               <h3 className="font-bold text-gray-800 dark:text-white">Add New Item</h3>
               <button onClick={() => setShowAddModal(false)} className="p-2 rounded-xl hover:bg-gray-100 dark:hover:bg-slate-800 dark:bg-slate-800"><X className="w-4 h-4 text-gray-500 dark:text-gray-400" /></button>
             </div>
+
+            {addError && (
+              <div className="mb-4 p-3.5 rounded-2xl bg-red-50 dark:bg-red-950/60 border border-red-200 dark:border-red-800 text-red-800 dark:text-red-200 text-xs flex items-start gap-2.5 shadow-sm animate-in fade-in slide-in-from-top-1">
+                <AlertTriangle className="w-4 h-4 flex-shrink-0 text-red-500 mt-0.5" />
+                <div className="flex-1">
+                  <p className="font-bold text-[13px]">Item Already Existing</p>
+                  <p className="font-normal mt-0.5">{addError}</p>
+                </div>
+              </div>
+            )}
+
             <div className="space-y-3">
               {[
                 { label: "Item Name", key: "name", type: "text", placeholder: "e.g. Pork Siomai" },
@@ -697,27 +747,43 @@ export function Inventory() {
                 { label: "Current Stock", key: "currentStock", type: "numeric", placeholder: "e.g. 180" },
                 { label: "Reorder Level", key: "reorderLevel", type: "numeric", placeholder: "e.g. 20" },
                 { label: "Unit Price (₱)", key: "price", type: "numeric", placeholder: "e.g. 8" },
-              ].map((field) => (
-                <div key={field.key}>
-                  <label className="text-sm font-medium text-gray-600 dark:text-gray-400 block mb-1">{field.label}</label>
-                  <input
-                    type="text"
-                    inputMode={field.type === "numeric" ? "numeric" : undefined}
-                    placeholder={field.placeholder}
-                    value={newItem[field.key] ?? ""}
-                    onChange={(e) => {
-                      const val = e.target.value;
-                      if (field.type === "numeric") {
-                        const clean = field.key === "price" ? val.replace(/[^0-9.]/g, '') : val.replace(/[^0-9]/g, '');
-                        setNewItem({ ...newItem, [field.key]: clean });
-                      } else {
-                        setNewItem({ ...newItem, [field.key]: val });
-                      }
-                    }}
-                    className="w-full px-3 py-2.5 rounded-xl border border-gray-200 dark:border-slate-800 bg-gray-50 dark:bg-slate-950 text-sm font-medium text-gray-800 dark:text-white focus:outline-none focus:ring-2 focus:ring-orange-400"
-                  />
-                </div>
-              ))}
+              ].map((field) => {
+                const isNameField = field.key === "name";
+                const isDuplicate = isNameField && !!newItem.name && inventory.some(i => i.name.trim().toLowerCase() === String(newItem.name).trim().toLowerCase());
+
+                return (
+                  <div key={field.key}>
+                    <label className="text-sm font-medium text-gray-600 dark:text-gray-400 block mb-1">{field.label}</label>
+                    <input
+                      type="text"
+                      inputMode={field.type === "numeric" ? "numeric" : undefined}
+                      placeholder={field.placeholder}
+                      value={newItem[field.key] ?? ""}
+                      onChange={(e) => {
+                        const val = e.target.value;
+                        if (isNameField && addError) setAddError(null);
+                        if (field.type === "numeric") {
+                          const clean = field.key === "price" ? val.replace(/[^0-9.]/g, '') : val.replace(/[^0-9]/g, '');
+                          setNewItem({ ...newItem, [field.key]: clean });
+                        } else {
+                          setNewItem({ ...newItem, [field.key]: val });
+                        }
+                      }}
+                      className={`w-full px-3 py-2.5 rounded-xl border ${
+                        isDuplicate
+                          ? "border-red-400 dark:border-red-500 bg-red-50/50 dark:bg-red-950/20 text-red-900 dark:text-red-100"
+                          : "border-gray-200 dark:border-slate-800 bg-gray-50 dark:bg-slate-950 text-gray-800 dark:text-white"
+                      } text-sm font-medium focus:outline-none focus:ring-2 ${isDuplicate ? "focus:ring-red-400" : "focus:ring-orange-400"}`}
+                    />
+                    {isDuplicate && (
+                      <p className="text-xs text-red-500 dark:text-red-400 mt-1 flex items-center gap-1 font-medium animate-in fade-in">
+                        <AlertTriangle className="w-3 h-3 flex-shrink-0" />
+                        An item named &quot;{String(newItem.name).trim()}&quot; is already existing in inventory.
+                      </p>
+                    )}
+                  </div>
+                );
+              })}
               <div>
                 <label className="text-sm font-medium text-gray-600 dark:text-gray-400 block mb-1 flex items-center gap-1.5"><Calendar className="w-3.5 h-3.5" />Manufacturing Date</label>
                 <input type="date" value={newItem.manufacturingDate} max={today} onChange={(e) => setNewItem({ ...newItem, manufacturingDate: e.target.value })} className="w-full px-3 py-2.5 rounded-xl border border-gray-200 dark:border-slate-800 bg-gray-50 dark:bg-slate-950 text-sm focus:outline-none focus:ring-2 focus:ring-orange-400" />

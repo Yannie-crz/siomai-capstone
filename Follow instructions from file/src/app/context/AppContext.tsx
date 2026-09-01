@@ -606,31 +606,24 @@ export function AppProvider({ children }: { children: ReactNode }) {
   };
 
   const addInventory = async (item: any) => {
-    try {
-      const res = await fetch(`${API_BASE}/api/inventory`, { method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify(item), credentials: 'include' });
-      if (!res.ok) return null;
-      const saved = await res.json();
-      // Socket inventory:created will update state — no local update needed
-      return saved;
-    } catch (e) {
-      return null;
+    const res = await fetch(`${API_BASE}/api/inventory`, { method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify(item), credentials: 'include' });
+    if (!res.ok) {
+      const errJson = await res.json().catch(() => ({}));
+      throw new Error(errJson.error || `HTTP ${res.status}: Failed to add item`);
     }
+    const saved = await res.json();
+    return saved;
   };
 
   const updateInventory = async (id: number, item: any) => {
-    try {
-      const res = await fetch(`${API_BASE}/api/inventory/${id}`, { method: 'PUT', headers: {'Content-Type':'application/json'}, body: JSON.stringify(item), credentials: 'include' });
-      if (!res.ok) {
-        setInventory((prev) => prev.map((p) => p.id === id ? { ...p, ...item } : p));
-        return { id, ...item };
-      }
-      const updated = await res.json();
-      setInventory((prev) => prev.map((p) => p.id === id ? { ...p, ...updated } : p));
-      return updated;
-    } catch (e) {
-      setInventory((prev) => prev.map((p) => p.id === id ? { ...p, ...item } : p));
-      return { id, ...item };
+    const res = await fetch(`${API_BASE}/api/inventory/${id}`, { method: 'PUT', headers: {'Content-Type':'application/json'}, body: JSON.stringify(item), credentials: 'include' });
+    if (!res.ok) {
+      const errJson = await res.json().catch(() => ({}));
+      throw new Error(errJson.error || `HTTP ${res.status}: Failed to update item`);
     }
+    const updated = await res.json();
+    setInventory((prev) => prev.map((p) => p.id === id ? { ...p, ...updated } : p));
+    return updated;
   };
 
   const deleteInventory = async (id: number) => {
