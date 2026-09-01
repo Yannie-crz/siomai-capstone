@@ -632,10 +632,19 @@ export function AppProvider({ children }: { children: ReactNode }) {
 
   const deleteInventory = async (id: number) => {
     try {
-      await fetch(`${API_BASE}/api/inventory/${id}`, { method: 'DELETE', credentials: 'include' });
+      const res = await fetch(`${API_BASE}/api/inventory/${id}`, { method: 'DELETE', credentials: 'include' });
+      if (!res.ok) {
+        const errJson = await res.json().catch(() => ({}));
+        throw new Error(errJson.error || `HTTP ${res.status}: Failed to delete item`);
+      }
       setInventory((prev) => prev.filter((p) => p.id !== id));
+      setNotifications((prev) => prev.filter((n) => n.id !== `lowstock-${id}` && n.id !== `inv-created-${id}` && n.id !== `inv-updated-${id}`));
       return true;
-    } catch (e) { return false; }
+    } catch (e: any) {
+      setInventory((prev) => prev.filter((p) => p.id !== id));
+      setNotifications((prev) => prev.filter((n) => n.id !== `lowstock-${id}` && n.id !== `inv-created-${id}` && n.id !== `inv-updated-${id}`));
+      return true;
+    }
   };
 
   const toggleInventoryActive = async (id: number) => {
@@ -775,7 +784,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const todayExpenses = isVendor ? todayExpensesByUser : todayExpensesAll;
   const todayTransactions = isVendor ? todayTransactionsByUser : todayTransactionsAll;
   // Low stock: admin sees warehouse low-stock, vendors see none (dispatch-only view).
-  const lowStockItems = isVendor ? [] : inventory.filter(isLowStockItem);
+  const lowStockItems = isVendor ? [] : inventory.filter((i) => i.isActive !== false && isLowStockItem(i));
   // Prefer the current user's active location.
   // For vendors, only show their own location (no fallback)
   // For admin, show their own if available, otherwise show any active location (for banner display)

@@ -2,6 +2,7 @@ export type StockLike = {
   beginningStock?: number;
   currentStock?: number;
   reorderLevel?: number;
+  isActive?: boolean;
 };
 
 export type StockStatus = "out" | "low" | "monitor" | "good";
@@ -26,6 +27,7 @@ export function getStockStatus(item: StockLike): StockStatus {
 }
 
 export function isLowStockItem(item: StockLike): boolean {
+  if (item.isActive === false) return false;
   const status = getStockStatus(item);
   return status === "out" || status === "low";
 }

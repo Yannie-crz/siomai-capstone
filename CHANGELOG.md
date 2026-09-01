@@ -4,6 +4,21 @@ All modifications, document builds, and system updates are tracked chronological
 
 ---
 
+### [2026-09-01 19:15:27] [CODE] Fixed low stock calculation to strictly exclude deleted and inactive items
+Updated isLowStockItem utility and AppContext state management to filter out inactive items and automatically purge deleted item IDs from low stock notifications and dashboard alert lists.
+
+**Files Touched:**
+- `Follow instructions from file/src/app/context/AppContext.tsx` (Staged: M)
+- `Follow instructions from file/src/app/utils/inventory.ts` (Staged: M)
+
+**Deliverables Rebuilt:**
+- `BCD_Black_Box_and_White_Box_Test_Cases_Blank.docx` (59 KB, 2026-09-01 12:08:40)
+- `BCD_Siomai_CHAPTER_4_RESULTS_AND_DISCUSSIONS_BLANK.docx` (59 KB, 2026-09-01 12:08:39)
+- `BCD_Black_Box_and_White_Box_Test_Cases.docx` (64 KB, 2026-09-01 12:08:39)
+- `BCD_Siomai_CHAPTER_4_RESULTS_AND_DISCUSSIONS.docx` (64 KB, 2026-09-01 12:08:38)
+
+---
+
 ### [2026-09-01 19:07:04] [DATA] Seeded 15-day rolling sales transactions for 7-Day Forecasting and Reports
 Populated 878 realistic sales records across 15 operating days (Aug 18 to Sep 1, 2026) for 14 active vendor accounts with 3-for-₱20 promo bundling and weekend seasonal demand patterns to fully power 7-Day SMA, ARIMA, and SARIMA forecasting models.
 
