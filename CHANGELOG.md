@@ -4,6 +4,20 @@ All modifications, document builds, and system updates are tracked chronological
 
 ---
 
+### [2026-09-01 20:15:39] [CODE] Added warehouse stock over-allocation error banner and inline validation in Dispatch form
+Updated Dispatch.tsx to display real-time inline warning and top modal error banner whenever typed dispatch quantities exceed available warehouse stock, and explicitly block submission with clear feedback.
+
+**Files Touched:**
+- `Follow instructions from file/src/app/pages/Dispatch.tsx` (Staged: M)
+
+**Deliverables Rebuilt:**
+- `BCD_Siomai_Use_Case_Scenarios.docx` (48 KB, 2026-09-01 19:39:02)
+- `BCD_Black_Box_and_White_Box_Test_Cases_Blank.docx` (59 KB, 2026-09-01 19:39:02)
+- `BCD_Siomai_CHAPTER_4_RESULTS_AND_DISCUSSIONS_BLANK.docx` (59 KB, 2026-09-01 19:39:01)
+- `BCD_Black_Box_and_White_Box_Test_Cases.docx` (64 KB, 2026-09-01 19:39:00)
+
+---
+
 ### [2026-09-01 19:39:25] [DOCS] Rebuilt and synchronized all Word documentation and blank evaluation templates in Siomai_Files
 Re-rendered Chapter 4, Blank Evaluation, Black/White-Box Test Cases, and Use Case Scenario Word documents to align with updated real-time duplicate alert banner, item deletion safety modal, and 15-minute GPS inactivity auto-turnoff.
 

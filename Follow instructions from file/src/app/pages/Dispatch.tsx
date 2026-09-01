@@ -124,6 +124,7 @@ export function Dispatch() {
   }>>([]);
   const [itemChecks, setItemChecks] = useState<Record<string, boolean>>({});
   const [dispatchNotes, setDispatchNotes] = useState("");
+  const [dispatchError, setDispatchError] = useState<string | null>(null);
   
   // Return form state
   const [showReturnDialog, setShowReturnDialog] = useState(false);
@@ -291,13 +292,42 @@ export function Dispatch() {
       .filter(Boolean) as string[];
 
     if (requiredIssues.length > 0) {
-      window.alert(`Cannot dispatch cart:\n\n${requiredIssues.join("\n")}`);
+      const errMsg = `Cannot dispatch cart:\n\n${requiredIssues.join("\n")}`;
+      setDispatchError(errMsg);
+      window.alert(errMsg);
+      return;
+    }
+
+    // Check warehouse stock availability for all selected items
+    const stockIssues = dispatchItems
+      .filter((item) => {
+        if (!itemChecks[item.itemName]) return false;
+        const linkedInventory = item.inventoryId
+          ? inventory.find((inv) => Number(inv.id) === Number(item.inventoryId))
+          : undefined;
+        const maxQty = Number.isFinite(Number(linkedInventory?.currentStock))
+          ? Number(linkedInventory?.currentStock)
+          : 0;
+        return Number(item.quantityOut || 0) > maxQty;
+      })
+      .map((item) => {
+        const linkedInventory = inventory.find((inv) => Number(inv.id) === Number(item.inventoryId));
+        const maxQty = Number(linkedInventory?.currentStock || 0);
+        return `${item.itemName}: requested ${item.quantityOut} ${item.unit}, but current warehouse balance is ${maxQty} ${item.unit} max.`;
+      });
+
+    if (stockIssues.length > 0) {
+      const errMsg = `Cannot create dispatch: Insufficient warehouse stock.\n\n${stockIssues.join("\n")}\n\nPlease adjust the dispatch quantity to the available warehouse balance.`;
+      setDispatchError(errMsg);
+      window.alert(errMsg);
       return;
     }
 
     const selectedCartId = Number(selectedCart);
     if (activeCartIds.has(selectedCartId)) {
-      window.alert('This cart is currently assigned to an active dispatch. Please choose an available cart.');
+      const errMsg = 'This cart is currently assigned to an active dispatch. Please choose an available cart.';
+      setDispatchError(errMsg);
+      window.alert(errMsg);
       return;
     }
     
@@ -316,7 +346,9 @@ export function Dispatch() {
       
       if (!res.ok) {
         const payload = await res.json().catch(() => ({}));
-        window.alert(payload?.error || 'Failed to create dispatch');
+        const errMsg = payload?.error || 'Failed to create dispatch';
+        setDispatchError(errMsg);
+        window.alert(errMsg);
         return;
       }
 
@@ -327,8 +359,10 @@ export function Dispatch() {
       setSelectedCart("");
       setDispatchItems([]);
       setDispatchNotes("");
-    } catch (err) {
+      setDispatchError(null);
+    } catch (err: any) {
       console.error('Failed to create dispatch:', err);
+      setDispatchError(err?.message || 'Failed to create dispatch');
     }
   };
 
@@ -788,6 +822,23 @@ export function Dispatch() {
                 Load a cart with inventory items before sending out a vendor
               </DialogDescription>
             </DialogHeader>
+
+            {/* Error / Insufficient Stock Alert Banner */}
+            {dispatchError && (
+              <div className="p-3.5 rounded-xl bg-red-50 dark:bg-red-950/70 border border-red-300 dark:border-red-800 text-red-900 dark:text-red-200 text-xs font-semibold flex items-start justify-between shadow-sm animate-in fade-in">
+                <div className="flex items-start gap-2">
+                  <AlertTriangle className="w-4 h-4 text-red-600 dark:text-red-400 mt-0.5 shrink-0" />
+                  <span className="whitespace-pre-line leading-relaxed">{dispatchError}</span>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setDispatchError(null)}
+                  className="text-red-700 dark:text-red-300 hover:text-red-900 font-bold ml-2 text-sm"
+                >
+                  ✕
+                </button>
+              </div>
+            )}
             
             <div className="space-y-6">
               {/* Vendor Selection */}
@@ -908,17 +959,21 @@ export function Dispatch() {
                             <Input
                               type="number"
                               min={minQty}
-                              max={Math.max(0, maxQty)}
                               value={item.quantityOut}
                               disabled={!itemChecks[item.itemName] || isUnavailable}
                               onChange={(e) => {
                                 const val = parseInt(e.target.value) || 0;
-                                const next = Math.min(Math.max(minQty, val), Math.max(0, maxQty));
+                                const next = Math.max(minQty, val);
                                 setDispatchItems(prev => prev.map(i =>
                                   i.itemName === item.itemName ? { ...i, quantityOut: next } : i
                                 ));
+                                if (next > maxQty) {
+                                  setDispatchError(`Cannot exceed warehouse stock for ${item.itemName}. Current warehouse balance: ${maxQty} ${item.unit} max.`);
+                                } else {
+                                  setDispatchError(null);
+                                }
                               }}
-                              className="h-10 min-w-0 text-center sm:w-20"
+                              className={`h-10 min-w-0 text-center sm:w-20 ${item.quantityOut > maxQty ? 'border-red-500 ring-1 ring-red-500 bg-red-50/50 dark:bg-red-950/30 text-red-700 dark:text-red-300 font-bold' : ''}`}
                             />
                             <Button
                               variant="outline"
@@ -936,6 +991,11 @@ export function Dispatch() {
                               <Plus className="h-4 w-4" />
                             </Button>
                           </div>
+                          {item.quantityOut > maxQty && (
+                            <p className="text-xs text-red-600 dark:text-red-400 font-semibold text-right">
+                              ⚠️ Exceeds warehouse stock ({maxQty} {item.unit} max)
+                            </p>
+                          )}
                         </div>
                         );
                       })}
