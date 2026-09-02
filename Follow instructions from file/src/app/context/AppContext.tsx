@@ -559,6 +559,9 @@ export function AppProvider({ children }: { children: ReactNode }) {
     } catch (e) {}
     setCurrentUser(null);
     localStorage.removeItem('sc_user');
+    if (typeof window !== "undefined") {
+      sessionStorage.removeItem('session_expired');
+    }
   };
 
   const updateUserProfile = async (profileData: { name?: string; email?: string; phone?: string }): Promise<AppUser> => {

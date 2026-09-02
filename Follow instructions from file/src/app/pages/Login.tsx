@@ -43,16 +43,26 @@ export function Login() {
   const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
-  const [sessionExpired, setSessionExpired] = useState(() => {
-    if (typeof window === "undefined") return false;
-    const urlParams = new URLSearchParams(window.location.search);
-    return urlParams.get("expired") === "true" || sessionStorage.getItem("session_expired") === "true";
-  });
+  const [sessionExpired, setSessionExpired] = useState(false);
   const [selectedDemo, setSelectedDemo] = useState<"admin" | "vendor" | null>(null);
   const [isDark, setIsDark] = useState(false);
   const navigate = useNavigate();
   const { login } = useApp();
   const fillDemo = (_role: "admin" | "vendor") => {};
+
+  useEffect(() => {
+    if (typeof window !== "undefined") {
+      const urlParams = new URLSearchParams(window.location.search);
+      const isExpired = urlParams.get("expired") === "true" || sessionStorage.getItem("session_expired") === "true";
+      if (isExpired) {
+        setSessionExpired(true);
+        sessionStorage.removeItem("session_expired");
+        try {
+          window.history.replaceState({}, document.title, window.location.pathname);
+        } catch (e) {}
+      }
+    }
+  }, []);
 
   useEffect(() => {
     const darkMode = localStorage.getItem('darkMode') === 'true';
