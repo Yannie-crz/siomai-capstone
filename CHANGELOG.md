@@ -4,6 +4,20 @@ All modifications, document builds, and system updates are tracked chronological
 
 ---
 
+### [2026-09-02 10:58:47] [FEATURE] Implemented Today / 7 Days / 30 Days Dashboard date filter switching
+Added interactive 'Today', '7 Days', and '30 Days' filter switching tabs to the Admin Dashboard header, with instant live recalculation of Sales, Expenses, Net Profit, and Transaction counts satisfying TC-0071.
+
+**Files Touched:**
+- `Follow instructions from file/src/app/pages/Dashboard.tsx` (Staged: M)
+
+**Deliverables Rebuilt:**
+- `BCD_Siomai_Use_Case_Scenarios.docx` (48 KB, 2026-09-01 19:39:02)
+- `BCD_Black_Box_and_White_Box_Test_Cases_Blank.docx` (59 KB, 2026-09-01 19:39:02)
+- `BCD_Siomai_CHAPTER_4_RESULTS_AND_DISCUSSIONS_BLANK.docx` (59 KB, 2026-09-01 19:39:01)
+- `BCD_Black_Box_and_White_Box_Test_Cases.docx` (64 KB, 2026-09-01 19:39:00)
+
+---
+
 ### [2026-09-02 10:54:28] [FEATURE] Added Product Popularity and SKU Share percentage Pie Chart with hover tooltips
 Implemented dedicated Product SKU Share (%) Pie Chart with interactive hover tooltips displaying exact pieces and percentage volume share (e.g., '340 pcs (38.5%)') per siomai flavor on the Admin Dashboard.
 

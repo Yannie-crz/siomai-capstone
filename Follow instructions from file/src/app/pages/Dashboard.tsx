@@ -142,6 +142,42 @@ export function Dashboard() {
   const [modalOpen, setModalOpen] = useState(false);
   const [selectedCart, setSelectedCart] = useState<any | null>(null);
   const [pieView, setPieView] = useState<"sku" | "expenses">("sku");
+  const [dateRange, setDateRange] = useState<"today" | "7days" | "30days">("today");
+
+  const todayStr = formatDateKey(today);
+  const getDaysAgoStr = (days: number) => {
+    const d = new Date(today);
+    d.setDate(today.getDate() - (days - 1));
+    return formatDateKey(d);
+  };
+  const sevenDaysAgoStr = getDaysAgoStr(7);
+  const thirtyDaysAgoStr = getDaysAgoStr(30);
+
+  const filteredSalesTxns = useMemo(() => {
+    return sales.filter((s) => {
+      const d = dateOnly(s.date);
+      if (!d) return false;
+      if (dateRange === "today") return d === todayStr;
+      if (dateRange === "7days") return d >= sevenDaysAgoStr && d <= todayStr;
+      if (dateRange === "30days") return d >= thirtyDaysAgoStr && d <= todayStr;
+      return true;
+    });
+  }, [sales, dateRange, todayStr, sevenDaysAgoStr, thirtyDaysAgoStr]);
+
+  const filteredExpensesTxns = useMemo(() => {
+    return expenses.filter((e) => {
+      const d = dateOnly(e.date);
+      if (!d) return false;
+      if (dateRange === "today") return d === todayStr;
+      if (dateRange === "7days") return d >= sevenDaysAgoStr && d <= todayStr;
+      if (dateRange === "30days") return d >= thirtyDaysAgoStr && d <= todayStr;
+      return true;
+    });
+  }, [expenses, dateRange, todayStr, sevenDaysAgoStr, thirtyDaysAgoStr]);
+
+  const periodSales = filteredSalesTxns.reduce((sum, s) => sum + s.total, 0);
+  const periodExpenses = filteredExpensesTxns.reduce((sum, e) => sum + e.amount, 0);
+  const periodNetProfit = periodSales - periodExpenses;
 
   // Product Popularity / SKU Share Pie Chart (TC-0070)
   const totalProductQty = Object.values(productSales).reduce((sum, q) => sum + q, 0) || 1;
@@ -180,10 +216,49 @@ export function Dashboard() {
         </div>
         <div className="flex flex-wrap items-center gap-2">
           {isAdmin && (
-            <div className={`flex items-center gap-2 px-3 py-1.5 ${isDark ? 'bg-slate-800 border-slate-700' : 'bg-green-50 border-green-100'} border rounded-xl`}>
-              <div className="w-2 h-2 bg-green-500 rounded-full animate-pulse" />
-              <span className={`text-xs font-medium ${isDark ? 'text-green-400' : 'text-green-700'}`}>Live Data Active</span>
-            </div>
+            <>
+              {/* Date Range Filter Switching (TC-0071) */}
+              <div className={`flex items-center p-1 rounded-xl text-xs font-medium ${isDark ? 'bg-slate-800' : 'bg-gray-100'}`}>
+                <button
+                  type="button"
+                  onClick={() => setDateRange("today")}
+                  className={`px-3 py-1.5 rounded-lg transition-all ${
+                    dateRange === "today"
+                      ? isDark ? "bg-slate-900 text-orange-400 font-semibold shadow-sm" : "bg-white text-orange-600 font-semibold shadow-sm"
+                      : isDark ? "text-gray-400 hover:text-gray-200" : "text-gray-500 hover:text-gray-800"
+                  }`}
+                >
+                  Today
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setDateRange("7days")}
+                  className={`px-3 py-1.5 rounded-lg transition-all ${
+                    dateRange === "7days"
+                      ? isDark ? "bg-slate-900 text-orange-400 font-semibold shadow-sm" : "bg-white text-orange-600 font-semibold shadow-sm"
+                      : isDark ? "text-gray-400 hover:text-gray-200" : "text-gray-500 hover:text-gray-800"
+                  }`}
+                >
+                  7 Days
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setDateRange("30days")}
+                  className={`px-3 py-1.5 rounded-lg transition-all ${
+                    dateRange === "30days"
+                      ? isDark ? "bg-slate-900 text-orange-400 font-semibold shadow-sm" : "bg-white text-orange-600 font-semibold shadow-sm"
+                      : isDark ? "text-gray-400 hover:text-gray-200" : "text-gray-500 hover:text-gray-800"
+                  }`}
+                >
+                  30 Days
+                </button>
+              </div>
+
+              <div className={`flex items-center gap-2 px-3 py-1.5 ${isDark ? 'bg-slate-800 border-slate-700' : 'bg-green-50 border-green-100'} border rounded-xl`}>
+                <div className="w-2 h-2 bg-green-500 rounded-full animate-pulse" />
+                <span className={`text-xs font-medium ${isDark ? 'text-green-400' : 'text-green-700'}`}>Live Data Active</span>
+              </div>
+            </>
           )}
           {isVendor && (
             <div className={`flex items-center gap-2 px-3 py-1.5 ${isDark ? 'bg-slate-800 border-slate-700' : 'bg-blue-50 border-blue-100'} border rounded-xl`}>
@@ -275,9 +350,9 @@ export function Dashboard() {
               {dataReady ? (
                 <>
                   <StatCard
-                    title="Today's Sales"
-                    value={`₱${todaySales.toLocaleString()}`}
-                    subtitle={`${todayTransactions.length} transactions`}
+                    title={dateRange === "today" ? "Today's Sales" : dateRange === "7days" ? "7-Day Sales" : "30-Day Sales"}
+                    value={`₱${periodSales.toLocaleString()}`}
+                    subtitle={`${filteredSalesTxns.length} transactions`}
                     icon={ShoppingBag}
                     color="bg-orange-500"
                     trend={salesTrend > 0 ? { value: `${salesTrend}%`, up: todaySales >= yesterdaySales } : undefined}
@@ -285,9 +360,9 @@ export function Dashboard() {
                     isDark={isDark}
                   />
                   <StatCard
-                    title="Total Expenses"
-                    value={`₱${todayExpenses.toLocaleString()}`}
-                    subtitle="Today's costs"
+                    title={dateRange === "today" ? "Total Expenses" : dateRange === "7days" ? "7-Day Expenses" : "30-Day Expenses"}
+                    value={`₱${periodExpenses.toLocaleString()}`}
+                    subtitle={dateRange === "today" ? "Today's costs" : `${filteredExpensesTxns.length} expense records`}
                     icon={Receipt}
                     color="bg-red-500"
                     onClick={() => navigate("/expenses")}
@@ -295,11 +370,11 @@ export function Dashboard() {
                   />
                   <StatCard
                     title="Net Profit"
-                    value={`${netProfit >= 0 ? "+" : ""}₱${netProfit.toLocaleString()}`}
+                    value={`${periodNetProfit >= 0 ? "+" : ""}₱${periodNetProfit.toLocaleString()}`}
                     subtitle="Sales - Expenses"
                     icon={TrendingUp}
-                    color={netProfit >= 0 ? "bg-green-500" : "bg-red-500"}
-                    trend={netProfit >= 0 ? { value: "Today", up: true } : { value: "Loss", up: false }}
+                    color={periodNetProfit >= 0 ? "bg-green-500" : "bg-red-500"}
+                    trend={periodNetProfit >= 0 ? { value: dateRange === "today" ? "Today" : dateRange === "7days" ? "7 Days" : "30 Days", up: true } : { value: "Loss", up: false }}
                     isDark={isDark}
                   />
                   <StatCard
