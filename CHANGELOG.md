@@ -4,6 +4,21 @@ All modifications, document builds, and system updates are tracked chronological
 
 ---
 
+### [2026-09-02 13:35:06] [FEATURE] Enabled full cascade deletion of vendors and their sales history
+Updated DELETE /api/users/:id endpoint in server/index.js and Settings.tsx to allow Admin to permanently delete vendor accounts along with their recorded sales, dispatches, and GPS history without 409 conflict blocking.
+
+**Files Touched:**
+- `Follow instructions from file/server/index.js` (Staged: M)
+- `Follow instructions from file/src/app/pages/Settings.tsx` (Staged: M)
+
+**Deliverables Rebuilt:**
+- `BCD_Siomai_Use_Case_Scenarios.docx` (48 KB, 2026-09-01 19:39:02)
+- `BCD_Black_Box_and_White_Box_Test_Cases_Blank.docx` (59 KB, 2026-09-01 19:39:02)
+- `BCD_Siomai_CHAPTER_4_RESULTS_AND_DISCUSSIONS_BLANK.docx` (59 KB, 2026-09-01 19:39:01)
+- `BCD_Black_Box_and_White_Box_Test_Cases.docx` (64 KB, 2026-09-01 19:39:00)
+
+---
+
 ### [2026-09-02 13:23:13] [FEATURE] Extended idle session expiration timeout to 5 minutes
 Updated IDLE_TIMEOUT_MS in AppContext.tsx to 5 minutes (5 * 60 * 1000 ms) and updated browser alert and Login page notification banners to state 5 minutes of inactivity.
 

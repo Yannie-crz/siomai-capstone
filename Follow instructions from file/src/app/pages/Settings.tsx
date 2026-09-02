@@ -313,7 +313,7 @@ export function Settings() {
     setVendorError("");
     setVendorSuccess("");
 
-    const confirmed = window.confirm(`Delete vendor "${vendor.name}"? This removes the account only if it has no recorded sales history.`);
+    const confirmed = window.confirm(`Delete vendor "${vendor.name}"? This will permanently delete the vendor account and all of their recorded sales and dispatches.`);
     if (!confirmed) return;
 
     try {

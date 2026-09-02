@@ -367,15 +367,14 @@ app.delete('/api/users/:id', requireAuth, async (req, res) => {
     if (fetchErr || !user) return res.status(404).json({ error: 'User not found' });
     if (user.role !== 'vendor') return res.status(400).json({ error: 'Only vendor accounts can be deleted' });
 
-    const { count: salesCount, error: salesCountErr } = await supabase
+    // 1. Delete all sales records associated with this vendor
+    const { error: salesDeleteErr } = await supabase
       .from('sales')
-      .select('*', { count: 'exact', head: true })
+      .delete()
       .eq('user_id', id);
-    if (salesCountErr) throw salesCountErr;
-    if ((salesCount || 0) > 0) {
-      return res.status(409).json({ error: 'Cannot delete a vendor with recorded sales history' });
-    }
+    if (salesDeleteErr) throw salesDeleteErr;
 
+    // 2. Fetch and delete cart dispatches & dispatch items
     const { data: dispatches, error: dispatchFetchErr } = await supabase
       .from('cart_dispatches')
       .select('id')
@@ -403,6 +402,7 @@ app.delete('/api/users/:id', requireAuth, async (req, res) => {
       .eq('vendor_id', id);
     if (dispatchErr) throw dispatchErr;
 
+    // 3. Delete live GPS location and location trail
     const { error: locationErr } = await supabase
       .from('locations')
       .delete()
@@ -415,14 +415,22 @@ app.delete('/api/users/:id', requireAuth, async (req, res) => {
       .eq('user_id', id);
     if (historyErr) throw historyErr;
 
+    // 4. Delete user preferences if any
+    await supabase
+      .from('user_preferences')
+      .delete()
+      .eq('user_id', id);
+
+    // 5. Delete the user account
     const { error: deleteErr } = await supabase
       .from('users')
       .delete()
       .eq('id', id);
     if (deleteErr) throw deleteErr;
 
-    res.json({ success: true });
+    res.json({ success: true, message: 'Vendor and associated sales deleted successfully' });
   } catch (err) {
+    console.error('[users] delete error:', err);
     res.status(500).json({ error: err.message });
   }
 });
