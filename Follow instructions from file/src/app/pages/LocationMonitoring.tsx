@@ -171,8 +171,9 @@ const MultiCartMap = ({
   const pinsLayerRef = useRef<any>(null);
   const dotsLayerRef = useRef<any>(null);
   const hasFitBoundsRef = useRef(false);
+  const [mapReady, setMapReady] = useState(false);
 
-  // 1. Initialize Map ONCE and never destroy on animation ticks
+  // 1. Initialize Map ONCE
   useEffect(() => {
     if (!mapRef.current) return;
     let cancelled = false;
@@ -203,6 +204,7 @@ const MultiCartMap = ({
         dotsLayerRef.current = L.layerGroup().addTo(map);
 
         mapInstanceRef.current = map;
+        setMapReady(true);
 
         window.setTimeout(() => {
           if (!cancelled && mapInstanceRef.current) {
@@ -229,6 +231,7 @@ const MultiCartMap = ({
 
     return () => {
       cancelled = true;
+      setMapReady(false);
       if (mapInstanceRef.current) {
         mapInstanceRef.current.remove();
         mapInstanceRef.current = null;
@@ -236,8 +239,9 @@ const MultiCartMap = ({
     };
   }, []);
 
-  // 2. Update Cart Pins and only fit bounds once on initial load
+  // 2. Update Cart Pins
   useEffect(() => {
+    if (!mapReady) return;
     const L = (window as any).L;
     const map = mapInstanceRef.current;
     if (!L || !map || !pinsLayerRef.current) return;
@@ -278,16 +282,16 @@ const MultiCartMap = ({
       markers.push(marker);
     });
 
-    // Fit bounds only on the very first load so zooming out is never overridden
     if (!hasFitBoundsRef.current && markers.length > 0) {
       const group = L.featureGroup(markers);
       map.fitBounds(group.getBounds().pad(0.15));
       hasFitBoundsRef.current = true;
     }
-  }, [locations]);
+  }, [mapReady, locations]);
 
   // 3. Update Grid Layer
   useEffect(() => {
+    if (!mapReady) return;
     const L = (window as any).L;
     const map = mapInstanceRef.current;
     if (!L || !map || !gridLayerRef.current) return;
@@ -330,10 +334,11 @@ const MultiCartMap = ({
         }
       }
     }
-  }, [showGrid, locations]);
+  }, [mapReady, showGrid, locations]);
 
-  // 4. Update Animated Sales Dots without interrupting map state or zoom
+  // 4. Update Animated Sales Dots
   useEffect(() => {
+    if (!mapReady) return;
     const L = (window as any).L;
     const map = mapInstanceRef.current;
     if (!L || !map || !dotsLayerRef.current) return;
@@ -367,7 +372,7 @@ const MultiCartMap = ({
         </div>
       `);
     });
-  }, [transactionPoints, replayStep]);
+  }, [mapReady, transactionPoints, replayStep]);
 
   const handleResetView = () => {
     const L = (window as any).L;
@@ -618,34 +623,58 @@ export function LocationMonitoring() {
 
   // Get all cart locations for admin map view (showing both active and inactive with dynamic pins)
   const activeCartLocations = isAdmin 
-    ? (carts || [])
-        .map((cart: any) => {
-          const coords = parseCoords(cart.lastLocation?.coordinates);
-          if (!coords) return null;
-          const cartLabel = cart.assignedCartName || (cart.assignedCartId ? `Cart ${cart.assignedCartId}` : `Cart (Vendor ${cart.vendorId})`);
-          const vendorLabel = cart.vendorName || 'Unknown Vendor';
-          const online = isCartOnline(cart);
-          const isLocActive = cart.lastLocation?.status === 'active';
-          const isActive = online && isLocActive;
-          const lastSeen = getCartLastSeen(cart);
-          const quadrantLabel = cart.lastLocation ? getQuadrantLabelWithCoords(cart.lastLocation.quadrantKey, coords.lat, coords.lng) : "Unknown";
-          const sales = Number(cart.lastLocation?.sales || 0);
-          return {
-            lat: coords.lat,
-            lng: coords.lng,
-            label: `${cartLabel} - ${vendorLabel}`,
-            id: cart.vendorId,
-            cartName: cartLabel,
-            vendorName: vendorLabel,
-            online: isActive,
-            status: cart.lastLocation?.status || (isActive ? 'active' : 'inactive'),
-            lastSeen: lastSeen,
-            quadrantLabel: quadrantLabel,
-            sales: sales,
-            locationText: cart.lastLocation?.location || `${coords.lat.toFixed(4)}° N, ${coords.lng.toFixed(4)}° E`,
-          };
-        })
-        .filter(Boolean) as Array<CartMapLocation>
+    ? (() => {
+        const fromCarts = (carts || [])
+          .map((cart: any) => {
+            const fallbackCoords = parseCoords(cart.lastLocation?.coordinates);
+            const lat = Number.isFinite(Number(cart.lastLocation?.lat)) ? Number(cart.lastLocation.lat) : fallbackCoords?.lat;
+            const lng = Number.isFinite(Number(cart.lastLocation?.lng)) ? Number(cart.lastLocation.lng) : fallbackCoords?.lng;
+            if (!Number.isFinite(lat) || !Number.isFinite(lng)) return null;
+            const cartLabel = cart.assignedCartName || (cart.assignedCartId ? `Cart ${cart.assignedCartId}` : `Cart (Vendor ${cart.vendorId})`);
+            const vendorLabel = cart.vendorName || 'Unknown Vendor';
+            const online = isCartOnline(cart);
+            const isLocActive = cart.lastLocation?.status === 'active';
+            const isActive = online && isLocActive;
+            const lastSeen = getCartLastSeen(cart);
+            const quadrantLabel = cart.lastLocation ? getQuadrantLabelWithCoords(cart.lastLocation.quadrantKey, lat, lng) : "Unknown";
+            const sales = Number(cart.lastLocation?.sales || 0);
+            return {
+              lat: Number(lat),
+              lng: Number(lng),
+              label: `${cartLabel} - ${vendorLabel}`,
+              id: cart.vendorId,
+              cartName: cartLabel,
+              vendorName: vendorLabel,
+              online: isActive,
+              status: cart.lastLocation?.status || (isActive ? 'active' : 'inactive'),
+              lastSeen: lastSeen,
+              quadrantLabel: quadrantLabel,
+              sales: sales,
+              locationText: cart.lastLocation?.location || `${Number(lat).toFixed(4)}° N, ${Number(lng).toFixed(4)}° E`,
+            };
+          })
+          .filter(Boolean) as Array<CartMapLocation>;
+
+        if (fromCarts.length > 0) return fromCarts;
+
+        // Fallback to locationHistory if carts array hasn't loaded yet
+        return displayLocationHistory
+          .filter((loc) => Number.isFinite(Number(loc.lat)) && Number.isFinite(Number(loc.lng)))
+          .map((loc) => ({
+            lat: Number(loc.lat),
+            lng: Number(loc.lng),
+            label: `${loc.cartName || loc.location || "Food Cart"} - ${loc.vendorName || "Vendor"}`,
+            id: loc.userId,
+            cartName: loc.cartName || loc.location,
+            vendorName: loc.vendorName || "Vendor",
+            online: isLocationOnline(loc),
+            status: loc.status || "active",
+            lastSeen: loc.updatedAt || loc.date,
+            quadrantLabel: getQuadrantLabelWithCoords(loc.quadrantKey, loc.lat, loc.lng),
+            sales: Number(loc.sales || 0),
+            locationText: loc.location || `${Number(loc.lat).toFixed(4)}° N, ${Number(loc.lng).toFixed(4)}° E`,
+          })) as Array<CartMapLocation>;
+      })()
     : [];
 
   const deploymentLocations = locationHistory.filter((loc) => loc.recordType !== "sale");

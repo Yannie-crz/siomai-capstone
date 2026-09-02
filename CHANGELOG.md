@@ -4,6 +4,20 @@ All modifications, document builds, and system updates are tracked chronological
 
 ---
 
+### [2026-09-02 11:39:31] [BUGFIX] Fixed admin map rendering with mapReady state and robust cart location fallback
+Added mapReady state to MultiCartMap to ensure pins, quadrant overlay, and sales dots render reliably once the Leaflet canvas initializes, and added fallback from locationHistory so the admin live map is never empty.
+
+**Files Touched:**
+- `Follow instructions from file/src/app/pages/LocationMonitoring.tsx` (Staged: M)
+
+**Deliverables Rebuilt:**
+- `BCD_Siomai_Use_Case_Scenarios.docx` (48 KB, 2026-09-01 19:39:02)
+- `BCD_Black_Box_and_White_Box_Test_Cases_Blank.docx` (59 KB, 2026-09-01 19:39:02)
+- `BCD_Siomai_CHAPTER_4_RESULTS_AND_DISCUSSIONS_BLANK.docx` (59 KB, 2026-09-01 19:39:01)
+- `BCD_Black_Box_and_White_Box_Test_Cases.docx` (64 KB, 2026-09-01 19:39:00)
+
+---
+
 ### [2026-09-02 11:36:50] [BUGFIX] Fixed route modal world map zoom-out and auto-panning
 Normalized GPS coordinates in database and CartRouteModal to Bacolod City boundaries (10.6676° N, 122.9456° E), added route polyline breadcrumb trails, and enabled smooth auto-panning during Play Dots animation.
 
