@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect, useMemo } from "react";
 import {
   LineChart, Line, BarChart, Bar, XAxis, YAxis, CartesianGrid,
   Tooltip, ResponsiveContainer, PieChart, Pie, Cell, Legend,
@@ -11,7 +11,6 @@ import CartRouteModal from "../components/CartRouteModal";
 import { useApp } from "../context/AppContext";
 import { useNavigate } from "react-router";
 import { isCartOnline } from "../data/cartStatus";
-import { useEffect } from "react";
 import { getStockBarMeta } from "../utils/inventory";
 
 const StatCard = ({
