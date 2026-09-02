@@ -4,6 +4,20 @@ All modifications, document builds, and system updates are tracked chronological
 
 ---
 
+### [2026-09-02 10:21:58] [CONFIG] Configured idle session timeout to 1 minute
+Updated IDLE_TIMEOUT_MS in AppContext.tsx to 60,000ms (1 minute) for realistic and comfortable manual testing and demonstration.
+
+**Files Touched:**
+- `Follow instructions from file/src/app/context/AppContext.tsx` (Staged: M)
+
+**Deliverables Rebuilt:**
+- `BCD_Siomai_Use_Case_Scenarios.docx` (48 KB, 2026-09-01 19:39:02)
+- `BCD_Black_Box_and_White_Box_Test_Cases_Blank.docx` (59 KB, 2026-09-01 19:39:02)
+- `BCD_Siomai_CHAPTER_4_RESULTS_AND_DISCUSSIONS_BLANK.docx` (59 KB, 2026-09-01 19:39:01)
+- `BCD_Black_Box_and_White_Box_Test_Cases.docx` (64 KB, 2026-09-01 19:39:00)
+
+---
+
 ### [2026-09-02 10:19:25] [CONFIG] Restored 15-minute idle session timeout configuration
 Reverted IDLE_TIMEOUT_MS in AppContext.tsx back to the standard institutional 15-minute timeout threshold (15 * 60 * 1000 ms).
 

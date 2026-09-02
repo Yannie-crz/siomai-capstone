@@ -560,8 +560,8 @@ export function AppProvider({ children }: { children: ReactNode }) {
     localStorage.removeItem('sc_user');
   };
 
-  // ---- TC-0008: 15-minute Idle Session Automatic Expiration ----
-  const IDLE_TIMEOUT_MS = 15 * 60 * 1000;
+  // ---- TC-0008: Idle Session Automatic Expiration (Set to 1 minute of inactivity) ----
+  const IDLE_TIMEOUT_MS = 60 * 1000;
   const idleTimerRef = useRef<NodeJS.Timeout | null>(null);
 
   const resetIdleTimer = useCallback(() => {
@@ -572,7 +572,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
       await logout();
       if (typeof window !== "undefined") {
         sessionStorage.setItem("session_expired", "true");
-        window.alert("Your session has expired due to 15 minutes of inactivity. Please log in again.");
+        window.alert("Your session has expired due to inactivity. Please log in again.");
         window.location.href = "/?expired=true";
       }
     }, IDLE_TIMEOUT_MS);
