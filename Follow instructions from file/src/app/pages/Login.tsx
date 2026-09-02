@@ -132,7 +132,7 @@ export function Login() {
               <div className={`mb-4 px-4 py-3 ${isDark ? 'bg-amber-950/80 border-amber-800 text-amber-200' : 'bg-amber-50 border-amber-200 text-amber-900'} border rounded-xl text-sm flex items-center justify-between shadow-sm animate-in fade-in`}>
                 <div className="flex items-center gap-2 font-medium">
                   <AlertTriangle className="w-4 h-4 text-amber-600 dark:text-amber-400 shrink-0" />
-                  <span>Your session has expired due to 1 minute of inactivity. Please log in again.</span>
+                  <span>Your session has expired due to 2 minutes of inactivity. Please log in again.</span>
                 </div>
                 <button
                   type="button"
