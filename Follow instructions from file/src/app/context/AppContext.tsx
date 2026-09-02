@@ -136,6 +136,7 @@ type AppContextType = {
   currentUser: AppUser | null;
   login: (email: string, password: string) => Promise<AppUser | null>;
   logout: () => void;
+  updateUserProfile: (profileData: { name?: string; email?: string; phone?: string }) => Promise<AppUser>;
   isAdmin: boolean;
   isVendor: boolean;
   // Data
@@ -560,6 +561,29 @@ export function AppProvider({ children }: { children: ReactNode }) {
     localStorage.removeItem('sc_user');
   };
 
+  const updateUserProfile = async (profileData: { name?: string; email?: string; phone?: string }): Promise<AppUser> => {
+    if (!currentUser?.id) throw new Error("No active user session");
+    const res = await fetch(`${API_BASE}/api/users/${currentUser.id}/profile`, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(profileData),
+      credentials: 'include',
+    });
+    if (!res.ok) {
+      const errJson = await res.json().catch(() => ({}));
+      throw new Error(errJson.error || `Failed to update profile (${res.status})`);
+    }
+    const updated = await res.json();
+    const mergedUser: AppUser = {
+      ...currentUser,
+      ...updated,
+      initials: updated.initials || updated.name?.split(' ').filter(Boolean).map((n: string) => n[0]).join('').toUpperCase().slice(0, 2) || currentUser.initials,
+    };
+    setCurrentUser(mergedUser);
+    localStorage.setItem('sc_user', JSON.stringify(mergedUser));
+    return mergedUser;
+  };
+
   // ---- TC-0008: Idle Session Automatic Expiration (Set to 1 minute of inactivity) ----
   const IDLE_TIMEOUT_MS = 60 * 1000;
   const idleTimerRef = useRef<NodeJS.Timeout | null>(null);
@@ -816,7 +840,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
   return (
     <AppContext.Provider
       value={{
-        currentUser, login, logout, isAdmin, isVendor,
+        currentUser, login, logout, updateUserProfile, isAdmin, isVendor,
         dataReady,
         inventory, setInventory,
         addInventory, updateInventory, deleteInventory, toggleInventoryActive,

@@ -337,6 +337,13 @@ app.put('/api/users/:id/profile', requireAuth, async (req, res) => {
       .select('id, name, email, role, initials, title, phone')
       .single();
     if (error) throw error;
+    if (req.user.id === id) {
+      const token = jwt.sign({ id: data.id, role: data.role, name: data.name }, JWT_SECRET, { expiresIn: '8h' });
+      const isProd = process.env.NODE_ENV === 'production';
+      const sameSite = isProd ? 'none' : 'lax';
+      res.cookie('sc_token', token, { httpOnly: true, sameSite, secure: isProd, maxAge: 8 * 3600 * 1000 });
+    }
+    emitToAuth('user:updated', data);
     res.json(data);
   } catch (err) {
     if (err?.code === '23505' || String(err?.message || '').toLowerCase().includes('duplicate')) {

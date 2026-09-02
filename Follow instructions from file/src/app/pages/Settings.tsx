@@ -5,7 +5,7 @@ import { useApp } from "../context/AppContext";
 const API_BASE = import.meta.env.VITE_API_BASE || 'http://localhost:4000';
 
 export function Settings() {
-  const { currentUser, isAdmin, isVendor } = useApp();
+  const { currentUser, isAdmin, isVendor, updateUserProfile } = useApp();
   const [activeTab, setActiveTab] = useState("profile");
   const [saved, setSaved] = useState(false);
   const [saveError, setSaveError] = useState("");
@@ -129,35 +129,25 @@ export function Settings() {
       .catch(() => {});
   }, [isAdmin]);
 
-  // Save profile to server
+  // Save profile to server and update AppContext in real-time
   const handleSaveProfile = async () => {
     setSaveError("");
     try {
-      const res = await fetch(`${API_BASE}/api/users/${currentUser?.id}/profile`, {
-        method: 'PUT',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ name: profile.name, email: profile.email, phone: profile.phone }),
-        credentials: 'include',
+      const updatedUser = await updateUserProfile({
+        name: profile.name,
+        email: profile.email,
+        phone: profile.phone,
       });
-      if (!res.ok) {
-        const data = await res.json();
-        setSaveError(data.error || 'Failed to save profile');
-        return;
-      }
-      // Update localStorage with new user info
-      const updated = await res.json();
-      const storedUser = localStorage.getItem('sc_user');
-      if (storedUser) {
-        const user = JSON.parse(storedUser);
-        user.name = updated.name;
-        user.email = updated.email;
-        user.phone = updated.phone;
-        localStorage.setItem('sc_user', JSON.stringify(user));
-      }
+      setProfile({
+        name: updatedUser.name,
+        email: updatedUser.email,
+        phone: updatedUser.phone || "",
+        role: updatedUser.title || profile.role,
+      });
       setSaved(true);
       setTimeout(() => setSaved(false), 3000);
-    } catch (e) {
-      setSaveError('Network error');
+    } catch (e: any) {
+      setSaveError(e?.message || 'Failed to save profile');
     }
   };
 
