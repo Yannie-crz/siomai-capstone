@@ -657,9 +657,8 @@ export function AppProvider({ children }: { children: ReactNode }) {
       setNotifications((prev) => prev.filter((n) => n.id !== `lowstock-${id}` && n.id !== `inv-created-${id}` && n.id !== `inv-updated-${id}`));
       return true;
     } catch (e: any) {
-      setInventory((prev) => prev.filter((p) => p.id !== id));
-      setNotifications((prev) => prev.filter((n) => n.id !== `lowstock-${id}` && n.id !== `inv-created-${id}` && n.id !== `inv-updated-${id}`));
-      return true;
+      console.error('[deleteInventory] Error:', e);
+      throw e;
     }
   };
 

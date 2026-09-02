@@ -1101,13 +1101,31 @@ app.put('/api/inventory/:id/price', requireAuth, async (req, res) => {
 app.delete('/api/inventory/:id', requireAuth, async (req, res) => {
   if (req.user.role !== 'admin') return res.status(403).json({ error: 'Admin only' });
   const id = parseInt(req.params.id);
+  if (!Number.isFinite(id)) return res.status(400).json({ error: 'Invalid inventory ID' });
   try {
+    // 1. Unlink foreign key references in dispatch_items to prevent FK constraint violations
+    const { error: disErr } = await supabase
+      .from('dispatch_items')
+      .update({ inventory_id: null })
+      .eq('inventory_id', id);
+    if (disErr) console.warn('[inventory] dispatch_items unlink warning:', disErr.message);
+
+    // 2. Unlink foreign key references in sales if present
+    const { error: salesErr } = await supabase
+      .from('sales')
+      .update({ inventory_id: null })
+      .eq('inventory_id', id);
+    if (salesErr) console.warn('[inventory] sales unlink warning:', salesErr.message);
+
+    // 3. Delete the item from inventory table
     const { error } = await supabase.from('inventory').delete().eq('id', id);
     if (error) throw error;
+
     inventoryMeta.delete(id);
     emitToAuth('inventory:deleted', { id });
-    res.json({ success: true });
+    res.json({ success: true, id });
   } catch (err) {
+    console.error(`[inventory] Failed to delete item ${id}:`, err);
     res.status(500).json({ error: err.message });
   }
 });
