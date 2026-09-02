@@ -560,8 +560,8 @@ export function AppProvider({ children }: { children: ReactNode }) {
     localStorage.removeItem('sc_user');
   };
 
-  // ---- TC-0008: Idle Session Automatic Expiration (Temporarily 10s for documentation screenshots) ----
-  const IDLE_TIMEOUT_MS = 10 * 1000;
+  // ---- TC-0008: 15-minute Idle Session Automatic Expiration ----
+  const IDLE_TIMEOUT_MS = 15 * 60 * 1000;
   const idleTimerRef = useRef<NodeJS.Timeout | null>(null);
 
   const resetIdleTimer = useCallback(() => {
