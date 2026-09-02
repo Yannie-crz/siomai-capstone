@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef, useCallback } from "react";
+import { useState, useEffect, useRef, useCallback, useMemo } from "react";
 import { MapPin, Navigation, Clock, Plus, X, ExternalLink, Grid3X3, AlertTriangle } from "lucide-react";
 import { useApp } from "../context/AppContext";
 import { CART_ONLINE_THRESHOLD_MINUTES, getCartLastSeen, isCartOnline } from "../data/cartStatus";
