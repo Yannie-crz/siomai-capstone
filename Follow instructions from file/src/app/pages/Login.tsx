@@ -1,6 +1,6 @@
 import { useState, useEffect } from "react";
 import { useNavigate } from "react-router";
-import { Eye, EyeOff, Lock, Mail, Shield, ShoppingCart, CheckCircle, Loader2 } from "lucide-react";
+import { Eye, EyeOff, Lock, Mail, Shield, ShoppingCart, CheckCircle, Loader2, AlertTriangle } from "lucide-react";
 import { useApp } from "../context/AppContext";
 
 const API_BASE = import.meta.env.VITE_API_BASE || "http://localhost:4000";
@@ -43,6 +43,11 @@ export function Login() {
   const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
+  const [sessionExpired, setSessionExpired] = useState(() => {
+    if (typeof window === "undefined") return false;
+    const urlParams = new URLSearchParams(window.location.search);
+    return urlParams.get("expired") === "true" || sessionStorage.getItem("session_expired") === "true";
+  });
   const [selectedDemo, setSelectedDemo] = useState<"admin" | "vendor" | null>(null);
   const [isDark, setIsDark] = useState(false);
   const navigate = useNavigate();
@@ -122,6 +127,25 @@ export function Login() {
                 </span>
               )}
             </div>
+
+            {sessionExpired && (
+              <div className={`mb-4 px-4 py-3 ${isDark ? 'bg-amber-950/80 border-amber-800 text-amber-200' : 'bg-amber-50 border-amber-200 text-amber-900'} border rounded-xl text-sm flex items-center justify-between shadow-sm animate-in fade-in`}>
+                <div className="flex items-center gap-2 font-medium">
+                  <AlertTriangle className="w-4 h-4 text-amber-600 dark:text-amber-400 shrink-0" />
+                  <span>Your session has expired due to 15 minutes of inactivity. Please log in again.</span>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setSessionExpired(false);
+                    sessionStorage.removeItem("session_expired");
+                  }}
+                  className="text-amber-700 dark:text-amber-300 hover:text-amber-900 font-bold ml-2 text-sm"
+                >
+                  ✕
+                </button>
+              </div>
+            )}
 
             {error && (
               <div className={`mb-4 px-4 py-3 ${isDark ? 'bg-red-950 border-red-900 text-red-200' : 'bg-red-50 border-red-100 text-red-600'} border rounded-xl text-sm`}>

@@ -570,8 +570,11 @@ export function AppProvider({ children }: { children: ReactNode }) {
 
     idleTimerRef.current = setTimeout(async () => {
       await logout();
-      window.alert("Your session has expired due to 15 minutes of inactivity. Please log in again.");
-      window.location.href = "/";
+      if (typeof window !== "undefined") {
+        sessionStorage.setItem("session_expired", "true");
+        window.alert("Your session has expired due to 15 minutes of inactivity. Please log in again.");
+        window.location.href = "/?expired=true";
+      }
     }, IDLE_TIMEOUT_MS);
   }, [currentUser]);
 
