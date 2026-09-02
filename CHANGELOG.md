@@ -4,6 +4,21 @@ All modifications, document builds, and system updates are tracked chronological
 
 ---
 
+### [2026-09-02 10:47:46] [CONFIG] Updated session expired alert and banner text to 1 minute of inactivity
+Aligned Login.tsx banner text and AppContext.tsx alert message to state 'Your session has expired due to 1 minute of inactivity. Please log in again.' to match the active 1-minute test timeout.
+
+**Files Touched:**
+- `Follow instructions from file/src/app/context/AppContext.tsx` (Staged: M)
+- `Follow instructions from file/src/app/pages/Login.tsx` (Staged: M)
+
+**Deliverables Rebuilt:**
+- `BCD_Siomai_Use_Case_Scenarios.docx` (48 KB, 2026-09-01 19:39:02)
+- `BCD_Black_Box_and_White_Box_Test_Cases_Blank.docx` (59 KB, 2026-09-01 19:39:02)
+- `BCD_Siomai_CHAPTER_4_RESULTS_AND_DISCUSSIONS_BLANK.docx` (59 KB, 2026-09-01 19:39:01)
+- `BCD_Black_Box_and_White_Box_Test_Cases.docx` (64 KB, 2026-09-01 19:39:00)
+
+---
+
 ### [2026-09-02 10:31:38] [CODE] Fixed profile update propagation and JWT cookie refresh
 Implemented updateUserProfile in AppContext and integrated with Settings.tsx, ensuring updated name, email, phone, and initials immediately synchronize across the top navigation, sidebar, and Supabase database.
 

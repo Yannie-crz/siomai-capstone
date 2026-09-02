@@ -596,7 +596,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
       await logout();
       if (typeof window !== "undefined") {
         sessionStorage.setItem("session_expired", "true");
-        window.alert("Your session has expired due to inactivity. Please log in again.");
+        window.alert("Your session has expired due to 1 minute of inactivity. Please log in again.");
         window.location.href = "/?expired=true";
       }
     }, IDLE_TIMEOUT_MS);
