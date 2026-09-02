@@ -4,6 +4,37 @@ All modifications, document builds, and system updates are tracked chronological
 
 ---
 
+### [2026-09-02 13:23:13] [FEATURE] Extended idle session expiration timeout to 5 minutes
+Updated IDLE_TIMEOUT_MS in AppContext.tsx to 5 minutes (5 * 60 * 1000 ms) and updated browser alert and Login page notification banners to state 5 minutes of inactivity.
+
+**Files Touched:**
+- `HANGELOG.md` (Staged: M)
+- `Follow instructions from file/src/app/context/AppContext.tsx` (Staged: M)
+- `Follow instructions from file/src/app/pages/Login.tsx` (Staged: M)
+
+**Deliverables Rebuilt:**
+- `BCD_Siomai_Use_Case_Scenarios.docx` (48 KB, 2026-09-01 19:39:02)
+- `BCD_Black_Box_and_White_Box_Test_Cases_Blank.docx` (59 KB, 2026-09-01 19:39:02)
+- `BCD_Siomai_CHAPTER_4_RESULTS_AND_DISCUSSIONS_BLANK.docx` (59 KB, 2026-09-01 19:39:01)
+- `BCD_Black_Box_and_White_Box_Test_Cases.docx` (64 KB, 2026-09-01 19:39:00)
+
+---
+
+### [2026-09-02 11:56:14] [REVERT] Reverted map components to stable pre-playable-dots state
+Reverted LocationMonitoring.tsx and CartRouteModal.tsx directly to commit f176572 to restore the exact original stable live map implementation.
+
+**Files Touched:**
+- `Follow instructions from file/src/app/components/CartRouteModal.tsx` (Staged: M)
+- `Follow instructions from file/src/app/pages/LocationMonitoring.tsx` (Staged: M)
+
+**Deliverables Rebuilt:**
+- `BCD_Siomai_Use_Case_Scenarios.docx` (48 KB, 2026-09-01 19:39:02)
+- `BCD_Black_Box_and_White_Box_Test_Cases_Blank.docx` (59 KB, 2026-09-01 19:39:02)
+- `BCD_Siomai_CHAPTER_4_RESULTS_AND_DISCUSSIONS_BLANK.docx` (59 KB, 2026-09-01 19:39:01)
+- `BCD_Black_Box_and_White_Box_Test_Cases.docx` (64 KB, 2026-09-01 19:39:00)
+
+---
+
 ### [2026-09-02 11:41:45] [BUGFIX] Fixed useMemo import in LocationMonitoring.tsx
 Added useMemo to the React imports in LocationMonitoring.tsx to resolve ReferenceError: useMemo is not defined on deployed Location Monitor.
 
