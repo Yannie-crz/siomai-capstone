@@ -428,6 +428,9 @@ app.delete('/api/users/:id', requireAuth, async (req, res) => {
       .eq('id', id);
     if (deleteErr) throw deleteErr;
 
+    io.emit('user:deleted', { id });
+    io.emit('location:deleted', { userId: id });
+
     res.json({ success: true, message: 'Vendor and associated sales deleted successfully' });
   } catch (err) {
     console.error('[users] delete error:', err);

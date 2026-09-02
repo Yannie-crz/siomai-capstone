@@ -432,6 +432,14 @@ export function AppProvider({ children }: { children: ReactNode }) {
     socket.on('dispatch:reconciled', refreshCarts);
     socket.on('dispatch:deleted', refreshCarts);
     socket.on('dispatch:archived', refreshCarts);
+    socket.on('user:deleted', ({ id }: { id: number }) => {
+      setLocationHistory((prev) => prev.filter((loc) => Number(loc.userId) !== Number(id)));
+      refreshCarts();
+    });
+    socket.on('location:deleted', ({ userId }: { userId: number }) => {
+      setLocationHistory((prev) => prev.filter((loc) => Number(loc.userId) !== Number(userId)));
+      refreshCarts();
+    });
 
     // inventory events (admins only) - normalize numeric fields to ensure correct comparisons
     socket.on('inventory:created', (row) => {

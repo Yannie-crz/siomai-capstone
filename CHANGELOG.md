@@ -4,6 +4,21 @@ All modifications, document builds, and system updates are tracked chronological
 
 ---
 
+### [2026-09-02 13:39:39] [FEATURE] Added real-time socket synchronization for deleted vendor map pins
+Emitted user:deleted and location:deleted socket events in server/index.js upon vendor deletion, and added client listeners in AppContext.tsx to immediately purge location records and refresh cart list so deleted vendor map pins disappear in real-time.
+
+**Files Touched:**
+- `Follow instructions from file/server/index.js` (Staged: M)
+- `Follow instructions from file/src/app/context/AppContext.tsx` (Staged: M)
+
+**Deliverables Rebuilt:**
+- `BCD_Siomai_Use_Case_Scenarios.docx` (48 KB, 2026-09-01 19:39:02)
+- `BCD_Black_Box_and_White_Box_Test_Cases_Blank.docx` (59 KB, 2026-09-01 19:39:02)
+- `BCD_Siomai_CHAPTER_4_RESULTS_AND_DISCUSSIONS_BLANK.docx` (59 KB, 2026-09-01 19:39:01)
+- `BCD_Black_Box_and_White_Box_Test_Cases.docx` (64 KB, 2026-09-01 19:39:00)
+
+---
+
 ### [2026-09-02 13:35:06] [FEATURE] Enabled full cascade deletion of vendors and their sales history
 Updated DELETE /api/users/:id endpoint in server/index.js and Settings.tsx to allow Admin to permanently delete vendor accounts along with their recorded sales, dispatches, and GPS history without 409 conflict blocking.
 
