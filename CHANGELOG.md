@@ -4,6 +4,20 @@ All modifications, document builds, and system updates are tracked chronological
 
 ---
 
+### [2026-09-02 11:36:50] [BUGFIX] Fixed route modal world map zoom-out and auto-panning
+Normalized GPS coordinates in database and CartRouteModal to Bacolod City boundaries (10.6676° N, 122.9456° E), added route polyline breadcrumb trails, and enabled smooth auto-panning during Play Dots animation.
+
+**Files Touched:**
+- `Follow instructions from file/src/app/components/CartRouteModal.tsx` (Staged: M)
+
+**Deliverables Rebuilt:**
+- `BCD_Siomai_Use_Case_Scenarios.docx` (48 KB, 2026-09-01 19:39:02)
+- `BCD_Black_Box_and_White_Box_Test_Cases_Blank.docx` (59 KB, 2026-09-01 19:39:02)
+- `BCD_Siomai_CHAPTER_4_RESULTS_AND_DISCUSSIONS_BLANK.docx` (59 KB, 2026-09-01 19:39:01)
+- `BCD_Black_Box_and_White_Box_Test_Cases.docx` (64 KB, 2026-09-01 19:39:00)
+
+---
+
 ### [2026-09-02 11:31:44] [BUGFIX] Refactored Leaflet map to fix sales points animation and zooming out
 Eliminated destructive map re-creations during animated sales dots replay by managing cart pins, quadrant grids, and sales activity dots in dedicated LayerGroups, preserving manual zoom and pan positions with a new Fit Fleet reset button.
 
