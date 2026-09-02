@@ -256,6 +256,34 @@ export function Reports() {
   const totalExpenses = chartData.reduce((s, d) => s + (d.expenses || 0), 0);
   const netProfit = totalSales - totalExpenses;
   const netMargin = totalSales > 0 ? ((netProfit / totalSales) * 100).toFixed(1) : "0.0";
+  const marginNum = parseFloat(netMargin) || 0;
+  const marginMeta = (() => {
+    if (marginNum >= 50) {
+      return {
+        badgeText: "Healthy Margin",
+        badgeClass: "bg-emerald-100 text-emerald-700 border-emerald-300 dark:bg-emerald-950 dark:text-emerald-300 dark:border-emerald-800",
+        lightBg: "bg-emerald-50",
+        darkBg: "dark:bg-slate-800",
+        color: "text-emerald-600 dark:text-emerald-400",
+      };
+    }
+    if (marginNum >= 30) {
+      return {
+        badgeText: "Moderate Margin",
+        badgeClass: "bg-amber-100 text-amber-700 border-amber-300 dark:bg-amber-950 dark:text-amber-300 dark:border-amber-800",
+        lightBg: "bg-amber-50",
+        darkBg: "dark:bg-slate-800",
+        color: "text-amber-600 dark:text-amber-400",
+      };
+    }
+    return {
+      badgeText: "Low Margin",
+      badgeClass: "bg-red-100 text-red-700 border-red-300 dark:bg-red-950 dark:text-red-300 dark:border-red-800",
+      lightBg: "bg-red-50",
+      darkBg: "dark:bg-slate-800",
+      color: "text-red-600 dark:text-red-400",
+    };
+  })();
 
   // Top-Performing Vendor Leaderboard calculation (TC-0087)
   const vendorLeaderboard = useMemo(() => {
@@ -797,14 +825,33 @@ export function Reports() {
           { label: "Total Sales", value: `₱${totalSales.toLocaleString()}`, sub: `${reportType} period`, icon: TrendingUp, lightBg: "bg-orange-50", darkBg: "dark:bg-slate-800", color: "text-orange-600 dark:text-orange-400" },
           { label: "Total Expenses", value: `₱${totalExpenses.toLocaleString()}`, sub: `${reportType} period`, icon: TrendingDown, lightBg: "bg-red-50", darkBg: "dark:bg-slate-800", color: "text-red-600 dark:text-red-400" },
           { label: "Net Profit", value: `${netProfit >= 0 ? "+" : ""}₱${netProfit.toLocaleString()}`, sub: "Sales - Expenses", icon: DollarSign, lightBg: netProfit >= 0 ? "bg-green-50" : "bg-red-50", darkBg: "dark:bg-slate-800", color: netProfit >= 0 ? "text-green-600 dark:text-green-400" : "text-red-600 dark:text-red-400" },
-          { label: "Net Margin", value: `${netMargin}%`, sub: "Net / Sales", icon: FileText, lightBg: "bg-blue-50", darkBg: "dark:bg-slate-800", color: "text-blue-600 dark:text-blue-400" },
-        ].map((c) => (
-          <div key={c.label} className={`${c.lightBg} ${c.darkBg} rounded-2xl p-4 border border-gray-100 dark:border-slate-700`}>
-            <div className="flex items-center gap-2 mb-2">
-              <c.icon className={`w-4 h-4 ${c.color}`} />
-              <p className="text-xs text-gray-500 dark:text-gray-400">{c.label}</p>
+          {
+            label: "Net Margin",
+            value: `${netMargin}%`,
+            sub: "Net / Sales",
+            icon: FileText,
+            lightBg: marginMeta.lightBg,
+            darkBg: marginMeta.darkBg,
+            color: marginMeta.color,
+            badge: marginMeta.badgeText,
+            badgeClass: marginMeta.badgeClass,
+          },
+        ].map((c: any) => (
+          <div key={c.label} className={`${c.lightBg} ${c.darkBg} rounded-2xl p-4 border border-gray-100 dark:border-slate-700 flex flex-col justify-between`}>
+            <div>
+              <div className="flex items-center justify-between gap-2 mb-2">
+                <div className="flex items-center gap-2">
+                  <c.icon className={`w-4 h-4 ${c.color}`} />
+                  <p className="text-xs text-gray-500 dark:text-gray-400">{c.label}</p>
+                </div>
+                {c.badge && (
+                  <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full border ${c.badgeClass}`}>
+                    {c.badge}
+                  </span>
+                )}
+              </div>
+              <p className={`text-2xl font-bold ${c.color}`}>{c.value}</p>
             </div>
-            <p className={`text-2xl font-bold ${c.color}`}>{c.value}</p>
             <p className="text-xs text-gray-400 dark:text-gray-500 mt-1">{c.sub}</p>
           </div>
         ))}
