@@ -1,6 +1,6 @@
 import { useState, useEffect } from "react";
 import { useNavigate } from "react-router";
-import { Eye, EyeOff, Lock, Mail, Shield, ShoppingCart, CheckCircle } from "lucide-react";
+import { Eye, EyeOff, Lock, Mail, Shield, ShoppingCart, CheckCircle, Loader2 } from "lucide-react";
 import { useApp } from "../context/AppContext";
 
 const API_BASE = import.meta.env.VITE_API_BASE || "http://localhost:4000";
@@ -170,14 +170,12 @@ export function Login() {
               <button
                 type="submit"
                 disabled={loading || !email || !password}
+                aria-busy={loading}
                 className={`w-full py-3 ${isDark ? 'bg-orange-600 hover:bg-orange-700 shadow-orange-950' : 'bg-orange-500 hover:bg-orange-600 shadow-orange-200'} text-white rounded-xl font-medium text-sm transition-all shadow-md disabled:opacity-60 disabled:cursor-not-allowed mt-2`}
               >
                 {loading ? (
-                  <span className="flex items-center justify-center gap-2">
-                    <svg className="animate-spin w-4 h-4" viewBox="0 0 24 24" fill="none">
-                      <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
-                      <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8z" />
-                    </svg>
+                  <span className="flex items-center justify-center gap-2 font-semibold">
+                    <Loader2 className="w-4 h-4 animate-spin text-white" />
                     Logging in...
                   </span>
                 ) : (
