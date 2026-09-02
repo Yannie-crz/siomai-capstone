@@ -202,10 +202,34 @@ export function Inventory() {
     (async () => { await toggleInventoryActive(item.id); })();
   };
 
+  const [itemToRestock, setItemToRestock] = useState<InventoryItem | null>(null);
+  const [restockQty, setRestockQty] = useState<number>(100);
+  const [isRestocking, setIsRestocking] = useState(false);
+
+  const handleConfirmRestock = async () => {
+    if (!itemToRestock) return;
+    const added = Number(restockQty) || 0;
+    if (added <= 0) {
+      setSaveToast("Please enter a valid restock quantity.");
+      return;
+    }
+    setIsRestocking(true);
+    try {
+      const newStock = Number(itemToRestock.currentStock || 0) + added;
+      await updateInventory(itemToRestock.id, { currentStock: newStock });
+      setSaveToast(`✓ Restocked ${itemToRestock.name} (+${added} ${itemToRestock.unit}). New balance: ${newStock} ${itemToRestock.unit}.`);
+      setTimeout(() => setSaveToast(null), 4000);
+      setItemToRestock(null);
+    } catch (err: any) {
+      setSaveToast(`⚠️ Restock failed: ${err.message || 'Error'}`);
+    } finally {
+      setIsRestocking(false);
+    }
+  };
+
   const restock = (item: InventoryItem) => {
-    const suggested = getSuggestedRestockQty(item);
-    if (suggested <= 0) return;
-    (async () => { await updateInventory(item.id, { currentStock: item.currentStock + suggested }); })();
+    setItemToRestock(item);
+    setRestockQty(100);
   };
 
   const [itemToDelete, setItemToDelete] = useState<InventoryItem | null>(null);
@@ -948,6 +972,78 @@ export function Inventory() {
                 className="flex-1 py-2.5 rounded-xl bg-red-600 hover:bg-red-700 disabled:opacity-50 text-white text-sm font-semibold transition-all shadow-sm shadow-red-200 dark:shadow-none"
               >
                 {isDeleting ? "Deleting..." : "Delete"}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Quick Restock Modal (TC-0049) */}
+      {itemToRestock && (
+        <div className="fixed inset-0 bg-black/50 backdrop-blur-xs flex items-center justify-center z-50 p-4 animate-in fade-in">
+          <div className="bg-white dark:bg-slate-900 rounded-3xl p-6 w-full max-w-md shadow-2xl border border-gray-100 dark:border-slate-800">
+            <div className="flex items-center justify-between pb-3 border-b border-gray-100 dark:border-slate-800">
+              <div className="flex items-center gap-2">
+                <div className="w-9 h-9 rounded-xl bg-blue-50 dark:bg-blue-950/60 text-blue-600 dark:text-blue-400 flex items-center justify-center">
+                  <RefreshCw className="w-4 h-4" />
+                </div>
+                <div>
+                  <h3 className="font-bold text-gray-800 dark:text-white">Quick Restock</h3>
+                  <p className="text-xs text-gray-500 dark:text-gray-400">{itemToRestock.name}</p>
+                </div>
+              </div>
+              <button onClick={() => setItemToRestock(null)} className="p-1.5 rounded-lg text-gray-400 hover:bg-gray-100 dark:hover:bg-slate-800">
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <div className="my-4 space-y-3">
+              <div className="grid grid-cols-2 gap-2 p-3 bg-gray-50 dark:bg-slate-950 rounded-xl border border-gray-100 dark:border-slate-800 text-xs">
+                <div>
+                  <span className="text-gray-400">Current Stock</span>
+                  <p className="text-sm font-bold text-gray-800 dark:text-white">{itemToRestock.currentStock} {itemToRestock.unit}</p>
+                </div>
+                <div>
+                  <span className="text-gray-400">Reorder Threshold</span>
+                  <p className="text-sm font-bold text-gray-800 dark:text-white">{itemToRestock.reorderLevel} {itemToRestock.unit}</p>
+                </div>
+              </div>
+
+              <div>
+                <label className="text-xs font-semibold text-gray-700 dark:text-gray-300 block mb-1">
+                  Added Quantity ({itemToRestock.unit})
+                </label>
+                <input
+                  type="number"
+                  min={1}
+                  value={restockQty}
+                  onChange={(e) => setRestockQty(Math.max(1, parseInt(e.target.value) || 0))}
+                  className="w-full px-3 py-2.5 rounded-xl border border-gray-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-gray-800 dark:text-white text-sm font-bold focus:ring-2 focus:ring-blue-500"
+                />
+              </div>
+
+              <div className="p-3 rounded-xl bg-blue-50 dark:bg-blue-950/30 border border-blue-200 dark:border-blue-900/40 text-xs flex items-center justify-between">
+                <span className="text-blue-700 dark:text-blue-300 font-medium">New Stock Balance:</span>
+                <span className="text-sm font-bold text-blue-700 dark:text-blue-300">
+                  {Number(itemToRestock.currentStock || 0) + Number(restockQty || 0)} {itemToRestock.unit}
+                </span>
+              </div>
+            </div>
+
+            <div className="flex gap-2">
+              <button
+                onClick={() => setItemToRestock(null)}
+                disabled={isRestocking}
+                className="flex-1 py-2.5 rounded-xl border border-gray-200 dark:border-slate-800 text-sm font-medium text-gray-600 dark:text-gray-400 hover:bg-gray-50 dark:hover:bg-slate-800"
+              >
+                Cancel
+              </button>
+              <button
+                onClick={handleConfirmRestock}
+                disabled={isRestocking}
+                className="flex-1 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold transition-all shadow-sm"
+              >
+                {isRestocking ? "Updating..." : "Confirm Restock"}
               </button>
             </div>
           </div>
