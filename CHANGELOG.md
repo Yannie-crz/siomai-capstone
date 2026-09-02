@@ -4,6 +4,21 @@ All modifications, document builds, and system updates are tracked chronological
 
 ---
 
+### [2026-09-02 14:00:18] [FEATURE] Implemented Undo Recovery buttons for deleted vendors and inventory items
+Added instant Undo Recovery buttons in Settings (for deleted vendor accounts) and Inventory (for deleted stock items) enabling administrators to immediately restore mistakenly deleted records with all original properties.
+
+**Files Touched:**
+- `Follow instructions from file/src/app/pages/Inventory.tsx` (Staged: M)
+- `Follow instructions from file/src/app/pages/Settings.tsx` (Staged: M)
+
+**Deliverables Rebuilt:**
+- `BCD_Siomai_Manual_Test_Cases_Qase.csv` (66 KB, 2026-09-02 13:50:04)
+- `BCD_Siomai_Use_Case_Scenarios.docx` (48 KB, 2026-09-01 19:39:02)
+- `BCD_Black_Box_and_White_Box_Test_Cases_Blank.docx` (59 KB, 2026-09-01 19:39:02)
+- `BCD_Siomai_CHAPTER_4_RESULTS_AND_DISCUSSIONS_BLANK.docx` (59 KB, 2026-09-01 19:39:01)
+
+---
+
 ### [2026-09-02 13:39:39] [FEATURE] Added real-time socket synchronization for deleted vendor map pins
 Emitted user:deleted and location:deleted socket events in server/index.js upon vendor deletion, and added client listeners in AppContext.tsx to immediately purge location records and refresh cart list so deleted vendor map pins disappear in real-time.
 

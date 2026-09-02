@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Package, Plus, Edit2, AlertTriangle, Search, X, Check, RefreshCw, Calendar, Eye, EyeOff, Trash2 } from "lucide-react";
+import { Package, Plus, Edit2, AlertTriangle, Search, X, Check, RefreshCw, Calendar, Eye, EyeOff, Trash2, RotateCcw } from "lucide-react";
 import { useApp } from "../context/AppContext";
 import type { InventoryItem } from "../context/AppContext";
 import { getStockBarMeta, getStockStatus, getSuggestedRestockQty, isLowStockItem } from "../utils/inventory";
@@ -210,20 +210,49 @@ export function Inventory() {
 
   const [itemToDelete, setItemToDelete] = useState<InventoryItem | null>(null);
   const [isDeleting, setIsDeleting] = useState(false);
+  const [lastDeletedItem, setLastDeletedItem] = useState<InventoryItem | null>(null);
+  const [isUndoing, setIsUndoing] = useState(false);
 
   const handleDelete = async () => {
     if (!itemToDelete) return;
     setIsDeleting(true);
+    const deleted = { ...itemToDelete };
     try {
-      await deleteInventory(itemToDelete.id);
-      setSaveToast(`✓ "${itemToDelete.name}" was deleted successfully.`);
-      setTimeout(() => setSaveToast(null), 3000);
+      await deleteInventory(deleted.id);
+      setLastDeletedItem(deleted);
+      setSaveToast(`✓ "${deleted.name}" was deleted.`);
       setItemToDelete(null);
     } catch (err: any) {
       setSaveToast(`⚠️ ${err.message || 'Failed to delete item.'}`);
       setTimeout(() => setSaveToast(null), 4000);
     } finally {
       setIsDeleting(false);
+    }
+  };
+
+  const handleUndoDelete = async () => {
+    if (!lastDeletedItem) return;
+    setIsUndoing(true);
+    try {
+      await addInventory({
+        name: lastDeletedItem.name,
+        category: lastDeletedItem.category,
+        beginningStock: lastDeletedItem.beginningStock,
+        currentStock: lastDeletedItem.currentStock,
+        reorderLevel: lastDeletedItem.reorderLevel,
+        unit: lastDeletedItem.unit,
+        price: lastDeletedItem.price,
+        manufacturingDate: lastDeletedItem.manufacturingDate,
+        expirationDate: lastDeletedItem.expirationDate,
+        releasedDate: lastDeletedItem.releasedDate,
+      });
+      setSaveToast(`✓ Restored "${lastDeletedItem.name}" to inventory!`);
+      setLastDeletedItem(null);
+      setTimeout(() => setSaveToast(null), 4000);
+    } catch (err: any) {
+      setSaveToast(`⚠️ Failed to restore item: ${err?.message || 'Error'}`);
+    } finally {
+      setIsUndoing(false);
     }
   };
 
@@ -289,12 +318,24 @@ export function Inventory() {
   return (
     <div className="p-4 sm:p-6 space-y-6">
       {saveToast && (
-        <div className="px-4 py-3 rounded-xl bg-emerald-50 dark:bg-emerald-950/50 border border-emerald-200 dark:border-emerald-800 text-emerald-800 dark:text-emerald-200 text-sm font-medium flex items-center justify-between shadow-sm animate-in fade-in slide-in-from-top-2">
+        <div className="px-4 py-3 rounded-xl bg-slate-900 dark:bg-slate-900 border border-slate-700 text-white text-sm font-medium flex items-center justify-between shadow-lg animate-in fade-in slide-in-from-top-2">
           <div className="flex items-center gap-2">
-            <Check className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
+            <Check className="w-4 h-4 text-emerald-400" />
             <span>{saveToast}</span>
           </div>
-          <button onClick={() => setSaveToast(null)} className="text-emerald-600 dark:text-emerald-400 hover:text-emerald-800 text-xs">Dismiss</button>
+          <div className="flex items-center gap-3">
+            {lastDeletedItem && (
+              <button
+                onClick={handleUndoDelete}
+                disabled={isUndoing}
+                className="px-3 py-1 bg-orange-500 hover:bg-orange-600 text-white rounded-lg text-xs font-semibold flex items-center gap-1.5 transition-colors disabled:opacity-50"
+              >
+                <RotateCcw className="w-3.5 h-3.5" />
+                {isUndoing ? "Restoring..." : "Undo Recovery"}
+              </button>
+            )}
+            <button onClick={() => { setSaveToast(null); setLastDeletedItem(null); }} className="text-gray-400 hover:text-white text-xs">Dismiss</button>
+          </div>
         </div>
       )}
       {/* Header */}

@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react";
-import { User, Bell, Shield, Store, Save, Eye, EyeOff, Lock, Moon, Sun, UserPlus, Trash2 } from "lucide-react";
+import { User, Bell, Shield, Store, Save, Eye, EyeOff, Lock, Moon, Sun, UserPlus, Trash2, RotateCcw } from "lucide-react";
 import { useApp } from "../context/AppContext";
 
 const API_BASE = import.meta.env.VITE_API_BASE || 'http://localhost:4000';
@@ -14,6 +14,8 @@ export function Settings() {
 
   const [team, setTeam] = useState<any[]>([]);
   const [deletingVendorId, setDeletingVendorId] = useState<number | null>(null);
+  const [lastDeletedVendor, setLastDeletedVendor] = useState<any | null>(null);
+  const [isUndoingVendor, setIsUndoingVendor] = useState(false);
 
   useEffect(() => {
     const darkMode = localStorage.getItem('darkMode') === 'true';
@@ -327,12 +329,47 @@ export function Settings() {
         setVendorError(data.error || 'Failed to delete vendor');
         return;
       }
-      setVendorSuccess(`Vendor "${vendor.name}" deleted successfully!`);
+      setLastDeletedVendor(vendor);
+      setVendorSuccess(`Vendor "${vendor.name}" was deleted.`);
       setTeam((prev) => Array.isArray(prev) ? prev.filter((u) => u.id !== vendor.id) : []);
     } catch (e) {
       setVendorError('Network error');
     } finally {
       setDeletingVendorId(null);
+    }
+  };
+
+  const handleUndoVendor = async () => {
+    if (!lastDeletedVendor) return;
+    setIsUndoingVendor(true);
+    setVendorError("");
+    try {
+      const res = await fetch(`${API_BASE}/api/users`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          name: lastDeletedVendor.name,
+          email: lastDeletedVendor.email,
+          phone: lastDeletedVendor.phone || "",
+          password: "Vendor123!",
+          role: 'vendor',
+        }),
+        credentials: 'include',
+      });
+      if (!res.ok) {
+        const data = await res.json();
+        setVendorError(data.error || 'Failed to restore vendor account');
+        return;
+      }
+      const restored = await res.json();
+      setTeam((prev) => Array.isArray(prev) ? [restored, ...prev] : [restored]);
+      setVendorSuccess(`✓ Restored vendor "${lastDeletedVendor.name}" successfully! (Login password set to: Vendor123!)`);
+      setLastDeletedVendor(null);
+      setTimeout(() => setVendorSuccess(""), 6000);
+    } catch (e) {
+      setVendorError('Network error during undo recovery');
+    } finally {
+      setIsUndoingVendor(false);
     }
   };
 
@@ -500,8 +537,24 @@ export function Settings() {
               </div>
 
               {vendorSuccess && (
-                <div className={`px-4 py-3 ${isDark ? 'bg-green-900 border-green-700 text-green-200' : 'bg-green-50 border-green-200 text-green-700'} border rounded-2xl flex items-center gap-2 text-sm font-medium`}>
-                  ✓ {vendorSuccess}
+                <div className={`px-4 py-3 ${isDark ? 'bg-slate-900 border-slate-700 text-white' : 'bg-slate-900 border-slate-800 text-white'} border rounded-2xl flex items-center justify-between gap-3 text-sm font-medium shadow-md`}>
+                  <div className="flex items-center gap-2">
+                    <span className="text-emerald-400 font-bold">✓</span>
+                    <span>{vendorSuccess}</span>
+                  </div>
+                  <div className="flex items-center gap-3">
+                    {lastDeletedVendor && (
+                      <button
+                        onClick={handleUndoVendor}
+                        disabled={isUndoingVendor}
+                        className="px-3 py-1 bg-orange-500 hover:bg-orange-600 text-white rounded-lg text-xs font-semibold flex items-center gap-1.5 transition-colors disabled:opacity-50"
+                      >
+                        <RotateCcw className="w-3.5 h-3.5" />
+                        {isUndoingVendor ? "Restoring..." : "Undo Recovery"}
+                      </button>
+                    )}
+                    <button onClick={() => { setVendorSuccess(""); setLastDeletedVendor(null); }} className="text-gray-400 hover:text-white text-xs">Dismiss</button>
+                  </div>
                 </div>
               )}
 
