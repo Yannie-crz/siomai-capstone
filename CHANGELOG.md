@@ -4,6 +4,20 @@ All modifications, document builds, and system updates are tracked chronological
 
 ---
 
+### [2026-09-02 10:12:05] [CONFIG] Temporarily shortened session idle timeout to 10 seconds for manual QA screenshot documentation
+Updated IDLE_TIMEOUT_MS in AppContext.tsx to 10 seconds to allow the user to easily trigger and capture screenshots of the session expiration dialog.
+
+**Files Touched:**
+- `Follow instructions from file/src/app/context/AppContext.tsx` (Staged: M)
+
+**Deliverables Rebuilt:**
+- `BCD_Siomai_Use_Case_Scenarios.docx` (48 KB, 2026-09-01 19:39:02)
+- `BCD_Black_Box_and_White_Box_Test_Cases_Blank.docx` (59 KB, 2026-09-01 19:39:02)
+- `BCD_Siomai_CHAPTER_4_RESULTS_AND_DISCUSSIONS_BLANK.docx` (59 KB, 2026-09-01 19:39:01)
+- `BCD_Black_Box_and_White_Box_Test_Cases.docx` (64 KB, 2026-09-01 19:39:00)
+
+---
+
 ### [2026-09-02 10:00:04] [CODE] Enhanced Login button loading state with Lucide spinner and aria-busy
 Updated Login.tsx to display animated Loader2 spinning icon, clear Logging in... label, and explicit disabled and aria-busy state during authentication network request.
 
