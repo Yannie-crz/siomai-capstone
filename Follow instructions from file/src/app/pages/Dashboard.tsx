@@ -141,6 +141,23 @@ export function Dashboard() {
 
   const [modalOpen, setModalOpen] = useState(false);
   const [selectedCart, setSelectedCart] = useState<any | null>(null);
+  const [pieView, setPieView] = useState<"sku" | "expenses">("sku");
+
+  // Product Popularity / SKU Share Pie Chart (TC-0070)
+  const totalProductQty = Object.values(productSales).reduce((sum, q) => sum + q, 0) || 1;
+  const productPalette = ["#f97316", "#ef4444", "#10b981", "#3b82f6", "#8b5cf6", "#ec4899", "#f59e0b"];
+  const productPieData = Object.entries(productSales)
+    .sort((a, b) => b[1] - a[1])
+    .slice(0, 6)
+    .map(([name, value], idx) => {
+      const percentage = ((value / totalProductQty) * 100).toFixed(1);
+      return {
+        name,
+        value,
+        percentage: `${percentage}%`,
+        color: productPalette[idx % productPalette.length],
+      };
+    });
 
   const expensesByCategory: Record<string, number> = {};
   const currentMonthKey = formatDateKey(today).slice(0, 7);
@@ -148,7 +165,12 @@ export function Dashboard() {
     .filter((e) => dateOnly(e.date).startsWith(currentMonthKey))
     .forEach((e) => { expensesByCategory[e.category] = (expensesByCategory[e.category] || 0) + e.amount; });
   const colorPalette = ["#f97316", "#ef4444", "#10b981", "#3b82f6", "#a78bfa"];
-  const pieData = Object.entries(expensesByCategory).map(([name, value], idx) => ({ name, value, color: colorPalette[idx % colorPalette.length] }));
+  const expensePieData = Object.entries(expensesByCategory).map(([name, value], idx) => ({
+    name,
+    value,
+    percentage: `₱${value.toLocaleString()}`,
+    color: colorPalette[idx % colorPalette.length],
+  }));
   return (
     <div className="p-4 sm:p-6 space-y-6">
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
@@ -379,26 +401,82 @@ export function Dashboard() {
               )}
             </div>
 
-            {/* Expense Breakdown */}
+            {/* Product Popularity & Expense Breakdown Pie Chart (TC-0070) */}
             <div className="bg-white dark:bg-slate-900 rounded-2xl p-5 shadow-sm border border-gray-100 dark:border-slate-800">
-              <div className="mb-4">
-                <h3 className="font-semibold text-gray-800 dark:text-white">Expense Breakdown</h3>
-                <p className="text-xs text-gray-400">Current month</p>
+              <div className="flex items-center justify-between mb-3">
+                <div>
+                  <h3 className="font-semibold text-gray-800 dark:text-white">
+                    {pieView === "sku" ? "Product SKU Share" : "Expense Breakdown"}
+                  </h3>
+                  <p className="text-xs text-gray-400">
+                    {pieView === "sku" ? "Volume share (% per SKU)" : "Current month costs"}
+                  </p>
+                </div>
+                <div className="flex items-center bg-gray-100 dark:bg-slate-800 p-1 rounded-xl text-xs">
+                  <button
+                    type="button"
+                    onClick={() => setPieView("sku")}
+                    className={`px-2.5 py-1 rounded-lg font-medium transition-all ${
+                      pieView === "sku"
+                        ? "bg-white dark:bg-slate-900 text-orange-600 dark:text-orange-400 shadow-sm"
+                        : "text-gray-500 hover:text-gray-700 dark:text-gray-400"
+                    }`}
+                  >
+                    SKU Share (%)
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setPieView("expenses")}
+                    className={`px-2.5 py-1 rounded-lg font-medium transition-all ${
+                      pieView === "expenses"
+                        ? "bg-white dark:bg-slate-900 text-orange-600 dark:text-orange-400 shadow-sm"
+                        : "text-gray-500 hover:text-gray-700 dark:text-gray-400"
+                    }`}
+                  >
+                    Expenses
+                  </button>
+                </div>
               </div>
-              <ResponsiveContainer width="100%" height={200}>
-                <PieChart>
-                  <Pie data={pieData} cx="50%" cy="50%" innerRadius={50} outerRadius={80} paddingAngle={3} dataKey="value">
-                    {pieData.map((entry, index) => (
-                      <Cell key={`cell-${index}`} fill={entry.color} />
-                    ))}
-                  </Pie>
-                  <Tooltip
-                    contentStyle={{ borderRadius: "12px", border: "none", boxShadow: "0 4px 20px rgba(0,0,0,0.1)", fontSize: 12, backgroundColor: isDark ? "#1e293b" : "#ffffff", color: isDark ? "#f1f5f9" : "#1f2937" }}
-                    formatter={(val) => [`₱${val}`, ""]}
-                  />
-                  <Legend iconType="circle" iconSize={8} wrapperStyle={{ fontSize: 11 }} />
-                </PieChart>
-              </ResponsiveContainer>
+              {((pieView === "sku" ? productPieData : expensePieData).length === 0) ? (
+                <div className="flex items-center justify-center h-[200px] text-gray-400 text-sm">
+                  No data recorded yet
+                </div>
+              ) : (
+                <ResponsiveContainer width="100%" height={200}>
+                  <PieChart>
+                    <Pie
+                      data={pieView === "sku" ? productPieData : expensePieData}
+                      cx="50%"
+                      cy="50%"
+                      innerRadius={45}
+                      outerRadius={75}
+                      paddingAngle={3}
+                      dataKey="value"
+                    >
+                      {(pieView === "sku" ? productPieData : expensePieData).map((entry, index) => (
+                        <Cell key={`cell-${index}`} fill={entry.color} />
+                      ))}
+                    </Pie>
+                    <Tooltip
+                      contentStyle={{
+                        borderRadius: "12px",
+                        border: "none",
+                        boxShadow: "0 4px 20px rgba(0,0,0,0.1)",
+                        fontSize: 12,
+                        backgroundColor: isDark ? "#1e293b" : "#ffffff",
+                        color: isDark ? "#f1f5f9" : "#1f2937",
+                      }}
+                      formatter={(val, _name, item: any) => [
+                        pieView === "sku"
+                          ? `${val} pcs (${item?.payload?.percentage || ''})`
+                          : `₱${Number(val).toLocaleString()}`,
+                        pieView === "sku" ? "Volume Share" : "Amount",
+                      ]}
+                    />
+                    <Legend iconType="circle" iconSize={8} wrapperStyle={{ fontSize: 11 }} />
+                  </PieChart>
+                </ResponsiveContainer>
+              )}
             </div>
           </div>
 

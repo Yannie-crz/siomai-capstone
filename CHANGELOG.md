@@ -4,6 +4,20 @@ All modifications, document builds, and system updates are tracked chronological
 
 ---
 
+### [2026-09-02 10:54:28] [FEATURE] Added Product Popularity and SKU Share percentage Pie Chart with hover tooltips
+Implemented dedicated Product SKU Share (%) Pie Chart with interactive hover tooltips displaying exact pieces and percentage volume share (e.g., '340 pcs (38.5%)') per siomai flavor on the Admin Dashboard.
+
+**Files Touched:**
+- `Follow instructions from file/src/app/pages/Dashboard.tsx` (Staged: M)
+
+**Deliverables Rebuilt:**
+- `BCD_Siomai_Use_Case_Scenarios.docx` (48 KB, 2026-09-01 19:39:02)
+- `BCD_Black_Box_and_White_Box_Test_Cases_Blank.docx` (59 KB, 2026-09-01 19:39:02)
+- `BCD_Siomai_CHAPTER_4_RESULTS_AND_DISCUSSIONS_BLANK.docx` (59 KB, 2026-09-01 19:39:01)
+- `BCD_Black_Box_and_White_Box_Test_Cases.docx` (64 KB, 2026-09-01 19:39:00)
+
+---
+
 ### [2026-09-02 10:49:43] [CONFIG] Configured idle session timeout and banner notification to 2 minutes
 Updated IDLE_TIMEOUT_MS in AppContext.tsx to 120,000ms (2 minutes) and aligned the window.alert pop-up and Login.tsx on-page notice banner text to state 'Your session has expired due to 2 minutes of inactivity. Please log in again.'
 
