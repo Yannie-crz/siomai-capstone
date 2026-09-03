@@ -545,21 +545,21 @@ export function Sales() {
       )}
 
       {isVendor && !activeCartId && (
-        <div className="bg-amber-50 border border-amber-200 rounded-xl px-3 py-2 text-sm text-amber-700">
-          Sales are locked until your cart is dispatched by admin.
+        <div className="bg-gray-50 dark:bg-slate-900 border border-gray-200/80 dark:border-slate-800 rounded-xl px-3.5 py-2.5 text-xs text-gray-600 dark:text-gray-400">
+          Sales locked until cart is dispatched by admin.
         </div>
       )}
 
       {isVendor && (dispatchStatus === 'returned' || dispatchStatus === 'reconciled') && (
-        <div className="rounded-2xl border border-amber-300 dark:border-amber-700 bg-amber-50 dark:bg-amber-950/40 p-4 text-xs font-semibold text-amber-900 dark:text-amber-200 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 shadow-xs">
+        <div className="rounded-xl border border-gray-200/80 dark:border-slate-800 bg-gray-50/70 dark:bg-slate-900/50 p-3.5 text-xs text-gray-600 dark:text-gray-400 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
           <div>
-            <p className="font-bold text-sm text-amber-900 dark:text-amber-100">Shift Ended — Cart Marked as Returned</p>
-            <p className="mt-0.5 text-amber-800 dark:text-amber-300">
-              Unsold inventory has been returned to kitchen warehouse. Today's shift transactions are finalized.
+            <p className="font-semibold text-gray-800 dark:text-gray-200">Shift Completed</p>
+            <p className="mt-0.5 text-gray-500 dark:text-gray-400">
+              Cart marked as returned. Today's shift transactions are finalized.
             </p>
           </div>
-          <span className="self-start sm:self-center px-3 py-1 rounded-full text-xs font-bold bg-amber-200 text-amber-900 dark:bg-amber-900 dark:text-amber-100">
-            Shift Completed
+          <span className="self-start sm:self-center px-2.5 py-0.5 rounded-full text-[11px] font-medium bg-gray-200/70 text-gray-700 dark:bg-slate-800 dark:text-gray-300">
+            Shift Ended
           </span>
         </div>
       )}
@@ -569,11 +569,11 @@ export function Sales() {
         const lowItems = inventoryProducts.filter((p) => typeof p.stock === "number" && p.stock <= 10 && p.stock >= 0);
         if (lowItems.length === 0) return null;
         return (
-          <div className="p-4 rounded-2xl bg-amber-50 dark:bg-amber-950/60 border border-amber-300 dark:border-amber-700 text-amber-900 dark:text-amber-200 text-xs font-semibold flex items-center justify-between shadow-sm">
+          <div className="p-3.5 rounded-xl border border-gray-200/80 dark:border-slate-800 bg-gray-50/70 dark:bg-slate-900/50 text-xs text-gray-600 dark:text-gray-400 flex items-center justify-between">
             <div>
-              <p className="font-bold">Low Stock Warning</p>
-              <p className="mt-0.5 text-amber-800 dark:text-amber-300">
-                {lowItems.map((i) => `${i.name}: ${i.stock} pcs remaining`).join(" • ")} — please request restock from kitchen warehouse.
+              <p className="font-semibold text-gray-800 dark:text-gray-200">Low Stock Notice</p>
+              <p className="mt-0.5 text-gray-500 dark:text-gray-400">
+                {lowItems.map((i) => `${i.name} (${i.stock} remaining)`).join(" • ")}
               </p>
             </div>
           </div>

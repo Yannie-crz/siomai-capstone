@@ -610,28 +610,28 @@ export function Dispatch() {
             </CardHeader>
             <CardContent>
               {myDispatch.status === 'returned' && (
-                <div className="mb-4 rounded-2xl border border-amber-300 dark:border-amber-700 bg-amber-50 dark:bg-amber-950/40 p-4 text-xs font-semibold text-amber-900 dark:text-amber-200 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 shadow-xs">
+                <div className="mb-4 rounded-xl border border-gray-100 dark:border-slate-800 bg-gray-50/70 dark:bg-slate-900/50 p-3.5 text-xs text-gray-600 dark:text-gray-400 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
                   <div>
-                    <p className="font-bold text-sm text-amber-900 dark:text-amber-100">End of Shift Recorded</p>
-                    <p className="mt-0.5 text-amber-800 dark:text-amber-300">
-                      Returned: <strong>{getDispatchTotals(myDispatch).totalReturned} items</strong> to kitchen warehouse • Sold this shift: <strong>{getDispatchTotals(myDispatch).totalSold} items</strong>.
+                    <p className="font-semibold text-gray-800 dark:text-gray-200">Shift Ended & Return Recorded</p>
+                    <p className="mt-0.5 text-gray-500 dark:text-gray-400">
+                      Returned: <span className="font-medium text-gray-700 dark:text-gray-300">{getDispatchTotals(myDispatch).totalReturned} items</span> • Sold: <span className="font-medium text-gray-700 dark:text-gray-300">{getDispatchTotals(myDispatch).totalSold} items</span>
                     </p>
                   </div>
-                  <span className="self-start sm:self-center px-3 py-1 rounded-full text-xs font-bold bg-amber-200 text-amber-900 dark:bg-amber-900 dark:text-amber-100">
+                  <span className="self-start sm:self-center px-2.5 py-0.5 rounded-full text-[11px] font-medium bg-gray-200/70 text-gray-700 dark:bg-slate-800 dark:text-gray-300">
                     Shift Ended
                   </span>
                 </div>
               )}
 
               {myDispatch.status === 'reconciled' && (
-                <div className="mb-4 rounded-2xl border border-green-300 dark:border-green-700 bg-green-50 dark:bg-green-950/40 p-4 text-xs font-semibold text-green-900 dark:text-green-200 flex items-center justify-between shadow-xs">
+                <div className="mb-4 rounded-xl border border-gray-100 dark:border-slate-800 bg-gray-50/70 dark:bg-slate-900/50 p-3.5 text-xs text-gray-600 dark:text-gray-400 flex items-center justify-between">
                   <div>
-                    <p className="font-bold text-sm text-green-900 dark:text-green-100">Shift Reconciled</p>
-                    <p className="mt-0.5 text-green-800 dark:text-green-300">
-                      Actual Revenue: <strong>₱{getDispatchTotals(myDispatch).actualRevenue.toLocaleString()}</strong> • Status: <strong>Finalized</strong>
+                    <p className="font-semibold text-gray-800 dark:text-gray-200">Shift Reconciled</p>
+                    <p className="mt-0.5 text-gray-500 dark:text-gray-400">
+                      Actual Revenue: <span className="font-medium text-gray-700 dark:text-gray-300">₱{getDispatchTotals(myDispatch).actualRevenue.toLocaleString()}</span> • Status: Finalized
                     </p>
                   </div>
-                  <span className="px-3 py-1 rounded-full text-xs font-bold bg-green-200 text-green-900 dark:bg-green-900 dark:text-green-100">
+                  <span className="px-2.5 py-0.5 rounded-full text-[11px] font-medium bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300">
                     Reconciled
                   </span>
                 </div>
@@ -808,49 +808,47 @@ export function Dispatch() {
             {selectedDispatch && (
               <div className="space-y-4 my-2">
                 {/* Mobile Touch Cards (< md) */}
-                <div className="block md:hidden space-y-3">
+                <div className="block md:hidden space-y-2.5">
                   {selectedDispatch.items.map((item) => {
                     const returnQty = returnItems.find(r => r.itemId === item.id)?.quantityReturned || 0;
                     const recordedSold = Number(item.quantitySold || 0);
                     const computedSold = item.quantityOut - returnQty;
                     return (
-                      <div key={item.id} className="rounded-2xl border border-gray-200 dark:border-slate-800 bg-gray-50/80 dark:bg-slate-950 p-4 space-y-3">
+                      <div key={item.id} className="rounded-xl border border-gray-150 dark:border-slate-800 bg-white dark:bg-slate-900 p-3.5 space-y-2.5">
                         <div className="flex items-center justify-between">
-                          <p className="font-bold text-gray-900 dark:text-white text-sm sm:text-base">{item.itemName}</p>
-                          <span className="text-[11px] px-2 py-0.5 rounded-full font-semibold bg-orange-100 dark:bg-orange-950/60 text-orange-700 dark:text-orange-300 capitalize">
+                          <p className="font-semibold text-gray-800 dark:text-gray-100 text-sm">{item.itemName}</p>
+                          <span className="text-[10px] px-2 py-0.5 rounded-md font-medium bg-gray-100 dark:bg-slate-800 text-gray-600 dark:text-gray-400 capitalize">
                             {item.itemCategory || "Item"}
                           </span>
                         </div>
                         
-                        {/* Stats Summary Badges */}
-                        <div className="grid grid-cols-3 gap-2 text-center text-xs">
-                          <div className="rounded-xl bg-white dark:bg-slate-900 border border-gray-100 dark:border-slate-800 p-2 shadow-xs">
-                            <p className="text-gray-400 dark:text-gray-500 font-medium text-[10px]">Loaded</p>
-                            <p className="font-bold text-gray-800 dark:text-white text-xs sm:text-sm mt-0.5">{item.quantityOut} {item.unit}</p>
+                        {/* Stats Row */}
+                        <div className="grid grid-cols-3 gap-1.5 text-center text-xs">
+                          <div className="rounded-lg bg-gray-50 dark:bg-slate-950 p-2">
+                            <p className="text-gray-400 dark:text-gray-500 text-[10px]">Loaded</p>
+                            <p className="font-semibold text-gray-700 dark:text-gray-200 text-xs mt-0.5">{item.quantityOut} {item.unit}</p>
                           </div>
-                          <div className="rounded-xl bg-blue-50 dark:bg-blue-950/40 border border-blue-100 dark:border-blue-900 p-2">
-                            <p className="text-blue-600 dark:text-blue-400 font-medium text-[10px]">Sold (POS)</p>
-                            <p className="font-bold text-blue-700 dark:text-blue-300 text-xs sm:text-sm mt-0.5">{recordedSold} {item.unit}</p>
+                          <div className="rounded-lg bg-gray-50 dark:bg-slate-950 p-2">
+                            <p className="text-gray-400 dark:text-gray-500 text-[10px]">Sold (POS)</p>
+                            <p className="font-semibold text-gray-700 dark:text-gray-200 text-xs mt-0.5">{recordedSold} {item.unit}</p>
                           </div>
-                          <div className="rounded-xl bg-orange-50 dark:bg-orange-950/40 border border-orange-100 dark:border-orange-900 p-2">
-                            <p className="text-orange-600 dark:text-orange-400 font-medium text-[10px]">Computed</p>
-                            <p className="font-bold text-orange-700 dark:text-orange-300 text-xs sm:text-sm mt-0.5">{computedSold} {item.unit}</p>
+                          <div className="rounded-lg bg-gray-50 dark:bg-slate-950 p-2">
+                            <p className="text-gray-400 dark:text-gray-500 text-[10px]">Computed</p>
+                            <p className="font-semibold text-orange-600 dark:text-orange-400 text-xs mt-0.5">{computedSold} {item.unit}</p>
                           </div>
                         </div>
 
-                        {/* Touch Stepper for Return Count */}
+                        {/* Touch Stepper */}
                         <div className="flex items-center justify-between pt-1">
-                          <label className="text-xs font-semibold text-gray-700 dark:text-gray-300">
-                            Return (Unsold):
-                          </label>
-                          <div className="flex items-center gap-1.5">
+                          <span className="text-xs text-gray-500 dark:text-gray-400">Return Unsold:</span>
+                          <div className="flex items-center gap-1">
                             <button
                               type="button"
                               onClick={() => {
                                 const val = Math.max(0, returnQty - 1);
                                 setReturnItems(prev => prev.map(r => r.itemId === item.id ? { ...r, quantityReturned: val } : r));
                               }}
-                              className="w-10 h-10 rounded-xl bg-white dark:bg-slate-800 border border-gray-200 dark:border-slate-700 font-bold text-base text-gray-700 dark:text-gray-300 flex items-center justify-center active:scale-95 transition-transform"
+                              className="w-8 h-8 rounded-lg bg-gray-100 dark:bg-slate-800 hover:bg-gray-200 dark:hover:bg-slate-700 text-gray-700 dark:text-gray-300 font-bold text-sm flex items-center justify-center transition-colors active:scale-95"
                             >
                               −
                             </button>
@@ -863,7 +861,7 @@ export function Dispatch() {
                                 const val = Math.min(parseInt(e.target.value) || 0, item.quantityOut);
                                 setReturnItems(prev => prev.map(r => r.itemId === item.id ? { ...r, quantityReturned: val } : r));
                               }}
-                              className="w-16 h-10 rounded-xl bg-white dark:bg-slate-900 border border-gray-300 dark:border-slate-700 font-bold text-center text-sm text-gray-900 dark:text-white focus:ring-2 focus:ring-orange-400 outline-none"
+                              className="w-14 h-8 rounded-lg border border-gray-200 dark:border-slate-700 bg-white dark:bg-slate-950 font-semibold text-center text-xs text-gray-800 dark:text-gray-100 focus:outline-none focus:ring-1 focus:ring-orange-400"
                             />
                             <button
                               type="button"
@@ -871,7 +869,7 @@ export function Dispatch() {
                                 const val = Math.min(item.quantityOut, returnQty + 1);
                                 setReturnItems(prev => prev.map(r => r.itemId === item.id ? { ...r, quantityReturned: val } : r));
                               }}
-                              className="w-10 h-10 rounded-xl bg-white dark:bg-slate-800 border border-gray-200 dark:border-slate-700 font-bold text-base text-gray-700 dark:text-gray-300 flex items-center justify-center active:scale-95 transition-transform"
+                              className="w-8 h-8 rounded-lg bg-gray-100 dark:bg-slate-800 hover:bg-gray-200 dark:hover:bg-slate-700 text-gray-700 dark:text-gray-300 font-bold text-sm flex items-center justify-center transition-colors active:scale-95"
                             >
                               +
                             </button>
@@ -1539,49 +1537,47 @@ export function Dispatch() {
           {selectedDispatch && (
             <div className="space-y-4 my-2">
               {/* Mobile Touch Cards (< md) */}
-              <div className="block md:hidden space-y-3">
+              <div className="block md:hidden space-y-2.5">
                 {selectedDispatch.items.map((item) => {
                   const returnQty = returnItems.find(r => r.itemId === item.id)?.quantityReturned || 0;
                   const recordedSold = Number(item.quantitySold || 0);
                   const computedSold = item.quantityOut - returnQty;
                   return (
-                    <div key={item.id} className="rounded-2xl border border-gray-200 dark:border-slate-800 bg-gray-50/80 dark:bg-slate-950 p-4 space-y-3">
+                    <div key={item.id} className="rounded-xl border border-gray-150 dark:border-slate-800 bg-white dark:bg-slate-900 p-3.5 space-y-2.5">
                       <div className="flex items-center justify-between">
-                        <p className="font-bold text-gray-900 dark:text-white text-sm sm:text-base">{item.itemName}</p>
-                        <span className="text-[11px] px-2 py-0.5 rounded-full font-semibold bg-orange-100 dark:bg-orange-950/60 text-orange-700 dark:text-orange-300 capitalize">
+                        <p className="font-semibold text-gray-800 dark:text-gray-100 text-sm">{item.itemName}</p>
+                        <span className="text-[10px] px-2 py-0.5 rounded-md font-medium bg-gray-100 dark:bg-slate-800 text-gray-600 dark:text-gray-400 capitalize">
                           {item.itemCategory || "Item"}
                         </span>
                       </div>
                       
-                      {/* Stats Summary Badges */}
-                      <div className="grid grid-cols-3 gap-2 text-center text-xs">
-                        <div className="rounded-xl bg-white dark:bg-slate-900 border border-gray-100 dark:border-slate-800 p-2 shadow-xs">
-                          <p className="text-gray-400 dark:text-gray-500 font-medium text-[10px]">Loaded</p>
-                          <p className="font-bold text-gray-800 dark:text-white text-xs sm:text-sm mt-0.5">{item.quantityOut} {item.unit}</p>
+                      {/* Stats Row */}
+                      <div className="grid grid-cols-3 gap-1.5 text-center text-xs">
+                        <div className="rounded-lg bg-gray-50 dark:bg-slate-950 p-2">
+                          <p className="text-gray-400 dark:text-gray-500 text-[10px]">Loaded</p>
+                          <p className="font-semibold text-gray-700 dark:text-gray-200 text-xs mt-0.5">{item.quantityOut} {item.unit}</p>
                         </div>
-                        <div className="rounded-xl bg-blue-50 dark:bg-blue-950/40 border border-blue-100 dark:border-blue-900 p-2">
-                          <p className="text-blue-600 dark:text-blue-400 font-medium text-[10px]">Sold (POS)</p>
-                          <p className="font-bold text-blue-700 dark:text-blue-300 text-xs sm:text-sm mt-0.5">{recordedSold} {item.unit}</p>
+                        <div className="rounded-lg bg-gray-50 dark:bg-slate-950 p-2">
+                          <p className="text-gray-400 dark:text-gray-500 text-[10px]">Sold (POS)</p>
+                          <p className="font-semibold text-gray-700 dark:text-gray-200 text-xs mt-0.5">{recordedSold} {item.unit}</p>
                         </div>
-                        <div className="rounded-xl bg-orange-50 dark:bg-orange-950/40 border border-orange-100 dark:border-orange-900 p-2">
-                          <p className="text-orange-600 dark:text-orange-400 font-medium text-[10px]">Computed</p>
-                          <p className="font-bold text-orange-700 dark:text-orange-300 text-xs sm:text-sm mt-0.5">{computedSold} {item.unit}</p>
+                        <div className="rounded-lg bg-gray-50 dark:bg-slate-950 p-2">
+                          <p className="text-gray-400 dark:text-gray-500 text-[10px]">Computed</p>
+                          <p className="font-semibold text-orange-600 dark:text-orange-400 text-xs mt-0.5">{computedSold} {item.unit}</p>
                         </div>
                       </div>
 
-                      {/* Touch Stepper for Return Count */}
+                      {/* Touch Stepper */}
                       <div className="flex items-center justify-between pt-1">
-                        <label className="text-xs font-semibold text-gray-700 dark:text-gray-300">
-                          Return (Unsold):
-                        </label>
-                        <div className="flex items-center gap-1.5">
+                        <span className="text-xs text-gray-500 dark:text-gray-400">Return Unsold:</span>
+                        <div className="flex items-center gap-1">
                           <button
                             type="button"
                             onClick={() => {
                               const val = Math.max(0, returnQty - 1);
                               setReturnItems(prev => prev.map(r => r.itemId === item.id ? { ...r, quantityReturned: val } : r));
                             }}
-                            className="w-10 h-10 rounded-xl bg-white dark:bg-slate-800 border border-gray-200 dark:border-slate-700 font-bold text-base text-gray-700 dark:text-gray-300 flex items-center justify-center active:scale-95 transition-transform"
+                            className="w-8 h-8 rounded-lg bg-gray-100 dark:bg-slate-800 hover:bg-gray-200 dark:hover:bg-slate-700 text-gray-700 dark:text-gray-300 font-bold text-sm flex items-center justify-center transition-colors active:scale-95"
                           >
                             −
                           </button>
@@ -1594,7 +1590,7 @@ export function Dispatch() {
                               const val = Math.min(parseInt(e.target.value) || 0, item.quantityOut);
                               setReturnItems(prev => prev.map(r => r.itemId === item.id ? { ...r, quantityReturned: val } : r));
                             }}
-                            className="w-16 h-10 rounded-xl bg-white dark:bg-slate-900 border border-gray-300 dark:border-slate-700 font-bold text-center text-sm text-gray-900 dark:text-white focus:ring-2 focus:ring-orange-400 outline-none"
+                            className="w-14 h-8 rounded-lg border border-gray-200 dark:border-slate-700 bg-white dark:bg-slate-950 font-semibold text-center text-xs text-gray-800 dark:text-gray-100 focus:outline-none focus:ring-1 focus:ring-orange-400"
                           />
                           <button
                             type="button"
@@ -1602,7 +1598,7 @@ export function Dispatch() {
                               const val = Math.min(item.quantityOut, returnQty + 1);
                               setReturnItems(prev => prev.map(r => r.itemId === item.id ? { ...r, quantityReturned: val } : r));
                             }}
-                            className="w-10 h-10 rounded-xl bg-white dark:bg-slate-800 border border-gray-200 dark:border-slate-700 font-bold text-base text-gray-700 dark:text-gray-300 flex items-center justify-center active:scale-95 transition-transform"
+                            className="w-8 h-8 rounded-lg bg-gray-100 dark:bg-slate-800 hover:bg-gray-200 dark:hover:bg-slate-700 text-gray-700 dark:text-gray-300 font-bold text-sm flex items-center justify-center transition-colors active:scale-95"
                           >
                             +
                           </button>
