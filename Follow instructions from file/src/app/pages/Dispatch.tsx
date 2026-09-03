@@ -716,12 +716,12 @@ export function Dispatch() {
 
         {/* Return Dialog */}
         <Dialog open={showReturnDialog} onOpenChange={setShowReturnDialog}>
-          <DialogContent className="max-w-2xl">
-            <DialogHeader>
-              <div className="flex items-center justify-between gap-3">
+          <DialogContent className="sm:max-w-3xl w-[95vw] max-h-[90vh] overflow-y-auto p-4 sm:p-6">
+            <DialogHeader className="space-y-1">
+              <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
                 <div>
-                  <DialogTitle>End-of-Shift Return Form</DialogTitle>
-                  <DialogDescription>
+                  <DialogTitle className="text-lg font-bold text-gray-900 dark:text-white">End-of-Shift Return Form</DialogTitle>
+                  <DialogDescription className="text-xs text-gray-500 dark:text-gray-400">
                     Return counts are automatically calculated from POS sales. You can adjust if needed.
                   </DialogDescription>
                 </div>
@@ -730,7 +730,7 @@ export function Dispatch() {
                     type="button"
                     variant="outline"
                     size="sm"
-                    className="text-xs"
+                    className="text-xs font-semibold self-start sm:self-center shrink-0 border-orange-300 text-orange-600 hover:bg-orange-50 dark:border-orange-700 dark:text-orange-400"
                     onClick={() => {
                       setReturnItems(
                         selectedDispatch.items.map((i) => ({
@@ -747,17 +747,17 @@ export function Dispatch() {
             </DialogHeader>
             
             {selectedDispatch && (
-              <div className="space-y-4">
-                <div className="overflow-x-auto">
+              <div className="space-y-4 my-2">
+                <div className="rounded-xl border border-gray-100 dark:border-slate-800 overflow-hidden">
                   <Table>
                   <TableHeader>
-                    <TableRow>
-                      <TableHead>Item</TableHead>
-                      <TableHead className="text-right">Loaded (Qty Out)</TableHead>
-                      <TableHead className="text-right">Recorded Sold</TableHead>
-                      <TableHead className="text-right">Return Count</TableHead>
-                      <TableHead className="text-right">Computed Sold</TableHead>
-                    </TableRow>
+                    <tr className="bg-gray-50 dark:bg-slate-950 border-b border-gray-100 dark:border-slate-800">
+                      <TableHead className="font-semibold text-gray-700 dark:text-gray-300">Item</TableHead>
+                      <TableHead className="text-center font-semibold text-gray-700 dark:text-gray-300 whitespace-nowrap">Loaded</TableHead>
+                      <TableHead className="text-center font-semibold text-gray-700 dark:text-gray-300 whitespace-nowrap">Sold (POS)</TableHead>
+                      <TableHead className="text-center font-semibold text-gray-700 dark:text-gray-300 whitespace-nowrap">Return Count</TableHead>
+                      <TableHead className="text-center font-semibold text-gray-700 dark:text-gray-300 whitespace-nowrap">Computed Sold</TableHead>
+                    </tr>
                   </TableHeader>
                   <TableBody>
                     {selectedDispatch.items.map((item) => {
@@ -765,11 +765,11 @@ export function Dispatch() {
                       const recordedSold = Number(item.quantitySold || 0);
                       const computedSold = item.quantityOut - returnQty;
                       return (
-                        <TableRow key={item.id}>
-                          <TableCell className="font-medium">{item.itemName}</TableCell>
-                          <TableCell className="text-right">{item.quantityOut}</TableCell>
-                          <TableCell className="text-right text-muted-foreground">{recordedSold}</TableCell>
-                          <TableCell className="text-right">
+                        <TableRow key={item.id} className="hover:bg-gray-50/50 dark:hover:bg-slate-800/50">
+                          <TableCell className="font-semibold text-gray-900 dark:text-white py-3">{item.itemName}</TableCell>
+                          <TableCell className="text-center font-medium text-gray-700 dark:text-gray-300">{item.quantityOut}</TableCell>
+                          <TableCell className="text-center font-medium text-gray-500 dark:text-gray-400">{recordedSold}</TableCell>
+                          <TableCell className="text-center">
                             <Input
                               type="number"
                               min={0}
@@ -781,10 +781,10 @@ export function Dispatch() {
                                   prev.map(r => r.itemId === item.id ? { ...r, quantityReturned: val } : r)
                                 );
                               }}
-                              className="w-20 text-right"
+                              className="w-20 mx-auto text-center font-bold"
                             />
                           </TableCell>
-                          <TableCell className="text-right font-medium">
+                          <TableCell className="text-center font-bold text-orange-600 dark:text-orange-400">
                             {computedSold}
                           </TableCell>
                         </TableRow>
@@ -796,9 +796,9 @@ export function Dispatch() {
               </div>
             )}
             
-            <DialogFooter>
+            <DialogFooter className="flex flex-row justify-end gap-3 pt-3 border-t border-gray-100 dark:border-slate-800">
               <Button variant="outline" onClick={() => setShowReturnDialog(false)}>Cancel</Button>
-              <Button onClick={handleRecordReturn}>Submit Shift Return</Button>
+              <Button onClick={handleRecordReturn} className="bg-orange-600 hover:bg-orange-700 text-white font-semibold">Submit Shift Return</Button>
             </DialogFooter>
           </DialogContent>
         </Dialog>
@@ -1371,12 +1371,12 @@ export function Dispatch() {
 
       {/* Return Dialog */}
       <Dialog open={showReturnDialog} onOpenChange={setShowReturnDialog}>
-        <DialogContent className="max-w-2xl">
-          <DialogHeader>
-            <div className="flex items-center justify-between gap-3">
+        <DialogContent className="sm:max-w-3xl w-[95vw] max-h-[90vh] overflow-y-auto p-4 sm:p-6">
+          <DialogHeader className="space-y-1">
+            <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
               <div>
-                <DialogTitle>End-of-Shift: Record Returns for {selectedDispatch?.vendorName}</DialogTitle>
-                <DialogDescription>
+                <DialogTitle className="text-lg font-bold text-gray-900 dark:text-white">End-of-Shift: Record Returns for {selectedDispatch?.vendorName}</DialogTitle>
+                <DialogDescription className="text-xs text-gray-500 dark:text-gray-400">
                   Return counts are automatically calculated from POS sales. You can adjust if needed.
                 </DialogDescription>
               </div>
@@ -1385,7 +1385,7 @@ export function Dispatch() {
                   type="button"
                   variant="outline"
                   size="sm"
-                  className="text-xs"
+                  className="text-xs font-semibold self-start sm:self-center shrink-0 border-orange-300 text-orange-600 hover:bg-orange-50 dark:border-orange-700 dark:text-orange-400"
                   onClick={() => {
                     setReturnItems(
                       selectedDispatch.items.map((i) => ({
@@ -1402,29 +1402,29 @@ export function Dispatch() {
           </DialogHeader>
           
           {selectedDispatch && (
-            <div className="space-y-4">
-              <div className="overflow-x-auto">
+            <div className="space-y-4 my-2">
+              <div className="rounded-xl border border-gray-100 dark:border-slate-800 overflow-hidden">
                 <Table>
                 <TableHeader>
-                  <TableRow>
-                    <TableHead>Item</TableHead>
-                    <TableHead className="text-right">Loaded (Qty Out)</TableHead>
-                    <TableHead className="text-right">Recorded Sold</TableHead>
-                    <TableHead className="text-right">Return Count</TableHead>
-                    <TableHead className="text-right">Computed Sold</TableHead>
-                  </TableRow>
+                  <tr className="bg-gray-50 dark:bg-slate-950 border-b border-gray-100 dark:border-slate-800">
+                    <TableHead className="font-semibold text-gray-700 dark:text-gray-300">Item</TableHead>
+                    <TableHead className="text-center font-semibold text-gray-700 dark:text-gray-300 whitespace-nowrap">Loaded</TableHead>
+                    <TableHead className="text-center font-semibold text-gray-700 dark:text-gray-300 whitespace-nowrap">Sold (POS)</TableHead>
+                    <TableHead className="text-center font-semibold text-gray-700 dark:text-gray-300 whitespace-nowrap">Return Count</TableHead>
+                    <TableHead className="text-center font-semibold text-gray-700 dark:text-gray-300 whitespace-nowrap">Computed Sold</TableHead>
+                  </tr>
                 </TableHeader>
                 <TableBody>
                   {selectedDispatch.items.map((item) => {
                     const returnQty = returnItems.find(r => r.itemId === item.id)?.quantityReturned || 0;
                     const recordedSold = Number(item.quantitySold || 0);
-                    const soldQty = item.quantityOut - returnQty;
+                    const computedSold = item.quantityOut - returnQty;
                     return (
-                      <TableRow key={item.id}>
-                        <TableCell className="font-medium">{item.itemName}</TableCell>
-                        <TableCell className="text-right">{item.quantityOut}</TableCell>
-                        <TableCell className="text-right text-muted-foreground">{recordedSold}</TableCell>
-                        <TableCell className="text-right">
+                      <TableRow key={item.id} className="hover:bg-gray-50/50 dark:hover:bg-slate-800/50">
+                        <TableCell className="font-semibold text-gray-900 dark:text-white py-3">{item.itemName}</TableCell>
+                        <TableCell className="text-center font-medium text-gray-700 dark:text-gray-300">{item.quantityOut}</TableCell>
+                        <TableCell className="text-center font-medium text-gray-500 dark:text-gray-400">{recordedSold}</TableCell>
+                        <TableCell className="text-center">
                           <Input
                             type="number"
                             min={0}
@@ -1436,11 +1436,11 @@ export function Dispatch() {
                                 prev.map(r => r.itemId === item.id ? { ...r, quantityReturned: val } : r)
                               );
                             }}
-                            className="w-20 text-right"
+                            className="w-20 mx-auto text-center font-bold"
                           />
                         </TableCell>
-                        <TableCell className="text-right font-medium">
-                          {soldQty}
+                        <TableCell className="text-center font-bold text-orange-600 dark:text-orange-400">
+                          {computedSold}
                         </TableCell>
                       </TableRow>
                     );
@@ -1451,9 +1451,9 @@ export function Dispatch() {
             </div>
           )}
           
-          <DialogFooter>
+          <DialogFooter className="flex flex-row justify-end gap-3 pt-3 border-t border-gray-100 dark:border-slate-800">
             <Button variant="outline" onClick={() => setShowReturnDialog(false)}>Cancel</Button>
-            <Button onClick={handleRecordReturn}>Submit Shift Return</Button>
+            <Button onClick={handleRecordReturn} className="bg-orange-600 hover:bg-orange-700 text-white font-semibold">Submit Shift Return</Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
