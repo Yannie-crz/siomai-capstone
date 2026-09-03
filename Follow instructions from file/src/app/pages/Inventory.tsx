@@ -145,11 +145,27 @@ export function Inventory() {
     return days <= 7;
   }).length;
 
+  const [filterStatus, setFilterStatus] = useState<"all" | "low_stock" | "out_of_stock" | "expiring">("all");
+
   const filtered = displayInventory.filter((i) => {
     const matchSearch = i.name.toLowerCase().includes(search.toLowerCase());
     const matchCat = filterCategory === "all" || i.category === filterCategory;
     const matchActive = showInactive ? true : (i as InventoryItem).isActive !== false;
-    return matchSearch && matchCat && matchActive;
+    
+    let matchStatus = true;
+    if (filterStatus === "low_stock") {
+      matchStatus = isLowStockItem(i) && Number(i.currentStock) > 0;
+    } else if (filterStatus === "out_of_stock") {
+      matchStatus = Number(i.currentStock) === 0;
+    } else if (filterStatus === "expiring") {
+      if (!i.expirationDate) matchStatus = false;
+      else {
+        const days = Math.floor((new Date(i.expirationDate + 'T00:00:00').getTime() - Date.now()) / 86400000);
+        matchStatus = days <= 7;
+      }
+    }
+
+    return matchSearch && matchCat && matchActive && matchStatus;
   });
 
   const [saveToast, setSaveToast] = useState<string | null>(null);
@@ -389,20 +405,27 @@ export function Inventory() {
       {/* Stats Row */}
       <div className="grid grid-cols-2 sm:grid-cols-2 md:grid-cols-4 gap-4">
         {[
-          { label: "Total Items", value: displayInventory.filter(i => (i as InventoryItem).isActive !== false).length, lightBg: "bg-orange-50", darkBg: isDark ? "bg-slate-800" : "", color: isDark ? "text-orange-400" : "text-orange-600" },
-          { label: "Low Stock", value: isVendor ? 0 : lowStockItems.length, lightBg: "bg-red-50", darkBg: isDark ? "bg-slate-800" : "", color: isDark ? "text-red-400" : "text-red-600" },
-          { label: "Out of Stock", value: displayInventory.filter((i) => Number(i.currentStock) === 0 && (i as InventoryItem).isActive !== false).length, lightBg: "bg-gray-100", darkBg: isDark ? "bg-slate-800" : "", color: isDark ? "text-gray-400" : "text-gray-600" },
-          { label: "Expiring Soon", value: expiringSoonCount, lightBg: "bg-yellow-50", darkBg: isDark ? "bg-slate-800" : "", color: isDark ? "text-yellow-400" : "text-yellow-600" },
+          { id: "all" as const, label: "Total Items", value: displayInventory.filter(i => (i as InventoryItem).isActive !== false).length, lightBg: "bg-orange-50", darkBg: isDark ? "bg-slate-800" : "", color: isDark ? "text-orange-400" : "text-orange-600", activeBorder: "ring-2 ring-orange-500" },
+          { id: "low_stock" as const, label: "Low Stock", value: isVendor ? 0 : lowStockItems.length, lightBg: "bg-red-50", darkBg: isDark ? "bg-slate-800" : "", color: isDark ? "text-red-400" : "text-red-600", activeBorder: "ring-2 ring-red-500" },
+          { id: "out_of_stock" as const, label: "Out of Stock", value: displayInventory.filter((i) => Number(i.currentStock) === 0 && (i as InventoryItem).isActive !== false).length, lightBg: "bg-gray-100", darkBg: isDark ? "bg-slate-800" : "", color: isDark ? "text-gray-400" : "text-gray-600", activeBorder: "ring-2 ring-gray-500" },
+          { id: "expiring" as const, label: "Expiring Soon", value: expiringSoonCount, lightBg: "bg-yellow-50", darkBg: isDark ? "bg-slate-800" : "", color: isDark ? "text-yellow-400" : "text-yellow-600", activeBorder: "ring-2 ring-yellow-500" },
         ].map((s) => (
-          <div key={s.label} className={`${isDark ? s.darkBg : s.lightBg} rounded-2xl p-4 border ${isDark ? 'border-slate-700' : 'border-gray-100'}`}>
+          <button
+            key={s.label}
+            type="button"
+            onClick={() => setFilterStatus(filterStatus === s.id && s.id !== "all" ? "all" : s.id)}
+            className={`text-left ${isDark ? s.darkBg : s.lightBg} rounded-2xl p-4 border transition-all cursor-pointer ${
+              filterStatus === s.id ? s.activeBorder : isDark ? 'border-slate-700 hover:border-slate-600' : 'border-gray-100 hover:border-gray-200'
+            }`}
+          >
             <p className={`text-2xl font-bold ${s.color}`}>{s.value}</p>
             <p className={`text-sm ${isDark ? 'text-gray-400' : 'text-gray-500'} mt-0.5`}>{s.label}</p>
-          </div>
+          </button>
         ))}
       </div>
 
       {/* Filters */}
-      <div className="bg-white dark:bg-slate-900 rounded-2xl p-4 shadow-sm dark:shadow-slate-950 border border-gray-100 dark:border-slate-800">
+      <div className="bg-white dark:bg-slate-900 rounded-2xl p-4 shadow-sm dark:shadow-slate-950 border border-gray-100 dark:border-slate-800 space-y-3">
         <div className="flex flex-col sm:flex-row gap-3">
           <div className="relative flex-1">
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400 dark:text-gray-500" />
@@ -414,7 +437,7 @@ export function Inventory() {
               className="w-full pl-9 pr-4 py-2 rounded-xl border border-gray-200 dark:border-slate-800 bg-gray-50 dark:bg-slate-950 text-sm focus:outline-none focus:ring-2 focus:ring-orange-400"
             />
           </div>
-          <div className="flex flex-wrap gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             {isAdmin && (
               <div className="flex items-center gap-1 bg-gray-100 dark:bg-slate-800 p-1 rounded-xl">
                 <button type="button" onClick={() => setMobileView("cards")} className={`px-2.5 py-1.5 text-xs font-medium rounded-lg transition-colors ${mobileView === "cards" ? "bg-white dark:bg-slate-900 text-gray-800 dark:text-white shadow" : "text-gray-500 dark:text-gray-400"}`}>Cards</button>
@@ -439,6 +462,46 @@ export function Inventory() {
               </button>
             )}
           </div>
+        </div>
+
+        {/* Status Filter Chips + Clear All Button (TC-0048, TC-0051) */}
+        <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-gray-100 dark:border-slate-800">
+          <div className="flex flex-wrap items-center gap-1.5">
+            <span className="text-xs font-medium text-gray-400 dark:text-gray-500 mr-1">Status:</span>
+            {[
+              { id: "all" as const, label: "All Statuses" },
+              { id: "low_stock" as const, label: "⚠️ Low Stock" },
+              { id: "out_of_stock" as const, label: "🔴 Out of Stock" },
+              { id: "expiring" as const, label: "⏳ Expiring Soon" },
+            ].map((st) => (
+              <button
+                key={st.id}
+                onClick={() => setFilterStatus(st.id)}
+                className={`px-2.5 py-1 rounded-lg text-xs font-medium transition-all ${
+                  filterStatus === st.id
+                    ? "bg-gray-900 dark:bg-white text-white dark:text-gray-900 shadow-xs"
+                    : "bg-gray-100 dark:bg-slate-800 text-gray-600 dark:text-gray-400 hover:bg-gray-200"
+                }`}
+              >
+                {st.label}
+              </button>
+            ))}
+          </div>
+
+          {(filterStatus !== "all" || filterCategory !== "all" || search !== "" || showInactive) && (
+            <button
+              onClick={() => {
+                setSearch("");
+                setFilterCategory("all");
+                setFilterStatus("all");
+                setShowInactive(false);
+              }}
+              className="px-2.5 py-1 rounded-lg text-xs font-semibold text-red-600 dark:text-red-400 bg-red-50 dark:bg-red-950/40 hover:bg-red-100 transition-colors flex items-center gap-1"
+            >
+              <X className="w-3 h-3" />
+              Clear All Filters
+            </button>
+          )}
         </div>
       </div>
 

@@ -4,6 +4,20 @@ All modifications, document builds, and system updates are tracked chronological
 
 ---
 
+### [2026-09-03 10:06:11] [FEATURE] Added interactive stock status filters and Clear All button in Inventory
+Implemented interactive stock status filters (Low Stock, Out of Stock, Expiring Soon) on KPI cards and filter chips, and added a Clear All Filters reset button in Inventory.tsx for TC-0048 and TC-0051.
+
+**Files Touched:**
+- `Follow instructions from file/src/app/pages/Inventory.tsx` (Staged: M)
+
+**Deliverables Rebuilt:**
+- `BCD_Siomai_Manual_Test_Cases_Qase.csv` (66 KB, 2026-09-02 13:50:04)
+- `BCD_Siomai_Use_Case_Scenarios.docx` (48 KB, 2026-09-01 19:39:02)
+- `BCD_Black_Box_and_White_Box_Test_Cases_Blank.docx` (59 KB, 2026-09-01 19:39:02)
+- `BCD_Siomai_CHAPTER_4_RESULTS_AND_DISCUSSIONS_BLANK.docx` (59 KB, 2026-09-01 19:39:01)
+
+---
+
 ### [2026-09-03 09:51:36] [BUGFIX] Fixed inventory destructuring reference error in Reports
 Fixed ReferenceError where inventory was not destructured from useApp() context in Reports.tsx, ensuring clean rendering of the Product Sales Breakdown table.
 
