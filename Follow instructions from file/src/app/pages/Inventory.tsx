@@ -23,7 +23,8 @@ const getExpiryMeta = (expDate: string | null | undefined) => {
   return { label: `Best before ${expDate}`, days, level: 'ok' as const };
 };
 
-const FreshnessBadge = ({ mfgDate, isDark }: { mfgDate?: string | null; isDark: boolean }) => {
+const FreshnessBadge = ({ mfgDate, currentStock, isDark }: { mfgDate?: string | null; currentStock?: number; isDark: boolean }) => {
+  if (currentStock === 0) return <span className={`text-xs ${isDark ? 'text-gray-500' : 'text-gray-400'}`}>— (Depleted)</span>;
   const meta = getFreshnessMeta(mfgDate);
   if (!meta) return <span className={`text-xs ${isDark ? 'text-gray-600' : 'text-gray-300'}`}>—</span>;
   const colors: Record<string, string> = {
@@ -40,7 +41,8 @@ const FreshnessBadge = ({ mfgDate, isDark }: { mfgDate?: string | null; isDark: 
   );
 };
 
-const ExpiryBadge = ({ expDate, isDark }: { expDate?: string | null; isDark: boolean }) => {
+const ExpiryBadge = ({ expDate, currentStock, isDark }: { expDate?: string | null; currentStock?: number; isDark: boolean }) => {
+  if (currentStock === 0) return <span className={`text-xs ${isDark ? 'text-gray-500' : 'text-gray-400'}`}>— (Depleted)</span>;
   const meta = getExpiryMeta(expDate);
   if (!meta) return <span className={`text-xs ${isDark ? 'text-gray-600' : 'text-gray-300'}`}>—</span>;
   const colors: Record<string, string> = {
@@ -496,12 +498,12 @@ export function Inventory() {
                   {(item.manufacturingDate || item.expirationDate || item.releasedDate) && (
                     <div className="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1 text-[11px] text-gray-400 dark:text-gray-500">
                       {item.manufacturingDate && (
-                        <span className="flex items-center gap-1">Mfg <FreshnessBadge mfgDate={item.manufacturingDate} isDark={isDark} /></span>
+                        <span className="flex items-center gap-1">Mfg <FreshnessBadge mfgDate={item.manufacturingDate} currentStock={item.currentStock} isDark={isDark} /></span>
                       )}
                       {item.expirationDate && (
                         <>
                           {item.manufacturingDate && <span className="text-gray-200 dark:text-gray-700">·</span>}
-                          <span className="flex items-center gap-1">Exp <ExpiryBadge expDate={item.expirationDate} isDark={isDark} /></span>
+                          <span className="flex items-center gap-1">Exp <ExpiryBadge expDate={item.expirationDate} currentStock={item.currentStock} isDark={isDark} /></span>
                         </>
                       )}
                       {item.releasedDate && (
@@ -743,7 +745,7 @@ export function Inventory() {
                         <input type="date" value={(editValues as any).manufacturingDate || ""} max={today} onChange={(e) => setEditValues({ ...editValues, manufacturingDate: e.target.value || null } as any)} className="w-36 px-2 py-1 rounded-lg border border-orange-300 text-sm focus:outline-none focus:ring-2 focus:ring-orange-400" />
                       ) : (
                         <div>
-                          {item.manufacturingDate ? <FreshnessBadge mfgDate={item.manufacturingDate} isDark={isDark} /> : <span className={`text-xs ${isDark ? 'text-gray-600' : 'text-gray-300'}`}>—</span>}
+                          {item.manufacturingDate ? <FreshnessBadge mfgDate={item.manufacturingDate} currentStock={item.currentStock} isDark={isDark} /> : <span className={`text-xs ${isDark ? 'text-gray-600' : 'text-gray-300'}`}>—</span>}
                           {item.manufacturingDate && <p className="text-[11px] text-gray-400 mt-0.5">{item.manufacturingDate}</p>}
                         </div>
                       )}
@@ -753,7 +755,7 @@ export function Inventory() {
                         <input type="date" value={(editValues as any).expirationDate || ""} onChange={(e) => setEditValues({ ...editValues, expirationDate: e.target.value || null } as any)} className="w-36 px-2 py-1 rounded-lg border border-orange-300 text-sm focus:outline-none focus:ring-2 focus:ring-orange-400" />
                       ) : (
                         <div>
-                          {item.expirationDate ? <ExpiryBadge expDate={item.expirationDate} isDark={isDark} /> : <span className={`text-xs ${isDark ? 'text-gray-600' : 'text-gray-300'}`}>—</span>}
+                          {item.expirationDate ? <ExpiryBadge expDate={item.expirationDate} currentStock={item.currentStock} isDark={isDark} /> : <span className={`text-xs ${isDark ? 'text-gray-600' : 'text-gray-300'}`}>—</span>}
                           {item.expirationDate && <p className="text-[11px] text-gray-400 mt-0.5">{item.expirationDate}</p>}
                         </div>
                       )}

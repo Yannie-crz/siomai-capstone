@@ -4,6 +4,20 @@ All modifications, document builds, and system updates are tracked chronological
 
 ---
 
+### [2026-09-03 08:07:02] [BUGFIX] Suppressed active expiry badges for depleted 0-stock items
+Updated FreshnessBadge and ExpiryBadge in Inventory.tsx to render '— (Depleted)' for items with 0 current stock, eliminating misleading active expiration countdowns and false alarms on out-of-stock items.
+
+**Files Touched:**
+- `Follow instructions from file/src/app/pages/Inventory.tsx` (Staged: M)
+
+**Deliverables Rebuilt:**
+- `BCD_Siomai_Manual_Test_Cases_Qase.csv` (66 KB, 2026-09-02 13:50:04)
+- `BCD_Siomai_Use_Case_Scenarios.docx` (48 KB, 2026-09-01 19:39:02)
+- `BCD_Black_Box_and_White_Box_Test_Cases_Blank.docx` (59 KB, 2026-09-01 19:39:02)
+- `BCD_Siomai_CHAPTER_4_RESULTS_AND_DISCUSSIONS_BLANK.docx` (59 KB, 2026-09-01 19:39:01)
+
+---
+
 ### [2026-09-03 07:59:53] [FEATURE] Added Quick Restock modal dialog with quantity entry in Inventory
 Implemented Quick Restock modal dialog in Inventory.tsx for TC-0049 allowing Admins to view current stock balance, input custom added quantities (e.g. +100 pcs), preview the new balance, and confirm restock with immediate stock updates and success toasts.
 
