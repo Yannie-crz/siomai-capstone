@@ -4,6 +4,20 @@ All modifications, document builds, and system updates are tracked chronological
 
 ---
 
+### [2026-09-03 10:56:49] [FEATURE] Added Cash Received and Change Due calculator with success notification in Sales POS
+Implemented Cash Received (₱) input with quick preset buttons, real-time Change Due preview, and sale recorded toast notification in Sales.tsx for cash transaction checkout.
+
+**Files Touched:**
+- `Follow instructions from file/src/app/pages/Sales.tsx` (Staged: M)
+
+**Deliverables Rebuilt:**
+- `BCD_Siomai_Manual_Test_Cases_Qase.csv` (66 KB, 2026-09-02 13:50:04)
+- `BCD_Siomai_Use_Case_Scenarios.docx` (48 KB, 2026-09-01 19:39:02)
+- `BCD_Black_Box_and_White_Box_Test_Cases_Blank.docx` (59 KB, 2026-09-01 19:39:02)
+- `BCD_Siomai_CHAPTER_4_RESULTS_AND_DISCUSSIONS_BLANK.docx` (59 KB, 2026-09-01 19:39:01)
+
+---
+
 ### [2026-09-03 10:34:48] [FEATURE] Implemented Insufficient Stock banner and validation safeguard in POS Sales modal
 Mapped current stock levels into product options in Sales.tsx, added real-time validation to display an Insufficient Stock banner and disable Add to Cart when attempted quantity exceeds available inventory stock.
 

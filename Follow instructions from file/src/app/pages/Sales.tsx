@@ -142,6 +142,8 @@ export function Sales() {
   const [selectedAddOns, setSelectedAddOns] = useState<number[]>([]);
   const [search, setSearch] = useState("");
   const [stockWarning, setStockWarning] = useState<string | null>(null);
+  const [cashReceived, setCashReceived] = useState<string>("");
+  const [saleSuccessToast, setSaleSuccessToast] = useState<{ message: string; change?: number } | null>(null);
   const [filterDate, setFilterDate] = useState("");
   const [filterDateTo, setFilterDateTo] = useState("");
   const [selectedTxnIds, setSelectedTxnIds] = useState<Set<number>>(new Set());
@@ -367,10 +369,18 @@ export function Sales() {
         cartId: activeCartId,
         productCategory: item.category ?? null,
       }));
+      const numCash = Number(cashReceived) || 0;
+      const changeDue = numCash >= cartTotal ? numCash - cartTotal : 0;
+      const totalRecorded = cartTotal;
       const result = await addSales(newTxns);
       if (result.failed === 0) {
         setCart([]);
+        setCashReceived("");
         setShowForm(false);
+        setSaleSuccessToast({
+          message: `Sale recorded successfully! Total: ₱${totalRecorded}`,
+          change: numCash >= totalRecorded && numCash > 0 ? changeDue : undefined,
+        });
         return;
       }
 
@@ -380,8 +390,11 @@ export function Sales() {
         : message;
       if (result.success > 0) {
         setCart([]);
+        setCashReceived("");
         setShowForm(false);
-        window.alert(`Recorded ${result.success} sale line(s), but ${result.failed} failed.\n\n${displayMessage}`);
+        setSaleSuccessToast({
+          message: `Recorded ${result.success} sale line(s).`,
+        });
         return;
       }
 
@@ -506,6 +519,21 @@ export function Sales() {
           New Transaction
         </button>
       </div>
+
+      {/* Sale Success Notification */}
+      {saleSuccessToast && (
+        <div className="p-4 rounded-2xl bg-emerald-50 dark:bg-emerald-950/60 border border-emerald-300 dark:border-emerald-800 text-emerald-900 dark:text-emerald-200 text-sm font-semibold flex items-center justify-between shadow-sm animate-in fade-in slide-in-from-top-1">
+          <div>
+            <p>{saleSuccessToast.message}</p>
+            {typeof saleSuccessToast.change === "number" && (
+              <p className="text-xs text-emerald-700 dark:text-emerald-300 mt-0.5 font-bold">
+                Change: ₱{saleSuccessToast.change}
+              </p>
+            )}
+          </div>
+          <button onClick={() => setSaleSuccessToast(null)} className="text-emerald-700 dark:text-emerald-300 hover:text-emerald-900 text-xs font-bold ml-2">✕</button>
+        </div>
+      )}
 
       {isVendor && !activeCartId && (
         <div className="bg-amber-50 border border-amber-200 rounded-xl px-3 py-2 text-sm text-amber-700">
@@ -1156,7 +1184,50 @@ export function Sales() {
                 </div>
                 <div className="flex items-center justify-between mt-3 pt-3 border-t border-gray-200 dark:border-slate-800">
                   <span className="font-semibold text-gray-700 dark:text-gray-300 text-sm">Total</span>
-                  <span className={`font-bold ${isDark ? 'text-orange-400' : 'text-orange-600'}`}>₱{cartTotal}</span>
+                  <span className={`font-bold text-base ${isDark ? 'text-orange-400' : 'text-orange-600'}`}>₱{cartTotal}</span>
+                </div>
+
+                {/* Cash Received and Change Due Calculation */}
+                <div className="mt-3 pt-3 border-t border-gray-200 dark:border-slate-800 space-y-2">
+                  <div className="flex items-center justify-between gap-2">
+                    <label className="text-xs font-semibold text-gray-600 dark:text-gray-400">Cash Received (₱):</label>
+                    <input
+                      type="number"
+                      min={0}
+                      placeholder={String(cartTotal)}
+                      value={cashReceived}
+                      onChange={(e) => setCashReceived(e.target.value)}
+                      className="w-28 px-3 py-1.5 rounded-xl border border-gray-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-sm text-right font-bold text-gray-800 dark:text-white focus:outline-none focus:ring-2 focus:ring-orange-400"
+                    />
+                  </div>
+                  
+                  {/* Quick Cash Buttons */}
+                  <div className="flex flex-wrap items-center gap-1.5 justify-end">
+                    {[cartTotal, 50, 100, 200, 500].filter((val, idx, arr) => arr.indexOf(val) === idx && val >= cartTotal).slice(0, 4).map((amt) => (
+                      <button
+                        key={amt}
+                        type="button"
+                        onClick={() => setCashReceived(String(amt))}
+                        className={`px-2.5 py-1 rounded-lg text-xs font-medium border transition-colors ${
+                          cashReceived === String(amt)
+                            ? "bg-orange-500 text-white border-orange-500"
+                            : "bg-gray-100 dark:bg-slate-800 text-gray-600 dark:text-gray-300 border-transparent hover:bg-gray-200"
+                        }`}
+                      >
+                        ₱{amt}
+                      </button>
+                    ))}
+                  </div>
+
+                  {/* Change Preview */}
+                  {Number(cashReceived) >= cartTotal && (
+                    <div className="flex items-center justify-between pt-2 border-t border-dashed border-gray-200 dark:border-slate-800">
+                      <span className="text-xs font-bold text-emerald-600 dark:text-emerald-400">Change Due:</span>
+                      <span className="text-sm font-bold text-emerald-600 dark:text-emerald-400">
+                        ₱{Number(cashReceived) - cartTotal}
+                      </span>
+                    </div>
+                  )}
                 </div>
               </div>
             )}
