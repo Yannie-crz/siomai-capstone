@@ -76,7 +76,7 @@ const EMPTY_CONSUMABLES_REPORT: ConsumablesReportData = {
 export function Reports() {
   const [reportType, setReportType] = useState<ReportType>("daily");
   const printRef = useRef<HTMLDivElement>(null);
-  const { sales, expenses, isAdmin, carts, locationHistory } = useApp();
+  const { sales, expenses, isAdmin, carts, locationHistory, inventory } = useApp();
   const [downloadingPdf, setDownloadingPdf] = useState(false);
   const [vendorPeriodFilter, setVendorPeriodFilter] = useState<"current" | "all">("current");
   const [consumablesReport, setConsumablesReport] = useState<ConsumablesReportData>(EMPTY_CONSUMABLES_REPORT);
@@ -388,7 +388,7 @@ export function Reports() {
   // Product Sales & Performance Breakdown calculation (TC-0045, TC-0050)
   const productSalesBreakdown = useMemo(() => {
     const invMap: Record<string, { category: string; isActive?: boolean }> = {};
-    inventory.forEach((i) => {
+    (inventory || []).forEach((i) => {
       invMap[i.name.toLowerCase().trim()] = { category: i.category, isActive: (i as any).isActive !== false };
     });
 

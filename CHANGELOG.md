@@ -4,6 +4,20 @@ All modifications, document builds, and system updates are tracked chronological
 
 ---
 
+### [2026-09-03 09:51:36] [BUGFIX] Fixed inventory destructuring reference error in Reports
+Fixed ReferenceError where inventory was not destructured from useApp() context in Reports.tsx, ensuring clean rendering of the Product Sales Breakdown table.
+
+**Files Touched:**
+- `Follow instructions from file/src/app/pages/Reports.tsx` (Staged: M)
+
+**Deliverables Rebuilt:**
+- `BCD_Siomai_Manual_Test_Cases_Qase.csv` (66 KB, 2026-09-02 13:50:04)
+- `BCD_Siomai_Use_Case_Scenarios.docx` (48 KB, 2026-09-01 19:39:02)
+- `BCD_Black_Box_and_White_Box_Test_Cases_Blank.docx` (59 KB, 2026-09-01 19:39:02)
+- `BCD_Siomai_CHAPTER_4_RESULTS_AND_DISCUSSIONS_BLANK.docx` (59 KB, 2026-09-01 19:39:01)
+
+---
+
 ### [2026-09-03 09:16:53] [FEATURE] Added Product Sales Breakdown & Historical Performance Table in Reports
 Implemented dedicated Product Sales Breakdown & Historical Performance table in Reports.tsx. Aggregates all product revenue across daily/weekly/monthly periods, displays catalog status badges (Active vs Inactive/Deactivated), and ensures past sales for deactivated items are preserved cleanly without breaking charts or exports.
 
