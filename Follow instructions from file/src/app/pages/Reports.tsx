@@ -3,7 +3,7 @@ import {
   LineChart, Line, BarChart, Bar, XAxis, YAxis, CartesianGrid,
   Tooltip, ResponsiveContainer, Legend,
 } from "recharts";
-import { FileText, Download, Calendar, TrendingUp, TrendingDown, DollarSign, Printer, ChefHat, Trophy, MapPin, Compass, Loader2 } from "lucide-react";
+import { FileText, Download, Calendar, TrendingUp, TrendingDown, DollarSign, Printer, ChefHat, Trophy, MapPin, Compass, Loader2, Package } from "lucide-react";
 import { getQuadrantKey, getQuadrantLabel } from "../utils/quadrant";
 import { useApp } from "../context/AppContext";
 import { AccessDenied } from "../components/AccessDenied";
@@ -384,6 +384,40 @@ export function Reports() {
       }))
       .sort((a, b) => b.revenue - a.revenue);
   }, [cleanSales, locationHistory]);
+
+  // Product Sales & Performance Breakdown calculation (TC-0045, TC-0050)
+  const productSalesBreakdown = useMemo(() => {
+    const invMap: Record<string, { category: string; isActive?: boolean }> = {};
+    inventory.forEach((i) => {
+      invMap[i.name.toLowerCase().trim()] = { category: i.category, isActive: (i as any).isActive !== false };
+    });
+
+    const map: Record<string, { name: string; category: string; unitsSold: number; txnCount: number; revenue: number; isActive: boolean }> = {};
+
+    cleanSales.forEach((s) => {
+      const pName = (s.product || "Unknown Product").trim();
+      const pKey = pName.toLowerCase();
+      const invInfo = invMap[pKey];
+      const category = invInfo?.category || "siomai";
+      const isActive = invInfo ? invInfo.isActive : false;
+
+      if (!map[pKey]) {
+        map[pKey] = {
+          name: pName,
+          category,
+          unitsSold: 0,
+          txnCount: 0,
+          revenue: 0,
+          isActive: isActive !== false,
+        };
+      }
+      map[pKey].unitsSold += Number(s.quantity || 1);
+      map[pKey].txnCount += 1;
+      map[pKey].revenue += Number(s.total || 0);
+    });
+
+    return Object.values(map).sort((a, b) => b.revenue - a.revenue);
+  }, [cleanSales, inventory]);
 
   // Forecasting: compare last 7 days vs previous 7 days
   const forecastMeta = (() => {
@@ -968,6 +1002,77 @@ export function Reports() {
             </LineChart>
           </ResponsiveContainer>
         </div>
+      </div>
+
+      {/* Product Sales & Performance Breakdown Table (TC-0045, TC-0050) */}
+      <div className="bg-white dark:bg-slate-900 rounded-2xl shadow-sm dark:shadow-slate-950 border border-gray-100 dark:border-slate-800 overflow-hidden">
+        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 p-4 border-b border-gray-100 dark:border-slate-800">
+          <div className="flex items-center gap-2">
+            <Package className="w-5 h-5 text-orange-500" />
+            <div>
+              <h3 className="font-semibold text-gray-800 dark:text-white text-sm">
+                Product Sales Breakdown & Historical Performance
+              </h3>
+              <p className="text-xs text-gray-400 dark:text-gray-500">
+                Aggregates all product revenue across {reportType} period (including active and deactivated catalog items)
+              </p>
+            </div>
+          </div>
+          <span className="text-xs px-2.5 py-1 rounded-full bg-orange-50 dark:bg-orange-950/40 text-orange-600 dark:text-orange-400 font-semibold border border-orange-200 dark:border-orange-900/50">
+            {productSalesBreakdown.length} Products Tracked
+          </span>
+        </div>
+
+        {productSalesBreakdown.length === 0 ? (
+          <div className="px-4 py-8 text-center text-sm text-gray-400 dark:text-gray-500">
+            No product sales data recorded yet for this period.
+          </div>
+        ) : (
+          <div className="p-4 overflow-x-auto">
+            <table className="w-full text-left text-xs">
+              <thead className="bg-gray-50 dark:bg-slate-950 text-gray-500 dark:text-gray-400 uppercase font-semibold border-b border-gray-100 dark:border-slate-800">
+                <tr>
+                  <th className="px-4 py-3">Product Name</th>
+                  <th className="px-4 py-3">Category</th>
+                  <th className="px-4 py-3 text-center">Catalog Status</th>
+                  <th className="px-4 py-3 text-center">Orders</th>
+                  <th className="px-4 py-3 text-center">Units Sold</th>
+                  <th className="px-4 py-3 text-right">Gross Revenue</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-gray-100 dark:divide-slate-800">
+                {productSalesBreakdown.map((prod) => (
+                  <tr key={prod.name} className="hover:bg-gray-50 dark:hover:bg-slate-800/50 transition-colors">
+                    <td className="px-4 py-3 font-semibold text-gray-900 dark:text-white">
+                      {prod.name}
+                    </td>
+                    <td className="px-4 py-3 capitalize text-gray-600 dark:text-gray-400">
+                      {prod.category}
+                    </td>
+                    <td className="px-4 py-3 text-center">
+                      <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
+                        prod.isActive
+                          ? "bg-green-100 dark:bg-green-950/60 text-green-700 dark:text-green-300 border border-green-200 dark:border-green-800"
+                          : "bg-gray-200 dark:bg-slate-800 text-gray-600 dark:text-gray-400 border border-gray-300 dark:border-slate-700"
+                      }`}>
+                        {prod.isActive ? "Active" : "Inactive / Deactivated"}
+                      </span>
+                    </td>
+                    <td className="px-4 py-3 text-center text-gray-700 dark:text-gray-300">
+                      {prod.txnCount}
+                    </td>
+                    <td className="px-4 py-3 text-center text-gray-700 dark:text-gray-300">
+                      {prod.unitsSold}
+                    </td>
+                    <td className="px-4 py-3 text-right font-bold text-orange-600 dark:text-orange-400">
+                      ₱{prod.revenue.toLocaleString()}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
       </div>
 
       {/* Top-Performing Food Cart Vendor Leaderboard (TC-0087) */}
