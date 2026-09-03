@@ -89,6 +89,10 @@ export function Sales() {
   const TODAY = getToday();
   const [showForm, setShowForm] = useState(false);
   const [dispatchStatus, setDispatchStatus] = useState<string | null>(null);
+  const [showOnlyRecent, setShowOnlyRecent] = useState(true);
+  const [showRecentTrendsOnly, setShowRecentTrendsOnly] = useState(true);
+  const RECENT_TXN_LIMIT = 15;
+  const RECENT_TREND_LIMIT = 7;
   const [isDark, setIsDark] = useState(false);
   const [cart, setCart] = useState<CartItem[]>([]);
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -615,8 +619,21 @@ export function Sales() {
       {isAdmin && (
         <div className="bg-white dark:bg-slate-900 rounded-2xl shadow-sm dark:shadow-slate-950 border border-gray-100 dark:border-slate-800 overflow-hidden">
           <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 p-4 border-b border-gray-100 dark:border-slate-800">
-            <h3 className="font-semibold text-gray-800 dark:text-white text-sm">Sales History Reference (Daily Trend)</h3>
-            <span className="text-xs text-gray-400 dark:text-gray-500">{dailySalesHistory.length} days</span>
+            <div>
+              <h3 className="font-semibold text-gray-800 dark:text-white text-sm">Sales History Reference (Daily Trend)</h3>
+              <p className="text-xs text-gray-400 dark:text-gray-500">
+                {showRecentTrendsOnly ? `Showing past ${Math.min(RECENT_TREND_LIMIT, dailySalesHistory.length)} days` : `Showing all ${dailySalesHistory.length} days`}
+              </p>
+            </div>
+            {dailySalesHistory.length > RECENT_TREND_LIMIT && (
+              <button
+                type="button"
+                onClick={() => setShowRecentTrendsOnly(!showRecentTrendsOnly)}
+                className="self-start sm:self-center px-2.5 py-1 text-xs font-medium rounded-lg border border-gray-200 dark:border-slate-700 hover:bg-gray-100 dark:hover:bg-slate-800 text-gray-600 dark:text-gray-300 transition-colors"
+              >
+                {showRecentTrendsOnly ? `Show All (${dailySalesHistory.length} Days)` : `Show Recent (${RECENT_TREND_LIMIT} Days)`}
+              </button>
+            )}
           </div>
           {dailySalesHistory.length === 0 && (
             <div className="md:hidden px-4 py-8 text-center text-sm text-gray-400 dark:text-gray-500">
@@ -625,7 +642,7 @@ export function Sales() {
           )}
           {dailySalesHistory.length > 0 && (
             <div className={mobileView === "cards" ? "md:hidden p-4 space-y-3" : "hidden"}>
-              {dailySalesHistory.map((day) => (
+              {(showRecentTrendsOnly ? dailySalesHistory.slice(0, RECENT_TREND_LIMIT) : dailySalesHistory).map((day) => (
                 <div key={day.date} className="rounded-2xl border border-gray-100 dark:border-slate-800 bg-gray-50 dark:bg-slate-950 p-4">
                   <div className="flex items-start justify-between gap-3">
                     <div>
@@ -676,7 +693,7 @@ export function Sales() {
                     </td>
                   </tr>
                 ) : (
-                  dailySalesHistory.map((day) => (
+                  (showRecentTrendsOnly ? dailySalesHistory.slice(0, RECENT_TREND_LIMIT) : dailySalesHistory).map((day) => (
                     <tr key={day.date} className="hover:bg-gray-50 dark:hover:bg-slate-800 dark:bg-slate-950 transition-colors">
                       <td className="px-4 py-3 text-sm text-gray-600 dark:text-gray-400">{day.date}</td>
                       <td className="px-4 py-3 text-sm text-gray-600 dark:text-gray-400">{day.transactions}</td>
@@ -759,23 +776,36 @@ export function Sales() {
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 p-4 border-b border-gray-100 dark:border-slate-800">
           <div className="flex items-center gap-2">
             <TrendingUp className="w-4 h-4 text-orange-400" />
-            <h3 className="font-semibold text-gray-800 dark:text-white text-sm">
-              {isVendor ? "My Transactions" : "Transaction Records"}
-            </h3>
+            <div>
+              <h3 className="font-semibold text-gray-800 dark:text-white text-sm">
+                {isVendor ? "My Transactions" : "Transaction Records"}
+              </h3>
+              <p className="text-xs text-gray-400 dark:text-gray-500">
+                {showOnlyRecent
+                  ? `Showing most recent ${Math.min(RECENT_TXN_LIMIT, transactionGroups.length)} of ${transactionGroups.length} transactions`
+                  : `Showing all ${transactionGroups.length} transactions`}
+              </p>
+            </div>
           </div>
-          <div className="flex flex-col sm:flex-row sm:items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
+            {transactionGroups.length > RECENT_TXN_LIMIT && (
+              <button
+                type="button"
+                onClick={() => setShowOnlyRecent(!showOnlyRecent)}
+                className="px-2.5 py-1.5 text-xs font-medium rounded-lg border border-gray-200 dark:border-slate-700 hover:bg-gray-100 dark:hover:bg-slate-800 text-gray-700 dark:text-gray-300 transition-colors"
+              >
+                {showOnlyRecent ? `Show All (${transactionGroups.length})` : `Show Recent (${RECENT_TXN_LIMIT})`}
+              </button>
+            )}
             {isAdmin && selectedTxnIds.size > 0 && (
               <button
                 onClick={handleBulkDelete}
-                className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-medium rounded-lg border border-red-200 text-red-600 hover:bg-red-50"
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-lg border border-red-200 text-red-600 hover:bg-red-50"
               >
                 <Trash2 className="w-3.5 h-3.5" />
                 Delete selected ({selectedTxnIds.size})
               </button>
             )}
-            <span className="text-xs text-gray-400 dark:text-gray-500">
-              {transactionGroups.length} transaction{transactionGroups.length !== 1 ? 's' : ''}{filtered.length !== transactionGroups.length ? ` · ${filtered.length} items` : ''}
-            </span>
           </div>
         </div>
         {filtered.length === 0 && mobileView === "cards" && (
@@ -785,7 +815,7 @@ export function Sales() {
         )}
         {transactionGroups.length > 0 && (
           <div className={mobileView === "cards" ? "md:hidden p-4 space-y-3" : "hidden"}>
-            {transactionGroups.map((group) => {
+            {(showOnlyRecent ? transactionGroups.slice(0, RECENT_TXN_LIMIT) : transactionGroups).map((group) => {
               const groupTotal = group.reduce((s, t) => s + t.total, 0);
               const firstDate = dateOnly(group[0].date);
               const isToday = firstDate === TODAY;
@@ -886,7 +916,7 @@ export function Sales() {
                   </td>
                 </tr>
               ) : (
-                transactionGroups.map((group) => {
+                (showOnlyRecent ? transactionGroups.slice(0, RECENT_TXN_LIMIT) : transactionGroups).map((group) => {
                   const groupTotal = group.reduce((s, t) => s + t.total, 0);
                   const firstDate = dateOnly(group[0].date);
                   const isToday = firstDate === TODAY;
@@ -978,17 +1008,33 @@ export function Sales() {
             {transactionGroups.length > 0 && (
               <tfoot>
                 <tr className={`${isDark ? 'bg-slate-800 border-slate-700' : 'bg-orange-50 border-orange-100'} border-t`}>
-                  <td colSpan={isAdmin ? 6 : 4} className={`px-4 py-3 text-sm font-semibold ${isDark ? 'text-gray-300' : 'text-gray-700'}`}>
-                    Total ({transactionGroups.length} transaction{transactionGroups.length !== 1 ? 's' : ''})
+                  <td colSpan={isAdmin ? 4 : 3} className="px-4 py-3 text-sm font-semibold text-gray-700 dark:text-gray-300">
+                    Total ({transactionGroups.length} transactions)
                   </td>
                   <td className={`px-4 py-3 text-sm font-bold ${isDark ? 'text-orange-400' : 'text-orange-600'}`}>
                     ₱{filtered.reduce((s, t) => s + t.total, 0).toLocaleString()}
                   </td>
+                  {isAdmin && <td />}
                 </tr>
               </tfoot>
             )}
           </table>
         </div>
+
+        {/* Show / Hide Full History Footer Action */}
+        {transactionGroups.length > RECENT_TXN_LIMIT && (
+          <div className="p-3 text-center border-t border-gray-100 dark:border-slate-800 bg-gray-50/50 dark:bg-slate-950">
+            <button
+              type="button"
+              onClick={() => setShowOnlyRecent(!showOnlyRecent)}
+              className="px-3.5 py-1.5 text-xs font-semibold rounded-xl bg-white dark:bg-slate-900 border border-gray-200 dark:border-slate-700 hover:bg-gray-100 dark:hover:bg-slate-800 text-gray-700 dark:text-gray-300 transition-colors"
+            >
+              {showOnlyRecent
+                ? `Showing ${Math.min(RECENT_TXN_LIMIT, transactionGroups.length)} of ${transactionGroups.length} transactions · Click to Show All History`
+                : `Showing all ${transactionGroups.length} transactions · Click to Show Recent Only`}
+            </button>
+          </div>
+        )}
       </div>
 
       {/* Transaction Form Modal */}

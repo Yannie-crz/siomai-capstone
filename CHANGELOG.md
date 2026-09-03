@@ -4,6 +4,20 @@ All modifications, document builds, and system updates are tracked chronological
 
 ---
 
+### [2026-09-03 15:10:39] [PERFORMANCE] Added Show/Hide toggles to limit initial load to recent transactions and daily sales history
+Implemented default recent rendering (15 most recent transactions and 7 days of sales trend) with Show All / Show Recent toggle buttons and footer action bars to significantly speed up page load and rendering performance.
+
+**Files Touched:**
+- `Follow instructions from file/src/app/pages/Sales.tsx` (Staged: M)
+
+**Deliverables Rebuilt:**
+- `BCD_Siomai_Manual_Test_Cases_Qase.csv` (66 KB, 2026-09-02 13:50:04)
+- `BCD_Siomai_Use_Case_Scenarios.docx` (48 KB, 2026-09-01 19:39:02)
+- `BCD_Black_Box_and_White_Box_Test_Cases_Blank.docx` (59 KB, 2026-09-01 19:39:02)
+- `BCD_Siomai_CHAPTER_4_RESULTS_AND_DISCUSSIONS_BLANK.docx` (59 KB, 2026-09-01 19:39:01)
+
+---
+
 ### [2026-09-03 15:04:03] [REFACTOR] Refactored visual design to a clean minimalist aesthetic
 Replaced saturated alert banners and heavy card borders with understated neutral palettes, refined micro-steppers, minimalist tags, and clean subtle whitespace across Dispatch and Sales views.
 
