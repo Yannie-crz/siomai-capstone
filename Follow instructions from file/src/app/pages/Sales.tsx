@@ -541,6 +541,22 @@ export function Sales() {
         </div>
       )}
 
+      {/* Visual Low-Stock Warning Banner */}
+      {(() => {
+        const lowItems = inventoryProducts.filter((p) => typeof p.stock === "number" && p.stock <= 10 && p.stock >= 0);
+        if (lowItems.length === 0) return null;
+        return (
+          <div className="p-4 rounded-2xl bg-amber-50 dark:bg-amber-950/60 border border-amber-300 dark:border-amber-700 text-amber-900 dark:text-amber-200 text-xs font-semibold flex items-center justify-between shadow-sm">
+            <div>
+              <p className="font-bold">Low Stock Warning</p>
+              <p className="mt-0.5 text-amber-800 dark:text-amber-300">
+                {lowItems.map((i) => `${i.name}: ${i.stock} pcs remaining`).join(" • ")} — please request restock from kitchen warehouse.
+              </p>
+            </div>
+          </div>
+        );
+      })()}
+
       {/* Stats */}
       {(() => {
         const todaySiomaiTxns = visibleTransactions.filter((t) => dateOnly(t.date) === TODAY && (t.productCategory === 'siomai' || t.product.toLowerCase().includes('siomai')));
@@ -999,6 +1015,16 @@ export function Sales() {
                     >
                       <p className="font-medium">{p.name}</p>
                       <p className="text-xs text-gray-400 dark:text-gray-500 mt-0.5">₱{p.price} / pc</p>
+                      {typeof p.stock === "number" && p.stock <= 10 && p.stock > 0 && (
+                        <span className="inline-block mt-1 px-1.5 py-0.5 rounded text-[10px] font-bold bg-amber-100 dark:bg-amber-950/60 text-amber-700 dark:text-amber-300 border border-amber-300 dark:border-amber-700">
+                          Low Stock - {p.stock} pcs remaining
+                        </span>
+                      )}
+                      {typeof p.stock === "number" && p.stock === 0 && (
+                        <span className="inline-block mt-1 px-1.5 py-0.5 rounded text-[10px] font-bold bg-red-100 dark:bg-red-950/60 text-red-700 dark:text-red-300 border border-red-300 dark:border-red-700">
+                          Out of Stock
+                        </span>
+                      )}
                     </button>
                   ))}
                 </div>
