@@ -1031,46 +1031,69 @@ export function Sales() {
               </div>
 
               <div>
-                <label className="text-sm font-medium text-gray-600 dark:text-gray-400 block mb-1">Quantity</label>
-                <div className="flex items-center gap-2">
-                  <button
-                    type="button"
-                    onClick={() => setQty(Math.max(1, (Number(qty) || 1) - 1))}
-                    className="w-10 h-10 rounded-xl bg-gray-100 dark:bg-slate-800 hover:bg-gray-200 dark:hover:bg-slate-700 flex items-center justify-center text-gray-700 dark:text-gray-300 font-bold text-lg transition-colors"
-                  >
-                    −
-                  </button>
-                  <input
-                    type="number"
-                    min={1}
-                    max={MAX_QTY_PER_ITEM}
-                    value={qty === 0 ? "" : qty}
-                    placeholder="1"
-                    onWheel={(e) => e.currentTarget.blur()}
-                    onChange={(e) => {
-                      const val = e.target.value;
-                      if (val === "") {
-                        setQty(0);
-                      } else {
-                        const num = parseInt(val, 10);
-                        if (!isNaN(num)) {
-                          setQty(Math.min(MAX_QTY_PER_ITEM, Math.max(0, num)));
-                        }
-                      }
-                    }}
-                    onBlur={() => {
-                      if (!qty || Number(qty) < 1) setQty(1);
-                    }}
-                    className="flex-1 px-3 py-2.5 rounded-xl border border-gray-200 dark:border-slate-800 bg-gray-50 dark:bg-slate-950 text-sm text-center font-bold text-gray-800 dark:text-white focus:outline-none focus:ring-2 focus:ring-orange-400"
-                  />
-                  <button
-                    type="button"
-                    onClick={() => setQty(Math.min(MAX_QTY_PER_ITEM, (Number(qty) || 0) + 1))}
-                    className="w-10 h-10 rounded-xl bg-gray-100 dark:bg-slate-800 hover:bg-gray-200 dark:hover:bg-slate-700 flex items-center justify-center text-gray-700 dark:text-gray-300 font-bold text-lg transition-colors"
-                  >
-                    +
-                  </button>
-                </div>
+                {(() => {
+                  const selProd = inventoryProducts[selectedProductIndex];
+                  const maxStock = typeof selProd?.stock === "number" ? selProd.stock : MAX_QTY_PER_ITEM;
+                  return (
+                    <>
+                      <div className="flex items-center justify-between mb-1">
+                        <label className="text-sm font-medium text-gray-600 dark:text-gray-400">Quantity</label>
+                        {typeof selProd?.stock === "number" && (
+                          <span className="text-xs text-gray-400 dark:text-gray-500">
+                            Available: <strong className={selProd.stock <= 10 ? "text-amber-600 dark:text-amber-400" : "text-gray-700 dark:text-gray-300"}>{selProd.stock} pcs</strong>
+                          </span>
+                        )}
+                      </div>
+                      <div className="flex items-center gap-2">
+                        <button
+                          type="button"
+                          onClick={() => setQty(Math.max(1, (Number(qty) || 1) - 1))}
+                          className="w-10 h-10 rounded-xl bg-gray-100 dark:bg-slate-800 hover:bg-gray-200 dark:hover:bg-slate-700 flex items-center justify-center text-gray-700 dark:text-gray-300 font-bold text-lg transition-colors"
+                        >
+                          −
+                        </button>
+                        <input
+                          type="number"
+                          min={1}
+                          max={maxStock}
+                          value={qty === 0 ? "" : qty}
+                          placeholder="1"
+                          onWheel={(e) => e.currentTarget.blur()}
+                          onChange={(e) => {
+                            const val = e.target.value;
+                            if (val === "") {
+                              setQty(0);
+                            } else {
+                              const num = parseInt(val, 10);
+                              if (!isNaN(num)) {
+                                setQty(Math.min(MAX_QTY_PER_ITEM, Math.max(0, num)));
+                              }
+                            }
+                          }}
+                          onBlur={() => {
+                            if (!qty || Number(qty) < 1) setQty(1);
+                            else if (typeof selProd?.stock === "number" && Number(qty) > selProd.stock) {
+                              setQty(Math.max(1, selProd.stock));
+                            }
+                          }}
+                          className={`flex-1 px-3 py-2.5 rounded-xl border bg-gray-50 dark:bg-slate-950 text-sm text-center font-bold text-gray-800 dark:text-white focus:outline-none focus:ring-2 ${
+                            typeof selProd?.stock === "number" && qty > selProd.stock
+                              ? "border-red-500 focus:ring-red-400"
+                              : "border-gray-200 dark:border-slate-800 focus:ring-orange-400"
+                          }`}
+                        />
+                        <button
+                          type="button"
+                          onClick={() => setQty(Math.min(maxStock, (Number(qty) || 0) + 1))}
+                          disabled={maxStock <= 0 || (Number(qty) || 1) >= maxStock}
+                          className="w-10 h-10 rounded-xl bg-gray-100 dark:bg-slate-800 hover:bg-gray-200 dark:hover:bg-slate-700 disabled:opacity-40 disabled:cursor-not-allowed flex items-center justify-center text-gray-700 dark:text-gray-300 font-bold text-lg transition-colors"
+                        >
+                          +
+                        </button>
+                      </div>
+                    </>
+                  );
+                })()}
               </div>
 
               <div>
