@@ -691,7 +691,7 @@ export function Dispatch() {
                   }}
                 >
                   <ClipboardCheck className="h-4 w-4 mr-2" />
-                  Record Returns
+                  End-of-Shift / Record Returns
                 </Button>
               </div>
             </CardContent>
@@ -711,9 +711,9 @@ export function Dispatch() {
         <Dialog open={showReturnDialog} onOpenChange={setShowReturnDialog}>
           <DialogContent className="max-w-2xl">
             <DialogHeader>
-              <DialogTitle>Record Returns</DialogTitle>
+              <DialogTitle>End-of-Shift Return Form</DialogTitle>
               <DialogDescription>
-                Enter the quantity of items returned (unsold items brought back)
+                Enter physical unsold counts for each item (e.g. 10 pcs Pork Siomai returned out of 50 loaded)
               </DialogDescription>
             </DialogHeader>
             
@@ -724,9 +724,9 @@ export function Dispatch() {
                   <TableHeader>
                     <TableRow>
                       <TableHead>Item</TableHead>
-                      <TableHead className="text-right">Qty Out</TableHead>
-                      <TableHead className="text-right">Returned</TableHead>
-                      <TableHead className="text-right">Sold / Used</TableHead>
+                      <TableHead className="text-right">Loaded (Qty Out)</TableHead>
+                      <TableHead className="text-right">Return Count</TableHead>
+                      <TableHead className="text-right">Computed Sold</TableHead>
                     </TableRow>
                   </TableHeader>
                   <TableBody>
@@ -768,7 +768,7 @@ export function Dispatch() {
             
             <DialogFooter>
               <Button variant="outline" onClick={() => setShowReturnDialog(false)}>Cancel</Button>
-              <Button onClick={handleRecordReturn}>Submit Returns</Button>
+              <Button onClick={handleRecordReturn}>Submit Shift Return</Button>
             </DialogFooter>
           </DialogContent>
         </Dialog>
@@ -1351,9 +1351,9 @@ export function Dispatch() {
       <Dialog open={showReturnDialog} onOpenChange={setShowReturnDialog}>
         <DialogContent className="max-w-2xl">
           <DialogHeader>
-            <DialogTitle>Record Returns for {selectedDispatch?.vendorName}</DialogTitle>
+            <DialogTitle>End-of-Shift: Record Returns for {selectedDispatch?.vendorName}</DialogTitle>
             <DialogDescription>
-              Enter the quantity of items returned (unsold items brought back)
+              Enter physical unsold counts for each item (e.g. 10 pcs Pork Siomai returned out of 50 loaded)
             </DialogDescription>
           </DialogHeader>
           
@@ -1364,9 +1364,9 @@ export function Dispatch() {
                 <TableHeader>
                   <TableRow>
                     <TableHead>Item</TableHead>
-                    <TableHead className="text-right">Qty Out</TableHead>
-                    <TableHead className="text-right">Returned</TableHead>
-                    <TableHead className="text-right">Sold / Used</TableHead>
+                    <TableHead className="text-right">Loaded (Qty Out)</TableHead>
+                    <TableHead className="text-right">Return Count</TableHead>
+                    <TableHead className="text-right">Computed Sold</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
@@ -1406,7 +1406,7 @@ export function Dispatch() {
           
           <DialogFooter>
             <Button variant="outline" onClick={() => setShowReturnDialog(false)}>Cancel</Button>
-            <Button onClick={handleRecordReturn}>Submit Returns</Button>
+            <Button onClick={handleRecordReturn}>Submit Shift Return</Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
