@@ -88,6 +88,7 @@ export function Sales() {
   const { sales: transactions, addSales, deleteSales, todaySales, isAdmin, isVendor, currentUser, inventory, carts, addLocation, activeLocation } = useApp();
   const TODAY = getToday();
   const [showForm, setShowForm] = useState(false);
+  const [dispatchStatus, setDispatchStatus] = useState<string | null>(null);
   const [isDark, setIsDark] = useState(false);
   const [cart, setCart] = useState<CartItem[]>([]);
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -178,6 +179,7 @@ export function Sales() {
       .then((data) => {
         setActiveCartId(data?.cartId ?? null);
         setActiveCartName(data?.cartName ?? null);
+        setDispatchStatus(data?.status ?? null);
         const dispatchItems: VendorDispatchItem[] = Array.isArray(data?.items)
           ? data.items
               .map((item: any, idx: number) => ({
@@ -196,6 +198,7 @@ export function Sales() {
       .catch(() => {
         setActiveCartId(null);
         setActiveCartName(null);
+        setDispatchStatus(null);
         setVendorDispatchItems([]);
       });
   }, [isVendor, carts, transactions]);
@@ -544,6 +547,20 @@ export function Sales() {
       {isVendor && !activeCartId && (
         <div className="bg-amber-50 border border-amber-200 rounded-xl px-3 py-2 text-sm text-amber-700">
           Sales are locked until your cart is dispatched by admin.
+        </div>
+      )}
+
+      {isVendor && (dispatchStatus === 'returned' || dispatchStatus === 'reconciled') && (
+        <div className="rounded-2xl border border-amber-300 dark:border-amber-700 bg-amber-50 dark:bg-amber-950/40 p-4 text-xs font-semibold text-amber-900 dark:text-amber-200 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 shadow-xs">
+          <div>
+            <p className="font-bold text-sm text-amber-900 dark:text-amber-100">Shift Ended — Cart Marked as Returned</p>
+            <p className="mt-0.5 text-amber-800 dark:text-amber-300">
+              Unsold inventory has been returned to kitchen warehouse. Today's shift transactions are finalized.
+            </p>
+          </div>
+          <span className="self-start sm:self-center px-3 py-1 rounded-full text-xs font-bold bg-amber-200 text-amber-900 dark:bg-amber-900 dark:text-amber-100">
+            Shift Completed
+          </span>
         </div>
       )}
 

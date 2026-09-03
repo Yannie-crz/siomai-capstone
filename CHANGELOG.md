@@ -4,6 +4,21 @@ All modifications, document builds, and system updates are tracked chronological
 
 ---
 
+### [2026-09-03 12:53:33] [FEATURE] Added Returned and End of Shift visual status for Vendors
+Updated Dispatch.tsx and Sales.tsx to persist vendor view for today when status is Returned or Reconciled, displaying prominent Shift Ended badges and summary totals.
+
+**Files Touched:**
+- `Follow instructions from file/src/app/pages/Dispatch.tsx` (Staged: M)
+- `Follow instructions from file/src/app/pages/Sales.tsx` (Staged: M)
+
+**Deliverables Rebuilt:**
+- `BCD_Siomai_Manual_Test_Cases_Qase.csv` (66 KB, 2026-09-02 13:50:04)
+- `BCD_Siomai_Use_Case_Scenarios.docx` (48 KB, 2026-09-01 19:39:02)
+- `BCD_Black_Box_and_White_Box_Test_Cases_Blank.docx` (59 KB, 2026-09-01 19:39:02)
+- `BCD_Siomai_CHAPTER_4_RESULTS_AND_DISCUSSIONS_BLANK.docx` (59 KB, 2026-09-01 19:39:01)
+
+---
+
 ### [2026-09-03 12:45:38] [FEATURE] Implemented mobile-adaptive touch cards and steppers for End-of-Shift Return form
 Added responsive touch cards with badge summaries and +/- stepper buttons for mobile phones (< md) and clean 5-column data tables for desktop and tablets (>= md).
 

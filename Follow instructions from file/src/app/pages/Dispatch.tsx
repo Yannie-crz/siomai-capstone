@@ -568,15 +568,22 @@ export function Dispatch() {
 
   // Vendor view - show their active dispatch
   if (!isAdmin) {
-    const myDispatch = dispatches.find(d => d.vendorId === currentUser?.id && d.status === 'dispatched');
+    const myDispatch = dispatches.find(
+      d => d.vendorId === currentUser?.id && (d.status === 'dispatched' || d.status === 'returned' || d.status === 'reconciled') && d.dispatchDate === today
+    ) || dispatches.find(d => d.vendorId === currentUser?.id && (d.status === 'dispatched' || d.status === 'returned'));
     
     return (
       <div className="space-y-6 p-4 sm:p-6">
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
           <div>
             <h1 className="text-2xl font-bold">My Cart Load-Out</h1>
-            <p className="text-muted-foreground">Today's dispatch items</p>
+            <p className="text-muted-foreground">Today's dispatch & shift status</p>
           </div>
+          {myDispatch && (
+            <div className="flex items-center gap-2">
+              {getStatusBadge(myDispatch.status)}
+            </div>
+          )}
         </div>
 
         {myDispatch ? (
@@ -584,9 +591,15 @@ export function Dispatch() {
             <CardHeader>
               <div className="flex items-center justify-between">
                 <div>
-                  <CardTitle>Active Dispatch</CardTitle>
+                  <CardTitle className="text-lg">
+                    {myDispatch.status === 'dispatched' && "Active Dispatch (On Route)"}
+                    {myDispatch.status === 'returned' && "Shift Ended — Cart Returned"}
+                    {myDispatch.status === 'reconciled' && "Shift Completed & Reconciled"}
+                  </CardTitle>
                   <CardDescription>
-                    Dispatched at {new Date(myDispatch.dispatchTime).toLocaleTimeString()}
+                    {myDispatch.status === 'dispatched' && `Dispatched at ${new Date(myDispatch.dispatchTime).toLocaleTimeString()}`}
+                    {myDispatch.status === 'returned' && "End of shift recorded. Unsold inventory has been returned to warehouse."}
+                    {myDispatch.status === 'reconciled' && "Shift finalized and accounted for by admin."}
                   </CardDescription>
                   {myDispatch.cartName && (
                     <p className="text-sm text-muted-foreground mt-1">Cart: {myDispatch.cartName}</p>
@@ -596,6 +609,34 @@ export function Dispatch() {
               </div>
             </CardHeader>
             <CardContent>
+              {myDispatch.status === 'returned' && (
+                <div className="mb-4 rounded-2xl border border-amber-300 dark:border-amber-700 bg-amber-50 dark:bg-amber-950/40 p-4 text-xs font-semibold text-amber-900 dark:text-amber-200 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 shadow-xs">
+                  <div>
+                    <p className="font-bold text-sm text-amber-900 dark:text-amber-100">End of Shift Recorded</p>
+                    <p className="mt-0.5 text-amber-800 dark:text-amber-300">
+                      Returned: <strong>{getDispatchTotals(myDispatch).totalReturned} items</strong> to kitchen warehouse • Sold this shift: <strong>{getDispatchTotals(myDispatch).totalSold} items</strong>.
+                    </p>
+                  </div>
+                  <span className="self-start sm:self-center px-3 py-1 rounded-full text-xs font-bold bg-amber-200 text-amber-900 dark:bg-amber-900 dark:text-amber-100">
+                    Shift Ended
+                  </span>
+                </div>
+              )}
+
+              {myDispatch.status === 'reconciled' && (
+                <div className="mb-4 rounded-2xl border border-green-300 dark:border-green-700 bg-green-50 dark:bg-green-950/40 p-4 text-xs font-semibold text-green-900 dark:text-green-200 flex items-center justify-between shadow-xs">
+                  <div>
+                    <p className="font-bold text-sm text-green-900 dark:text-green-100">Shift Reconciled</p>
+                    <p className="mt-0.5 text-green-800 dark:text-green-300">
+                      Actual Revenue: <strong>₱{getDispatchTotals(myDispatch).actualRevenue.toLocaleString()}</strong> • Status: <strong>Finalized</strong>
+                    </p>
+                  </div>
+                  <span className="px-3 py-1 rounded-full text-xs font-bold bg-green-200 text-green-900 dark:bg-green-900 dark:text-green-100">
+                    Reconciled
+                  </span>
+                </div>
+              )}
+
               {/* Separate food/supply items from consumables */}
               {(() => {
                 const foodItems = myDispatch.items.filter(i => !isConsumableItem(i));
@@ -694,12 +735,30 @@ export function Dispatch() {
                   <p className="text-sm text-muted-foreground">Expected Revenue</p>
                   <p className="text-xl font-bold">₱{getDispatchTotals(myDispatch).expectedRevenue.toLocaleString()}</p>
                 </div>
-                <Button
-                  onClick={() => openReturnDialogForDispatch(myDispatch)}
-                >
-                  <ClipboardCheck className="h-4 w-4 mr-2" />
-                  End-of-Shift / Record Returns
-                </Button>
+                {myDispatch.status === 'dispatched' && (
+                  <Button
+                    onClick={() => openReturnDialogForDispatch(myDispatch)}
+                    className="bg-orange-600 hover:bg-orange-700 text-white"
+                  >
+                    <ClipboardCheck className="h-4 w-4 mr-2" />
+                    End-of-Shift / Record Returns
+                  </Button>
+                )}
+                {myDispatch.status === 'returned' && (
+                  <Button
+                    variant="outline"
+                    onClick={() => openReturnDialogForDispatch(myDispatch)}
+                    className="border-amber-300 text-amber-700 dark:text-amber-300 hover:bg-amber-50"
+                  >
+                    <ClipboardCheck className="h-4 w-4 mr-2" />
+                    Update Return Counts
+                  </Button>
+                )}
+                {myDispatch.status === 'reconciled' && (
+                  <span className="px-3 py-1.5 rounded-full text-xs font-bold bg-green-100 text-green-700 dark:bg-green-950 dark:text-green-300">
+                    Shift Finalized
+                  </span>
+                )}
               </div>
             </CardContent>
           </Card>
