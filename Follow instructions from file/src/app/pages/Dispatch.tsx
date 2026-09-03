@@ -716,7 +716,7 @@ export function Dispatch() {
 
         {/* Return Dialog */}
         <Dialog open={showReturnDialog} onOpenChange={setShowReturnDialog}>
-          <DialogContent className="sm:max-w-3xl w-[95vw] max-h-[90vh] overflow-y-auto p-4 sm:p-6">
+          <DialogContent className="sm:max-w-3xl w-[95vw] max-h-[92vh] overflow-y-auto p-4 sm:p-6">
             <DialogHeader className="space-y-1">
               <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
                 <div>
@@ -730,7 +730,7 @@ export function Dispatch() {
                     type="button"
                     variant="outline"
                     size="sm"
-                    className="text-xs font-semibold self-start sm:self-center shrink-0 border-orange-300 text-orange-600 hover:bg-orange-50 dark:border-orange-700 dark:text-orange-400"
+                    className="text-xs font-semibold self-start sm:self-center shrink-0 border-orange-300 text-orange-600 hover:bg-orange-50 dark:border-orange-700 dark:text-orange-400 h-9"
                     onClick={() => {
                       setReturnItems(
                         selectedDispatch.items.map((i) => ({
@@ -748,7 +748,83 @@ export function Dispatch() {
             
             {selectedDispatch && (
               <div className="space-y-4 my-2">
-                <div className="rounded-xl border border-gray-100 dark:border-slate-800 overflow-hidden">
+                {/* Mobile Touch Cards (< md) */}
+                <div className="block md:hidden space-y-3">
+                  {selectedDispatch.items.map((item) => {
+                    const returnQty = returnItems.find(r => r.itemId === item.id)?.quantityReturned || 0;
+                    const recordedSold = Number(item.quantitySold || 0);
+                    const computedSold = item.quantityOut - returnQty;
+                    return (
+                      <div key={item.id} className="rounded-2xl border border-gray-200 dark:border-slate-800 bg-gray-50/80 dark:bg-slate-950 p-4 space-y-3">
+                        <div className="flex items-center justify-between">
+                          <p className="font-bold text-gray-900 dark:text-white text-sm sm:text-base">{item.itemName}</p>
+                          <span className="text-[11px] px-2 py-0.5 rounded-full font-semibold bg-orange-100 dark:bg-orange-950/60 text-orange-700 dark:text-orange-300 capitalize">
+                            {item.itemCategory || "Item"}
+                          </span>
+                        </div>
+                        
+                        {/* Stats Summary Badges */}
+                        <div className="grid grid-cols-3 gap-2 text-center text-xs">
+                          <div className="rounded-xl bg-white dark:bg-slate-900 border border-gray-100 dark:border-slate-800 p-2 shadow-xs">
+                            <p className="text-gray-400 dark:text-gray-500 font-medium text-[10px]">Loaded</p>
+                            <p className="font-bold text-gray-800 dark:text-white text-xs sm:text-sm mt-0.5">{item.quantityOut} {item.unit}</p>
+                          </div>
+                          <div className="rounded-xl bg-blue-50 dark:bg-blue-950/40 border border-blue-100 dark:border-blue-900 p-2">
+                            <p className="text-blue-600 dark:text-blue-400 font-medium text-[10px]">Sold (POS)</p>
+                            <p className="font-bold text-blue-700 dark:text-blue-300 text-xs sm:text-sm mt-0.5">{recordedSold} {item.unit}</p>
+                          </div>
+                          <div className="rounded-xl bg-orange-50 dark:bg-orange-950/40 border border-orange-100 dark:border-orange-900 p-2">
+                            <p className="text-orange-600 dark:text-orange-400 font-medium text-[10px]">Computed</p>
+                            <p className="font-bold text-orange-700 dark:text-orange-300 text-xs sm:text-sm mt-0.5">{computedSold} {item.unit}</p>
+                          </div>
+                        </div>
+
+                        {/* Touch Stepper for Return Count */}
+                        <div className="flex items-center justify-between pt-1">
+                          <label className="text-xs font-semibold text-gray-700 dark:text-gray-300">
+                            Return (Unsold):
+                          </label>
+                          <div className="flex items-center gap-1.5">
+                            <button
+                              type="button"
+                              onClick={() => {
+                                const val = Math.max(0, returnQty - 1);
+                                setReturnItems(prev => prev.map(r => r.itemId === item.id ? { ...r, quantityReturned: val } : r));
+                              }}
+                              className="w-10 h-10 rounded-xl bg-white dark:bg-slate-800 border border-gray-200 dark:border-slate-700 font-bold text-base text-gray-700 dark:text-gray-300 flex items-center justify-center active:scale-95 transition-transform"
+                            >
+                              −
+                            </button>
+                            <input
+                              type="number"
+                              min={0}
+                              max={item.quantityOut}
+                              value={returnQty}
+                              onChange={(e) => {
+                                const val = Math.min(parseInt(e.target.value) || 0, item.quantityOut);
+                                setReturnItems(prev => prev.map(r => r.itemId === item.id ? { ...r, quantityReturned: val } : r));
+                              }}
+                              className="w-16 h-10 rounded-xl bg-white dark:bg-slate-900 border border-gray-300 dark:border-slate-700 font-bold text-center text-sm text-gray-900 dark:text-white focus:ring-2 focus:ring-orange-400 outline-none"
+                            />
+                            <button
+                              type="button"
+                              onClick={() => {
+                                const val = Math.min(item.quantityOut, returnQty + 1);
+                                setReturnItems(prev => prev.map(r => r.itemId === item.id ? { ...r, quantityReturned: val } : r));
+                              }}
+                              className="w-10 h-10 rounded-xl bg-white dark:bg-slate-800 border border-gray-200 dark:border-slate-700 font-bold text-base text-gray-700 dark:text-gray-300 flex items-center justify-center active:scale-95 transition-transform"
+                            >
+                              +
+                            </button>
+                          </div>
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+
+                {/* Desktop & Tablet Table (>= md) */}
+                <div className="hidden md:block rounded-xl border border-gray-100 dark:border-slate-800 overflow-hidden">
                   <Table>
                   <TableHeader>
                     <tr className="bg-gray-50 dark:bg-slate-950 border-b border-gray-100 dark:border-slate-800">
@@ -796,9 +872,9 @@ export function Dispatch() {
               </div>
             )}
             
-            <DialogFooter className="flex flex-row justify-end gap-3 pt-3 border-t border-gray-100 dark:border-slate-800">
-              <Button variant="outline" onClick={() => setShowReturnDialog(false)}>Cancel</Button>
-              <Button onClick={handleRecordReturn} className="bg-orange-600 hover:bg-orange-700 text-white font-semibold">Submit Shift Return</Button>
+            <DialogFooter className="flex flex-col-reverse sm:flex-row sm:justify-end gap-2.5 pt-3 border-t border-gray-100 dark:border-slate-800">
+              <Button variant="outline" onClick={() => setShowReturnDialog(false)} className="w-full sm:w-auto h-10">Cancel</Button>
+              <Button onClick={handleRecordReturn} className="w-full sm:w-auto h-10 bg-orange-600 hover:bg-orange-700 text-white font-semibold">Submit Shift Return</Button>
             </DialogFooter>
           </DialogContent>
         </Dialog>
@@ -1371,7 +1447,7 @@ export function Dispatch() {
 
       {/* Return Dialog */}
       <Dialog open={showReturnDialog} onOpenChange={setShowReturnDialog}>
-        <DialogContent className="sm:max-w-3xl w-[95vw] max-h-[90vh] overflow-y-auto p-4 sm:p-6">
+        <DialogContent className="sm:max-w-3xl w-[95vw] max-h-[92vh] overflow-y-auto p-4 sm:p-6">
           <DialogHeader className="space-y-1">
             <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
               <div>
@@ -1385,7 +1461,7 @@ export function Dispatch() {
                   type="button"
                   variant="outline"
                   size="sm"
-                  className="text-xs font-semibold self-start sm:self-center shrink-0 border-orange-300 text-orange-600 hover:bg-orange-50 dark:border-orange-700 dark:text-orange-400"
+                  className="text-xs font-semibold self-start sm:self-center shrink-0 border-orange-300 text-orange-600 hover:bg-orange-50 dark:border-orange-700 dark:text-orange-400 h-9"
                   onClick={() => {
                     setReturnItems(
                       selectedDispatch.items.map((i) => ({
@@ -1403,7 +1479,83 @@ export function Dispatch() {
           
           {selectedDispatch && (
             <div className="space-y-4 my-2">
-              <div className="rounded-xl border border-gray-100 dark:border-slate-800 overflow-hidden">
+              {/* Mobile Touch Cards (< md) */}
+              <div className="block md:hidden space-y-3">
+                {selectedDispatch.items.map((item) => {
+                  const returnQty = returnItems.find(r => r.itemId === item.id)?.quantityReturned || 0;
+                  const recordedSold = Number(item.quantitySold || 0);
+                  const computedSold = item.quantityOut - returnQty;
+                  return (
+                    <div key={item.id} className="rounded-2xl border border-gray-200 dark:border-slate-800 bg-gray-50/80 dark:bg-slate-950 p-4 space-y-3">
+                      <div className="flex items-center justify-between">
+                        <p className="font-bold text-gray-900 dark:text-white text-sm sm:text-base">{item.itemName}</p>
+                        <span className="text-[11px] px-2 py-0.5 rounded-full font-semibold bg-orange-100 dark:bg-orange-950/60 text-orange-700 dark:text-orange-300 capitalize">
+                          {item.itemCategory || "Item"}
+                        </span>
+                      </div>
+                      
+                      {/* Stats Summary Badges */}
+                      <div className="grid grid-cols-3 gap-2 text-center text-xs">
+                        <div className="rounded-xl bg-white dark:bg-slate-900 border border-gray-100 dark:border-slate-800 p-2 shadow-xs">
+                          <p className="text-gray-400 dark:text-gray-500 font-medium text-[10px]">Loaded</p>
+                          <p className="font-bold text-gray-800 dark:text-white text-xs sm:text-sm mt-0.5">{item.quantityOut} {item.unit}</p>
+                        </div>
+                        <div className="rounded-xl bg-blue-50 dark:bg-blue-950/40 border border-blue-100 dark:border-blue-900 p-2">
+                          <p className="text-blue-600 dark:text-blue-400 font-medium text-[10px]">Sold (POS)</p>
+                          <p className="font-bold text-blue-700 dark:text-blue-300 text-xs sm:text-sm mt-0.5">{recordedSold} {item.unit}</p>
+                        </div>
+                        <div className="rounded-xl bg-orange-50 dark:bg-orange-950/40 border border-orange-100 dark:border-orange-900 p-2">
+                          <p className="text-orange-600 dark:text-orange-400 font-medium text-[10px]">Computed</p>
+                          <p className="font-bold text-orange-700 dark:text-orange-300 text-xs sm:text-sm mt-0.5">{computedSold} {item.unit}</p>
+                        </div>
+                      </div>
+
+                      {/* Touch Stepper for Return Count */}
+                      <div className="flex items-center justify-between pt-1">
+                        <label className="text-xs font-semibold text-gray-700 dark:text-gray-300">
+                          Return (Unsold):
+                        </label>
+                        <div className="flex items-center gap-1.5">
+                          <button
+                            type="button"
+                            onClick={() => {
+                              const val = Math.max(0, returnQty - 1);
+                              setReturnItems(prev => prev.map(r => r.itemId === item.id ? { ...r, quantityReturned: val } : r));
+                            }}
+                            className="w-10 h-10 rounded-xl bg-white dark:bg-slate-800 border border-gray-200 dark:border-slate-700 font-bold text-base text-gray-700 dark:text-gray-300 flex items-center justify-center active:scale-95 transition-transform"
+                          >
+                            −
+                          </button>
+                          <input
+                            type="number"
+                            min={0}
+                            max={item.quantityOut}
+                            value={returnQty}
+                            onChange={(e) => {
+                              const val = Math.min(parseInt(e.target.value) || 0, item.quantityOut);
+                              setReturnItems(prev => prev.map(r => r.itemId === item.id ? { ...r, quantityReturned: val } : r));
+                            }}
+                            className="w-16 h-10 rounded-xl bg-white dark:bg-slate-900 border border-gray-300 dark:border-slate-700 font-bold text-center text-sm text-gray-900 dark:text-white focus:ring-2 focus:ring-orange-400 outline-none"
+                          />
+                          <button
+                            type="button"
+                            onClick={() => {
+                              const val = Math.min(item.quantityOut, returnQty + 1);
+                              setReturnItems(prev => prev.map(r => r.itemId === item.id ? { ...r, quantityReturned: val } : r));
+                            }}
+                            className="w-10 h-10 rounded-xl bg-white dark:bg-slate-800 border border-gray-200 dark:border-slate-700 font-bold text-base text-gray-700 dark:text-gray-300 flex items-center justify-center active:scale-95 transition-transform"
+                          >
+                            +
+                          </button>
+                        </div>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+
+              {/* Desktop & Tablet Table (>= md) */}
+              <div className="hidden md:block rounded-xl border border-gray-100 dark:border-slate-800 overflow-hidden">
                 <Table>
                 <TableHeader>
                   <tr className="bg-gray-50 dark:bg-slate-950 border-b border-gray-100 dark:border-slate-800">
@@ -1451,9 +1603,9 @@ export function Dispatch() {
             </div>
           )}
           
-          <DialogFooter className="flex flex-row justify-end gap-3 pt-3 border-t border-gray-100 dark:border-slate-800">
-            <Button variant="outline" onClick={() => setShowReturnDialog(false)}>Cancel</Button>
-            <Button onClick={handleRecordReturn} className="bg-orange-600 hover:bg-orange-700 text-white font-semibold">Submit Shift Return</Button>
+          <DialogFooter className="flex flex-col-reverse sm:flex-row sm:justify-end gap-2.5 pt-3 border-t border-gray-100 dark:border-slate-800">
+            <Button variant="outline" onClick={() => setShowReturnDialog(false)} className="w-full sm:w-auto h-10">Cancel</Button>
+            <Button onClick={handleRecordReturn} className="w-full sm:w-auto h-10 bg-orange-600 hover:bg-orange-700 text-white font-semibold">Submit Shift Return</Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
