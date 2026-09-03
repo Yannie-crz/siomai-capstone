@@ -82,7 +82,7 @@ const StatusBadge = ({ item, isDark }: { item: InventoryItem, isDark: boolean })
 };
 
 export function Inventory() {
-  const { inventory, setInventory, lowStockItems, isAdmin, isVendor, addInventory, updateInventory, deleteInventory, toggleInventoryActive } = useApp();
+  const { inventory, setInventory, lowStockItems, isAdmin, isVendor, addInventory, updateInventory, deleteInventory, toggleInventoryActive, sales } = useApp();
   const [search, setSearch] = useState("");
   const [filterCategory, setFilterCategory] = useState("all");
   const [showInactive, setShowInactive] = useState(false);
@@ -119,22 +119,27 @@ export function Inventory() {
       .then((data) => {
         const dispatchItems = Array.isArray(data?.items)
           ? data.items
-              .map((item: any, idx: number) => ({
-                id: Number(item?.id || idx + 1),
-                name: String(item?.itemName || '').trim(),
-                category: typeof item?.itemCategory === "string" ? item.itemCategory : null,
-                currentStock: Number(item?.quantityOut || 0),
-                beginningStock: Number(item?.quantityOut || 0),
-                reorderLevel: 0,
-                unit: String(item?.unit || 'pcs'),
-                price: Number(item?.unitPrice || 0),
-              }))
+              .map((item: any, idx: number) => {
+                const qtyOut = Number(item?.quantityOut || 0);
+                const qtySold = Number(item?.quantitySold || 0);
+                const remaining = Math.max(0, qtyOut - qtySold);
+                return {
+                  id: Number(item?.id || idx + 1),
+                  name: String(item?.itemName || '').trim(),
+                  category: typeof item?.itemCategory === "string" ? item.itemCategory : null,
+                  currentStock: remaining,
+                  beginningStock: qtyOut,
+                  reorderLevel: 10,
+                  unit: String(item?.unit || 'pcs'),
+                  price: Number(item?.unitPrice || 0),
+                };
+              })
               .filter((item) => item.name)
           : [];
         setVendorDispatchItems(dispatchItems);
       })
       .catch(() => setVendorDispatchItems([]));
-  }, [isVendor]);
+  }, [isVendor, sales]);
 
   const displayInventory = isVendor ? vendorDispatchItems : inventory;
 

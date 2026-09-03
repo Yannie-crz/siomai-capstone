@@ -40,6 +40,8 @@ type VendorDispatchItem = {
   itemName: string;
   itemCategory?: string | null;
   unitPrice?: number | null;
+  quantityOut?: number | null;
+  quantitySold?: number | null;
 };
 
 const MAX_CART_ITEMS = 50;
@@ -113,13 +115,15 @@ export function Sales() {
       .map((item, idx) => {
         const invId = Number.isFinite(Number(item.inventoryId)) ? Number(item.inventoryId) : null;
         const matchingInv = (inventory || []).find((inv) => inv.id === invId || inv.name.toLowerCase() === item.itemName.toLowerCase());
+        const hasDispatchStock = typeof item.quantityOut === "number";
+        const remainingStock = hasDispatchStock ? Math.max(0, Number(item.quantityOut || 0) - Number(item.quantitySold || 0)) : null;
         return {
           id: invId ?? -Math.abs(Number(item.id || idx + 1)),
           name: item.itemName,
           price: Number(item.unitPrice || 0),
           inventoryId: invId,
           category: item.itemCategory || null,
-          stock: matchingInv ? Number(matchingInv.currentStock ?? 0) : 999,
+          stock: remainingStock !== null ? remainingStock : (matchingInv ? Number(matchingInv.currentStock ?? 0) : 999),
           selectionKey: buildSelectionKey(invId, item.itemName, item.id || idx + 1),
         };
       })
@@ -182,6 +186,8 @@ export function Sales() {
                 itemName: String(item?.itemName || '').trim(),
                 itemCategory: typeof item?.itemCategory === "string" ? item.itemCategory : null,
                 unitPrice: Number(item?.unitPrice || 0),
+                quantityOut: Number(item?.quantityOut || 0),
+                quantitySold: Number(item?.quantitySold || 0),
               }))
               .filter((item) => item.itemName)
           : [];
@@ -192,7 +198,7 @@ export function Sales() {
         setActiveCartName(null);
         setVendorDispatchItems([]);
       });
-  }, [isVendor, carts]);
+  }, [isVendor, carts, transactions]);
 
   useEffect(() => {
     if (inventoryProducts.length === 0) {

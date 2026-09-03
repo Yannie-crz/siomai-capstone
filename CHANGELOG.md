@@ -4,6 +4,21 @@ All modifications, document builds, and system updates are tracked chronological
 
 ---
 
+### [2026-09-03 11:38:30] [BUGFIX] Fixed vendor currentStock deduction in Inventory and POS real-time sync
+Updated Inventory.tsx and Sales.tsx to correctly compute vendor currentStock as quantityOut minus quantitySold, and added real-time transaction updates so remaining stock decrements dynamically upon recording sales.
+
+**Files Touched:**
+- `Follow instructions from file/src/app/pages/Inventory.tsx` (Staged: M)
+- `Follow instructions from file/src/app/pages/Sales.tsx` (Staged: M)
+
+**Deliverables Rebuilt:**
+- `BCD_Siomai_Manual_Test_Cases_Qase.csv` (66 KB, 2026-09-02 13:50:04)
+- `BCD_Siomai_Use_Case_Scenarios.docx` (48 KB, 2026-09-01 19:39:02)
+- `BCD_Black_Box_and_White_Box_Test_Cases_Blank.docx` (59 KB, 2026-09-01 19:39:02)
+- `BCD_Siomai_CHAPTER_4_RESULTS_AND_DISCUSSIONS_BLANK.docx` (59 KB, 2026-09-01 19:39:01)
+
+---
+
 ### [2026-09-03 11:25:24] [FEATURE] Clamped quantity stepper and auto-corrected excess inputs to available stock
 Updated quantity input in Sales.tsx to show Available: X pcs, capped the + stepper button at available stock, and auto-corrected typed excess values back to max stock on blur while disabling Add to Cart during over-stock typing.
 
