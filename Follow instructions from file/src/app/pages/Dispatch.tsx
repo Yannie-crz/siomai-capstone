@@ -131,6 +131,17 @@ export function Dispatch() {
   const [selectedDispatch, setSelectedDispatch] = useState<CartDispatch | null>(null);
   const [returnItems, setReturnItems] = useState<Array<{itemId: number, quantityReturned: number}>>([]);
 
+  const openReturnDialogForDispatch = (dispatch: CartDispatch) => {
+    setSelectedDispatch(dispatch);
+    const autoReturns = dispatch.items.map((i) => {
+      const sold = Number(i.quantitySold || 0);
+      const out = Number(i.quantityOut || 0);
+      return { itemId: i.id, quantityReturned: Math.max(0, out - sold) };
+    });
+    setReturnItems(autoReturns);
+    setShowReturnDialog(true);
+  };
+
   // LPG / Consumable tracker state
   const [consumables, setConsumables] = useState<ConsumableRecord[]>([]);
   const [showLpgDialog, setShowLpgDialog] = useState(false);
@@ -684,11 +695,7 @@ export function Dispatch() {
                   <p className="text-xl font-bold">₱{getDispatchTotals(myDispatch).expectedRevenue.toLocaleString()}</p>
                 </div>
                 <Button
-                  onClick={() => {
-                    setSelectedDispatch(myDispatch);
-                    setReturnItems(myDispatch.items.map(i => ({ itemId: i.id, quantityReturned: 0 })));
-                    setShowReturnDialog(true);
-                  }}
+                  onClick={() => openReturnDialogForDispatch(myDispatch)}
                 >
                   <ClipboardCheck className="h-4 w-4 mr-2" />
                   End-of-Shift / Record Returns
@@ -711,10 +718,32 @@ export function Dispatch() {
         <Dialog open={showReturnDialog} onOpenChange={setShowReturnDialog}>
           <DialogContent className="max-w-2xl">
             <DialogHeader>
-              <DialogTitle>End-of-Shift Return Form</DialogTitle>
-              <DialogDescription>
-                Enter physical unsold counts for each item (e.g. 10 pcs Pork Siomai returned out of 50 loaded)
-              </DialogDescription>
+              <div className="flex items-center justify-between gap-3">
+                <div>
+                  <DialogTitle>End-of-Shift Return Form</DialogTitle>
+                  <DialogDescription>
+                    Return counts are automatically calculated from POS sales. You can adjust if needed.
+                  </DialogDescription>
+                </div>
+                {selectedDispatch && (
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    className="text-xs"
+                    onClick={() => {
+                      setReturnItems(
+                        selectedDispatch.items.map((i) => ({
+                          itemId: i.id,
+                          quantityReturned: Math.max(0, Number(i.quantityOut || 0) - Number(i.quantitySold || 0)),
+                        }))
+                      );
+                    }}
+                  >
+                    Auto-Fill from POS
+                  </Button>
+                )}
+              </div>
             </DialogHeader>
             
             {selectedDispatch && (
@@ -725,6 +754,7 @@ export function Dispatch() {
                     <TableRow>
                       <TableHead>Item</TableHead>
                       <TableHead className="text-right">Loaded (Qty Out)</TableHead>
+                      <TableHead className="text-right">Recorded Sold</TableHead>
                       <TableHead className="text-right">Return Count</TableHead>
                       <TableHead className="text-right">Computed Sold</TableHead>
                     </TableRow>
@@ -732,13 +762,13 @@ export function Dispatch() {
                   <TableBody>
                     {selectedDispatch.items.map((item) => {
                       const returnQty = returnItems.find(r => r.itemId === item.id)?.quantityReturned || 0;
-                      const soldQty = Number.isFinite(Number(item.quantitySold))
-                        ? Number(item.quantitySold)
-                        : (Number(item.quantityOut || 0) - Number(returnQty || 0));
+                      const recordedSold = Number(item.quantitySold || 0);
+                      const computedSold = item.quantityOut - returnQty;
                       return (
                         <TableRow key={item.id}>
                           <TableCell className="font-medium">{item.itemName}</TableCell>
                           <TableCell className="text-right">{item.quantityOut}</TableCell>
+                          <TableCell className="text-right text-muted-foreground">{recordedSold}</TableCell>
                           <TableCell className="text-right">
                             <Input
                               type="number"
@@ -755,7 +785,7 @@ export function Dispatch() {
                             />
                           </TableCell>
                           <TableCell className="text-right font-medium">
-                            {soldQty}
+                            {computedSold}
                           </TableCell>
                         </TableRow>
                       );
@@ -1172,11 +1202,7 @@ export function Dispatch() {
                             variant="outline"
                             size="sm"
                             className="flex-1 h-10"
-                            onClick={() => {
-                              setSelectedDispatch(dispatch);
-                              setReturnItems(dispatch.items.map(i => ({ itemId: i.id, quantityReturned: 0 })));
-                              setShowReturnDialog(true);
-                            }}
+                            onClick={() => openReturnDialogForDispatch(dispatch)}
                           >
                             Record Return
                           </Button>
@@ -1289,11 +1315,7 @@ export function Dispatch() {
                             <Button
                               variant="outline"
                               size="sm"
-                              onClick={() => {
-                                setSelectedDispatch(dispatch);
-                                setReturnItems(dispatch.items.map(i => ({ itemId: i.id, quantityReturned: 0 })));
-                                setShowReturnDialog(true);
-                              }}
+                              onClick={() => openReturnDialogForDispatch(dispatch)}
                             >
                               Record Return
                             </Button>
@@ -1351,10 +1373,32 @@ export function Dispatch() {
       <Dialog open={showReturnDialog} onOpenChange={setShowReturnDialog}>
         <DialogContent className="max-w-2xl">
           <DialogHeader>
-            <DialogTitle>End-of-Shift: Record Returns for {selectedDispatch?.vendorName}</DialogTitle>
-            <DialogDescription>
-              Enter physical unsold counts for each item (e.g. 10 pcs Pork Siomai returned out of 50 loaded)
-            </DialogDescription>
+            <div className="flex items-center justify-between gap-3">
+              <div>
+                <DialogTitle>End-of-Shift: Record Returns for {selectedDispatch?.vendorName}</DialogTitle>
+                <DialogDescription>
+                  Return counts are automatically calculated from POS sales. You can adjust if needed.
+                </DialogDescription>
+              </div>
+              {selectedDispatch && (
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  className="text-xs"
+                  onClick={() => {
+                    setReturnItems(
+                      selectedDispatch.items.map((i) => ({
+                        itemId: i.id,
+                        quantityReturned: Math.max(0, Number(i.quantityOut || 0) - Number(i.quantitySold || 0)),
+                      }))
+                    );
+                  }}
+                >
+                  Auto-Fill from POS
+                </Button>
+              )}
+            </div>
           </DialogHeader>
           
           {selectedDispatch && (
@@ -1365,6 +1409,7 @@ export function Dispatch() {
                   <TableRow>
                     <TableHead>Item</TableHead>
                     <TableHead className="text-right">Loaded (Qty Out)</TableHead>
+                    <TableHead className="text-right">Recorded Sold</TableHead>
                     <TableHead className="text-right">Return Count</TableHead>
                     <TableHead className="text-right">Computed Sold</TableHead>
                   </TableRow>
@@ -1372,11 +1417,13 @@ export function Dispatch() {
                 <TableBody>
                   {selectedDispatch.items.map((item) => {
                     const returnQty = returnItems.find(r => r.itemId === item.id)?.quantityReturned || 0;
+                    const recordedSold = Number(item.quantitySold || 0);
                     const soldQty = item.quantityOut - returnQty;
                     return (
                       <TableRow key={item.id}>
                         <TableCell className="font-medium">{item.itemName}</TableCell>
                         <TableCell className="text-right">{item.quantityOut}</TableCell>
+                        <TableCell className="text-right text-muted-foreground">{recordedSold}</TableCell>
                         <TableCell className="text-right">
                           <Input
                             type="number"

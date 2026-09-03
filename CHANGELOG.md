@@ -4,6 +4,20 @@ All modifications, document builds, and system updates are tracked chronological
 
 ---
 
+### [2026-09-03 12:32:57] [FEATURE] Implemented automatic unsold return count pre-filling and Auto-Fill from POS in End-of-Shift form
+Updated Dispatch.tsx to automatically pre-calculate and pre-fill return counts based on POS sales (Loaded - Recorded Sold), added Recorded Sold column, and added an Auto-Fill from POS quick action button.
+
+**Files Touched:**
+- `Follow instructions from file/src/app/pages/Dispatch.tsx` (Staged: M)
+
+**Deliverables Rebuilt:**
+- `BCD_Siomai_Manual_Test_Cases_Qase.csv` (66 KB, 2026-09-02 13:50:04)
+- `BCD_Siomai_Use_Case_Scenarios.docx` (48 KB, 2026-09-01 19:39:02)
+- `BCD_Black_Box_and_White_Box_Test_Cases_Blank.docx` (59 KB, 2026-09-01 19:39:02)
+- `BCD_Siomai_CHAPTER_4_RESULTS_AND_DISCUSSIONS_BLANK.docx` (59 KB, 2026-09-01 19:39:01)
+
+---
+
 ### [2026-09-03 12:21:31] [FEATURE] Aligned End-of-Shift Return form labels, computed sold math, and submission workflow
 Updated Dispatch.tsx to use End-of-Shift Return Form naming, mapped Loaded (Qty Out), physical Return Count input, dynamic Computed Sold calculation (50 - 10 = 40), and Submit Shift Return button to transition dispatch status to Returned.
 
