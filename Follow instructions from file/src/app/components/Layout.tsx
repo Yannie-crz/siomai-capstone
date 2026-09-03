@@ -199,7 +199,7 @@ export function Layout() {
           <div className={`mx-2 mb-2 p-3 rounded-xl border ${darkMode ? "bg-slate-800 border-slate-700" : "bg-blue-50 border-blue-100"}`}>
             <p className={`text-xs font-semibold mb-1.5 ${darkMode ? "text-blue-400" : "text-blue-700"}`}>Today's Sales</p>
             <p className={`text-lg font-bold ${darkMode ? "text-blue-400" : "text-blue-600"}`}>₱{todaySales.toLocaleString()}</p>
-            <p className={`text-xs mt-0.5 ${darkMode ? "text-gray-400" : "text-blue-400"}`}>Keep it up! 💪</p>
+            <p className={`text-xs mt-0.5 ${darkMode ? "text-gray-400" : "text-blue-400"}`}>Keep it up!</p>
           </div>
         )}
       </aside>

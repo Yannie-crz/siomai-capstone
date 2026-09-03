@@ -318,7 +318,7 @@ export function Expenses() {
                   </span>
                 </div>
                 {netProfit < 0 && (
-                  <p className="text-xs text-red-200 mt-1">⚠️ Operating at a loss today. Review expenses.</p>
+                  <p className="text-xs text-red-200 mt-1">Operating at a loss today. Review expenses.</p>
                 )}
               </div>
             </div>

@@ -268,7 +268,7 @@ export function Suppliers() {
                           <p className="text-[11px] text-gray-400 dark:text-gray-500 truncate">{s.name.split(" ")[0]}</p>
                           {price !== undefined ? (
                             <p className={`text-sm font-semibold ${price === minPrice ? "text-green-600" : "text-gray-800 dark:text-white"}`}>
-                              ₱{price} {price === minPrice && <span className="text-xs">✓</span>}
+                              ₱{price} {price === minPrice && <span className="text-xs"></span>}
                             </p>
                           ) : (
                             <p className="text-sm text-gray-300">—</p>
@@ -304,7 +304,7 @@ export function Suppliers() {
                         <td key={s.id} className="py-2.5 px-3">
                           {price !== undefined ? (
                             <span className={`font-medium ${price === minPrice ? "text-green-600" : "text-gray-600 dark:text-gray-400"}`}>
-                              ₱{price} {price === minPrice && <span className="text-xs">✓</span>}
+                              ₱{price} {price === minPrice && <span className="text-xs"></span>}
                             </span>
                           ) : (
                             <span className="text-gray-300">—</span>

@@ -171,25 +171,25 @@ const MultiCartMap = ({
               <span class="pulse-dot"></span>${isOnline ? 'Active' : 'Offline'}
             </span>
           </div>
-          <div class="cart-tooltip-vendor">👤 ${vendorName}</div>
+          <div class="cart-tooltip-vendor">${vendorName}</div>
           <div class="cart-tooltip-meta">
             <div class="cart-tooltip-row">
-              <span class="cart-tooltip-label">📍 Location:</span>
+              <span class="cart-tooltip-label">Location:</span>
               <span class="cart-tooltip-val">${locText}</span>
             </div>
             ${loc.quadrantLabel ? `
             <div class="cart-tooltip-row">
-              <span class="cart-tooltip-label">🗺️ Area:</span>
+              <span class="cart-tooltip-label">Area:</span>
               <span class="cart-tooltip-val" style="color:#ea580c;font-weight:600;">${loc.quadrantLabel}</span>
             </div>` : ''}
             ${loc.sales !== undefined && loc.sales > 0 ? `
             <div class="cart-tooltip-row">
-              <span class="cart-tooltip-label">💰 Sales:</span>
+              <span class="cart-tooltip-label">Sales:</span>
               <span class="cart-tooltip-val" style="color:#10b981;font-weight:700;">₱${Number(loc.sales).toLocaleString()}</span>
             </div>` : ''}
             ${timeStr ? `
             <div class="cart-tooltip-row">
-              <span class="cart-tooltip-label">🕒 Last Seen:</span>
+              <span class="cart-tooltip-label">Last Seen:</span>
               <span class="cart-tooltip-val">${timeStr}</span>
             </div>` : ''}
           </div>
@@ -286,7 +286,7 @@ const MultiCartMap = ({
             <div style="display: inline-block; font-size: 10px; font-weight: 600; padding: 2px 8px; border-radius: 999px; background: ${isOnline ? '#ecfdf5' : '#f1f5f9'}; color: ${isOnline ? '#059669' : '#64748b'}; border: 1px solid ${isOnline ? '#a7f3d0' : '#cbd5e1'}; margin-bottom: 6px;">
               ${isOnline ? '● ACTIVE / ONLINE' : '○ INACTIVE / OFFLINE'}
             </div>
-            <p style="margin: 2px 0 0 0; color: #475569;">📍 ${loc.lat.toFixed(4)}° N, ${loc.lng.toFixed(4)}° E</p>
+            <p style="margin: 2px 0 0 0; color: #475569;">${loc.lat.toFixed(4)}° N, ${loc.lng.toFixed(4)}° E</p>
             ${loc.quadrantLabel ? `<p style="margin: 2px 0 0 0; color: #ea580c; font-weight: 600;">Area: ${loc.quadrantLabel}</p>` : ''}
             ${loc.sales ? `<p style="margin: 2px 0 0 0; color: #10b981; font-weight: 600;">Sales: ₱${Number(loc.sales).toLocaleString()}</p>` : ''}
           </div>

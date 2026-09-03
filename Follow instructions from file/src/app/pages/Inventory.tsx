@@ -194,7 +194,7 @@ export function Inventory() {
           (i) => i.id !== id && i.name.trim().toLowerCase() === newName.toLowerCase()
         );
         if (existing) {
-          setSaveToast(`⚠️ An item named "${newName}" already exists in the inventory.`);
+          setSaveToast(`An item named "${newName}" already exists in the inventory.`);
           setTimeout(() => setSaveToast(null), 4000);
           return;
         }
@@ -235,11 +235,11 @@ export function Inventory() {
     try {
       const newStock = Number(itemToRestock.currentStock || 0) + added;
       await updateInventory(itemToRestock.id, { currentStock: newStock });
-      setSaveToast(`✓ Restocked ${itemToRestock.name} (+${added} ${itemToRestock.unit}). New balance: ${newStock} ${itemToRestock.unit}.`);
+      setSaveToast(`Restocked ${itemToRestock.name} (+${added} ${itemToRestock.unit}). New balance: ${newStock} ${itemToRestock.unit}.`);
       setTimeout(() => setSaveToast(null), 4000);
       setItemToRestock(null);
     } catch (err: any) {
-      setSaveToast(`⚠️ Restock failed: ${err.message || 'Error'}`);
+      setSaveToast(`Restock failed: ${err.message || 'Error'}`);
     } finally {
       setIsRestocking(false);
     }
@@ -262,10 +262,10 @@ export function Inventory() {
     try {
       await deleteInventory(deleted.id);
       setLastDeletedItem(deleted);
-      setSaveToast(`✓ "${deleted.name}" was deleted.`);
+      setSaveToast(` "${deleted.name}" was deleted.`);
       setItemToDelete(null);
     } catch (err: any) {
-      setSaveToast(`⚠️ ${err.message || 'Failed to delete item.'}`);
+      setSaveToast(` ${err.message || 'Failed to delete item.'}`);
       setTimeout(() => setSaveToast(null), 4000);
     } finally {
       setIsDeleting(false);
@@ -288,11 +288,11 @@ export function Inventory() {
         expirationDate: lastDeletedItem.expirationDate,
         releasedDate: lastDeletedItem.releasedDate,
       });
-      setSaveToast(`✓ Restored "${lastDeletedItem.name}" to inventory!`);
+      setSaveToast(`Restored "${lastDeletedItem.name}" to inventory!`);
       setLastDeletedItem(null);
       setTimeout(() => setSaveToast(null), 4000);
     } catch (err: any) {
-      setSaveToast(`⚠️ Failed to restore item: ${err?.message || 'Error'}`);
+      setSaveToast(`Failed to restore item: ${err?.message || 'Error'}`);
     } finally {
       setIsUndoing(false);
     }
@@ -335,7 +335,7 @@ export function Inventory() {
       if (saved) {
         setShowAddModal(false);
         setAddError(null);
-        setSaveToast(`✓ "${trimmedName}" added successfully!`);
+        setSaveToast(` "${trimmedName}" added successfully!`);
         setTimeout(() => setSaveToast(null), 3000);
         setNewItem({
           name: "", category: "siomai", beginningStock: "",
@@ -470,9 +470,9 @@ export function Inventory() {
             <span className="text-xs font-medium text-gray-400 dark:text-gray-500 mr-1">Status:</span>
             {[
               { id: "all" as const, label: "All Statuses" },
-              { id: "low_stock" as const, label: "⚠️ Low Stock" },
-              { id: "out_of_stock" as const, label: "🔴 Out of Stock" },
-              { id: "expiring" as const, label: "⏳ Expiring Soon" },
+              { id: "low_stock" as const, label: " Low Stock" },
+              { id: "out_of_stock" as const, label: "Out of Stock" },
+              { id: "expiring" as const, label: "Expiring Soon" },
             ].map((st) => (
               <button
                 key={st.id}
@@ -994,8 +994,8 @@ export function Inventory() {
                 </div>
                 <p className="text-xs text-gray-500 dark:text-gray-400 mt-1.5">
                   {newItem.category === "siomai" 
-                    ? "✓ Promo rule is active: customer orders will automatically bundle 3 pieces for ₱20." 
-                    : "⚠️ Promo bundling is restricted strictly to food items under the Siomai category."}
+                    ? "Promo rule is active: customer orders will automatically bundle 3 pieces for ₱20." 
+                    : "Promo bundling is restricted strictly to food items under the Siomai category."}
                 </p>
               </div>
             </div>

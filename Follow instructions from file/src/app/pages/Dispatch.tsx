@@ -379,7 +379,7 @@ export function Dispatch() {
     if (unaccounted.length > 0) {
       const names = unaccounted.map(i => i.itemName).join(', ');
       const proceed = window.confirm(
-        `⚠️ Some items are still unaccounted for:\n\n${names}\n\nThe remaining quantity will be recorded as sold. Proceed?`
+        `Some items are still unaccounted for:\n\n${names}\n\nThe remaining quantity will be recorded as sold. Proceed?`
       );
       if (!proceed) return;
     }
@@ -993,7 +993,7 @@ export function Dispatch() {
                           </div>
                           {item.quantityOut > maxQty && (
                             <p className="text-xs text-red-600 dark:text-red-400 font-semibold text-right">
-                              ⚠️ Exceeds warehouse stock ({maxQty} {item.unit} max)
+                              Exceeds warehouse stock ({maxQty} {item.unit} max)
                             </p>
                           )}
                         </div>

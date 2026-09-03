@@ -491,7 +491,7 @@ export function Reports() {
       </head>
       <body>
         <div class="header">
-          <div class="logo">🍜</div>
+          <div class="logo">BCD</div>
           <div class="title">
             <h1>${reportTitle}</h1>
             <p>Generated on ${today} · BCD Siomai Management System</p>
@@ -631,7 +631,7 @@ export function Reports() {
             <h1 style="font-size:20px; font-weight:bold; color:#1f2937; margin:0;">${reportTitle}</h1>
             <p style="font-size:12px; color:#6b7280; margin:4px 0 0 0;">Generated on ${todayStr} · BCD Siomai Management System</p>
           </div>
-          <div style="font-size:24px;">🍜</div>
+          <div style="font-size:24px;">BCD</div>
         </div>
 
         <div style="display:grid; grid-template-columns:repeat(4, 1fr); gap:10px; margin-bottom:20px;">
@@ -904,7 +904,7 @@ export function Reports() {
               label: 'Maintain',
               active: forecastMeta.outcome === 'maintain',
               desc: 'Sales trend is stable. Keep current stock and operations.',
-              icon: '📊',
+              icon: '',
               color: forecastMeta.outcome === 'maintain'
                 ? isDark ? 'border-blue-500 bg-blue-950/30' : 'border-blue-400 bg-blue-50'
                 : isDark ? 'border-slate-700 bg-slate-800' : 'border-gray-200 bg-gray-50',
@@ -914,7 +914,7 @@ export function Reports() {
               label: 'Increase by 10%',
               active: forecastMeta.outcome === 'increase',
               desc: `Sales grew ${forecastMeta.growthPct.toFixed(1)}% vs prior week. Prepare more stock.`,
-              icon: '📈',
+              icon: '',
               color: forecastMeta.outcome === 'increase'
                 ? isDark ? 'border-green-500 bg-green-950/30' : 'border-green-400 bg-green-50'
                 : isDark ? 'border-slate-700 bg-slate-800' : 'border-gray-200 bg-gray-50',
@@ -924,7 +924,7 @@ export function Reports() {
               label: 'Decrease',
               active: forecastMeta.outcome === 'decrease',
               desc: `Sales dropped ${Math.abs(forecastMeta.growthPct).toFixed(1)}% vs prior week. Reduce dispatch quantity.`,
-              icon: '📉',
+              icon: '',
               color: forecastMeta.outcome === 'decrease'
                 ? isDark ? 'border-red-500 bg-red-950/30' : 'border-red-400 bg-red-50'
                 : isDark ? 'border-slate-700 bg-slate-800' : 'border-gray-200 bg-gray-50',
@@ -1119,7 +1119,7 @@ export function Reports() {
         ) : (
           <div className="p-4 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
             {vendorLeaderboard.map((vendor, index) => {
-              const medal = index === 0 ? "🥇 1st" : index === 1 ? "🥈 2nd" : index === 2 ? "🥉 3rd" : `#${index + 1}`;
+              const medal = index === 0 ? "1st" : index === 1 ? "2nd" : index === 2 ? "3rd" : `#${index + 1}`;
               const rankColor = index === 0 ? "border-amber-300 bg-gradient-to-br from-amber-50/60 to-orange-50/40 dark:from-amber-950/30 dark:to-slate-900"
                 : index === 1 ? "border-slate-300 bg-slate-50/60 dark:from-slate-800/40 dark:to-slate-900"
                 : index === 2 ? "border-amber-700/30 bg-amber-50/20 dark:from-amber-950/10 dark:to-slate-900"
@@ -1171,7 +1171,7 @@ export function Reports() {
                   {vendorLeaderboard.map((v, i) => (
                     <tr key={v.vendorId} className="hover:bg-gray-50 dark:hover:bg-slate-800/50 transition-colors">
                       <td className="px-4 py-3 font-bold">
-                        {i === 0 ? "🥇 1st" : i === 1 ? "🥈 2nd" : i === 2 ? "🥉 3rd" : `#${i + 1}`}
+                        {i === 0 ? "1st" : i === 1 ? "2nd" : i === 2 ? "3rd" : `#${i + 1}`}
                       </td>
                       <td className="px-4 py-3 font-semibold text-gray-900 dark:text-white">
                         {v.name}

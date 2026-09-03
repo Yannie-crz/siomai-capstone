@@ -363,7 +363,7 @@ export function Settings() {
       }
       const restored = await res.json();
       setTeam((prev) => Array.isArray(prev) ? [restored, ...prev] : [restored]);
-      setVendorSuccess(`✓ Restored vendor "${lastDeletedVendor.name}" successfully! (Login password set to: Vendor123!)`);
+      setVendorSuccess(`Restored vendor "${lastDeletedVendor.name}" successfully! (Login password set to: Vendor123!)`);
       setLastDeletedVendor(null);
       setTimeout(() => setVendorSuccess(""), 6000);
     } catch (e) {
@@ -452,7 +452,7 @@ export function Settings() {
         <div className="flex-1">
           {saved && (
             <div className={`mb-4 px-4 py-3 ${isDark ? 'bg-green-900 border-green-700 text-green-200' : 'bg-green-50 border-green-200 text-green-700'} border rounded-2xl flex items-center gap-2 text-sm font-medium`}>
-              ✓ Settings saved successfully!
+              Settings saved successfully!
             </div>
           )}
 
@@ -539,7 +539,7 @@ export function Settings() {
               {vendorSuccess && (
                 <div className={`px-4 py-3 ${isDark ? 'bg-slate-900 border-slate-700 text-white' : 'bg-slate-900 border-slate-800 text-white'} border rounded-2xl flex items-center justify-between gap-3 text-sm font-medium shadow-md`}>
                   <div className="flex items-center gap-2">
-                    <span className="text-emerald-400 font-bold">✓</span>
+                    <span className="text-emerald-400 font-bold"></span>
                     <span>{vendorSuccess}</span>
                   </div>
                   <div className="flex items-center gap-3">
@@ -700,7 +700,7 @@ export function Settings() {
 
                 {cartSuccess && (
                   <div className={`px-3 py-2 ${isDark ? 'bg-green-900 border-green-700 text-green-200' : 'bg-green-50 border-green-200 text-green-700'} border rounded-xl text-xs`}>
-                    ✓ {cartSuccess}
+                     {cartSuccess}
                   </div>
                 )}
                 {cartError && (
