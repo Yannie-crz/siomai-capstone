@@ -21,6 +21,7 @@ export function Expenses() {
   const { expenses, addExpense, deleteExpense, todaySales, todayExpenses, isAdmin } = useApp();
   const [showModal, setShowModal] = useState(false);
   const [form, setForm] = useState({ date: TODAY, category: "Ingredients", description: "", amount: "" });
+  const [amountError, setAmountError] = useState<string | null>(null);
   const [filterDate, setFilterDate] = useState("");
   const [isDark, setIsDark] = useState(false);
   const [mobileView, setMobileView] = useState<"cards" | "table">(() => {
@@ -52,9 +53,14 @@ export function Expenses() {
   const filtered = visibleExpenses.filter((e) => !filterDate || e.date.split('T')[0] === filterDate);
 
   const handleAdd = () => {
-    if (!form.description || !form.amount) return;
-    addExpense({ id: Date.now(), ...form, amount: Number(form.amount) });
+    const numAmount = Number(form.amount);
+    if (!form.description.trim() || !form.amount || isNaN(numAmount) || numAmount <= 0) {
+      setAmountError("Amount must be greater than ₱0.00");
+      return;
+    }
+    addExpense({ id: Date.now(), ...form, amount: numAmount });
     setForm({ date: TODAY, category: "Ingredients", description: "", amount: "" });
+    setAmountError(null);
     setShowModal(false);
   };
 
@@ -369,22 +375,39 @@ export function Expenses() {
                 <label className="text-sm font-medium text-gray-600 dark:text-gray-400 block mb-1">Amount (₱)</label>
                 <input
                   type="text"
-                  inputMode="decimal"
                   placeholder="0.00"
                   value={form.amount}
-                  onChange={(e) => setForm({ ...form, amount: e.target.value.replace(/[^0-9.]/g, '') })}
-                  className="w-full px-3 py-2.5 rounded-xl border border-gray-200 dark:border-slate-800 bg-gray-50 dark:bg-slate-950 text-sm font-medium text-gray-800 dark:text-white focus:outline-none focus:ring-2 focus:ring-orange-400"
+                  onChange={(e) => {
+                    const val = e.target.value;
+                    setForm({ ...form, amount: val });
+                    const num = Number(val);
+                    if (val !== "" && (isNaN(num) || num <= 0)) {
+                      setAmountError("Amount must be greater than ₱0.00");
+                    } else {
+                      setAmountError(null);
+                    }
+                  }}
+                  className={`w-full px-3 py-2.5 rounded-xl border bg-gray-50 dark:bg-slate-950 text-sm font-medium text-gray-800 dark:text-white focus:outline-none focus:ring-2 ${
+                    amountError || (form.amount !== "" && Number(form.amount) <= 0)
+                      ? "border-red-500 focus:ring-red-400"
+                      : "border-gray-200 dark:border-slate-800 focus:ring-orange-400"
+                  }`}
                 />
+                {(amountError || (form.amount !== "" && Number(form.amount) <= 0)) && (
+                  <p className="text-xs text-red-500 font-medium mt-1">
+                    Amount must be greater than ₱0.00
+                  </p>
+                )}
               </div>
             </div>
             <div className="flex gap-3 mt-5">
-              <button onClick={() => setShowModal(false)} className="flex-1 py-2.5 rounded-xl border border-gray-200 dark:border-slate-800 text-sm font-medium text-gray-600 dark:text-gray-400 hover:bg-gray-50 dark:hover:bg-slate-800 dark:bg-slate-950">
+              <button onClick={() => { setShowModal(false); setAmountError(null); }} className="flex-1 py-2.5 rounded-xl border border-gray-200 dark:border-slate-800 text-sm font-medium text-gray-600 dark:text-gray-400 hover:bg-gray-50 dark:hover:bg-slate-800 dark:bg-slate-950">
                 Cancel
               </button>
               <button
                 onClick={handleAdd}
-                disabled={!form.description || !form.amount}
-                className="flex-1 py-2.5 rounded-xl bg-orange-500 hover:bg-orange-600 disabled:opacity-50 text-white text-sm font-medium"
+                disabled={!form.description.trim() || !form.amount || Number(form.amount) <= 0 || isNaN(Number(form.amount))}
+                className="flex-1 py-2.5 rounded-xl bg-orange-500 hover:bg-orange-600 disabled:opacity-50 disabled:cursor-not-allowed text-white text-sm font-medium transition-colors"
               >
                 Save Expense
               </button>
