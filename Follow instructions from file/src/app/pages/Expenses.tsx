@@ -64,6 +64,13 @@ export function Expenses() {
     setShowModal(false);
   };
 
+  const handleDeleteExpense = (id: number, desc?: string, amount?: number) => {
+    const label = desc ? `"${desc}" (₱${amount || 0})` : "this expense";
+    if (window.confirm(`Delete ${label}? Daily shift totals and net profit will immediately recalculate.`)) {
+      deleteExpense(id);
+    }
+  };
+
   // Admin only: category breakdown uses all expenses
   const byCategory = categories.map((cat) => ({
     cat,
@@ -194,7 +201,7 @@ export function Expenses() {
                       {e.category}
                     </span>
                     <button
-                      onClick={() => deleteExpense(e.id)}
+                      onClick={() => handleDeleteExpense(e.id, e.description, e.amount)}
                       className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-medium rounded-lg border border-red-200 text-red-600 hover:bg-red-50"
                     >
                       <Trash2 className="w-3.5 h-3.5" />
@@ -247,7 +254,7 @@ export function Expenses() {
                       <td className="px-4 py-3 text-sm font-semibold text-red-600">₱{e.amount.toLocaleString()}</td>
                       <td className="px-4 py-3">
                         <button
-                          onClick={() => deleteExpense(e.id)}
+                          onClick={() => handleDeleteExpense(e.id, e.description, e.amount)}
                           className="p-1.5 rounded-lg text-gray-400 dark:text-gray-500 hover:bg-red-50 hover:text-red-500 transition-colors"
                         >
                           <Trash2 className="w-3.5 h-3.5" />

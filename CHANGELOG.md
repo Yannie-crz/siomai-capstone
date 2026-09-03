@@ -4,6 +4,20 @@ All modifications, document builds, and system updates are tracked chronological
 
 ---
 
+### [2026-09-03 12:05:54] [FEATURE] Added confirmation prompt to expense deletion with immediate total recalculation
+Implemented confirmation modal before deleting expense records in Expenses.tsx and verified immediate reactive recalculation of shift totals, summary cards, and category breakdowns.
+
+**Files Touched:**
+- `Follow instructions from file/src/app/pages/Expenses.tsx` (Staged: M)
+
+**Deliverables Rebuilt:**
+- `BCD_Siomai_Manual_Test_Cases_Qase.csv` (66 KB, 2026-09-02 13:50:04)
+- `BCD_Siomai_Use_Case_Scenarios.docx` (48 KB, 2026-09-01 19:39:02)
+- `BCD_Black_Box_and_White_Box_Test_Cases_Blank.docx` (59 KB, 2026-09-01 19:39:02)
+- `BCD_Siomai_CHAPTER_4_RESULTS_AND_DISCUSSIONS_BLANK.docx` (59 KB, 2026-09-01 19:39:01)
+
+---
+
 ### [2026-09-03 11:57:01] [FEATURE] Implemented strict positive amount validation and error message in Record Expense modal
 Added real-time validation in Expenses.tsx to display 'Amount must be greater than ₱0.00' and disable the Save Expense button when entering 0, negative values, or empty amounts.
 
