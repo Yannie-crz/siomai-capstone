@@ -4,6 +4,20 @@ All modifications, document builds, and system updates are tracked chronological
 
 ---
 
+### [2026-09-03 11:02:33] [BUGFIX] Auto-lock vendor unit price to catalog price in backend API
+Updated server/index.js to automatically lock effectiveUnitPrice to the official inventory catalog price for vendors, resolving the 403 Product price is admin-controlled popup during POS transaction submission.
+
+**Files Touched:**
+- `Follow instructions from file/server/index.js` (Staged: M)
+
+**Deliverables Rebuilt:**
+- `BCD_Siomai_Manual_Test_Cases_Qase.csv` (66 KB, 2026-09-02 13:50:04)
+- `BCD_Siomai_Use_Case_Scenarios.docx` (48 KB, 2026-09-01 19:39:02)
+- `BCD_Black_Box_and_White_Box_Test_Cases_Blank.docx` (59 KB, 2026-09-01 19:39:02)
+- `BCD_Siomai_CHAPTER_4_RESULTS_AND_DISCUSSIONS_BLANK.docx` (59 KB, 2026-09-01 19:39:01)
+
+---
+
 ### [2026-09-03 10:56:49] [FEATURE] Added Cash Received and Change Due calculator with success notification in Sales POS
 Implemented Cash Received (₱) input with quick preset buttons, real-time Change Due preview, and sale recorded toast notification in Sales.tsx for cash transaction checkout.
 

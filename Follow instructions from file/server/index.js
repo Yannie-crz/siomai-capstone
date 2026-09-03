@@ -1338,9 +1338,6 @@ app.post('/api/sales', requireAuth, async (req, res) => {
         return res.status(403).json({ error: 'Selected item is not allowed for vendor sales' });
       }
       const lockedPrice = Number(invItem.price || 0);
-      if (Math.abs(Number(unitPrice) - lockedPrice) > 0.0001) {
-        return res.status(403).json({ error: 'Product price is admin-controlled and cannot be changed by vendor' });
-      }
       effectiveUnitPrice = lockedPrice;
     }
 
