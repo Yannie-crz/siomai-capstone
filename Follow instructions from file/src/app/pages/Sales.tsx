@@ -31,6 +31,7 @@ type ProductOption = {
   inventoryId?: number | null;
   category?: string | null;
   selectionKey: string;
+  stock?: number;
 };
 
 type VendorDispatchItem = {
@@ -102,6 +103,7 @@ export function Sales() {
         price: Number(i.price || 0),
         inventoryId: Number(i.id),
         category: i.category || null,
+        stock: Number(i.currentStock ?? 0),
         selectionKey: buildSelectionKey(Number(i.id), i.name, i.id),
       }))
       .filter((item) => Number.isFinite(item.id));
@@ -110,12 +112,14 @@ export function Sales() {
       .filter((item) => item.itemName)
       .map((item, idx) => {
         const invId = Number.isFinite(Number(item.inventoryId)) ? Number(item.inventoryId) : null;
+        const matchingInv = (inventory || []).find((inv) => inv.id === invId || inv.name.toLowerCase() === item.itemName.toLowerCase());
         return {
           id: invId ?? -Math.abs(Number(item.id || idx + 1)),
           name: item.itemName,
           price: Number(item.unitPrice || 0),
           inventoryId: invId,
           category: item.itemCategory || null,
+          stock: matchingInv ? Number(matchingInv.currentStock ?? 0) : 999,
           selectionKey: buildSelectionKey(invId, item.itemName, item.id || idx + 1),
         };
       })
@@ -137,6 +141,7 @@ export function Sales() {
   const [qty, setQty] = useState(1);
   const [selectedAddOns, setSelectedAddOns] = useState<number[]>([]);
   const [search, setSearch] = useState("");
+  const [stockWarning, setStockWarning] = useState<string | null>(null);
   const [filterDate, setFilterDate] = useState("");
   const [filterDateTo, setFilterDateTo] = useState("");
   const [selectedTxnIds, setSelectedTxnIds] = useState<Set<number>>(new Set());
@@ -260,6 +265,11 @@ export function Sales() {
       window.alert("Select a valid product first.");
       return;
     }
+    if (typeof product.stock === "number" && qty > product.stock) {
+      setStockWarning(`Insufficient Stock (Only ${product.stock} available)`);
+      return;
+    }
+    setStockWarning(null);
     const chosenAddOns = addOns.filter((a) => selectedAddOns.includes(a.id));
     const addOnPrice = chosenAddOns.reduce((s, a) => s + a.price, 0);
     const computed = calculateItemTotals(qty, product.price, addOnPrice);
@@ -1071,10 +1081,22 @@ export function Sales() {
 
 
 
+              {(() => {
+                const currentProduct = inventoryProducts[selectedProductIndex];
+                const isOverStock = currentProduct && typeof currentProduct.stock === "number" && qty > currentProduct.stock;
+                if (!isOverStock && !stockWarning) return null;
+                const warningMsg = stockWarning || (currentProduct ? `Insufficient Stock (Only ${currentProduct.stock} available)` : "Insufficient stock");
+                return (
+                  <div className="p-3 rounded-xl bg-red-50 dark:bg-red-950/40 border border-red-300 dark:border-red-800 text-red-700 dark:text-red-300 text-xs font-semibold flex items-center justify-between">
+                    <span>{warningMsg}</span>
+                  </div>
+                );
+              })()}
+
               <button
                 onClick={addToCart}
-                disabled={isVendor && inventoryProducts.length === 0}
-                className="w-full py-2.5 rounded-xl bg-gray-100 dark:bg-slate-800 hover:bg-gray-200 text-sm font-medium text-gray-700 dark:text-gray-300 transition-colors flex items-center justify-center gap-2"
+                disabled={(isVendor && inventoryProducts.length === 0) || Boolean(inventoryProducts[selectedProductIndex] && typeof inventoryProducts[selectedProductIndex].stock === "number" && qty > (inventoryProducts[selectedProductIndex].stock ?? 0))}
+                className="w-full py-2.5 rounded-xl bg-gray-100 dark:bg-slate-800 hover:bg-gray-200 disabled:opacity-50 disabled:cursor-not-allowed text-sm font-medium text-gray-700 dark:text-gray-300 transition-colors flex items-center justify-center gap-2"
               >
                 <Plus className="w-4 h-4" />
                 Add to Cart
