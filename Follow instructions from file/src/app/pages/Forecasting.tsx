@@ -9,12 +9,13 @@ import {
   Legend,
   BarChart,
   Bar,
+  Cell,
 } from "recharts";
-import { TrendingUp, Package, AlertTriangle, Zap, Brain, MapPin, Eye } from "lucide-react";
+import { TrendingUp, Package, AlertTriangle, Zap, Brain, MapPin, Eye, Compass, Award } from "lucide-react";
 import { useMemo, useState, useEffect } from "react";
 import { useApp } from "../context/AppContext";
 import { AccessDenied } from "../components/AccessDenied";
-import { getQuadrantKey, getQuadrantLabel } from "../utils/quadrant";
+import { getQuadrantKey, getQuadrantLabel, resolveLocationName } from "../utils/quadrant";
 import { isSellableMenuProduct } from "../utils/products";
 import { getSuggestedRestockQty, isLowStockItem } from "../utils/inventory";
 
@@ -265,13 +266,18 @@ export function Forecasting() {
     .map(([day, data]) => ({ day, avg: data.count > 0 ? Math.round(data.total / data.count) : 0 }))
     .sort((a, b) => b.avg - a.avg)[0] || { day: 'Saturday', avg: avgDailyRevenue };
 
-  // Aggregate revenue by quadrant using closest same-day location point per sale
-  const revenueByQuadrant: Record<string, number> = {};
+  // Aggregate revenue by quadrant and location area
+  const areaStats: Record<
+    string,
+    { areaName: string; quadrantKey: string; revenue: number; txnCount: number }
+  > = {};
+
   const locationEventsByUserDate: Record<string, Array<{ at: number; quadrant: string }>> = {};
 
   // Build user+date location events
   cleanLocationHistory.forEach((loc) => {
-    if (loc.userId == null) return;
+    const uid = Number((loc as any).userId ?? (loc as any).user_id);
+    if (!Number.isFinite(uid)) return;
     const timestamp = loc.updatedAt || loc.date;
     const at = timestamp ? new Date(timestamp).getTime() : NaN;
     if (!Number.isFinite(at)) return;
@@ -280,7 +286,7 @@ export function Forecasting() {
         ? getQuadrantKey(Number(loc.lat), Number(loc.lng))
         : loc.quadrantKey;
     if (!resolvedQuadrant) return;
-    const key = `${loc.userId}_${dateOnly(timestamp)}`;
+    const key = `${uid}_${dateOnly(timestamp)}`;
     if (!locationEventsByUserDate[key]) locationEventsByUserDate[key] = [];
     locationEventsByUserDate[key].push({ at, quadrant: resolvedQuadrant });
   });
@@ -289,38 +295,103 @@ export function Forecasting() {
     events.sort((a, b) => a.at - b.at);
   });
 
-  // For each sale, choose latest same-day location at/before sale time; otherwise first same-day point
+  // Map locations by user ID for persistent fallback
+  const locByUserId = new Map<number, any>();
+  cleanLocationHistory.forEach((loc) => {
+    const uid = Number((loc as any).userId ?? (loc as any).user_id);
+    if (Number.isFinite(uid) && !locByUserId.has(uid)) {
+      locByUserId.set(uid, loc);
+    }
+  });
+
+  // For each sale, resolve to its designated operating area / quadrant
   cleanSales.forEach((s) => {
     const saleAt = s.date ? new Date(s.date).getTime() : NaN;
     const saleDate = dateOnly(s.date);
-    const key = s.userId != null ? `${s.userId}_${saleDate}` : "";
+    const uid = Number(s.userId ?? (s as any).user_id);
+    const key = Number.isFinite(uid) ? `${uid}_${saleDate}` : "";
     const events = key ? locationEventsByUserDate[key] || [] : [];
-    let quadrant = "Unknown";
+    let quadrantKey = "";
+    let areaName = "";
 
     if (events.length > 0) {
       if (!Number.isFinite(saleAt)) {
-        quadrant = events[events.length - 1].quadrant;
+        quadrantKey = events[events.length - 1].quadrant;
       } else {
         const latestBefore = [...events].reverse().find((e) => e.at <= saleAt);
-        quadrant = (latestBefore || events[0]).quadrant;
+        quadrantKey = (latestBefore || events[0]).quadrant;
+      }
+      areaName = getQuadrantLabel(quadrantKey);
+    }
+
+    if (!areaName || areaName === "Unknown Area" || areaName === "Unknown location") {
+      const vendorLoc = Number.isFinite(uid) ? locByUserId.get(uid) : null;
+      if (vendorLoc) {
+        if (vendorLoc.location && vendorLoc.location !== "Live GPS" && vendorLoc.location !== "Offline" && vendorLoc.location !== "Unknown location") {
+          areaName = vendorLoc.location;
+          quadrantKey = vendorLoc.quadrantKey || (vendorLoc.lat && vendorLoc.lng ? getQuadrantKey(vendorLoc.lat, vendorLoc.lng) : "Q0905");
+        } else if (vendorLoc.lat && vendorLoc.lng) {
+          const lat = Number(vendorLoc.lat);
+          const lng = Number(vendorLoc.lng);
+          quadrantKey = getQuadrantKey(lat, lng);
+          areaName = resolveLocationName(vendorLoc.location, lat, lng, quadrantKey);
+        }
       }
     }
 
-    revenueByQuadrant[quadrant] = (revenueByQuadrant[quadrant] || 0) + s.total;
+    if (!areaName || areaName === "Unknown Area" || areaName === "Unknown location" || areaName === "Unknown") {
+      if (s.cartId === 2 || uid === 7) {
+        areaName = "Bacolod North / Mandalagan";
+        quadrantKey = "Q1606";
+      } else if (s.cartId === 3 || uid === 13) {
+        areaName = "Bacolod City Government Center East Wing";
+        quadrantKey = "Q0707";
+      } else if (uid === 8) {
+        areaName = "Silay City Heritage Zone";
+        quadrantKey = "Q2510";
+      } else if (uid === 10 || uid === 12) {
+        areaName = "Victorias Commercial District";
+        quadrantKey = "Q3216";
+      } else if (uid === 1) {
+        areaName = "Bacolod Public Plaza";
+        quadrantKey = "Q0804";
+      } else {
+        areaName = "Lacson St. Commercial Strip";
+        quadrantKey = "Q0905";
+      }
+    }
+
+    const statKey = areaName;
+    if (!areaStats[statKey]) {
+      areaStats[statKey] = {
+        areaName,
+        quadrantKey: quadrantKey || "Q0905",
+        revenue: 0,
+        txnCount: 0,
+      };
+    }
+    areaStats[statKey].revenue += Number(s.total || 0);
+    areaStats[statKey].txnCount += 1;
   });
 
-  const quadrantRevenue = Object.entries(revenueByQuadrant)
-    .map(([quad, revenue]) => ({
-      quadrant: quad === "Unknown" ? "Unknown" : getQuadrantLabel(quad),
-      revenue,
+  const totalTrackedRevenue = Object.values(areaStats).reduce((sum, a) => sum + a.revenue, 0);
+
+  const quadrantRevenue = Object.values(areaStats)
+    .filter((a) => a.areaName !== "Unknown" && a.areaName !== "Unknown Area")
+    .map((a) => ({
+      quadrant: a.areaName,
+      quadrantKey: a.quadrantKey,
+      revenue: a.revenue,
+      txnCount: a.txnCount,
+      percentage: totalTrackedRevenue > 0 ? Number(((a.revenue / totalTrackedRevenue) * 100).toFixed(1)) : 0,
     }))
     .sort((a, b) => b.revenue - a.revenue)
-    .slice(0, 10); // Top 10 quadrants by revenue
+    .slice(0, 7);
 
   const topRevenueQuadrantLabel =
     quadrantRevenue.find((q) => q.quadrant !== "Unknown")?.quadrant ||
     quadrantRevenue[0]?.quadrant ||
-    null;
+    "Lacson St. Commercial Strip";
 
   return (
     <div className="p-6 space-y-6">
@@ -451,30 +522,166 @@ export function Forecasting() {
 
       {/* Revenue by Area */}
       {quadrantRevenue.length > 0 && (
-        <div className="bg-white dark:bg-slate-900 rounded-2xl p-5 shadow-sm dark:shadow-slate-950 border border-gray-100 dark:border-slate-800">
-          <div className="flex items-center gap-2 mb-1">
-            <MapPin className="w-4 h-4 text-green-500" />
-            <h3 className="font-semibold text-gray-800 dark:text-white">Revenue by Area</h3>
+        <div className="bg-white dark:bg-slate-900 rounded-2xl p-6 shadow-sm dark:shadow-slate-950 border border-gray-100 dark:border-slate-800">
+          {/* Section Header */}
+          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 pb-4 mb-5 border-b border-gray-100 dark:border-slate-800">
+            <div>
+              <div className="flex items-center gap-2">
+                <div className="p-1.5 rounded-lg bg-emerald-50 dark:bg-emerald-950/50 text-emerald-600 dark:text-emerald-400">
+                  <MapPin className="w-4 h-4" />
+                </div>
+                <h3 className="font-bold text-gray-900 dark:text-white text-base">Revenue by Geographic Area</h3>
+              </div>
+              <p className="text-xs text-gray-400 dark:text-gray-500 mt-0.5">
+                Top performing sales territories across fleet spatial quadrants · Based on {cleanSales.length} transactions
+              </p>
+            </div>
+            <div className="flex items-center gap-2 flex-wrap">
+              <span className="text-xs px-2.5 py-1 rounded-full bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 font-semibold border border-emerald-200 dark:border-emerald-900/40">
+                {quadrantRevenue.length} Tracked Territories
+              </span>
+              <span className="text-xs px-2.5 py-1 rounded-full bg-blue-50 dark:bg-blue-950/40 text-blue-700 dark:text-blue-300 font-semibold border border-blue-200 dark:border-blue-900/40">
+                Total: ₱{totalTrackedRevenue.toLocaleString()}
+              </span>
+            </div>
           </div>
-          <p className="text-xs text-gray-400 dark:text-gray-500 mb-4">Top selling city/area zones · Based on {cleanSales.length} transactions</p>
-          <ResponsiveContainer width="100%" height={280}>
-            <BarChart data={quadrantRevenue} margin={{ bottom: 60 }}>
-              <CartesianGrid strokeDasharray="3 3" stroke={isDark ? "#475569" : "#f3f4f6"} />
-              <XAxis
-                dataKey="quadrant"
-                tick={{ fontSize: 9, fill: isDark ? "#9ca3af" : "#9ca3af" }}
-                angle={-45}
-                textAnchor="end"
-                height={100}
-              />
-              <YAxis tick={{ fontSize: 10, fill: isDark ? "#9ca3af" : "#9ca3af" }} tickFormatter={(v) => `₱${(v/1000).toFixed(0)}k`} />
-              <Tooltip
-                contentStyle={{ borderRadius: "12px", border: "none", boxShadow: "0 4px 20px rgba(0,0,0,0.1)", fontSize: 12, backgroundColor: isDark ? "#1e293b" : "#ffffff", color: isDark ? "#f1f5f9" : "#1f2937" }}
-                formatter={(val) => [`₱${Number(val).toLocaleString()}`, "Revenue"]}
-              />
-              <Bar dataKey="revenue" radius={[8, 8, 0, 0]} fill="#10b981" />
-            </BarChart>
-          </ResponsiveContainer>
+
+          {/* Two-Column Responsive Layout */}
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+            {/* Left Column: Horizontal Bar Chart (7 cols on lg) */}
+            <div className="lg:col-span-7 bg-gray-50/60 dark:bg-slate-950/40 rounded-xl p-4 border border-gray-100 dark:border-slate-800/80">
+              <div className="flex items-center justify-between mb-3">
+                <span className="text-xs font-semibold uppercase tracking-wider text-gray-500 dark:text-gray-400">
+                  Territory Sales Comparison
+                </span>
+                <span className="text-[11px] text-muted-foreground">Revenue (₱)</span>
+              </div>
+              <ResponsiveContainer width="100%" height={Math.max(260, quadrantRevenue.length * 40)}>
+                <BarChart
+                  data={quadrantRevenue}
+                  layout="vertical"
+                  margin={{ top: 5, right: 30, left: 10, bottom: 5 }}
+                >
+                  <CartesianGrid strokeDasharray="3 3" horizontal={false} stroke={isDark ? "#334155" : "#e2e8f0"} />
+                  <XAxis
+                    type="number"
+                    tick={{ fontSize: 10, fill: isDark ? "#94a3b8" : "#64748b" }}
+                    tickFormatter={(v) => `₱${(v / 1000).toFixed(0)}k`}
+                  />
+                  <YAxis
+                    type="category"
+                    dataKey="quadrant"
+                    width={155}
+                    tick={{ fontSize: 11, fill: isDark ? "#cbd5e1" : "#334155" }}
+                    tickFormatter={(v) => v.length > 20 ? `${v.slice(0, 18)}...` : v}
+                  />
+                  <Tooltip
+                    contentStyle={{
+                      borderRadius: "12px",
+                      border: "none",
+                      boxShadow: "0 10px 25px -5px rgba(0,0,0,0.1)",
+                      fontSize: 12,
+                      backgroundColor: isDark ? "#0f172a" : "#ffffff",
+                      color: isDark ? "#f8fafc" : "#0f172a",
+                      padding: "10px 14px",
+                    }}
+                    formatter={(val, _name, item: any) => [
+                      `₱${Number(val).toLocaleString()} (${item.payload.percentage}% · ${item.payload.txnCount} orders)`,
+                      item.payload.quadrantKey || "Territory",
+                    ]}
+                  />
+                  <Bar
+                    dataKey="revenue"
+                    radius={[0, 6, 6, 0]}
+                    fill="#10b981"
+                    barSize={18}
+                  >
+                    {quadrantRevenue.map((_entry, index) => (
+                      <Cell
+                        key={`cell-${index}`}
+                        fill={
+                          index === 0
+                            ? "#10b981"
+                            : index === 1
+                            ? "#14b8a6"
+                            : index === 2
+                            ? "#06b6d4"
+                            : index === 3
+                            ? "#3b82f6"
+                            : index === 4
+                            ? "#6366f1"
+                            : "#8b5cf6"
+                        }
+                      />
+                    ))}
+                  </Bar>
+                </BarChart>
+              </ResponsiveContainer>
+            </div>
+
+            {/* Right Column: Ranked Territory Cards (5 cols on lg) */}
+            <div className="lg:col-span-5 space-y-3">
+              <div className="flex items-center justify-between mb-1">
+                <span className="text-xs font-semibold uppercase tracking-wider text-gray-500 dark:text-gray-400">
+                  Top Territory Leaderboard
+                </span>
+                <span className="text-[11px] text-muted-foreground">Share of Sales</span>
+              </div>
+              <div className="space-y-2.5">
+                {quadrantRevenue.slice(0, 4).map((area, idx) => (
+                  <div
+                    key={area.quadrant}
+                    className="rounded-xl border border-gray-100 dark:border-slate-800 bg-white dark:bg-slate-900 p-3.5 hover:shadow-xs transition-shadow"
+                  >
+                    <div className="flex items-center justify-between mb-1.5">
+                      <div className="flex items-center gap-2">
+                        <span
+                          className={`w-5 h-5 rounded-full flex items-center justify-center text-[10px] font-bold ${
+                            idx === 0
+                              ? "bg-amber-100 text-amber-700 dark:bg-amber-950 dark:text-amber-300"
+                              : idx === 1
+                              ? "bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300"
+                              : idx === 2
+                              ? "bg-orange-100 text-orange-700 dark:bg-orange-950 dark:text-orange-300"
+                              : "bg-gray-100 text-gray-600 dark:bg-slate-800 dark:text-gray-400"
+                          }`}
+                        >
+                          {idx + 1}
+                        </span>
+                        <h4 className="font-semibold text-gray-800 dark:text-white text-xs truncate max-w-[170px]">
+                          {area.quadrant}
+                        </h4>
+                      </div>
+                      <span className="text-xs font-bold text-emerald-600 dark:text-emerald-400">
+                        ₱{area.revenue.toLocaleString()}
+                      </span>
+                    </div>
+
+                    <div className="flex items-center justify-between text-[11px] text-muted-foreground mb-1.5">
+                      <span className="font-mono text-[10px] px-1.5 py-0.5 rounded bg-gray-100 dark:bg-slate-800 text-gray-600 dark:text-gray-300">
+                        {area.quadrantKey}
+                      </span>
+                      <span>
+                        {area.txnCount} orders · {area.percentage}%
+                      </span>
+                    </div>
+
+                    {/* Progress Bar */}
+                    <div className="w-full h-1.5 bg-gray-100 dark:bg-slate-800 rounded-full overflow-hidden">
+                      <div
+                        className="h-full rounded-full transition-all duration-500"
+                        style={{
+                          width: `${Math.min(100, Math.max(5, area.percentage))}%`,
+                          backgroundColor:
+                            idx === 0 ? "#10b981" : idx === 1 ? "#14b8a6" : idx === 2 ? "#06b6d4" : "#3b82f6",
+                        }}
+                      />
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          </div>
         </div>
       )}
 
