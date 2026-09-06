@@ -558,20 +558,17 @@ export function Dashboard() {
                 </div>
               </div>
               {!showSalesTrend ? (
-                <div className="flex flex-col items-center justify-center py-10 px-4 text-center rounded-xl bg-gray-50/70 dark:bg-slate-950/40 border border-dashed border-gray-200 dark:border-slate-800">
-                  <p className="text-xs text-gray-500 dark:text-gray-400 mb-1 font-medium">
-                    Sales trend line graph hidden to optimize rendering performance
-                  </p>
-                  <p className="text-[11px] text-gray-400 dark:text-gray-500 mb-3">
-                    Aggregates {sales.length} total sales records across the past 10 operating days
-                  </p>
+                <div className="flex items-center justify-between px-3 py-2 rounded-xl bg-gray-50/80 dark:bg-slate-950/60 border border-gray-100 dark:border-slate-800 text-xs">
+                  <span className="text-[11px] text-gray-500 dark:text-gray-400 font-medium truncate">
+                    Sales trend line chart hidden ({sales.length} records in memory)
+                  </span>
                   <button
                     type="button"
                     onClick={toggleSalesTrend}
-                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-white dark:bg-slate-800 text-orange-600 dark:text-orange-400 hover:bg-orange-50 dark:hover:bg-slate-700 border border-gray-200 dark:border-slate-700 shadow-xs transition-all"
+                    className="inline-flex items-center gap-1 text-[11px] font-semibold text-orange-600 dark:text-orange-400 hover:underline shrink-0 ml-2"
                   >
-                    <Eye className="w-3.5 h-3.5" />
-                    <span>View Sales Trend Chart</span>
+                    <Eye className="w-3 h-3" />
+                    <span>Show</span>
                   </button>
                 </div>
               ) : liveChartData.length === 0 ? (
@@ -603,34 +600,34 @@ export function Dashboard() {
 
             {/* Product Popularity & Expense Breakdown Pie Chart (TC-0070) */}
             <div className="bg-white dark:bg-slate-900 rounded-2xl p-5 shadow-sm border border-gray-100 dark:border-slate-800">
-              <div className="flex items-center justify-between mb-3">
-                <div>
-                  <h3 className="font-semibold text-gray-800 dark:text-white">
+              <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5 mb-3">
+                <div className="min-w-0">
+                  <h3 className="font-semibold text-gray-800 dark:text-white text-sm sm:text-base truncate">
                     {pieView === "sku" ? "Product SKU Share" : "Expense Breakdown"}
                   </h3>
-                  <p className="text-xs text-gray-400">
+                  <p className="text-xs text-gray-400 truncate">
                     {pieView === "sku" ? "Volume share (% per SKU)" : "Current month costs"}
                   </p>
                 </div>
-                <div className="flex items-center gap-2">
-                  <div className="flex items-center bg-gray-100 dark:bg-slate-800 p-1 rounded-xl text-xs">
+                <div className="flex items-center gap-1.5 shrink-0 self-start sm:self-auto">
+                  <div className="flex items-center bg-gray-100 dark:bg-slate-800 p-0.5 rounded-lg text-xs">
                     <button
                       type="button"
                       onClick={() => setPieView("sku")}
-                      className={`px-2.5 py-1 rounded-lg font-medium transition-all ${
+                      className={`px-2 py-1 rounded-md font-medium whitespace-nowrap text-xs transition-all ${
                         pieView === "sku"
-                          ? "bg-white dark:bg-slate-900 text-orange-600 dark:text-orange-400 shadow-sm"
+                          ? "bg-white dark:bg-slate-900 text-orange-600 dark:text-orange-400 shadow-xs"
                           : "text-gray-500 hover:text-gray-700 dark:text-gray-400"
                       }`}
                     >
-                      SKU Share (%)
+                      SKU Share
                     </button>
                     <button
                       type="button"
                       onClick={() => setPieView("expenses")}
-                      className={`px-2.5 py-1 rounded-lg font-medium transition-all ${
+                      className={`px-2 py-1 rounded-md font-medium whitespace-nowrap text-xs transition-all ${
                         pieView === "expenses"
-                          ? "bg-white dark:bg-slate-900 text-orange-600 dark:text-orange-400 shadow-sm"
+                          ? "bg-white dark:bg-slate-900 text-orange-600 dark:text-orange-400 shadow-xs"
                           : "text-gray-500 hover:text-gray-700 dark:text-gray-400"
                       }`}
                     >
@@ -640,8 +637,8 @@ export function Dashboard() {
                   <button
                     type="button"
                     onClick={toggleSkuPie}
-                    className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-gray-100 dark:bg-slate-800 text-xs font-medium text-gray-600 dark:text-gray-300 hover:bg-gray-200 dark:hover:bg-slate-700 transition-colors"
-                    title={showSkuPie ? "Hide chart to reduce system lag" : "View chart"}
+                    className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-gray-100 dark:bg-slate-800 text-xs font-medium text-gray-600 dark:text-gray-300 hover:bg-gray-200 dark:hover:bg-slate-700 transition-colors whitespace-nowrap"
+                    title={showSkuPie ? "Hide chart" : "View chart"}
                   >
                     {showSkuPie ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
                     <span>{showSkuPie ? "Hide" : "View"}</span>
@@ -650,22 +647,17 @@ export function Dashboard() {
               </div>
 
               {!showSkuPie ? (
-                <div className="flex flex-col items-center justify-center py-8 px-4 text-center rounded-xl bg-gray-50/70 dark:bg-slate-950/40 border border-dashed border-gray-200 dark:border-slate-800">
-                  <p className="text-xs text-gray-500 dark:text-gray-400 mb-1 font-medium">
-                    Chart display hidden to improve system responsiveness
-                  </p>
-                  <p className="text-[11px] text-gray-400 dark:text-gray-500 mb-3">
-                    {pieView === "sku"
-                      ? `${productPieData.length} product SKUs recorded in memory`
-                      : `${expensePieData.length} expense categories tracked in memory`}
-                  </p>
+                <div className="flex items-center justify-between px-3 py-2 rounded-xl bg-gray-50/80 dark:bg-slate-950/60 border border-gray-100 dark:border-slate-800 text-xs mt-1">
+                  <span className="text-[11px] text-gray-500 dark:text-gray-400 font-medium truncate">
+                    Chart hidden ({pieView === "sku" ? `${productPieData.length} SKUs` : `${expensePieData.length} categories`} tracked)
+                  </span>
                   <button
                     type="button"
                     onClick={toggleSkuPie}
-                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-white dark:bg-slate-800 text-orange-600 dark:text-orange-400 hover:bg-orange-50 dark:hover:bg-slate-700 border border-gray-200 dark:border-slate-700 shadow-xs transition-all"
+                    className="inline-flex items-center gap-1 text-[11px] font-semibold text-orange-600 dark:text-orange-400 hover:underline shrink-0 ml-2"
                   >
-                    <Eye className="w-3.5 h-3.5" />
-                    <span>View {pieView === "sku" ? "SKU Share" : "Expense"} Chart</span>
+                    <Eye className="w-3 h-3" />
+                    <span>Show</span>
                   </button>
                 </div>
               ) : ((pieView === "sku" ? productPieData : expensePieData).length === 0) ? (
@@ -731,17 +723,17 @@ export function Dashboard() {
                 </button>
               </div>
               {!showBestSelling ? (
-                <div className="flex flex-col items-center justify-center py-8 px-4 text-center rounded-xl bg-gray-50/70 dark:bg-slate-950/40 border border-dashed border-gray-200 dark:border-slate-800">
-                  <p className="text-xs text-gray-500 dark:text-gray-400 mb-1 font-medium">
-                    Best-selling product bar chart hidden
-                  </p>
+                <div className="flex items-center justify-between px-3 py-2 rounded-xl bg-gray-50/80 dark:bg-slate-950/60 border border-gray-100 dark:border-slate-800 text-xs">
+                  <span className="text-[11px] text-gray-500 dark:text-gray-400 font-medium truncate">
+                    Best-selling product bar chart hidden ({liveBestSelling.length} items ranked)
+                  </span>
                   <button
                     type="button"
                     onClick={toggleBestSelling}
-                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-white dark:bg-slate-800 text-orange-600 dark:text-orange-400 hover:bg-orange-50 dark:hover:bg-slate-700 border border-gray-200 dark:border-slate-700 shadow-xs transition-all"
+                    className="inline-flex items-center gap-1 text-[11px] font-semibold text-orange-600 dark:text-orange-400 hover:underline shrink-0 ml-2"
                   >
-                    <Eye className="w-3.5 h-3.5" />
-                    <span>View Best-Selling Chart</span>
+                    <Eye className="w-3 h-3" />
+                    <span>Show</span>
                   </button>
                 </div>
               ) : liveBestSelling.length === 0 ? (
