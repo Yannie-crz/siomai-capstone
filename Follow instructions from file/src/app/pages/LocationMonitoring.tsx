@@ -254,6 +254,9 @@ const MultiCartMap = ({
             const isActive = activeQuadrants.has(key);
             const strokeColor = isFocused ? "#f97316" : isActive ? "#10b981" : "#9ca3af";
             const weight = isFocused ? 3 : isActive ? 2 : 1;
+            const centerLat = (bounds.minLat + bounds.maxLat) / 2;
+            const centerLng = (bounds.minLng + bounds.maxLng) / 2;
+            const areaLabel = getQuadrantLabel(key);
 
             L.rectangle(
               [[bounds.minLat, bounds.minLng], [bounds.maxLat, bounds.maxLng]],
@@ -275,9 +278,6 @@ const MultiCartMap = ({
               )
               .addTo(overlayRef.current);
 
-            const centerLat = (bounds.minLat + bounds.maxLat) / 2;
-            const centerLng = (bounds.minLng + bounds.maxLng) / 2;
-            const areaLabel = getQuadrantLabel(key);
             const labelMarker = L.marker([centerLat, centerLng], {
               icon: L.divIcon({
                 className: "quadrant-label",
