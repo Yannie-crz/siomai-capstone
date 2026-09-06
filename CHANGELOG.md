@@ -4,6 +4,15 @@ All modifications, document builds, and system updates are tracked chronological
 
 ---
 
+### [2026-09-06 20:17:00] [FEATURE] Implemented automatic landmark and district location name resolution for GPS coordinates
+Replaced generic placeholder labels ("Live GPS" / "Offline") in the Deployment History table, mobile cards, active deployment banner, and map hover popups with automatic reverse-resolution to real Bacolod City districts and landmarks (e.g., Bacolod Public Plaza, Bacolod City Government Center, Lacson St., Capitol Park & Lagoon, Singcang, Mandalagan) based on GPS coordinates and spatial quadrant centroids while preserving custom user-entered location names.
+
+**Files Touched:**
+- `Follow instructions from file/src/app/utils/quadrant.ts` (Staged: M)
+- `Follow instructions from file/src/app/pages/LocationMonitoring.tsx` (Staged: M)
+
+---
+
 ### [2026-09-06 17:16:00] [BUGFIX] Separated Download PDF and Print functionality with native jsPDF vector engine and dedicated print preview
 Fixed issue where Download PDF fell back to the browser print dialog due to external CDN script errors. Integrated native `jspdf` and `jspdf-autotable` for crisp client-side vector PDF generation and direct file download. Refactored the Print action into a clean, dedicated printable view with styled financial KPI summaries, tables, and top vendor rankings.
 

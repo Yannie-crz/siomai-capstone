@@ -2,7 +2,7 @@ import { useState, useEffect, useRef, useCallback } from "react";
 import { MapPin, Navigation, Clock, Plus, X, ExternalLink, Grid3X3, AlertTriangle } from "lucide-react";
 import { useApp } from "../context/AppContext";
 import { CART_ONLINE_THRESHOLD_MINUTES, getCartLastSeen, isCartOnline } from "../data/cartStatus";
-import { getQuadrantKey, getQuadrantBounds, GRID_CONFIG, getQuadrantLabel } from "../utils/quadrant";
+import { getQuadrantKey, getQuadrantBounds, GRID_CONFIG, getQuadrantLabel, resolveLocationName } from "../utils/quadrant";
 // Using real data from Supabase only - no mock data fallback
 
 const OSMMap = ({
@@ -434,6 +434,9 @@ export function LocationMonitoring() {
     localStorage.setItem("bcd_mobile_view", mobileView);
   }, [mobileView]);
 
+  const isGenericPlaceholder = (locStr?: string | null) =>
+    !locStr || ["live gps", "offline", "unknown", "unknown location"].includes(locStr.trim().toLowerCase());
+
   const enableTracking = async () => {
     if (isToggling) return;
     setIsToggling(true);
@@ -457,12 +460,13 @@ export function LocationMonitoring() {
       const lat = position.coords.latitude;
       const lng = position.coords.longitude;
       setLiveCoords({ lat, lng });
+      const resolvedArea = resolveLocationName(null, lat, lng);
       
       await addLocation({ 
         userId: currentUser?.id, 
         lat, 
         lng, 
-        location: 'Live GPS', 
+        location: resolvedArea || 'Bacolod Public Plaza', 
         coordinates: `${lat},${lng}`, 
         sales: 0, 
         status: 'active' 
@@ -599,7 +603,7 @@ export function LocationMonitoring() {
             lastSeen: lastSeen,
             quadrantLabel: quadrantLabel,
             sales: sales,
-            locationText: cart.lastLocation?.location || `${coords.lat.toFixed(4)}° N, ${coords.lng.toFixed(4)}° E`,
+            locationText: resolveLocationName(cart.lastLocation?.location, coords.lat, coords.lng, quadrantKey),
           };
         })
         .filter(Boolean) as Array<CartMapLocation>
@@ -833,7 +837,14 @@ export function LocationMonitoring() {
             <MapPin className="w-6 h-6" />
           </div>
           <div className="flex-1 min-w-0">
-            <p className="font-semibold">Currently Deployed: {activeLocation.location}</p>
+            <p className="font-semibold">
+              Currently Deployed: {(() => {
+                const parsed = parseCoords(activeLocation.coordinates);
+                const lat = Number.isFinite(Number(activeLocation.lat)) ? Number(activeLocation.lat) : parsed?.lat;
+                const lng = Number.isFinite(Number(activeLocation.lng)) ? Number(activeLocation.lng) : parsed?.lng;
+                return resolveLocationName(activeLocation.location, lat, lng, activeLocation.quadrantKey);
+              })()}
+            </p>
             <p className="text-sm text-orange-100">{activeLocation.coordinates}</p>
             {/* Quadrant Indicator */}
             <div className="flex items-center gap-1.5 mt-1">
@@ -925,7 +936,7 @@ export function LocationMonitoring() {
                 lastSeen: activeLocation?.updatedAt || activeLocation?.date || new Date().toISOString(),
                 quadrantLabel: getQuadrantLabelWithCoords(activeLocation?.quadrantKey, mapLat, mapLng),
                 sales: Number(activeLocation?.sales || 0),
-                locationText: activeLocation?.location || `${mapLat.toFixed(4)}° N, ${mapLng.toFixed(4)}° E`,
+                locationText: resolveLocationName(activeLocation?.location, mapLat, mapLng, activeLocation?.quadrantKey),
               }]}
               showGrid={false}
               height="h-[420px] sm:h-[520px]"
@@ -964,6 +975,11 @@ export function LocationMonitoring() {
           <div className={mobileView === "cards" ? "md:hidden p-4 space-y-3" : "hidden"}>
             {displayLocationHistory.map((loc) => {
               const online = isLocationOnline(loc);
+              const parsed = parseCoords(loc.coordinates);
+              const lat = Number.isFinite(Number(loc.lat)) ? Number(loc.lat) : parsed?.lat;
+              const lng = Number.isFinite(Number(loc.lng)) ? Number(loc.lng) : parsed?.lng;
+              const resolvedLoc = resolveLocationName(loc.location, lat, lng, loc.quadrantKey);
+              const isGeneric = isGenericPlaceholder(loc.location);
               return (
               <div
                 key={loc.id}
@@ -978,7 +994,18 @@ export function LocationMonitoring() {
                     {isAdmin && loc.cartName && (
                       <p className="text-[11px] text-gray-500 dark:text-gray-400 mb-0.5 truncate">{loc.cartName}</p>
                     )}
-                    <p className="text-sm font-semibold text-gray-800 dark:text-white truncate">{loc.location}</p>
+                    <div className="flex items-center gap-1.5 flex-wrap">
+                      <p className="text-sm font-semibold text-gray-800 dark:text-white truncate">{resolvedLoc}</p>
+                      {isGeneric && (
+                        <span className={`text-[10px] px-1.5 py-0.5 rounded font-medium ${
+                          online
+                            ? isDark ? "bg-slate-800 text-green-400" : "bg-green-50 text-green-700"
+                            : isDark ? "bg-slate-800 text-gray-400" : "bg-gray-100 text-gray-500"
+                        }`}>
+                          {online ? "Live GPS" : "Offline"}
+                        </span>
+                      )}
+                    </div>
                     <p className="text-xs text-gray-400 dark:text-gray-500">{new Date(loc.date).toLocaleDateString()}</p>
                     <p className="text-xs text-gray-400 dark:text-gray-500 mt-1 font-mono truncate">{loc.coordinates}</p>
                   </div>
@@ -1030,6 +1057,11 @@ export function LocationMonitoring() {
               ) : (
                 displayLocationHistory.map((loc) => {
                   const online = isLocationOnline(loc);
+                  const parsed = parseCoords(loc.coordinates);
+                  const lat = Number.isFinite(Number(loc.lat)) ? Number(loc.lat) : parsed?.lat;
+                  const lng = Number.isFinite(Number(loc.lng)) ? Number(loc.lng) : parsed?.lng;
+                  const resolvedLoc = resolveLocationName(loc.location, lat, lng, loc.quadrantKey);
+                  const isGeneric = isGenericPlaceholder(loc.location);
                   return (
                   <tr
                     key={loc.id}
@@ -1041,7 +1073,18 @@ export function LocationMonitoring() {
                       <div className="flex items-center gap-2">
                         <MapPin className={`w-4 h-4 flex-shrink-0 ${online ? "text-orange-500" : "text-gray-400 dark:text-gray-500"}`} />
                         <div>
-                          <span className="text-sm font-medium text-gray-800 dark:text-white">{loc.location}</span>
+                          <div className="flex items-center gap-2 flex-wrap">
+                            <span className="text-sm font-medium text-gray-800 dark:text-white">{resolvedLoc}</span>
+                            {isGeneric && (
+                              <span className={`text-[10px] px-1.5 py-0.5 rounded font-medium ${
+                                online
+                                  ? isDark ? "bg-slate-800 text-green-400" : "bg-green-50 text-green-700"
+                                  : isDark ? "bg-slate-800 text-gray-400" : "bg-gray-100 text-gray-500"
+                              }`}>
+                                {online ? "Live GPS" : "Offline"}
+                              </span>
+                            )}
+                          </div>
                           {isAdmin && (
                             <p className="text-xs text-gray-400 dark:text-gray-500">
                               {loc.vendorName || "Unknown vendor"}
