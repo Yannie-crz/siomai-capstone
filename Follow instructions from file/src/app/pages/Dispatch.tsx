@@ -1100,13 +1100,13 @@ export function Dispatch() {
           <h1 className="text-2xl font-bold">Cart Dispatch Management</h1>
           <p className="text-muted-foreground">Manage cart load-outs and returns</p>
         </div>
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2 w-full sm:w-auto">
           <div className="flex items-center gap-1 bg-gray-100 dark:bg-slate-800 p-1 rounded-xl">
             <button
               type="button"
               onClick={() => setMobileView("cards")}
               className={`px-2.5 py-1.5 text-xs font-medium rounded-lg transition-colors ${
-                mobileView === "cards" ? "bg-white dark:bg-slate-900 text-gray-800 dark:text-white shadow" : "text-gray-500 dark:text-gray-400"
+                mobileView === "cards" ? "bg-white dark:bg-slate-900 text-gray-800 dark:text-white shadow-xs" : "text-gray-500 dark:text-gray-400"
               }`}
             >
               Cards
@@ -1115,7 +1115,7 @@ export function Dispatch() {
               type="button"
               onClick={() => setMobileView("table")}
               className={`px-2.5 py-1.5 text-xs font-medium rounded-lg transition-colors ${
-                mobileView === "table" ? "bg-white dark:bg-slate-900 text-gray-800 dark:text-white shadow" : "text-gray-500 dark:text-gray-400"
+                mobileView === "table" ? "bg-white dark:bg-slate-900 text-gray-800 dark:text-white shadow-xs" : "text-gray-500 dark:text-gray-400"
               }`}
             >
               Table
@@ -1123,7 +1123,7 @@ export function Dispatch() {
           </div>
           <Button
             variant="outline"
-            className="border-blue-300 dark:border-blue-800 text-blue-700 dark:text-blue-300 hover:bg-blue-50 dark:hover:bg-slate-800 shadow-xs"
+            className="flex-1 sm:flex-none border-blue-300 dark:border-blue-800 text-blue-700 dark:text-blue-300 hover:bg-blue-50 dark:hover:bg-slate-800 shadow-xs h-9 px-3 text-xs sm:text-sm"
             onClick={() => {
               const target = dispatches.find(d => d.status === 'returned' || d.status === 'reconciled') || dispatches[0];
               if (target) {
@@ -1131,16 +1131,17 @@ export function Dispatch() {
               }
             }}
           >
-            <ClipboardCheck className="h-4 w-4 mr-2 text-blue-600 dark:text-blue-400" />
-            Shift Reconciliation (TC-0036)
+            <ClipboardCheck className="h-4 w-4 mr-1.5 text-blue-600 dark:text-blue-400 shrink-0" />
+            <span className="hidden sm:inline">Shift Reconciliation (TC-0036)</span>
+            <span className="inline sm:hidden">Reconcile (TC-0036)</span>
           </Button>
           <Dialog open={showNewDispatch} onOpenChange={(open) => {
             setShowNewDispatch(open);
             if (open) initializeDispatchItems();
           }}>
             <DialogTrigger asChild>
-              <Button>
-                <Plus className="h-4 w-4 mr-2" />
+              <Button className="flex-1 sm:flex-none h-9 px-3 text-xs sm:text-sm">
+                <Plus className="h-4 w-4 mr-1.5 shrink-0" />
                 New Dispatch
               </Button>
             </DialogTrigger>
@@ -1428,15 +1429,15 @@ export function Dispatch() {
 
       {/* Dispatch List */}
       <Card>
-        <CardHeader>
-          <Tabs value={activeTab} onValueChange={setActiveTab}>
-            <TabsList className="flex flex-wrap gap-1">
-              <TabsTrigger value="today">Today</TabsTrigger>
-              <TabsTrigger value="active">Active</TabsTrigger>
-              <TabsTrigger value="returned">Pending Reconciliation</TabsTrigger>
-              <TabsTrigger value="reconciled">Reconciled</TabsTrigger>
-              <TabsTrigger value="archived">Archived</TabsTrigger>
-              <TabsTrigger value="all">All Dispatches</TabsTrigger>
+        <CardHeader className="p-4 sm:p-6 pb-2 sm:pb-3">
+          <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
+            <TabsList className="w-full justify-start overflow-x-auto flex h-auto p-1 gap-1">
+              <TabsTrigger value="today" className="text-xs shrink-0 py-1.5 px-2.5">Today</TabsTrigger>
+              <TabsTrigger value="active" className="text-xs shrink-0 py-1.5 px-2.5">Active</TabsTrigger>
+              <TabsTrigger value="returned" className="text-xs shrink-0 py-1.5 px-2.5">Pending Reconciliation</TabsTrigger>
+              <TabsTrigger value="reconciled" className="text-xs shrink-0 py-1.5 px-2.5">Reconciled</TabsTrigger>
+              <TabsTrigger value="archived" className="text-xs shrink-0 py-1.5 px-2.5">Archived</TabsTrigger>
+              <TabsTrigger value="all" className="text-xs shrink-0 py-1.5 px-2.5">All Dispatches</TabsTrigger>
             </TabsList>
           </Tabs>
         </CardHeader>
@@ -2058,19 +2059,19 @@ export function Dispatch() {
 
       {/* Shift Closing Review & Financial Reconciliation Modal (TC-0036, TC-0037, TC-0038) */}
       <Dialog open={showReviewModal} onOpenChange={setShowReviewModal}>
-        <DialogContent className="sm:max-w-4xl w-[95vw] max-h-[92vh] overflow-y-auto p-4 sm:p-6" data-testid="shift-closing-review-modal">
-          <DialogHeader className="space-y-1">
-            <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+        <DialogContent className="max-w-4xl w-[calc(100vw-1.5rem)] sm:w-full max-h-[92vh] overflow-y-auto p-3.5 sm:p-6" data-testid="shift-closing-review-modal">
+          <DialogHeader className="space-y-1.5 text-left">
+            <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5">
               <div>
-                <DialogTitle className="text-lg font-bold text-gray-900 dark:text-white flex items-center gap-2">
-                  <ClipboardCheck className="h-5 w-5 text-blue-600 dark:text-blue-400" />
-                  Admin Shift Closing Review & Reconciliation
+                <DialogTitle className="text-base sm:text-lg font-bold text-gray-900 dark:text-white flex items-center gap-2">
+                  <ClipboardCheck className="h-5 w-5 text-blue-600 dark:text-blue-400 shrink-0" />
+                  <span>Admin Shift Closing Review & Reconciliation</span>
                 </DialogTitle>
-                <DialogDescription className="text-xs text-gray-500 dark:text-gray-400">
+                <DialogDescription className="text-xs text-gray-500 dark:text-gray-400 mt-0.5">
                   Inspect dispatched counts, physical returns, sales revenue, and net shift gross profit before final closing.
                 </DialogDescription>
               </div>
-              <div className="flex flex-wrap items-center gap-2">
+              <div className="flex flex-wrap items-center justify-between sm:justify-end gap-2 pt-1 sm:pt-0">
                 <div className="flex items-center gap-1 p-1 bg-gray-100 dark:bg-slate-800 rounded-lg text-xs">
                   <button
                     type="button"
@@ -2096,7 +2097,7 @@ export function Dispatch() {
                   </button>
                 </div>
                 {selectedReviewDispatch && (
-                  <div className="flex items-center gap-2">
+                  <div className="flex items-center gap-2 shrink-0">
                     {getStatusBadge(selectedReviewDispatch.status)}
                   </div>
                 )}
@@ -2105,24 +2106,24 @@ export function Dispatch() {
           </DialogHeader>
 
           {selectedReviewDispatch && (
-            <div className="space-y-5 my-2">
+            <div className="space-y-4 my-2">
               {/* Dispatch Metadata Card */}
-              <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs bg-gray-50 dark:bg-slate-900 p-3 rounded-xl border border-gray-100 dark:border-slate-800">
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs bg-gray-50 dark:bg-slate-900 p-2.5 sm:p-3 rounded-xl border border-gray-100 dark:border-slate-800">
                 <div>
-                  <p className="text-gray-400 dark:text-gray-500">Dispatch ID</p>
+                  <p className="text-[11px] text-gray-400 dark:text-gray-500">Dispatch ID</p>
                   <p className="font-semibold text-gray-800 dark:text-gray-200">#{selectedReviewDispatch.id}</p>
                 </div>
                 <div>
-                  <p className="text-gray-400 dark:text-gray-500">Vendor</p>
+                  <p className="text-[11px] text-gray-400 dark:text-gray-500">Vendor</p>
                   <p className="font-semibold text-gray-800 dark:text-gray-200 truncate">{selectedReviewDispatch.vendorName}</p>
                 </div>
                 <div>
-                  <p className="text-gray-400 dark:text-gray-500">Cart Unit</p>
-                  <p className="font-semibold text-gray-800 dark:text-gray-200">{selectedReviewDispatch.cartName || '—'}</p>
+                  <p className="text-[11px] text-gray-400 dark:text-gray-500">Cart Unit</p>
+                  <p className="font-semibold text-gray-800 dark:text-gray-200 truncate">{selectedReviewDispatch.cartName || '—'}</p>
                 </div>
                 <div>
-                  <p className="text-gray-400 dark:text-gray-500">Date & Shift</p>
-                  <p className="font-semibold text-gray-800 dark:text-gray-200">
+                  <p className="text-[11px] text-gray-400 dark:text-gray-500">Date & Shift</p>
+                  <p className="font-semibold text-gray-800 dark:text-gray-200 truncate">
                     {new Date(selectedReviewDispatch.dispatchDate).toLocaleDateString()}
                   </p>
                 </div>
@@ -2130,55 +2131,55 @@ export function Dispatch() {
 
               {/* TC-0036: Financial Summary Cards */}
               <div>
-                <div className="flex items-center justify-between mb-2">
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-1 mb-2">
                   <h4 className="text-xs font-bold uppercase tracking-wider text-gray-600 dark:text-gray-400 flex items-center gap-1.5">
-                    <DollarSign className="w-3.5 h-3.5 text-emerald-600" />
-                    Shift Financial Gross Profit & Margins (TC-0036)
+                    <DollarSign className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
+                    <span>Shift Financial Gross Profit & Margins (TC-0036)</span>
                   </h4>
-                  <span className="text-[11px] text-muted-foreground">Formula: Sales − Expenses − Food Costs</span>
+                  <span className="text-[10px] sm:text-[11px] text-muted-foreground">Formula: Sales − Expenses − Food Costs</span>
                 </div>
-                <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
-                  <div className="rounded-xl border border-gray-100 dark:border-slate-800 bg-white dark:bg-slate-900 p-3.5 shadow-xs">
-                    <p className="text-xs text-gray-500 dark:text-gray-400 font-medium">Gross Sales</p>
-                    <p className="text-lg font-bold text-gray-900 dark:text-white mt-1">
+                <div className="grid grid-cols-2 lg:grid-cols-4 gap-2 sm:gap-3">
+                  <div className="rounded-xl border border-gray-100 dark:border-slate-800 bg-white dark:bg-slate-900 p-2.5 sm:p-3.5 shadow-xs">
+                    <p className="text-[11px] sm:text-xs text-gray-500 dark:text-gray-400 font-medium">Gross Sales</p>
+                    <p className="text-base sm:text-lg font-bold text-gray-900 dark:text-white mt-0.5 sm:mt-1 truncate">
                       ₱{reviewMetrics.grossSales.toLocaleString()}
                     </p>
                     <p className="text-[10px] text-muted-foreground mt-0.5">{reviewMetrics.totalSold} items sold</p>
                   </div>
-                  <div className="rounded-xl border border-gray-100 dark:border-slate-800 bg-white dark:bg-slate-900 p-3.5 shadow-xs">
-                    <p className="text-xs text-gray-500 dark:text-gray-400 font-medium">Shift Expenses</p>
-                    <p className="text-lg font-bold text-amber-600 dark:text-amber-400 mt-1">
+                  <div className="rounded-xl border border-gray-100 dark:border-slate-800 bg-white dark:bg-slate-900 p-2.5 sm:p-3.5 shadow-xs">
+                    <p className="text-[11px] sm:text-xs text-gray-500 dark:text-gray-400 font-medium">Shift Expenses</p>
+                    <p className="text-base sm:text-lg font-bold text-amber-600 dark:text-amber-400 mt-0.5 sm:mt-1 truncate">
                       ₱{reviewMetrics.shiftExpenses.toLocaleString()}
                     </p>
-                    <p className="text-[10px] text-muted-foreground mt-0.5">Operating deductions</p>
+                    <p className="text-[10px] text-muted-foreground mt-0.5 truncate">Operating deductions</p>
                   </div>
-                  <div className="rounded-xl border border-gray-100 dark:border-slate-800 bg-white dark:bg-slate-900 p-3.5 shadow-xs">
-                    <p className="text-xs text-gray-500 dark:text-gray-400 font-medium">Food Costs (COGS)</p>
-                    <p className="text-lg font-bold text-blue-600 dark:text-blue-400 mt-1">
+                  <div className="rounded-xl border border-gray-100 dark:border-slate-800 bg-white dark:bg-slate-900 p-2.5 sm:p-3.5 shadow-xs">
+                    <p className="text-[11px] sm:text-xs text-gray-500 dark:text-gray-400 font-medium">Food Costs (COGS)</p>
+                    <p className="text-base sm:text-lg font-bold text-blue-600 dark:text-blue-400 mt-0.5 sm:mt-1 truncate">
                       ₱{reviewMetrics.foodCosts.toLocaleString()}
                     </p>
-                    <p className="text-[10px] text-muted-foreground mt-0.5">Cost of sold inventory</p>
+                    <p className="text-[10px] text-muted-foreground mt-0.5 truncate">Cost of sold inventory</p>
                   </div>
-                  <div className="rounded-xl border border-emerald-200 dark:border-emerald-900/40 bg-emerald-50/50 dark:bg-emerald-950/20 p-3.5 shadow-xs">
-                    <div className="flex items-center justify-between">
-                      <p className="text-xs text-emerald-800 dark:text-emerald-300 font-medium">Net Gross Profit</p>
-                      <span className="px-1.5 py-0.5 rounded text-[10px] font-bold bg-emerald-100 text-emerald-800 dark:bg-emerald-900 dark:text-emerald-200">
-                        {reviewMetrics.profitMargin}% margin
+                  <div className="rounded-xl border border-emerald-200 dark:border-emerald-900/40 bg-emerald-50/50 dark:bg-emerald-950/20 p-2.5 sm:p-3.5 shadow-xs">
+                    <div className="flex items-center justify-between gap-1">
+                      <p className="text-[11px] sm:text-xs text-emerald-800 dark:text-emerald-300 font-medium">Net Gross Profit</p>
+                      <span className="px-1.5 py-0.5 rounded text-[9px] sm:text-[10px] font-bold bg-emerald-100 text-emerald-800 dark:bg-emerald-900 dark:text-emerald-200 shrink-0">
+                        {reviewMetrics.profitMargin}%
                       </span>
                     </div>
-                    <p className="text-lg font-bold text-emerald-700 dark:text-emerald-300 mt-1">
+                    <p className="text-base sm:text-lg font-bold text-emerald-700 dark:text-emerald-300 mt-0.5 sm:mt-1 truncate">
                       ₱{reviewMetrics.netProfit.toLocaleString()}
                     </p>
-                    <p className="text-[10px] text-emerald-600/80 dark:text-emerald-400/80 mt-0.5">Reconciled balance</p>
+                    <p className="text-[10px] text-emerald-600/80 dark:text-emerald-400/80 mt-0.5 truncate">Reconciled balance</p>
                   </div>
                 </div>
 
                 {/* Formula Breakdown Banner */}
-                <div className="mt-2 rounded-lg bg-gray-100 dark:bg-slate-800 px-3 py-2 text-xs text-gray-700 dark:text-gray-300 flex flex-wrap items-center justify-between gap-1">
-                  <span className="font-mono">
+                <div className="mt-2 rounded-lg bg-gray-100 dark:bg-slate-800 px-3 py-2 text-xs text-gray-700 dark:text-gray-300 flex flex-col sm:flex-row sm:items-center justify-between gap-1.5 break-words">
+                  <span className="font-mono text-[11px] sm:text-xs leading-relaxed">
                     ₱{reviewMetrics.grossSales.toLocaleString()} (Sales) − ₱{reviewMetrics.shiftExpenses.toLocaleString()} (Expenses) − ₱{reviewMetrics.foodCosts.toLocaleString()} (COGS) = <span className="font-bold text-emerald-600 dark:text-emerald-400">₱{reviewMetrics.netProfit.toLocaleString()}</span>
                   </span>
-                  <span className="text-muted-foreground">
+                  <span className="text-[11px] sm:text-xs text-muted-foreground shrink-0 font-medium">
                     Margin: {reviewMetrics.profitMargin.toFixed(1)}%
                   </span>
                 </div>
@@ -2186,24 +2187,96 @@ export function Dispatch() {
 
               {/* Discrepancy & Reconciliation Match Banner */}
               {reviewMetrics.discrepanciesCount === 0 ? (
-                <div className="rounded-xl border border-green-200 dark:border-green-900/50 bg-green-50 dark:bg-green-950/20 p-3 text-xs text-green-800 dark:text-green-300 flex items-center gap-2">
-                  <CheckCircle className="h-4 w-4 text-green-600 dark:text-green-400 shrink-0" />
-                  <span>Item Reconciliation Match: All dispatched items and return counts reconcile with recorded sales (0 unrecorded variances).</span>
+                <div className="rounded-xl border border-green-200 dark:border-green-900/50 bg-green-50 dark:bg-green-950/20 p-2.5 sm:p-3 text-xs text-green-800 dark:text-green-300 flex items-start sm:items-center gap-2">
+                  <CheckCircle className="h-4 w-4 text-green-600 dark:text-green-400 shrink-0 mt-0.5 sm:mt-0" />
+                  <span className="leading-snug">Item Reconciliation Match: All dispatched items and return counts reconcile with recorded sales (0 unrecorded variances).</span>
                 </div>
               ) : (
-                <div className="rounded-xl border border-amber-200 dark:border-amber-900/50 bg-amber-50 dark:bg-amber-950/20 p-3 text-xs text-amber-800 dark:text-amber-300 flex items-center gap-2">
-                  <AlertTriangle className="h-4 w-4 text-amber-600 dark:text-amber-400 shrink-0" />
-                  <span>Count Discrepancy Flagged: {reviewMetrics.discrepanciesCount} item(s) have variance between physical return count and recorded transactions.</span>
+                <div className="rounded-xl border border-amber-200 dark:border-amber-900/50 bg-amber-50 dark:bg-amber-950/20 p-2.5 sm:p-3 text-xs text-amber-800 dark:text-amber-300 flex items-start sm:items-center gap-2">
+                  <AlertTriangle className="h-4 w-4 text-amber-600 dark:text-amber-400 shrink-0 mt-0.5 sm:mt-0" />
+                  <span className="leading-snug">Count Discrepancy Flagged: {reviewMetrics.discrepanciesCount} item(s) have variance between physical return count and recorded transactions.</span>
                 </div>
               )}
 
-              {/* TC-0037: Side-by-Side Inventory Breakdown Table */}
+              {/* TC-0037: Side-by-Side Inventory Breakdown */}
               <div>
                 <h4 className="text-xs font-bold uppercase tracking-wider text-gray-600 dark:text-gray-400 mb-2">
                   Side-by-Side Item Count & Revenue Breakdown (TC-0037)
                 </h4>
-                <div className="rounded-xl border border-gray-100 dark:border-slate-800 overflow-hidden">
-                  <Table>
+
+                {/* Mobile Item Cards View (< sm) */}
+                <div className="block sm:hidden space-y-2.5">
+                  {selectedReviewDispatch.items.map((item) => {
+                    const outQty = Number(item.quantityOut || 0);
+                    const retQty = Number(item.quantityReturned || 0);
+                    const soldQty = getUsedOrSoldQty(item);
+                    const expected = Number(item.expectedRevenue || outQty * item.unitPrice);
+                    const actual = Number(item.actualRevenue || soldQty * item.unitPrice);
+                    const hasVariance = (item.discrepancy || 0) !== 0;
+
+                    return (
+                      <div key={item.id} className="p-3 rounded-xl border border-gray-100 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-xs space-y-2.5">
+                        <div className="flex items-start justify-between gap-2">
+                          <div>
+                            <p className="font-semibold text-sm text-gray-900 dark:text-white leading-tight">
+                              {item.itemName}
+                            </p>
+                            <p className="text-[11px] text-muted-foreground capitalize mt-0.5">
+                              {item.itemCategory} • ₱{item.unitPrice} per {item.unit}
+                            </p>
+                          </div>
+                          {hasVariance ? (
+                            <Badge variant="outline" className="border-amber-400 text-amber-600 text-[10px] shrink-0">
+                              Variance: ₱{item.discrepancy}
+                            </Badge>
+                          ) : (
+                            <Badge variant="outline" className="border-green-400 text-green-700 dark:text-green-400 text-[10px] shrink-0">
+                              Match
+                            </Badge>
+                          )}
+                        </div>
+
+                        {/* Counts Grid */}
+                        <div className="grid grid-cols-3 gap-1.5 text-center text-xs bg-gray-50 dark:bg-slate-950 p-2 rounded-lg border border-gray-100 dark:border-slate-800/60">
+                          <div>
+                            <p className="text-[10px] text-muted-foreground font-medium">Loaded</p>
+                            <p className="font-semibold text-gray-800 dark:text-gray-200 mt-0.5">
+                              {outQty} {item.unit}
+                            </p>
+                          </div>
+                          <div>
+                            <p className="text-[10px] text-blue-600 dark:text-blue-400 font-medium">Returned</p>
+                            <p className="font-semibold text-blue-600 dark:text-blue-400 mt-0.5">
+                              {retQty} {item.unit}
+                            </p>
+                          </div>
+                          <div>
+                            <p className="text-[10px] text-orange-600 dark:text-orange-400 font-medium">Sold</p>
+                            <p className="font-bold text-orange-600 dark:text-orange-400 mt-0.5">
+                              {soldQty} {item.unit}
+                            </p>
+                          </div>
+                        </div>
+
+                        {/* Revenue Row */}
+                        <div className="flex items-center justify-between text-xs pt-1 border-t border-gray-100 dark:border-slate-800">
+                          <div>
+                            <span className="text-muted-foreground text-[11px]">Expected: </span>
+                            <span className="font-medium text-gray-700 dark:text-gray-300">₱{expected.toLocaleString()}</span>
+                          </div>
+                          <div>
+                            <span className="text-muted-foreground text-[11px]">Actual: </span>
+                            <span className="font-bold text-gray-900 dark:text-white">₱{actual.toLocaleString()}</span>
+                          </div>
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+
+                {/* Desktop & Tablet Table (>= sm) */}
+                <div className="hidden sm:block rounded-xl border border-gray-100 dark:border-slate-800 overflow-x-auto min-w-full">
+                  <Table className="min-w-[620px]">
                     <TableHeader>
                       <TableRow className="bg-gray-50 dark:bg-slate-900">
                         <TableHead className="font-semibold text-gray-700 dark:text-gray-300">Item</TableHead>
@@ -2270,7 +2343,7 @@ export function Dispatch() {
 
               {/* Status or Notification Alert */}
               {reconciliationNotice && (
-                <div className="rounded-xl border border-green-200 dark:border-green-900/50 bg-green-50 dark:bg-green-950/20 p-3 text-xs text-green-800 dark:text-green-300 flex items-center gap-2">
+                <div className="rounded-xl border border-green-200 dark:border-green-900/50 bg-green-50 dark:bg-green-950/20 p-2.5 sm:p-3 text-xs text-green-800 dark:text-green-300 flex items-center gap-2">
                   <CheckCircle className="h-4 w-4 text-green-600 shrink-0" />
                   <span>{reconciliationNotice}</span>
                 </div>
@@ -2279,18 +2352,18 @@ export function Dispatch() {
           )}
 
           {/* Modal Footer (TC-0038) */}
-          <DialogFooter className="flex flex-col-reverse sm:flex-row sm:justify-between items-center gap-2 pt-3 border-t border-gray-100 dark:border-slate-800">
-            <div className="text-xs text-muted-foreground">
+          <DialogFooter className="flex flex-col-reverse sm:flex-row sm:justify-between items-stretch sm:items-center gap-2.5 pt-3 border-t border-gray-100 dark:border-slate-800">
+            <div className="text-[11px] sm:text-xs text-muted-foreground text-center sm:text-left">
               {selectedReviewDispatch?.status === 'reconciled' ? (
                 <span className="inline-flex items-center gap-1.5 text-green-700 dark:text-green-400 font-semibold">
-                  <CheckCircle className="h-4 w-4" /> Shift Reconciled & Locked (Read-Only)
+                  <CheckCircle className="h-4 w-4 shrink-0" /> Shift Reconciled & Locked (Read-Only)
                 </span>
               ) : (
                 <span>Approval will lock shift, reconcile counts, and credit unsold stock back to warehouse inventory.</span>
               )}
             </div>
             <div className="flex items-center gap-2 w-full sm:w-auto">
-              <Button variant="outline" onClick={() => setShowReviewModal(false)} className="flex-1 sm:flex-none">
+              <Button variant="outline" onClick={() => setShowReviewModal(false)} className="flex-1 sm:flex-none h-10">
                 {selectedReviewDispatch?.status === 'reconciled' ? 'Close' : 'Cancel'}
               </Button>
               {selectedReviewDispatch?.status === 'returned' && (
@@ -2298,9 +2371,9 @@ export function Dispatch() {
                   data-testid="btn-approve-close-shift"
                   disabled={reconcilingId === selectedReviewDispatch?.id}
                   onClick={() => selectedReviewDispatch && handleApproveAndCloseShift(selectedReviewDispatch.id)}
-                  className="flex-1 sm:flex-none bg-green-600 hover:bg-green-700 text-white font-semibold"
+                  className="flex-1 sm:flex-none h-10 bg-green-600 hover:bg-green-700 text-white font-semibold"
                 >
-                  <CheckCircle className="h-4 w-4 mr-1.5" />
+                  <CheckCircle className="h-4 w-4 mr-1.5 shrink-0" />
                   {reconcilingId === selectedReviewDispatch?.id ? 'Approving...' : 'Approve & Close Shift'}
                 </Button>
               )}

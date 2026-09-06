@@ -463,14 +463,14 @@ export function Settings() {
               <button
                 key={tab.id}
                 onClick={() => setActiveTab(tab.id)}
-                className={`flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition-all flex-1 lg:flex-none ${
+                className={`flex items-center gap-2 sm:gap-3 px-3 py-2 sm:py-2.5 rounded-xl text-xs sm:text-sm font-medium transition-all shrink-0 lg:shrink lg:flex-none ${
                   activeTab === tab.id
                     ? isDark ? "bg-orange-600 text-orange-50" : "bg-orange-50 text-orange-600"
                     : isDark ? "text-gray-400 hover:bg-slate-800" : "text-gray-500 hover:bg-gray-50"
                 }`}
               >
-                <tab.icon className={`w-4 h-4 flex-shrink-0 ${activeTab === tab.id ? (isDark ? "text-orange-300" : "text-orange-500") : (isDark ? "text-gray-500" : "text-gray-400")}`} />
-                <span className="hidden sm:inline">{tab.label}</span>
+                <tab.icon className={`w-4 h-4 shrink-0 ${activeTab === tab.id ? (isDark ? "text-orange-300" : "text-orange-500") : (isDark ? "text-gray-500" : "text-gray-400")}`} />
+                <span className="whitespace-nowrap">{tab.label}</span>
               </button>
             ))}
 
