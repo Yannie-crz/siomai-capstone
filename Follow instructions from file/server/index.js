@@ -809,7 +809,7 @@ app.get('/api/carts', requireAuth, async (req, res) => {
 
     const { data: allHistory, error: hErr } = await supabase
       .from('location_history')
-      .select('user_id, lat, lng, location, coordinates, quadrant_key, created_at')
+      .select('user_id, lat, lng, location, coordinates, quadrant_key, created_at, sales')
       .in('user_id', vendorIds)
       .order('created_at', { ascending: true })
       .limit(500); // Total limit across all vendors
@@ -825,7 +825,8 @@ app.get('/api/carts', requireAuth, async (req, res) => {
         location: h.location,
         coordinates: h.coordinates,
         quadrantKey: h.quadrant_key,
-        createdAt: h.created_at
+        createdAt: h.created_at,
+        sales: Number(h.sales || 0)
       });
     }
     

@@ -397,7 +397,7 @@ const MultiCartMap = ({
 };
 
 export function LocationMonitoring() {
-  const { locationHistory, addLocation, activeLocation, currentUser, carts, isAdmin, isVendor } = useApp();
+  const { locationHistory, addLocation, activeLocation, currentUser, carts, isAdmin, isVendor, sales } = useApp();
   const [showModal, setShowModal] = useState(false);
   const [liveCoords, setLiveCoords] = useState<{ lat: number; lng: number } | null>(null);
   const [selectedLoc, setSelectedLoc] = useState<typeof locationHistory[0] | null>(null);
@@ -1565,7 +1565,7 @@ export function LocationMonitoring() {
             setSelectedCartForRoute(null);
           }}
           cart={selectedCartForRoute}
-          sales={locationHistory}
+          sales={sales}
         />
       )}
     </div>
