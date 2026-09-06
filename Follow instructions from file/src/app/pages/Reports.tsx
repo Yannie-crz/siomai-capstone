@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, useMemo } from "react";
 import {
   LineChart, Line, BarChart, Bar, XAxis, YAxis, CartesianGrid,
-  Tooltip, ResponsiveContainer, Legend,
+  Tooltip, ResponsiveContainer, Legend, Cell,
 } from "recharts";
 import { FileText, Download, Calendar, TrendingUp, TrendingDown, DollarSign, Printer, ChefHat, Trophy, MapPin, Compass, Loader2, Package, Eye, EyeOff } from "lucide-react";
 import { toast } from "sonner";
@@ -115,6 +115,23 @@ export function Reports() {
       return true;
     }
   });
+  const [showConsumables, setShowConsumables] = useState<boolean>(() => {
+    try {
+      return localStorage.getItem("reports_show_consumables") !== "false";
+    } catch {
+      return true;
+    }
+  });
+
+  const toggleConsumables = () => {
+    setShowConsumables((prev) => {
+      const next = !prev;
+      try {
+        localStorage.setItem("reports_show_consumables", String(next));
+      } catch {}
+      return next;
+    });
+  };
 
   const toggleProductBreakdown = () => {
     setShowProductBreakdown((prev) => {
@@ -304,24 +321,51 @@ export function Reports() {
     : reportType === "weekly" ? liveWeekly
     : liveMonthly;
 
-  const normalizeItemName = (value?: string) => String(value || "").toLowerCase();
-  const consumableByItem = consumablesReport.byItem;
-  const consumablesByDay = consumablesReport.byDay.map((row) => ({
-    ...row,
-    label: new Date(row.date).toLocaleDateString("en-US", { month: "short", day: "numeric" }),
-  }));
-  const cookingOilUsed = consumableByItem
-    .filter((row) => normalizeItemName(row.itemName).includes("cooking oil"))
-    .reduce((sum, row) => sum + Number(row.totalUsed || 0), 0);
-  const lpgUsed = consumableByItem
-    .filter((row) => {
-      const key = normalizeItemName(row.itemName);
-      return key.includes("lpg") || key.includes("gas tank");
-    })
-    .reduce((sum, row) => sum + Number(row.totalUsed || 0), 0);
-  const engineOilUsed = consumableByItem
-    .filter((row) => normalizeItemName(row.itemName).includes("engine oil") || normalizeItemName(row.itemName).includes("motor oil"))
-    .reduce((sum, row) => sum + Number(row.totalUsed || 0), 0);
+  const getConsumableColor = (name: string, index: number) => {
+    const n = (name || "").toLowerCase();
+    if (n.includes("lpg") || n.includes("gas")) return "#f97316";
+    if (n.includes("cooking oil")) return "#10b981";
+    if (n.includes("engine") || n.includes("motor")) return "#6366f1";
+    const colors = ["#06b6d4", "#ec4899", "#8b5cf6", "#14b8a6"];
+    return colors[index % colors.length];
+  };
+
+  const { consumableByItem, consumablesByDay, cookingOilUsed, lpgUsed, engineOilUsed } = useMemo(() => {
+    const normalize = (val?: string) => String(val || "").toLowerCase();
+    const byItem = (consumablesReport.byItem || []).map((item) => ({
+      ...item,
+      totalUsedCost: Number(item.totalUsedCost || 0),
+      totalUsed: Number(item.totalUsed || 0),
+    })).sort((a, b) => b.totalUsedCost - a.totalUsedCost);
+
+    const byDay = (consumablesReport.byDay || []).map((row) => ({
+      ...row,
+      label: new Date(row.date).toLocaleDateString("en-US", { month: "short", day: "numeric" }),
+    }));
+
+    const oil = byItem
+      .filter((row) => normalize(row.itemName).includes("cooking oil"))
+      .reduce((sum, row) => sum + row.totalUsed, 0);
+
+    const lpg = byItem
+      .filter((row) => {
+        const key = normalize(row.itemName);
+        return key.includes("lpg") || key.includes("gas");
+      })
+      .reduce((sum, row) => sum + row.totalUsed, 0);
+
+    const engine = byItem
+      .filter((row) => normalize(row.itemName).includes("engine") || normalize(row.itemName).includes("motor"))
+      .reduce((sum, row) => sum + row.totalUsed, 0);
+
+    return {
+      consumableByItem: byItem,
+      consumablesByDay: byDay,
+      cookingOilUsed: oil,
+      lpgUsed: lpg,
+      engineOilUsed: engine,
+    };
+  }, [consumablesReport]);
 
   const totalSales = chartData.reduce((s, d) => s + d.sales, 0);
   const totalExpenses = chartData.reduce((s, d) => s + (d.expenses || 0), 0);
@@ -1550,10 +1594,53 @@ export function Reports() {
             <h3 className="font-semibold text-gray-800 dark:text-white text-sm">Consumables Report (Returned Dispatches)</h3>
             <p className="text-xs text-gray-400 dark:text-gray-500">Tracks LPG, Cooking Oil, Engine Oil and other fuel consumables after return quantities are recorded</p>
           </div>
-          <span className="text-xs text-gray-400 dark:text-gray-500">{consumablesReport.summary.dispatchCount} dispatches</span>
+          <div className="flex items-center gap-2">
+            <span className="text-xs px-2.5 py-1 rounded-full bg-blue-50 dark:bg-blue-950/40 text-blue-600 dark:text-blue-400 font-semibold border border-blue-200 dark:border-blue-900/50">
+              {consumablesReport.summary.dispatchCount} Dispatches
+            </span>
+            <button
+              type="button"
+              onClick={toggleConsumables}
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-gray-100 dark:bg-slate-800 text-xs font-medium text-gray-600 dark:text-gray-300 hover:bg-gray-200 dark:hover:bg-slate-700 transition-colors"
+              title={showConsumables ? "Hide consumables to reduce system lag" : "View consumables"}
+            >
+              {showConsumables ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
+              <span>{showConsumables ? "Hide Report" : "View Report"}</span>
+            </button>
+          </div>
         </div>
 
-        {consumablesLoading ? (
+        {!showConsumables ? (
+          <div className="p-6 text-center bg-gray-50/60 dark:bg-slate-950/40">
+            <div className="max-w-md mx-auto space-y-3">
+              <p className="text-xs text-gray-500 dark:text-gray-400 font-medium">
+                Consumables charts and record table hidden to optimize performance
+              </p>
+              <div className="flex flex-wrap items-center justify-center gap-2 text-xs">
+                <span className="px-2.5 py-1 rounded-lg bg-white dark:bg-slate-800 border border-gray-200 dark:border-slate-700 font-semibold text-orange-600 dark:text-orange-400">
+                  Total Cost: ₱{Number(consumablesReport.summary.totalUsedCost || 0).toLocaleString()}
+                </span>
+                <span className="px-2.5 py-1 rounded-lg bg-white dark:bg-slate-800 border border-gray-200 dark:border-slate-700 text-gray-600 dark:text-gray-300">
+                  LPG: {lpgUsed}
+                </span>
+                <span className="px-2.5 py-1 rounded-lg bg-white dark:bg-slate-800 border border-gray-200 dark:border-slate-700 text-gray-600 dark:text-gray-300">
+                  Cooking Oil: {cookingOilUsed} L
+                </span>
+                <span className="px-2.5 py-1 rounded-lg bg-white dark:bg-slate-800 border border-gray-200 dark:border-slate-700 text-gray-600 dark:text-gray-300">
+                  Engine Oil: {engineOilUsed} L
+                </span>
+              </div>
+              <button
+                type="button"
+                onClick={toggleConsumables}
+                className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg text-xs font-semibold bg-white dark:bg-slate-800 text-orange-600 dark:text-orange-400 hover:bg-orange-50 dark:hover:bg-slate-700 border border-gray-200 dark:border-slate-700 shadow-xs transition-all"
+              >
+                <Eye className="w-3.5 h-3.5" />
+                <span>View Consumables Report</span>
+              </button>
+            </div>
+          </div>
+        ) : consumablesLoading ? (
           <div className="px-4 py-8 text-sm text-gray-500 dark:text-gray-400">Loading consumables data...</div>
         ) : consumablesError ? (
           <div className="px-4 py-8 text-sm text-red-600">{consumablesError}</div>
@@ -1581,28 +1668,98 @@ export function Reports() {
             </div>
 
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-              <div className="rounded-xl border border-gray-100 dark:border-slate-800 p-3">
-                <p className="text-sm font-semibold text-gray-800 dark:text-white mb-2">Used Cost by Consumable</p>
-                <ResponsiveContainer width="100%" height={220}>
-                  <BarChart data={consumablesReport.byItem.slice(0, 8)}>
-                    <CartesianGrid strokeDasharray="3 3" stroke={isDark ? "#475569" : "#f3f4f6"} />
-                    <XAxis dataKey="itemName" tick={{ fontSize: 10, fill: isDark ? "#9ca3af" : "#9ca3af" }} interval={0} angle={-20} textAnchor="end" height={60} />
-                    <YAxis tick={{ fontSize: 10, fill: isDark ? "#9ca3af" : "#9ca3af" }} tickFormatter={(v) => `₱${Number(v).toLocaleString()}`} />
-                    <Tooltip formatter={(val: any) => [`₱${Number(val).toLocaleString()}`, "Used Cost"]} contentStyle={{ borderRadius: "12px", border: "none", boxShadow: "0 4px 20px rgba(0,0,0,0.1)", fontSize: 12, backgroundColor: isDark ? "#1e293b" : "#ffffff", color: isDark ? "#f1f5f9" : "#1f2937" }} />
-                    <Bar dataKey="totalUsedCost" fill="#f97316" radius={[6, 6, 0, 0]} />
+              {/* Left Column: Horizontal Bar Chart for Consumables */}
+              <div className="rounded-xl border border-gray-100 dark:border-slate-800 p-4 bg-gray-50/50 dark:bg-slate-950/30">
+                <div className="flex items-center justify-between mb-3">
+                  <div>
+                    <p className="text-sm font-semibold text-gray-800 dark:text-white">Used Cost by Consumable</p>
+                    <p className="text-xs text-gray-400 dark:text-gray-500">Expenditure per consumable item</p>
+                  </div>
+                  <span className="text-[11px] text-muted-foreground font-mono bg-white dark:bg-slate-800 px-2 py-0.5 rounded border border-gray-200 dark:border-slate-700">
+                    {consumableByItem.length} Items
+                  </span>
+                </div>
+                <ResponsiveContainer width="100%" height={Math.max(180, Math.min(260, consumableByItem.length * 48))}>
+                  <BarChart
+                    data={consumableByItem.slice(0, 8)}
+                    layout="vertical"
+                    margin={{ top: 5, right: 30, left: 10, bottom: 5 }}
+                  >
+                    <CartesianGrid strokeDasharray="3 3" stroke={isDark ? "#334155" : "#e2e8f0"} horizontal={false} />
+                    <XAxis
+                      type="number"
+                      tick={{ fontSize: 10, fill: isDark ? "#94a3b8" : "#64748b" }}
+                      tickFormatter={(v) => `₱${Number(v).toLocaleString()}`}
+                    />
+                    <YAxis
+                      type="category"
+                      dataKey="itemName"
+                      width={110}
+                      tick={{ fontSize: 11, fill: isDark ? "#cbd5e1" : "#334155" }}
+                      tickFormatter={(v) => v.length > 15 ? `${v.slice(0, 13)}...` : v}
+                    />
+                    <Tooltip
+                      formatter={(val: any) => [`₱${Number(val).toLocaleString()}`, "Used Cost"]}
+                      contentStyle={{
+                        borderRadius: "12px",
+                        border: "none",
+                        boxShadow: "0 4px 20px rgba(0,0,0,0.1)",
+                        fontSize: 12,
+                        backgroundColor: isDark ? "#1e293b" : "#ffffff",
+                        color: isDark ? "#f1f5f9" : "#1f2937",
+                      }}
+                    />
+                    <Bar dataKey="totalUsedCost" radius={[0, 6, 6, 0]} barSize={20}>
+                      {consumableByItem.slice(0, 8).map((entry, index) => (
+                        <Cell key={`cell-${index}`} fill={getConsumableColor(entry.itemName, index)} />
+                      ))}
+                    </Bar>
                   </BarChart>
                 </ResponsiveContainer>
               </div>
 
-              <div className="rounded-xl border border-gray-100 dark:border-slate-800 p-3">
-                <p className="text-sm font-semibold text-gray-800 dark:text-white mb-2">Daily Consumables Cost</p>
-                <ResponsiveContainer width="100%" height={220}>
-                  <LineChart data={consumablesByDay}>
-                    <CartesianGrid strokeDasharray="3 3" stroke={isDark ? "#475569" : "#f3f4f6"} />
-                    <XAxis dataKey="label" tick={{ fontSize: 10, fill: isDark ? "#9ca3af" : "#9ca3af" }} />
-                    <YAxis tick={{ fontSize: 10, fill: isDark ? "#9ca3af" : "#9ca3af" }} tickFormatter={(v) => `₱${Number(v).toLocaleString()}`} />
-                    <Tooltip formatter={(val: any) => [`₱${Number(val).toLocaleString()}`, "Used Cost"]} contentStyle={{ borderRadius: "12px", border: "none", boxShadow: "0 4px 20px rgba(0,0,0,0.1)", fontSize: 12, backgroundColor: isDark ? "#1e293b" : "#ffffff", color: isDark ? "#f1f5f9" : "#1f2937" }} />
-                    <Line type="monotone" dataKey="totalUsedCost" stroke="#2563eb" strokeWidth={2.5} dot={{ fill: "#2563eb", r: 3 }} />
+              {/* Right Column: Daily Consumables Timeline */}
+              <div className="rounded-xl border border-gray-100 dark:border-slate-800 p-4 bg-gray-50/50 dark:bg-slate-950/30">
+                <div className="flex items-center justify-between mb-3">
+                  <div>
+                    <p className="text-sm font-semibold text-gray-800 dark:text-white">Daily Consumables Cost</p>
+                    <p className="text-xs text-gray-400 dark:text-gray-500">Timeline of consumables expenditure</p>
+                  </div>
+                  <span className="text-[11px] text-muted-foreground font-mono bg-white dark:bg-slate-800 px-2 py-0.5 rounded border border-gray-200 dark:border-slate-700">
+                    {consumablesByDay.length} Days
+                  </span>
+                </div>
+                <ResponsiveContainer width="100%" height={Math.max(180, Math.min(260, consumableByItem.length * 48))}>
+                  <LineChart data={consumablesByDay} margin={{ top: 10, right: 25, left: 10, bottom: 5 }}>
+                    <CartesianGrid strokeDasharray="3 3" stroke={isDark ? "#334155" : "#e2e8f0"} />
+                    <XAxis
+                      dataKey="label"
+                      tick={{ fontSize: 10, fill: isDark ? "#94a3b8" : "#64748b" }}
+                      padding={{ left: 25, right: 25 }}
+                    />
+                    <YAxis
+                      tick={{ fontSize: 10, fill: isDark ? "#94a3b8" : "#64748b" }}
+                      tickFormatter={(v) => `₱${Number(v).toLocaleString()}`}
+                    />
+                    <Tooltip
+                      formatter={(val: any) => [`₱${Number(val).toLocaleString()}`, "Used Cost"]}
+                      contentStyle={{
+                        borderRadius: "12px",
+                        border: "none",
+                        boxShadow: "0 4px 20px rgba(0,0,0,0.1)",
+                        fontSize: 12,
+                        backgroundColor: isDark ? "#1e293b" : "#ffffff",
+                        color: isDark ? "#f1f5f9" : "#1f2937",
+                      }}
+                    />
+                    <Line
+                      type="monotone"
+                      dataKey="totalUsedCost"
+                      stroke="#2563eb"
+                      strokeWidth={2.5}
+                      dot={{ fill: "#2563eb", r: 4 }}
+                      activeDot={{ r: 6, fill: "#1d4ed8" }}
+                    />
                   </LineChart>
                 </ResponsiveContainer>
               </div>
