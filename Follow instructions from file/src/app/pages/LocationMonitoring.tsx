@@ -754,6 +754,8 @@ export function LocationMonitoring() {
         return qKey === selectedQuadrantFilter || qCode.toLowerCase() === selectedQuadrantFilter.toLowerCase();
       });
 
+  const deploymentLocations = (locationHistory || []).filter((loc) => loc.recordType !== "sale");
+
   const displayLocationHistory = isAdmin
     ? deploymentLocations.map((loc) => ({
         ...loc,
