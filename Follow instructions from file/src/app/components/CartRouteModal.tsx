@@ -1,33 +1,77 @@
-import React, { useEffect, useRef, useState } from "react";
-import { X, MapPin } from "lucide-react";
+import React, { useEffect, useRef, useState, useMemo } from "react";
+import { X, MapPin, Play, Pause, RotateCcw, Navigation } from "lucide-react";
 
-// This component attempts to dynamically load react-leaflet at runtime.
-// If the package isn't installed, it falls back to an inline SVG preview so the app can build
-// and run without forcing the developer to install leaflet during quick testing.
+// Bacolod City Center (Plaza) fallback coordinate
+const BACOLOD_CENTER: [number, number] = [10.6676, 122.9456];
+
 export default function CartRouteModal({ open, onClose, cart, sales }: any) {
   const [playIndex, setPlayIndex] = useState(0);
   const [playing, setPlaying] = useState(false);
   const [RL, setRL] = useState<any>(null);
   const timerRef = useRef<number | null>(null);
 
+  // Normalize and build route points from historical path + current lastLocation
+  const routePoints = useMemo(() => {
+    const pts: Array<{ lat: number; lng: number; location?: string; createdAt?: string }> = [];
+
+    if (Array.isArray(cart?.path)) {
+      cart.path.forEach((p: any) => {
+        const lat = Number(p.lat);
+        const lng = Number(p.lng);
+        if (Number.isFinite(lat) && Number.isFinite(lng) && lat !== 0 && lng !== 0) {
+          pts.push({
+            lat,
+            lng,
+            location: p.location,
+            createdAt: p.createdAt,
+          });
+        }
+      });
+    }
+
+    // If lastLocation exists and isn't already the last point, append it
+    if (cart?.lastLocation) {
+      const lat = Number(cart.lastLocation.lat);
+      const lng = Number(cart.lastLocation.lng);
+      if (Number.isFinite(lat) && Number.isFinite(lng) && lat !== 0 && lng !== 0) {
+        const isDuplicate = pts.some(
+          (p) => Math.abs(p.lat - lat) < 0.0001 && Math.abs(p.lng - lng) < 0.0001
+        );
+        if (!isDuplicate) {
+          pts.push({
+            lat,
+            lng,
+            location: cart.lastLocation.location,
+            createdAt: cart.lastLocation.updatedAt,
+          });
+        }
+      }
+    }
+
+    return pts;
+  }, [cart]);
+
   useEffect(() => {
     let mounted = true;
-    import("react-leaflet").then((mod) => {
-      if (!mounted) return;
-      setRL(mod);
-      // try loading leaflet css dynamically
-      try {
-        const link = document.createElement('link');
-        link.rel = 'stylesheet';
-        link.href = 'https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.css';
-        document.head.appendChild(link);
-      } catch (e) {
-        // ignore
-      }
-    }).catch(() => {
-      // leave RL null — fallback will render
-    });
-    return () => { mounted = false; };
+    import("react-leaflet")
+      .then((mod) => {
+        if (!mounted) return;
+        setRL(mod);
+        try {
+          const link = document.createElement("link");
+          link.rel = "stylesheet";
+          link.href = "https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.css";
+          document.head.appendChild(link);
+        } catch (e) {
+          // ignore
+        }
+      })
+      .catch(() => {
+        // Fallback to inline SVG preview
+      });
+    return () => {
+      mounted = false;
+    };
   }, []);
 
   useEffect(() => {
@@ -40,128 +84,295 @@ export default function CartRouteModal({ open, onClose, cart, sales }: any) {
     }
   }, [open]);
 
+  // Set default view to show full transitioned route up to the latest point
+  useEffect(() => {
+    setPlayIndex(routePoints.length > 0 ? routePoints.length - 1 : 0);
+    setPlaying(false);
+  }, [cart, routePoints.length]);
+
   useEffect(() => {
     if (!playing) {
-      if (timerRef.current) { window.clearInterval(timerRef.current); timerRef.current = null; }
+      if (timerRef.current) {
+        window.clearInterval(timerRef.current);
+        timerRef.current = null;
+      }
       return;
     }
     timerRef.current = window.setInterval(() => {
       setPlayIndex((i) => {
         const next = i + 1;
-        if (!cart || !cart.path) return i;
-        if (next >= cart.path.length) {
+        if (routePoints.length === 0) return 0;
+        if (next >= routePoints.length) {
           setPlaying(false);
-          return cart.path.length - 1;
+          return routePoints.length - 1;
         }
         return next;
       });
-    }, 800);
-    return () => { if (timerRef.current) { window.clearInterval(timerRef.current); timerRef.current = null; } };
-  }, [playing, cart]);
-
-  useEffect(() => { setPlayIndex(0); setPlaying(false); }, [cart]);
+    }, 900);
+    return () => {
+      if (timerRef.current) {
+        window.clearInterval(timerRef.current);
+        timerRef.current = null;
+      }
+    };
+  }, [playing, routePoints.length]);
 
   if (!open || !cart) return null;
-  const path = cart.path || [];
 
-  // If react-leaflet is available, render a proper map. Otherwise show SVG fallback.
+  const latlngs: [number, number][] = routePoints.map((p) => [p.lat, p.lng]);
+  const center: [number, number] = latlngs.length > 0 ? latlngs[latlngs.length - 1] : BACOLOD_CENTER;
+  const visibleLatLngs = latlngs.slice(0, Math.min(playIndex + 1, latlngs.length));
+
+  const handleTogglePlay = () => {
+    if (!playing && playIndex >= routePoints.length - 1) {
+      setPlayIndex(0);
+      setPlaying(true);
+    } else {
+      setPlaying(!playing);
+    }
+  };
+
+  const handleReset = () => {
+    setPlaying(false);
+    setPlayIndex(routePoints.length > 0 ? routePoints.length - 1 : 0);
+  };
+
+  // If react-leaflet is available, render interactive Leaflet map
   if (RL) {
     const MapContainer = RL.MapContainer;
     const TileLayer = RL.TileLayer;
     const CircleMarker = RL.CircleMarker;
+    const Polyline = RL.Polyline;
+    const Tooltip = RL.Tooltip;
     const useMap = RL.useMap;
 
-    function FitBounds({ path }: any) {
+    function FitBounds({ coords }: { coords: [number, number][] }) {
       const map = useMap();
       useEffect(() => {
-        const validLatLngs = (path || [])
-          .map((p: any) => [Number(p.lat), Number(p.lng)])
-          .filter(([lat, lng]: number[]) => Number.isFinite(lat) && Number.isFinite(lng));
-
-        const resizeTimer = window.setTimeout(() => {
+        const timer = window.setTimeout(() => {
           map.invalidateSize();
-          if (validLatLngs.length > 0) {
-            map.fitBounds(validLatLngs, { padding: [20, 20] });
+          if (!coords || coords.length === 0) {
+            map.setView(BACOLOD_CENTER, 15);
+          } else if (coords.length === 1) {
+            // Single location point: center tightly at street zoom (zoom 16)
+            map.setView(coords[0], 16);
+          } else {
+            // Multiple transition points: tightly fit bounding box with maxZoom constraint
+            map.fitBounds(coords, { padding: [45, 45], maxZoom: 16 });
           }
-        }, 50);
+        }, 120);
 
-        return () => window.clearTimeout(resizeTimer);
-      }, [map, path]);
+        return () => window.clearTimeout(timer);
+      }, [map, coords]);
       return null;
     }
 
-    const latlngs = path
-      .map((p: any) => [Number(p.lat), Number(p.lng)])
-      .filter(([lat, lng]: number[]) => Number.isFinite(lat) && Number.isFinite(lng));
-    const center = latlngs[latlngs.length - 1] || [14.6565, 121.0322];
-    const visibleLatLngs = latlngs.slice(0, Math.min(playIndex + 1, latlngs.length));
-
     return (
       <div className="fixed inset-0 z-60 flex items-center justify-center p-4">
-        <div className="absolute inset-0 bg-black/40" onClick={onClose} />
-        <div className="bg-white dark:bg-slate-900 rounded-2xl shadow-2xl w-full max-w-4xl z-70 overflow-hidden">
-          <div className="flex items-center justify-between px-4 py-3 border-b border-gray-100 dark:border-slate-800">
+        <div className="absolute inset-0 bg-black/40 backdrop-blur-xs" onClick={onClose} />
+        <div className="bg-white dark:bg-slate-900 rounded-2xl shadow-2xl w-full max-w-4xl z-70 overflow-hidden border border-gray-100 dark:border-slate-800">
+          {/* Header */}
+          <div className="flex items-center justify-between px-5 py-3.5 border-b border-gray-100 dark:border-slate-800">
             <div className="flex items-center gap-3">
-              <MapPin className="w-5 h-5 text-orange-500" />
+              <div className="w-9 h-9 rounded-xl bg-orange-50 dark:bg-slate-800 flex items-center justify-center text-orange-500">
+                <Navigation className="w-5 h-5" />
+              </div>
               <div>
-                <p className="font-semibold text-gray-800 dark:text-white">{cart.vendorName}</p>
-                <p className="text-xs text-gray-400 dark:text-gray-500">{cart.email}</p>
+                <p className="font-semibold text-gray-800 dark:text-white">
+                  {cart.assignedCartName || `Cart ${cart.assignedCartId || ''}`} · {cart.vendorName || "Vendor"}
+                </p>
+                <p className="text-xs text-gray-400 dark:text-gray-500">
+                  {cart.email} · {routePoints.length} transition waypoint{routePoints.length === 1 ? '' : 's'}
+                </p>
               </div>
             </div>
-            <button onClick={onClose} className="p-2 rounded-lg hover:bg-gray-50 dark:hover:bg-slate-800 dark:bg-slate-950">
-              <X className="w-4 h-4 text-gray-500 dark:text-gray-400 dark:text-gray-500" />
+            <button
+              onClick={onClose}
+              className="p-2 rounded-lg hover:bg-gray-100 dark:hover:bg-slate-800 transition-colors"
+            >
+              <X className="w-4 h-4 text-gray-500 dark:text-gray-400" />
             </button>
           </div>
 
+          {/* Map Container */}
           <div className="p-4">
-            <div className="rounded-lg overflow-hidden border border-gray-100 dark:border-slate-800">
-              <MapContainer key={cart.id || cart.vendorId || 'route-map'} style={{ height: 320, width: '100%' }} center={center} zoom={13} scrollWheelZoom={false}>
-                <TileLayer url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png" />
-                <FitBounds path={path} />
-                {visibleLatLngs.map((ll: any, i: number) => (
-                  <CircleMarker key={i} center={ll} radius={i === playIndex ? 7 : 4} pathOptions={{ color: i === playIndex ? '#10b981' : '#f97316' }} />
+            <div className="rounded-xl overflow-hidden border border-gray-200 dark:border-slate-750 shadow-inner relative">
+              <MapContainer
+                key={`${cart.id || cart.vendorId}-${latlngs.length}`}
+                style={{ height: 340, width: "100%" }}
+                center={center}
+                zoom={latlngs.length === 1 ? 16 : 15}
+                scrollWheelZoom={true}
+              >
+                <TileLayer
+                  attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
+                  url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
+                />
+                <FitBounds coords={latlngs} />
+
+                {/* Transition Trail Polyline */}
+                {visibleLatLngs.length > 1 && (
+                  <Polyline
+                    positions={visibleLatLngs}
+                    pathOptions={{
+                      color: "#ea580c",
+                      weight: 4,
+                      opacity: 0.85,
+                      dashArray: "8, 8",
+                      lineCap: "round",
+                      lineJoin: "round",
+                    }}
+                  />
+                )}
+
+                {/* Starting Origin Marker */}
+                {visibleLatLngs.length > 1 && (
+                  <CircleMarker
+                    center={visibleLatLngs[0]}
+                    radius={6}
+                    pathOptions={{
+                      color: "#2563eb",
+                      fillColor: "#60a5fa",
+                      fillOpacity: 0.9,
+                      weight: 2,
+                    }}
+                  >
+                    <Tooltip direction="top" offset={[0, -6]}>
+                      <span className="text-xs font-semibold">Start: {routePoints[0]?.location || "Origin"}</span>
+                    </Tooltip>
+                  </CircleMarker>
+                )}
+
+                {/* Intermediate Transit Waypoints */}
+                {visibleLatLngs.slice(1, -1).map((ll, i) => (
+                  <CircleMarker
+                    key={i}
+                    center={ll}
+                    radius={4}
+                    pathOptions={{
+                      color: "#f97316",
+                      fillColor: "#fb923c",
+                      fillOpacity: 0.85,
+                      weight: 1.5,
+                    }}
+                  >
+                    <Tooltip direction="top" offset={[0, -4]}>
+                      <span className="text-xs">Waypoint #{i + 2}: {routePoints[i + 1]?.location || `${ll[0].toFixed(4)}, ${ll[1].toFixed(4)}`}</span>
+                    </Tooltip>
+                  </CircleMarker>
                 ))}
+
+                {/* Active / Current Destination Marker */}
+                {visibleLatLngs.length > 0 && (
+                  <CircleMarker
+                    center={visibleLatLngs[visibleLatLngs.length - 1]}
+                    radius={8}
+                    pathOptions={{
+                      color: "#059669",
+                      fillColor: "#10b981",
+                      fillOpacity: 1,
+                      weight: 2.5,
+                    }}
+                  >
+                    <Tooltip permanent direction="top" offset={[0, -8]}>
+                      <span className="font-semibold text-xs text-emerald-800">
+                        {visibleLatLngs.length === 1 ? "Current Location: " : "Latest Position: "}
+                        {routePoints[visibleLatLngs.length - 1]?.location || `${visibleLatLngs[visibleLatLngs.length - 1][0].toFixed(4)}, ${visibleLatLngs[visibleLatLngs.length - 1][1].toFixed(4)}`}
+                      </span>
+                    </Tooltip>
+                  </CircleMarker>
+                )}
               </MapContainer>
             </div>
 
-            <div className="mt-3 flex items-center gap-3">
-              <button onClick={() => { setPlaying(!playing); }} className="px-3 py-2 rounded-xl bg-orange-500 text-white text-sm">
-                {playing ? 'Pause' : 'Play Dots'}
+            {/* Playback Controls & Status */}
+            <div className="mt-3 flex flex-wrap items-center gap-3">
+              <button
+                onClick={handleTogglePlay}
+                className="px-3.5 py-1.5 rounded-xl bg-orange-500 hover:bg-orange-600 text-white text-xs font-medium inline-flex items-center gap-1.5 transition-colors shadow-sm"
+              >
+                {playing ? <Pause className="w-3.5 h-3.5" /> : <Play className="w-3.5 h-3.5" />}
+                {playing ? "Pause" : playIndex >= routePoints.length - 1 ? "Replay Transition" : "Play Trail"}
               </button>
-              <div className="text-sm text-gray-600 dark:text-gray-400 dark:text-gray-500">Point {Math.min(playIndex+1, path.length)} / {path.length}</div>
-              <div className="ml-auto text-xs text-gray-500 dark:text-gray-400 dark:text-gray-500">Last: {cart.lastLocation?.updatedAt ? new Date(cart.lastLocation.updatedAt).toLocaleString() : (path.length ? new Date(path[path.length-1].createdAt).toLocaleString() : '—')}</div>
+              <button
+                onClick={handleReset}
+                className="px-3 py-1.5 rounded-xl bg-gray-100 hover:bg-gray-200 dark:bg-slate-800 dark:hover:bg-slate-750 text-gray-700 dark:text-gray-300 text-xs font-medium inline-flex items-center gap-1 transition-colors"
+              >
+                <RotateCcw className="w-3.5 h-3.5" />
+                Show Full Route
+              </button>
+              <div className="text-xs text-gray-500 dark:text-gray-400">
+                Waypoint {Math.min(playIndex + 1, routePoints.length)} of {routePoints.length || 1}
+              </div>
+              <div className="ml-auto text-xs text-gray-400 dark:text-gray-500">
+                Last GPS:{" "}
+                {cart.lastLocation?.updatedAt
+                  ? new Date(cart.lastLocation.updatedAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+                  : routePoints.length > 0 && routePoints[routePoints.length - 1].createdAt
+                  ? new Date(routePoints[routePoints.length - 1].createdAt!).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+                  : "Active"}
+              </div>
             </div>
 
-            <div className="mt-4 grid grid-cols-2 gap-3">
-              <div>
-                <p className="text-sm font-semibold text-gray-800 dark:text-white">Path Points</p>
-                <p className="text-xs text-gray-400 dark:text-gray-500">{path.length} points recorded</p>
-                <div className="mt-2 max-h-40 overflow-y-auto divide-y divide-gray-50">
-                  {path.map((p: any, i: number) => (
-                    <div key={i} className="py-2 text-xs text-gray-700 dark:text-gray-300 flex items-center justify-between">
-                      <div>
-                        <p className="font-medium">{p.location ?? `${Number(p.lat).toFixed(4)}, ${Number(p.lng).toFixed(4)}`}</p>
-                        <p className="text-xs text-gray-400 dark:text-gray-500">{p.createdAt ? new Date(p.createdAt).toLocaleString() : ''}</p>
+            {/* Data Grid: Transition Waypoints & Sales History */}
+            <div className="mt-4 grid grid-cols-1 md:grid-cols-2 gap-3">
+              <div className="bg-gray-50 dark:bg-slate-950 p-3 rounded-xl border border-gray-100 dark:border-slate-800">
+                <p className="text-xs font-semibold text-gray-800 dark:text-white uppercase tracking-wider">
+                  Transition Waypoints
+                </p>
+                <p className="text-[11px] text-gray-400 dark:text-gray-500 mb-2">
+                  {routePoints.length} logged coordinate positions
+                </p>
+                <div className="max-h-36 overflow-y-auto divide-y divide-gray-100 dark:divide-slate-850 pr-1">
+                  {routePoints.length === 0 ? (
+                    <div className="py-4 text-center text-xs text-gray-400">No transition waypoints recorded yet.</div>
+                  ) : (
+                    routePoints.map((p, i) => (
+                      <div
+                        key={i}
+                        className={`py-1.5 text-xs flex items-center justify-between transition-colors ${
+                          i === playIndex ? "text-orange-600 dark:text-orange-400 font-semibold" : "text-gray-700 dark:text-gray-300"
+                        }`}
+                      >
+                        <div className="truncate mr-2">
+                          <p className="truncate font-medium">{p.location || `${p.lat.toFixed(4)}°N, ${p.lng.toFixed(4)}°E`}</p>
+                          <p className="text-[10px] text-gray-400">
+                            {p.createdAt ? new Date(p.createdAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : "Ping"}
+                          </p>
+                        </div>
+                        <span className="text-[10px] px-1.5 py-0.5 rounded bg-gray-200 dark:bg-slate-800 text-gray-600 dark:text-gray-400">
+                          #{i + 1}
+                        </span>
                       </div>
-                      <div className="text-gray-500 dark:text-gray-400 dark:text-gray-500">#{i + 1}</div>
-                    </div>
-                  ))}
+                    ))
+                  )}
                 </div>
               </div>
 
-              <div>
-                <p className="text-sm font-semibold text-gray-800 dark:text-white">Recent Transactions</p>
-                <p className="text-xs text-gray-400 dark:text-gray-500">Vendor's latest sales</p>
-                <div className="mt-2 max-h-40 overflow-y-auto divide-y divide-gray-50">
-                  {(sales || []).filter((s: any) => s.userId === cart.vendorId).slice(0, 12).map((s: any) => (
-                    <div key={s.id} className="py-2 text-xs">
-                      <div className="flex justify-between">
-                        <div className="text-gray-700 dark:text-gray-300">{s.product} × {s.quantity}</div>
-                        <div className="text-green-600">₱{s.total}</div>
-                      </div>
-                      <div className="text-gray-400 dark:text-gray-500 text-[11px]">{new Date(s.date).toLocaleString()}</div>
-                    </div>
-                  ))}
+              <div className="bg-gray-50 dark:bg-slate-950 p-3 rounded-xl border border-gray-100 dark:border-slate-800">
+                <p className="text-xs font-semibold text-gray-800 dark:text-white uppercase tracking-wider">
+                  Sales Along Route
+                </p>
+                <p className="text-[11px] text-gray-400 dark:text-gray-500 mb-2">
+                  Vendor sales during active shift
+                </p>
+                <div className="max-h-36 overflow-y-auto divide-y divide-gray-100 dark:divide-slate-850 pr-1">
+                  {((sales || []).filter((s: any) => s.userId === cart.vendorId).slice(0, 12)).length === 0 ? (
+                    <div className="py-4 text-center text-xs text-gray-400">No transactions recorded for this shift.</div>
+                  ) : (
+                    (sales || [])
+                      .filter((s: any) => s.userId === cart.vendorId)
+                      .slice(0, 12)
+                      .map((s: any) => (
+                        <div key={s.id} className="py-1.5 text-xs flex items-center justify-between">
+                          <div>
+                            <span className="font-medium text-gray-700 dark:text-gray-300">{s.product} × {s.quantity}</span>
+                            <p className="text-[10px] text-gray-400">{new Date(s.date).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</p>
+                          </div>
+                          <span className="font-semibold text-emerald-600">₱{Number(s.total).toLocaleString()}</span>
+                        </div>
+                      ))
+                  )}
                 </div>
               </div>
             </div>
@@ -171,30 +382,31 @@ export default function CartRouteModal({ open, onClose, cart, sales }: any) {
     );
   }
 
-  // Fallback SVG preview if react-leaflet isn't installed
-  const coords = path.map((p: any) => ({ lat: Number(p.lat), lng: Number(p.lng), t: p.createdAt }));
+  // Fallback SVG preview centered on Bacolod territory if react-leaflet is unavailable
+  const coords = routePoints.map((p) => ({ lat: p.lat, lng: p.lng, t: p.createdAt }));
   let minLat = 90, maxLat = -90, minLng = 180, maxLng = -180;
-  coords.forEach((c: any) => {
+  coords.forEach((c) => {
     if (c.lat < minLat) minLat = c.lat;
     if (c.lat > maxLat) maxLat = c.lat;
     if (c.lng < minLng) minLng = c.lng;
     if (c.lng > maxLng) maxLng = c.lng;
   });
   if (coords.length === 0) {
-    minLat = 14.65; maxLat = 14.66; minLng = 121.03; maxLng = 121.04;
+    minLat = 10.66; maxLat = 10.68; minLng = 122.94; maxLng = 122.96;
   }
   const toXY = (lat: number, lng: number) => {
     const w = 560, h = 260;
-    const x = ((lng - minLng) / (maxLng - minLng || 1)) * (w - 20) + 10;
-    const y = (1 - (lat - minLat) / (maxLat - minLat || 1)) * (h - 20) + 10;
+    const x = ((lng - minLng) / (maxLng - minLng || 0.001)) * (w - 40) + 20;
+    const y = (1 - (lat - minLat) / (maxLat - minLat || 0.001)) * (h - 40) + 20;
     return { x, y };
   };
-  const points = coords.map((c: any) => toXY(c.lat, c.lng));
+  const points = coords.map((c) => toXY(c.lat, c.lng));
+  const svgPolyline = points.map((p) => `${p.x},${p.y}`).join(" ");
 
   return (
     <div className="fixed inset-0 z-60 flex items-center justify-center p-4">
       <div className="absolute inset-0 bg-black/40" onClick={onClose} />
-      <div className="bg-white dark:bg-slate-900 rounded-2xl shadow-2xl w-full max-w-3xl z-70 overflow-hidden">
+      <div className="bg-white dark:bg-slate-900 rounded-2xl shadow-2xl w-full max-w-3xl z-70 overflow-hidden border border-gray-100 dark:border-slate-800">
         <div className="flex items-center justify-between px-4 py-3 border-b border-gray-100 dark:border-slate-800">
           <div className="flex items-center gap-3">
             <MapPin className="w-5 h-5 text-orange-500" />
@@ -203,53 +415,34 @@ export default function CartRouteModal({ open, onClose, cart, sales }: any) {
               <p className="text-xs text-gray-400 dark:text-gray-500">{cart.email}</p>
             </div>
           </div>
-          <button onClick={onClose} className="p-2 rounded-lg hover:bg-gray-50 dark:hover:bg-slate-800 dark:bg-slate-950">
-            <X className="w-4 h-4 text-gray-500 dark:text-gray-400 dark:text-gray-500" />
+          <button onClick={onClose} className="p-2 rounded-lg hover:bg-gray-50 dark:hover:bg-slate-800">
+            <X className="w-4 h-4 text-gray-500 dark:text-gray-400" />
           </button>
         </div>
 
         <div className="p-4">
-          <div className="rounded-lg overflow-hidden border border-gray-100 dark:border-slate-800">
-            <svg width="100%" height="260" viewBox={`0 0 560 260`} xmlns="http://www.w3.org/2000/svg">
-              <rect x="0" y="0" width="560" height="260" fill="#f8fafc" />
-              {points.map((p: any, i: number) => (
-                <circle key={i} cx={p.x} cy={p.y} r={i === 0 || i === points.length - 1 ? 5 : 3} fill={i === points.length - 1 ? '#10b981' : '#f97316'} />
+          <div className="rounded-lg overflow-hidden border border-gray-100 dark:border-slate-800 bg-slate-50 dark:bg-slate-950 p-2">
+            <svg width="100%" height="260" viewBox="0 0 560 260" xmlns="http://www.w3.org/2000/svg">
+              <rect x="0" y="0" width="560" height="260" fill="transparent" />
+              {points.length > 1 && (
+                <polyline
+                  points={svgPolyline}
+                  fill="none"
+                  stroke="#ea580c"
+                  strokeWidth="3"
+                  strokeDasharray="6,6"
+                />
+              )}
+              {points.map((p, i) => (
+                <circle
+                  key={i}
+                  cx={p.x}
+                  cy={p.y}
+                  r={i === points.length - 1 ? 6 : 4}
+                  fill={i === points.length - 1 ? "#10b981" : i === 0 ? "#2563eb" : "#f97316"}
+                />
               ))}
             </svg>
-          </div>
-
-          <div className="mt-3 grid grid-cols-2 gap-3">
-            <div>
-              <p className="text-sm font-semibold text-gray-800 dark:text-white">Path Points</p>
-              <p className="text-xs text-gray-400 dark:text-gray-500">{path.length} points recorded</p>
-              <div className="mt-2 max-h-36 overflow-y-auto divide-y divide-gray-50">
-                {path.map((p: any, i: number) => (
-                  <div key={i} className="py-2 text-xs text-gray-700 dark:text-gray-300 flex items-center justify-between">
-                    <div>
-                      <p className="font-medium">{p.location ?? `${Number(p.lat).toFixed(4)}, ${Number(p.lng).toFixed(4)}`}</p>
-                      <p className="text-xs text-gray-400 dark:text-gray-500">{p.createdAt ? new Date(p.createdAt).toLocaleString() : ''}</p>
-                    </div>
-                    <div className="text-gray-500 dark:text-gray-400 dark:text-gray-500">#{i + 1}</div>
-                  </div>
-                ))}
-              </div>
-            </div>
-
-            <div>
-              <p className="text-sm font-semibold text-gray-800 dark:text-white">Recent Transactions</p>
-              <p className="text-xs text-gray-400 dark:text-gray-500">Vendor's latest sales</p>
-              <div className="mt-2 max-h-36 overflow-y-auto divide-y divide-gray-50">
-                {(sales || []).filter((s: any) => s.userId === cart.vendorId).slice(0, 12).map((s: any) => (
-                  <div key={s.id} className="py-2 text-xs">
-                    <div className="flex justify-between">
-                      <div className="text-gray-700 dark:text-gray-300">{s.product} × {s.quantity}</div>
-                      <div className="text-green-600">₱{s.total}</div>
-                    </div>
-                    <div className="text-gray-400 dark:text-gray-500 text-[11px]">{new Date(s.date).toLocaleString()}</div>
-                  </div>
-                ))}
-              </div>
-            </div>
           </div>
         </div>
       </div>
