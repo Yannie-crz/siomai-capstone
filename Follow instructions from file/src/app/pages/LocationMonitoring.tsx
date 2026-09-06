@@ -1,7 +1,7 @@
 import { useState, useEffect, useRef, useCallback } from "react";
 import { MapPin, Navigation, Clock, Plus, X, ExternalLink, Grid3X3, AlertTriangle } from "lucide-react";
 import { useApp } from "../context/AppContext";
-import { CART_ONLINE_THRESHOLD_MINUTES, getCartLastSeen, isCartOnline } from "../data/cartStatus";
+import { CART_ONLINE_THRESHOLD_MINUTES, getCartLastSeen, isCartOnline, getCartRelativeTime } from "../data/cartStatus";
 import { getQuadrantKey, getQuadrantBounds, GRID_CONFIG, getQuadrantLabel, resolveLocationName } from "../utils/quadrant";
 // Using real data from Supabase only - no mock data fallback
 
@@ -805,6 +805,12 @@ export function LocationMonitoring() {
                 const quadrantLabel = cartLoc ? getQuadrantLabelWithCoords(cartLoc.quadrantKey, cartLoc.lat, cartLoc.lng) : "Unknown";
                 const hasAssignedCart = Boolean(cart.assignedCartId);
                 const cartLabel = cart.assignedCartName || (cart.assignedCartId ? `Cart ${cart.assignedCartId}` : "Cart Unassigned");
+                const relTime = getCartRelativeTime(lastSeen);
+                const statusLabel = online
+                  ? (relTime ? `Active / ${relTime}` : "Active / Online")
+                  : !hasAssignedCart
+                    ? "Unassigned"
+                    : (relTime ? `Offline / ${relTime}` : "Offline");
                 const locName = getDisplayLocationName(cartLoc);
                 return (
                   <div key={cart.vendorId} className="px-4 py-3 flex flex-col sm:flex-row sm:items-start sm:justify-between gap-2">
@@ -840,7 +846,7 @@ export function LocationMonitoring() {
                       }`}
                     >
                       <div className={`w-1.5 h-1.5 rounded-full ${online ? "bg-green-500 animate-pulse" : !hasAssignedCart ? "bg-blue-400" : "bg-gray-400"}`} />
-                      {online ? "Online" : !hasAssignedCart ? "Unassigned" : "Offline"}
+                      {statusLabel}
                     </span>
                   </div>
                 );

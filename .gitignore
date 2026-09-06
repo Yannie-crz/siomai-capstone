@@ -16,6 +16,7 @@ Follow instructions from file/server/test/
 /run_whitebox_tests.js
 /test_domain*.js
 run_whitebox_tests.js
+run_whitebox_tests.cjs
 test_domain1_security.js
 test_domain2_logic.js
 test_domain3_system.js
