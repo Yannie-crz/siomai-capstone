@@ -3,7 +3,7 @@ import {
   LineChart, Line, BarChart, Bar, XAxis, YAxis, CartesianGrid,
   Tooltip, ResponsiveContainer, Legend,
 } from "recharts";
-import { FileText, Download, Calendar, TrendingUp, TrendingDown, DollarSign, Printer, ChefHat, Trophy, MapPin, Compass, Loader2, Package } from "lucide-react";
+import { FileText, Download, Calendar, TrendingUp, TrendingDown, DollarSign, Printer, ChefHat, Trophy, MapPin, Compass, Loader2, Package, Eye, EyeOff } from "lucide-react";
 import { toast } from "sonner";
 import jsPDF from "jspdf";
 import autoTable from "jspdf-autotable";
@@ -93,6 +93,59 @@ export function Reports() {
     return (localStorage.getItem("bcd_mobile_view") as "cards" | "table") || "cards";
   });
 
+  // Performance toggles for heavy reports and historical tables
+  const [showProductBreakdown, setShowProductBreakdown] = useState<boolean>(() => {
+    try {
+      return localStorage.getItem("reports_show_product_breakdown") !== "false";
+    } catch {
+      return true;
+    }
+  });
+  const [showReportCharts, setShowReportCharts] = useState<boolean>(() => {
+    try {
+      return localStorage.getItem("reports_show_charts") !== "false";
+    } catch {
+      return true;
+    }
+  });
+  const [showDetailedTable, setShowDetailedTable] = useState<boolean>(() => {
+    try {
+      return localStorage.getItem("reports_show_detailed_table") !== "false";
+    } catch {
+      return true;
+    }
+  });
+
+  const toggleProductBreakdown = () => {
+    setShowProductBreakdown((prev) => {
+      const next = !prev;
+      try {
+        localStorage.setItem("reports_show_product_breakdown", String(next));
+      } catch {}
+      return next;
+    });
+  };
+
+  const toggleReportCharts = () => {
+    setShowReportCharts((prev) => {
+      const next = !prev;
+      try {
+        localStorage.setItem("reports_show_charts", String(next));
+      } catch {}
+      return next;
+    });
+  };
+
+  const toggleDetailedTable = () => {
+    setShowDetailedTable((prev) => {
+      const next = !prev;
+      try {
+        localStorage.setItem("reports_show_detailed_table", String(next));
+      } catch {}
+      return next;
+    });
+  };
+
   useEffect(() => {
     if (!isAdmin) return;
     fetch(`${API_BASE}/api/users`, { credentials: "include" })
@@ -165,71 +218,86 @@ export function Reports() {
 
   if (!isAdmin) return <AccessDenied pageName="Reports" />;
 
-  const cleanSales = sales.filter((s) => {
-    const product = String(s.product || "").trim();
-    const date = s.date ? new Date(s.date).getTime() : NaN;
-    return Boolean(product) && Number.isFinite(date) && Number.isFinite(Number(s.total)) && Number(s.total) >= 0;
-  });
-  const cleanExpenses = expenses.filter((e) => {
-    const date = e.date ? new Date(e.date).getTime() : NaN;
-    return Number.isFinite(date) && Number.isFinite(Number(e.amount)) && Number(e.amount) >= 0;
-  });
+  const cleanSales = useMemo(() => {
+    return sales.filter((s) => {
+      const product = String(s.product || "").trim();
+      const date = s.date ? new Date(s.date).getTime() : NaN;
+      return Boolean(product) && Number.isFinite(date) && Number.isFinite(Number(s.total)) && Number(s.total) >= 0;
+    });
+  }, [sales]);
+
+  const cleanExpenses = useMemo(() => {
+    return expenses.filter((e) => {
+      const date = e.date ? new Date(e.date).getTime() : NaN;
+      return Number.isFinite(date) && Number.isFinite(Number(e.amount)) && Number(e.amount) >= 0;
+    });
+  }, [expenses]);
 
   // Build daily aggregates from real sales/expenses data (last 10 days)
   const getLabel = (d: Date) => d.toLocaleDateString("en-US", { month: "short", day: "numeric" });
   const days = 10;
-  const dayMapSales: Record<string, number> = {};
-  const dayMapExpenses: Record<string, number> = {};
-  cleanSales.forEach((s) => {
-    const key = s.date.split('T')[0];  // Extract date-only key
-    dayMapSales[key] = (dayMapSales[key] || 0) + s.total;
-  });
-  cleanExpenses.forEach((e) => {
-    const key = e.date.split('T')[0];  // Extract date-only key
-    dayMapExpenses[key] = (dayMapExpenses[key] || 0) + e.amount;
-  });
-  const today = new Date();
-  const enrichedDailyData = Array.from({ length: days }).map((_, i) => {
-    const d = new Date();
-    d.setDate(today.getDate() - (days - 1 - i));
-    const key = d.toISOString().split("T")[0];
-    return { date: getLabel(d), sales: Math.round(dayMapSales[key] || 0), expenses: Math.round(dayMapExpenses[key] || 0), label: getLabel(d) };
-  });
-  const liveDaily = enrichedDailyData;
+  const today = useMemo(() => new Date(), []);
+
+  const { dayMapSales, dayMapExpenses, liveDaily } = useMemo(() => {
+    const sMap: Record<string, number> = {};
+    const eMap: Record<string, number> = {};
+    for (let i = 0; i < cleanSales.length; i++) {
+      const key = cleanSales[i].date.split('T')[0];
+      sMap[key] = (sMap[key] || 0) + cleanSales[i].total;
+    }
+    for (let i = 0; i < cleanExpenses.length; i++) {
+      const key = cleanExpenses[i].date.split('T')[0];
+      eMap[key] = (eMap[key] || 0) + cleanExpenses[i].amount;
+    }
+    const curDate = new Date();
+    const enriched = Array.from({ length: days }).map((_, i) => {
+      const d = new Date(curDate);
+      d.setDate(curDate.getDate() - (days - 1 - i));
+      const key = d.toISOString().split("T")[0];
+      return { date: getLabel(d), sales: Math.round(sMap[key] || 0), expenses: Math.round(eMap[key] || 0), label: getLabel(d) };
+    });
+    return { dayMapSales: sMap, dayMapExpenses: eMap, liveDaily: enriched };
+  }, [cleanSales, cleanExpenses]);
 
   // Generate live weekly data from last 4 weeks of sales/expenses
-  const liveWeekly = Array.from({ length: 4 }).map((_, weekIdx) => {
-    let weekSales = 0;
-    let weekExpenses = 0;
-    for (let dayOffset = 0; dayOffset < 7; dayOffset++) {
-      const d = new Date();
-      d.setDate(today.getDate() - (3 - weekIdx) * 7 - dayOffset);
-      const key = d.toISOString().split("T")[0];
-      weekSales += dayMapSales[key] || 0;
-      weekExpenses += dayMapExpenses[key] || 0;
-    }
-    return { week: `Week ${weekIdx + 1}`, sales: Math.round(weekSales), expenses: Math.round(weekExpenses), label: `Week ${weekIdx + 1}` };
-  });
+  const liveWeekly = useMemo(() => {
+    const curDate = new Date();
+    return Array.from({ length: 4 }).map((_, weekIdx) => {
+      let weekSales = 0;
+      let weekExpenses = 0;
+      for (let dayOffset = 0; dayOffset < 7; dayOffset++) {
+        const d = new Date(curDate);
+        d.setDate(curDate.getDate() - (3 - weekIdx) * 7 - dayOffset);
+        const key = d.toISOString().split("T")[0];
+        weekSales += dayMapSales[key] || 0;
+        weekExpenses += dayMapExpenses[key] || 0;
+      }
+      return { week: `Week ${weekIdx + 1}`, sales: Math.round(weekSales), expenses: Math.round(weekExpenses), label: `Week ${weekIdx + 1}` };
+    });
+  }, [dayMapSales, dayMapExpenses]);
 
   // Generate live monthly data from last 6 months (optimized: group once)
-  const monthlyMapSales: Record<string, number> = {};
-  const monthlyMapExpenses: Record<string, number> = {};
-  cleanSales.forEach((s) => {
-    const sDate = new Date(s.date);
-    const monthKey = `${sDate.getFullYear()}-${String(sDate.getMonth() + 1).padStart(2, '0')}`;
-    monthlyMapSales[monthKey] = (monthlyMapSales[monthKey] || 0) + s.total;
-  });
-  cleanExpenses.forEach((e) => {
-    const eDate = new Date(e.date);
-    const monthKey = `${eDate.getFullYear()}-${String(eDate.getMonth() + 1).padStart(2, '0')}`;
-    monthlyMapExpenses[monthKey] = (monthlyMapExpenses[monthKey] || 0) + e.amount;
-  });
-  const liveMonthly = Array.from({ length: 6 }).map((_, monthIdx) => {
-    const targetMonth = new Date(today.getFullYear(), today.getMonth() - (5 - monthIdx), 1);
-    const monthLabel = targetMonth.toLocaleDateString("en-US", { month: "short" });
-    const monthKey = `${targetMonth.getFullYear()}-${String(targetMonth.getMonth() + 1).padStart(2, '0')}`;
-    return { month: monthLabel, sales: Math.round(monthlyMapSales[monthKey] || 0), expenses: Math.round(monthlyMapExpenses[monthKey] || 0), label: monthLabel };
-  });
+  const liveMonthly = useMemo(() => {
+    const monthlyMapSales: Record<string, number> = {};
+    const monthlyMapExpenses: Record<string, number> = {};
+    for (let i = 0; i < cleanSales.length; i++) {
+      const sDate = new Date(cleanSales[i].date);
+      const monthKey = `${sDate.getFullYear()}-${String(sDate.getMonth() + 1).padStart(2, '0')}`;
+      monthlyMapSales[monthKey] = (monthlyMapSales[monthKey] || 0) + cleanSales[i].total;
+    }
+    for (let i = 0; i < cleanExpenses.length; i++) {
+      const eDate = new Date(cleanExpenses[i].date);
+      const monthKey = `${eDate.getFullYear()}-${String(eDate.getMonth() + 1).padStart(2, '0')}`;
+      monthlyMapExpenses[monthKey] = (monthlyMapExpenses[monthKey] || 0) + cleanExpenses[i].amount;
+    }
+    const curDate = new Date();
+    return Array.from({ length: 6 }).map((_, monthIdx) => {
+      const targetMonth = new Date(curDate.getFullYear(), curDate.getMonth() - (5 - monthIdx), 1);
+      const monthLabel = targetMonth.toLocaleDateString("en-US", { month: "short" });
+      const monthKey = `${targetMonth.getFullYear()}-${String(targetMonth.getMonth() + 1).padStart(2, '0')}`;
+      return { month: monthLabel, sales: Math.round(monthlyMapSales[monthKey] || 0), expenses: Math.round(monthlyMapExpenses[monthKey] || 0), label: monthLabel };
+    });
+  }, [cleanSales, cleanExpenses]);
 
   const chartData =
     reportType === "daily" ? liveDaily
@@ -423,13 +491,14 @@ export function Reports() {
   }, [cleanSales, inventory]);
 
   // Forecasting: compare last 7 days vs previous 7 days
-  const forecastMeta = (() => {
+  const forecastMeta = useMemo(() => {
+    const curDate = new Date();
     const last7 = Array.from({ length: 7 }).map((_, i) => {
-      const d = new Date(); d.setDate(today.getDate() - i);
+      const d = new Date(curDate); d.setDate(curDate.getDate() - i);
       return dayMapSales[d.toISOString().split('T')[0]] || 0;
     }).reduce((a, b) => a + b, 0);
     const prev7 = Array.from({ length: 7 }).map((_, i) => {
-      const d = new Date(); d.setDate(today.getDate() - 7 - i);
+      const d = new Date(curDate); d.setDate(curDate.getDate() - 7 - i);
       return dayMapSales[d.toISOString().split('T')[0]] || 0;
     }).reduce((a, b) => a + b, 0);
     const avgLast7 = last7 / 7;
@@ -451,7 +520,7 @@ export function Reports() {
       nextForecast = avgLast7;
     }
     return { outcome, recommendation, growthPct, last7, prev7, avgLast7, nextForecast };
-  })();
+  }, [dayMapSales]);
 
   // Print function — Opens a dedicated, clean printable view
   const handlePrint = () => {
@@ -1079,44 +1148,76 @@ export function Reports() {
         </div>
       </div>
 
-      {/* Charts */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
-        <div className="bg-white dark:bg-slate-900 rounded-2xl p-5 shadow-sm dark:shadow-slate-950 border border-gray-100 dark:border-slate-800">
-          <h3 className="font-semibold text-gray-800 dark:text-white mb-1 capitalize">{reportType} Sales vs Expenses</h3>
-          <p className="text-xs text-gray-400 dark:text-gray-500 mb-4">Revenue and cost comparison</p>
-          <ResponsiveContainer width="100%" height={220}>
-            <BarChart data={chartData}>
-              <CartesianGrid strokeDasharray="3 3" stroke={isDark ? "#475569" : "#f3f4f6"} />
-              <XAxis dataKey="label" tick={{ fontSize: 10, fill: isDark ? "#9ca3af" : "#9ca3af" }} />
-              <YAxis tick={{ fontSize: 10, fill: isDark ? "#9ca3af" : "#9ca3af" }} tickFormatter={(v) => `₱${(v / 1000).toFixed(0)}k`} />
-              <Tooltip
-                contentStyle={{ borderRadius: "12px", border: "none", boxShadow: "0 4px 20px rgba(0,0,0,0.1)", fontSize: 12, backgroundColor: isDark ? "#1e293b" : "#ffffff", color: isDark ? "#f1f5f9" : "#1f2937" }}
-                formatter={(val, name) => [`₱${Number(val).toLocaleString()}`, name === "sales" ? "Sales" : "Expenses"]}
-              />
-              <Legend iconType="circle" iconSize={8} wrapperStyle={{ fontSize: 11, color: isDark ? "#d1d5db" : "#000000" }} />
-              <Bar dataKey="sales" fill="#f97316" radius={[6, 6, 0, 0]} name="sales" />
-              <Bar dataKey="expenses" fill="#ef4444" radius={[6, 6, 0, 0]} name="expenses" />
-            </BarChart>
-          </ResponsiveContainer>
+      {/* Charts Header with Hide/View Toggle */}
+      <div className="flex items-center justify-between">
+        <div>
+          <h3 className="font-semibold text-gray-800 dark:text-white text-sm">Visual Trends & Profit Analysis</h3>
+          <p className="text-xs text-gray-400 dark:text-gray-500">Revenue, cost comparison, and net profit over time</p>
         </div>
-
-        <div className="bg-white dark:bg-slate-900 rounded-2xl p-5 shadow-sm dark:shadow-slate-950 border border-gray-100 dark:border-slate-800">
-          <h3 className="font-semibold text-gray-800 dark:text-white mb-1">Profit Trend</h3>
-          <p className="text-xs text-gray-400 dark:text-gray-500 mb-4">Net profit over time</p>
-          <ResponsiveContainer width="100%" height={220}>
-            <LineChart data={chartData.map((d) => ({ ...d, profit: d.sales - (d.expenses || 0) }))}>
-              <CartesianGrid strokeDasharray="3 3" stroke={isDark ? "#475569" : "#f3f4f6"} />
-              <XAxis dataKey="label" tick={{ fontSize: 10, fill: isDark ? "#9ca3af" : "#9ca3af" }} />
-              <YAxis tick={{ fontSize: 10, fill: isDark ? "#9ca3af" : "#9ca3af" }} tickFormatter={(v) => `₱${(v / 1000).toFixed(0)}k`} />
-              <Tooltip
-                contentStyle={{ borderRadius: "12px", border: "none", boxShadow: "0 4px 20px rgba(0,0,0,0.1)", fontSize: 12, backgroundColor: isDark ? "#1e293b" : "#ffffff", color: isDark ? "#f1f5f9" : "#1f2937" }}
-                formatter={(val) => [`₱${Number(val).toLocaleString()}`, "Net Profit"]}
-              />
-              <Line type="monotone" dataKey="profit" stroke="#22c55e" strokeWidth={2.5} dot={{ fill: "#22c55e", r: 4 }} />
-            </LineChart>
-          </ResponsiveContainer>
-        </div>
+        <button
+          type="button"
+          onClick={toggleReportCharts}
+          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-gray-100 dark:bg-slate-800 text-xs font-medium text-gray-600 dark:text-gray-300 hover:bg-gray-200 dark:hover:bg-slate-700 transition-colors"
+          title={showReportCharts ? "Hide charts to reduce system lag" : "View charts"}
+        >
+          {showReportCharts ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
+          <span>{showReportCharts ? "Hide Charts" : "View Charts"}</span>
+        </button>
       </div>
+
+      {showReportCharts ? (
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
+          <div className="bg-white dark:bg-slate-900 rounded-2xl p-5 shadow-sm dark:shadow-slate-950 border border-gray-100 dark:border-slate-800">
+            <h3 className="font-semibold text-gray-800 dark:text-white mb-1 capitalize">{reportType} Sales vs Expenses</h3>
+            <p className="text-xs text-gray-400 dark:text-gray-500 mb-4">Revenue and cost comparison</p>
+            <ResponsiveContainer width="100%" height={220}>
+              <BarChart data={chartData}>
+                <CartesianGrid strokeDasharray="3 3" stroke={isDark ? "#475569" : "#f3f4f6"} />
+                <XAxis dataKey="label" tick={{ fontSize: 10, fill: isDark ? "#9ca3af" : "#9ca3af" }} />
+                <YAxis tick={{ fontSize: 10, fill: isDark ? "#9ca3af" : "#9ca3af" }} tickFormatter={(v) => `₱${(v / 1000).toFixed(0)}k`} />
+                <Tooltip
+                  contentStyle={{ borderRadius: "12px", border: "none", boxShadow: "0 4px 20px rgba(0,0,0,0.1)", fontSize: 12, backgroundColor: isDark ? "#1e293b" : "#ffffff", color: isDark ? "#f1f5f9" : "#1f2937" }}
+                  formatter={(val, name) => [`₱${Number(val).toLocaleString()}`, name === "sales" ? "Sales" : "Expenses"]}
+                />
+                <Legend iconType="circle" iconSize={8} wrapperStyle={{ fontSize: 11, color: isDark ? "#d1d5db" : "#000000" }} />
+                <Bar dataKey="sales" fill="#f97316" radius={[6, 6, 0, 0]} name="sales" />
+                <Bar dataKey="expenses" fill="#ef4444" radius={[6, 6, 0, 0]} name="expenses" />
+              </BarChart>
+            </ResponsiveContainer>
+          </div>
+
+          <div className="bg-white dark:bg-slate-900 rounded-2xl p-5 shadow-sm dark:shadow-slate-950 border border-gray-100 dark:border-slate-800">
+            <h3 className="font-semibold text-gray-800 dark:text-white mb-1">Profit Trend</h3>
+            <p className="text-xs text-gray-400 dark:text-gray-500 mb-4">Net profit over time</p>
+            <ResponsiveContainer width="100%" height={220}>
+              <LineChart data={chartData.map((d) => ({ ...d, profit: d.sales - (d.expenses || 0) }))}>
+                <CartesianGrid strokeDasharray="3 3" stroke={isDark ? "#475569" : "#f3f4f6"} />
+                <XAxis dataKey="label" tick={{ fontSize: 10, fill: isDark ? "#9ca3af" : "#9ca3af" }} />
+                <YAxis tick={{ fontSize: 10, fill: isDark ? "#9ca3af" : "#9ca3af" }} tickFormatter={(v) => `₱${(v / 1000).toFixed(0)}k`} />
+                <Tooltip
+                  contentStyle={{ borderRadius: "12px", border: "none", boxShadow: "0 4px 20px rgba(0,0,0,0.1)", fontSize: 12, backgroundColor: isDark ? "#1e293b" : "#ffffff", color: isDark ? "#f1f5f9" : "#1f2937" }}
+                  formatter={(val) => [`₱${Number(val).toLocaleString()}`, "Net Profit"]}
+                />
+                <Line type="monotone" dataKey="profit" stroke="#22c55e" strokeWidth={2.5} dot={{ fill: "#22c55e", r: 4 }} />
+              </LineChart>
+            </ResponsiveContainer>
+          </div>
+        </div>
+      ) : (
+        <div className="p-4 rounded-2xl bg-gray-50/70 dark:bg-slate-950/40 border border-dashed border-gray-200 dark:border-slate-800 text-center">
+          <p className="text-xs text-gray-500 dark:text-gray-400 mb-2 font-medium">
+            Visual sales and profit trend charts hidden to conserve browser memory
+          </p>
+          <button
+            type="button"
+            onClick={toggleReportCharts}
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-white dark:bg-slate-800 text-orange-600 dark:text-orange-400 hover:bg-orange-50 dark:hover:bg-slate-700 border border-gray-200 dark:border-slate-700 shadow-xs transition-all"
+          >
+            <Eye className="w-3.5 h-3.5" />
+            <span>View Charts</span>
+          </button>
+        </div>
+      )}
 
       {/* Product Sales & Performance Breakdown Table (TC-0045, TC-0050) */}
       <div className="bg-white dark:bg-slate-900 rounded-2xl shadow-sm dark:shadow-slate-950 border border-gray-100 dark:border-slate-800 overflow-hidden">
@@ -1132,12 +1233,40 @@ export function Reports() {
               </p>
             </div>
           </div>
-          <span className="text-xs px-2.5 py-1 rounded-full bg-orange-50 dark:bg-orange-950/40 text-orange-600 dark:text-orange-400 font-semibold border border-orange-200 dark:border-orange-900/50">
-            {productSalesBreakdown.length} Products Tracked
-          </span>
+          <div className="flex items-center gap-2">
+            <span className="text-xs px-2.5 py-1 rounded-full bg-orange-50 dark:bg-orange-950/40 text-orange-600 dark:text-orange-400 font-semibold border border-orange-200 dark:border-orange-900/50">
+              {productSalesBreakdown.length} Products Tracked
+            </span>
+            <button
+              type="button"
+              onClick={toggleProductBreakdown}
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-gray-100 dark:bg-slate-800 text-xs font-medium text-gray-600 dark:text-gray-300 hover:bg-gray-200 dark:hover:bg-slate-700 transition-colors"
+              title={showProductBreakdown ? "Hide product table to prevent system lag" : "View product table"}
+            >
+              {showProductBreakdown ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
+              <span>{showProductBreakdown ? "Hide Table" : "View Table"}</span>
+            </button>
+          </div>
         </div>
 
-        {productSalesBreakdown.length === 0 ? (
+        {!showProductBreakdown ? (
+          <div className="flex flex-col items-center justify-center py-8 px-4 text-center bg-gray-50/60 dark:bg-slate-950/40">
+            <p className="text-xs text-gray-500 dark:text-gray-400 mb-1 font-medium">
+              Product sales breakdown table hidden to optimize performance across all {productSalesBreakdown.length} products
+            </p>
+            <p className="text-[11px] text-gray-400 dark:text-gray-500 mb-3">
+              Historical units sold and order totals remain aggregated in memory
+            </p>
+            <button
+              type="button"
+              onClick={toggleProductBreakdown}
+              className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg text-xs font-semibold bg-white dark:bg-slate-800 text-orange-600 dark:text-orange-400 hover:bg-orange-50 dark:hover:bg-slate-700 border border-gray-200 dark:border-slate-700 shadow-xs transition-all"
+            >
+              <Eye className="w-3.5 h-3.5" />
+              <span>View Product Sales Table</span>
+            </button>
+          </div>
+        ) : productSalesBreakdown.length === 0 ? (
           <div className="px-4 py-8 text-center text-sm text-gray-400 dark:text-gray-500">
             No product sales data recorded yet for this period.
           </div>
@@ -1532,13 +1661,42 @@ export function Reports() {
               <p className="text-xs text-gray-400 dark:text-gray-500">Generated {new Date().toLocaleDateString("en-PH")}</p>
             </div>
           </div>
-          <span className="text-xs text-gray-400 dark:text-gray-500">{chartData.length} records</span>
+          <div className="flex items-center gap-2">
+            <span className="text-xs text-gray-400 dark:text-gray-500">{chartData.length} records</span>
+            <button
+              type="button"
+              onClick={toggleDetailedTable}
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-gray-100 dark:bg-slate-800 text-xs font-medium text-gray-600 dark:text-gray-300 hover:bg-gray-200 dark:hover:bg-slate-700 transition-colors"
+              title={showDetailedTable ? "Hide detailed records table to prevent lag" : "View records"}
+            >
+              {showDetailedTable ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
+              <span>{showDetailedTable ? "Hide Table" : "View Table"}</span>
+            </button>
+          </div>
         </div>
-        {chartData.length === 0 && mobileView === "cards" && (
+        {!showDetailedTable ? (
+          <div className="flex flex-col items-center justify-center py-8 px-4 text-center bg-gray-50/60 dark:bg-slate-950/40">
+            <p className="text-xs text-gray-500 dark:text-gray-400 mb-1 font-medium">
+              Detailed transaction records table hidden to optimize performance
+            </p>
+            <p className="text-[11px] text-gray-400 dark:text-gray-500 mb-3">
+              {chartData.length} periodic summary rows aggregated and available
+            </p>
+            <button
+              type="button"
+              onClick={toggleDetailedTable}
+              className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg text-xs font-semibold bg-white dark:bg-slate-800 text-orange-600 dark:text-orange-400 hover:bg-orange-50 dark:hover:bg-slate-700 border border-gray-200 dark:border-slate-700 shadow-xs transition-all"
+            >
+              <Eye className="w-3.5 h-3.5" />
+              <span>View Report Details Table</span>
+            </button>
+          </div>
+        ) : chartData.length === 0 && mobileView === "cards" ? (
           <div className="md:hidden px-4 py-8 text-center text-sm text-gray-400 dark:text-gray-500">
             No report data available yet.
           </div>
-        )}
+        ) : (
+          <>
         {chartData.length > 0 && (
           <div className={mobileView === "cards" ? "md:hidden p-4 space-y-3" : "hidden"}>
             {chartData.map((row, idx) => {
@@ -1658,6 +1816,8 @@ export function Reports() {
             </tfoot>
           </table>
         </div>
+        </>
+        )}
 
         <div className={`px-4 py-4 ${isDark ? 'bg-slate-800 border-slate-700' : 'bg-blue-50 border-blue-100'} border-t`}>
           <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">

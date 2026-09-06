@@ -5,7 +5,7 @@ import {
 } from "recharts";
 import {
   ShoppingBag, Receipt, TrendingUp, AlertTriangle,
-  ArrowUp, ArrowDown, Clock, ShoppingCart, Zap, MapPin, Eye,
+  ArrowUp, ArrowDown, Clock, ShoppingCart, Zap, MapPin, Eye, EyeOff,
 } from "lucide-react";
 import CartRouteModal from "../components/CartRouteModal";
 import { useApp } from "../context/AppContext";
@@ -57,6 +57,59 @@ export function Dashboard() {
   const [isDark, setIsDark] = useState(false);
   const [showAnalyticsFormulas, setShowAnalyticsFormulas] = useState(false);
 
+  // Performance toggles for heavy visual charts
+  const [showSkuPie, setShowSkuPie] = useState<boolean>(() => {
+    try {
+      return localStorage.getItem("dashboard_show_sku_pie") !== "false";
+    } catch {
+      return true;
+    }
+  });
+  const [showSalesTrend, setShowSalesTrend] = useState<boolean>(() => {
+    try {
+      return localStorage.getItem("dashboard_show_sales_trend") !== "false";
+    } catch {
+      return true;
+    }
+  });
+  const [showBestSelling, setShowBestSelling] = useState<boolean>(() => {
+    try {
+      return localStorage.getItem("dashboard_show_best_selling") !== "false";
+    } catch {
+      return true;
+    }
+  });
+
+  const toggleSkuPie = () => {
+    setShowSkuPie((prev) => {
+      const next = !prev;
+      try {
+        localStorage.setItem("dashboard_show_sku_pie", String(next));
+      } catch {}
+      return next;
+    });
+  };
+
+  const toggleSalesTrend = () => {
+    setShowSalesTrend((prev) => {
+      const next = !prev;
+      try {
+        localStorage.setItem("dashboard_show_sales_trend", String(next));
+      } catch {}
+      return next;
+    });
+  };
+
+  const toggleBestSelling = () => {
+    setShowBestSelling((prev) => {
+      const next = !prev;
+      try {
+        localStorage.setItem("dashboard_show_best_selling", String(next));
+      } catch {}
+      return next;
+    });
+  };
+
   useEffect(() => {
     const darkMode = localStorage.getItem('darkMode') === 'true';
     setIsDark(darkMode);
@@ -75,75 +128,115 @@ export function Dashboard() {
     return `${year}-${month}-${day}`;
   };
 
+  const today = useMemo(() => new Date(), []);
+  const todayStr = useMemo(() => formatDateKey(today), [today]);
+
   const netProfit = todaySales - todayExpenses;
-  const yesterday = new Date(); yesterday.setDate(yesterday.getDate() - 1);
-  const yesterdayStr = formatDateKey(yesterday);
-  const yesterdaySales = sales.filter((s) => s.date.split('T')[0] === yesterdayStr).reduce((sum, s) => sum + s.total, 0);
+  const yesterdayStr = useMemo(() => {
+    const yesterday = new Date();
+    yesterday.setDate(yesterday.getDate() - 1);
+    return formatDateKey(yesterday);
+  }, []);
+
+  const yesterdaySales = useMemo(() => {
+    return sales
+      .filter((s) => dateOnly(s.date) === yesterdayStr)
+      .reduce((sum, s) => sum + s.total, 0);
+  }, [sales, yesterdayStr]);
+
   const salesTrendPercent = yesterdaySales > 0 ? Math.round(((todaySales - yesterdaySales) / yesterdaySales) * 100) : 0;
   const salesTrend = Math.abs(salesTrendPercent);
   const isSalesUp = salesTrendPercent >= 0;
 
   // Prefer app-wide notifications (socket-driven) for Recent Activity. Fallback to local aggregation.
-  const recentActivity = (notifications && notifications.length > 0)
-    ? notifications.slice(0, 8).map((n) => ({
+  const recentActivity = useMemo(() => {
+    if (notifications && notifications.length > 0) {
+      return notifications.slice(0, 8).map((n) => ({
         id: n.id,
         type: (n.type === 'location' || n.type === 'inventory') ? 'alert' : (n.type === 'sales' ? 'sale' : 'info'),
         text: n.text,
         amount: n.type === 'sales' ? '' : '',
         time: n.time ? new Date(n.time).toLocaleString() : 'Now',
         positive: n.type === 'sales',
-      }))
-    : [
-        ...todayTransactions.slice(0, 5).map((t) => ({
-          id: `sale-${t.id}`,
-          type: "sale" as const,
-          text: `${t.product} — ${t.quantity} pcs sold`,
-          amount: `+₱${t.total}`,
-          time: "Today",
-          positive: true,
-        })),
-        ...lowStockItems.slice(0, 3).map((item) => ({
-          id: `stock-${item.id}`,
-          type: "alert" as const,
-          text: `${item.name} is running low`,
-          amount: `${item.currentStock} left`,
-          time: "Alert",
-          positive: false,
-        })),
-      ].slice(0, 8);
+      }));
+    }
+    return [
+      ...todayTransactions.slice(0, 5).map((t) => ({
+        id: `sale-${t.id}`,
+        type: "sale" as const,
+        text: `${t.product} — ${t.quantity} pcs sold`,
+        amount: `+₱${t.total}`,
+        time: "Today",
+        positive: true,
+      })),
+      ...lowStockItems.slice(0, 3).map((item) => ({
+        id: `stock-${item.id}`,
+        type: "alert" as const,
+        text: `${item.name} is running low`,
+        amount: `${item.currentStock} left`,
+        time: "Alert",
+        positive: false,
+      })),
+    ].slice(0, 8);
+  }, [notifications, todayTransactions, lowStockItems]);
 
-  const salesAgg: Record<string, number> = {};
-  sales.forEach((s) => {
-    const day = dateOnly(s.date);
-    if (!day) return;
-    salesAgg[day] = (salesAgg[day] || 0) + s.total;
-  });
-  const today = new Date();
-  const lastDates = Array.from({ length: 10 }).map((_, i) => {
-    const d = new Date(today);
-    d.setDate(today.getDate() - (9 - i));
-    return formatDateKey(d);
-  });
-  const liveChartData = lastDates.map((d) => ({
-    date: new Date(`${d}T00:00:00`).toLocaleDateString('en-US',{month:'short',day:'numeric'}),
-    sales: salesAgg[d] || 0,
-  }));
+  const { salesAgg, liveChartData } = useMemo(() => {
+    const agg: Record<string, number> = {};
+    for (let i = 0; i < sales.length; i++) {
+      const day = dateOnly(sales[i].date);
+      if (day) {
+        agg[day] = (agg[day] || 0) + sales[i].total;
+      }
+    }
+    const curDate = new Date();
+    const lastDates = Array.from({ length: 10 }).map((_, i) => {
+      const d = new Date(curDate);
+      d.setDate(curDate.getDate() - (9 - i));
+      return formatDateKey(d);
+    });
+    const chart = lastDates.map((d) => ({
+      date: new Date(`${d}T00:00:00`).toLocaleDateString('en-US', { month: 'short', day: 'numeric' }),
+      sales: agg[d] || 0,
+    }));
+    return { salesAgg: agg, liveChartData: chart };
+  }, [sales]);
 
-  const productSales: Record<string, number> = {};
-  sales.forEach((s) => {
-    productSales[s.product] = (productSales[s.product] || 0) + s.quantity;
-  });
-  const liveBestSelling = Object.entries(productSales)
-    .sort((a, b) => b[1] - a[1])
-    .slice(0, 5)
-    .map(([product, sold]) => ({ product, sold }));
+  const { productSales, liveBestSelling, productPieData } = useMemo(() => {
+    const pSales: Record<string, number> = {};
+    for (let i = 0; i < sales.length; i++) {
+      const p = sales[i].product;
+      if (p) {
+        pSales[p] = (pSales[p] || 0) + sales[i].quantity;
+      }
+    }
+    const bestSelling = Object.entries(pSales)
+      .sort((a, b) => b[1] - a[1])
+      .slice(0, 5)
+      .map(([product, sold]) => ({ product, sold }));
+
+    const totalProductQty = Object.values(pSales).reduce((sum, q) => sum + q, 0) || 1;
+    const productPalette = ["#f97316", "#ef4444", "#10b981", "#3b82f6", "#8b5cf6", "#ec4899", "#f59e0b"];
+    const pie = Object.entries(pSales)
+      .sort((a, b) => b[1] - a[1])
+      .slice(0, 6)
+      .map(([name, value], idx) => {
+        const percentage = ((value / totalProductQty) * 100).toFixed(1);
+        return {
+          name,
+          value,
+          percentage: `${percentage}%`,
+          color: productPalette[idx % productPalette.length],
+        };
+      });
+
+    return { productSales: pSales, liveBestSelling: bestSelling, productPieData: pie };
+  }, [sales]);
 
   const [modalOpen, setModalOpen] = useState(false);
   const [selectedCart, setSelectedCart] = useState<any | null>(null);
   const [pieView, setPieView] = useState<"sku" | "expenses">("sku");
   const [dateRange, setDateRange] = useState<"today" | "7days" | "30days">("today");
 
-  const todayStr = formatDateKey(today);
   const getDaysAgoStr = (days: number) => {
     const d = new Date(today);
     d.setDate(today.getDate() - (days - 1));
@@ -178,34 +271,20 @@ export function Dashboard() {
   const periodExpenses = filteredExpensesTxns.reduce((sum, e) => sum + e.amount, 0);
   const periodNetProfit = periodSales - periodExpenses;
 
-  // Product Popularity / SKU Share Pie Chart (TC-0070)
-  const totalProductQty = Object.values(productSales).reduce((sum, q) => sum + q, 0) || 1;
-  const productPalette = ["#f97316", "#ef4444", "#10b981", "#3b82f6", "#8b5cf6", "#ec4899", "#f59e0b"];
-  const productPieData = Object.entries(productSales)
-    .sort((a, b) => b[1] - a[1])
-    .slice(0, 6)
-    .map(([name, value], idx) => {
-      const percentage = ((value / totalProductQty) * 100).toFixed(1);
-      return {
-        name,
-        value,
-        percentage: `${percentage}%`,
-        color: productPalette[idx % productPalette.length],
-      };
-    });
-
-  const expensesByCategory: Record<string, number> = {};
-  const currentMonthKey = formatDateKey(today).slice(0, 7);
-  expenses
-    .filter((e) => dateOnly(e.date).startsWith(currentMonthKey))
-    .forEach((e) => { expensesByCategory[e.category] = (expensesByCategory[e.category] || 0) + e.amount; });
-  const colorPalette = ["#f97316", "#ef4444", "#10b981", "#3b82f6", "#a78bfa"];
-  const expensePieData = Object.entries(expensesByCategory).map(([name, value], idx) => ({
-    name,
-    value,
-    percentage: `₱${value.toLocaleString()}`,
-    color: colorPalette[idx % colorPalette.length],
-  }));
+  const expensePieData = useMemo(() => {
+    const expensesByCategory: Record<string, number> = {};
+    const currentMonthKey = formatDateKey(new Date()).slice(0, 7);
+    expenses
+      .filter((e) => dateOnly(e.date).startsWith(currentMonthKey))
+      .forEach((e) => { expensesByCategory[e.category] = (expensesByCategory[e.category] || 0) + e.amount; });
+    const colorPalette = ["#f97316", "#ef4444", "#10b981", "#3b82f6", "#a78bfa"];
+    return Object.entries(expensesByCategory).map(([name, value], idx) => ({
+      name,
+      value,
+      percentage: `₱${value.toLocaleString()}`,
+      color: colorPalette[idx % colorPalette.length],
+    }));
+  }, [expenses]);
   return (
     <div className="p-4 sm:p-6 space-y-6">
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
@@ -443,12 +522,40 @@ export function Dashboard() {
                   <h3 className="font-semibold text-gray-800 dark:text-white">Daily Sales Trend</h3>
                   <p className="text-xs text-gray-400">Last 10 calendar days</p>
                 </div>
-                <div className="flex items-center gap-1.5 text-xs text-orange-500 font-medium bg-orange-50 px-2.5 py-1 rounded-full">
-                  <Zap className="w-3 h-3" />
-                  Live
+                <div className="flex items-center gap-2">
+                  <div className="flex items-center gap-1.5 text-xs text-orange-500 font-medium bg-orange-50 dark:bg-orange-950/40 px-2.5 py-1 rounded-full border border-orange-200/60 dark:border-orange-900/50">
+                    <Zap className="w-3 h-3" />
+                    Live
+                  </div>
+                  <button
+                    type="button"
+                    onClick={toggleSalesTrend}
+                    className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-gray-100 dark:bg-slate-800 text-xs font-medium text-gray-600 dark:text-gray-300 hover:bg-gray-200 dark:hover:bg-slate-700 transition-colors"
+                    title={showSalesTrend ? "Hide chart to reduce system lag" : "View chart"}
+                  >
+                    {showSalesTrend ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
+                    <span>{showSalesTrend ? "Hide" : "View"}</span>
+                  </button>
                 </div>
               </div>
-              {liveChartData.length === 0 ? (
+              {!showSalesTrend ? (
+                <div className="flex flex-col items-center justify-center py-10 px-4 text-center rounded-xl bg-gray-50/70 dark:bg-slate-950/40 border border-dashed border-gray-200 dark:border-slate-800">
+                  <p className="text-xs text-gray-500 dark:text-gray-400 mb-1 font-medium">
+                    Sales trend line graph hidden to optimize rendering performance
+                  </p>
+                  <p className="text-[11px] text-gray-400 dark:text-gray-500 mb-3">
+                    Aggregates {sales.length} total sales records across the past 10 operating days
+                  </p>
+                  <button
+                    type="button"
+                    onClick={toggleSalesTrend}
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-white dark:bg-slate-800 text-orange-600 dark:text-orange-400 hover:bg-orange-50 dark:hover:bg-slate-700 border border-gray-200 dark:border-slate-700 shadow-xs transition-all"
+                  >
+                    <Eye className="w-3.5 h-3.5" />
+                    <span>View Sales Trend Chart</span>
+                  </button>
+                </div>
+              ) : liveChartData.length === 0 ? (
                 <div className="flex items-center justify-center h-[200px] text-gray-400 text-sm">
                   No sales data yet. Record sales to see trends.
                 </div>
@@ -486,32 +593,63 @@ export function Dashboard() {
                     {pieView === "sku" ? "Volume share (% per SKU)" : "Current month costs"}
                   </p>
                 </div>
-                <div className="flex items-center bg-gray-100 dark:bg-slate-800 p-1 rounded-xl text-xs">
+                <div className="flex items-center gap-2">
+                  <div className="flex items-center bg-gray-100 dark:bg-slate-800 p-1 rounded-xl text-xs">
+                    <button
+                      type="button"
+                      onClick={() => setPieView("sku")}
+                      className={`px-2.5 py-1 rounded-lg font-medium transition-all ${
+                        pieView === "sku"
+                          ? "bg-white dark:bg-slate-900 text-orange-600 dark:text-orange-400 shadow-sm"
+                          : "text-gray-500 hover:text-gray-700 dark:text-gray-400"
+                      }`}
+                    >
+                      SKU Share (%)
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setPieView("expenses")}
+                      className={`px-2.5 py-1 rounded-lg font-medium transition-all ${
+                        pieView === "expenses"
+                          ? "bg-white dark:bg-slate-900 text-orange-600 dark:text-orange-400 shadow-sm"
+                          : "text-gray-500 hover:text-gray-700 dark:text-gray-400"
+                      }`}
+                    >
+                      Expenses
+                    </button>
+                  </div>
                   <button
                     type="button"
-                    onClick={() => setPieView("sku")}
-                    className={`px-2.5 py-1 rounded-lg font-medium transition-all ${
-                      pieView === "sku"
-                        ? "bg-white dark:bg-slate-900 text-orange-600 dark:text-orange-400 shadow-sm"
-                        : "text-gray-500 hover:text-gray-700 dark:text-gray-400"
-                    }`}
+                    onClick={toggleSkuPie}
+                    className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-gray-100 dark:bg-slate-800 text-xs font-medium text-gray-600 dark:text-gray-300 hover:bg-gray-200 dark:hover:bg-slate-700 transition-colors"
+                    title={showSkuPie ? "Hide chart to reduce system lag" : "View chart"}
                   >
-                    SKU Share (%)
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setPieView("expenses")}
-                    className={`px-2.5 py-1 rounded-lg font-medium transition-all ${
-                      pieView === "expenses"
-                        ? "bg-white dark:bg-slate-900 text-orange-600 dark:text-orange-400 shadow-sm"
-                        : "text-gray-500 hover:text-gray-700 dark:text-gray-400"
-                    }`}
-                  >
-                    Expenses
+                    {showSkuPie ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
+                    <span>{showSkuPie ? "Hide" : "View"}</span>
                   </button>
                 </div>
               </div>
-              {((pieView === "sku" ? productPieData : expensePieData).length === 0) ? (
+
+              {!showSkuPie ? (
+                <div className="flex flex-col items-center justify-center py-8 px-4 text-center rounded-xl bg-gray-50/70 dark:bg-slate-950/40 border border-dashed border-gray-200 dark:border-slate-800">
+                  <p className="text-xs text-gray-500 dark:text-gray-400 mb-1 font-medium">
+                    Chart display hidden to improve system responsiveness
+                  </p>
+                  <p className="text-[11px] text-gray-400 dark:text-gray-500 mb-3">
+                    {pieView === "sku"
+                      ? `${productPieData.length} product SKUs recorded in memory`
+                      : `${expensePieData.length} expense categories tracked in memory`}
+                  </p>
+                  <button
+                    type="button"
+                    onClick={toggleSkuPie}
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-white dark:bg-slate-800 text-orange-600 dark:text-orange-400 hover:bg-orange-50 dark:hover:bg-slate-700 border border-gray-200 dark:border-slate-700 shadow-xs transition-all"
+                  >
+                    <Eye className="w-3.5 h-3.5" />
+                    <span>View {pieView === "sku" ? "SKU Share" : "Expense"} Chart</span>
+                  </button>
+                </div>
+              ) : ((pieView === "sku" ? productPieData : expensePieData).length === 0) ? (
                 <div className="flex items-center justify-center h-[200px] text-gray-400 text-sm">
                   No data recorded yet
                 </div>
@@ -563,8 +701,31 @@ export function Dashboard() {
                   <h3 className="font-semibold text-gray-800 dark:text-white">Best-Selling Products</h3>
                   <p className="text-xs text-gray-400">All-time units sold</p>
                 </div>
+                <button
+                  type="button"
+                  onClick={toggleBestSelling}
+                  className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-gray-100 dark:bg-slate-800 text-xs font-medium text-gray-600 dark:text-gray-300 hover:bg-gray-200 dark:hover:bg-slate-700 transition-colors"
+                  title={showBestSelling ? "Hide chart to reduce system lag" : "View chart"}
+                >
+                  {showBestSelling ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
+                  <span>{showBestSelling ? "Hide" : "View"}</span>
+                </button>
               </div>
-              {liveBestSelling.length === 0 ? (
+              {!showBestSelling ? (
+                <div className="flex flex-col items-center justify-center py-8 px-4 text-center rounded-xl bg-gray-50/70 dark:bg-slate-950/40 border border-dashed border-gray-200 dark:border-slate-800">
+                  <p className="text-xs text-gray-500 dark:text-gray-400 mb-1 font-medium">
+                    Best-selling product bar chart hidden
+                  </p>
+                  <button
+                    type="button"
+                    onClick={toggleBestSelling}
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-white dark:bg-slate-800 text-orange-600 dark:text-orange-400 hover:bg-orange-50 dark:hover:bg-slate-700 border border-gray-200 dark:border-slate-700 shadow-xs transition-all"
+                  >
+                    <Eye className="w-3.5 h-3.5" />
+                    <span>View Best-Selling Chart</span>
+                  </button>
+                </div>
+              ) : liveBestSelling.length === 0 ? (
                 <div className="flex items-center justify-center h-[180px] text-gray-400 text-sm">
                   No product sales yet.
                 </div>
