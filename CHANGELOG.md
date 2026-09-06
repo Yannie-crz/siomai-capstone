@@ -4,6 +4,15 @@ All modifications, document builds, and system updates are tracked chronological
 
 ---
 
+### [2026-09-06 17:16:00] [BUGFIX] Separated Download PDF and Print functionality with native jsPDF vector engine and dedicated print preview
+Fixed issue where Download PDF fell back to the browser print dialog due to external CDN script errors. Integrated native `jspdf` and `jspdf-autotable` for crisp client-side vector PDF generation and direct file download. Refactored the Print action into a clean, dedicated printable view with styled financial KPI summaries, tables, and top vendor rankings.
+
+**Files Touched:**
+- `Follow instructions from file/src/app/pages/Reports.tsx` (Staged: M)
+- `Follow instructions from file/package.json` (Staged: M)
+
+---
+
 ### [2026-09-03 15:10:39] [PERFORMANCE] Added Show/Hide toggles to limit initial load to recent transactions and daily sales history
 Implemented default recent rendering (15 most recent transactions and 7 days of sales trend) with Show All / Show Recent toggle buttons and footer action bars to significantly speed up page load and rendering performance.
 

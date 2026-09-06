@@ -4,6 +4,9 @@ import {
   Tooltip, ResponsiveContainer, Legend,
 } from "recharts";
 import { FileText, Download, Calendar, TrendingUp, TrendingDown, DollarSign, Printer, ChefHat, Trophy, MapPin, Compass, Loader2, Package } from "lucide-react";
+import { toast } from "sonner";
+import jsPDF from "jspdf";
+import autoTable from "jspdf-autotable";
 import { getQuadrantKey, getQuadrantLabel } from "../utils/quadrant";
 import { useApp } from "../context/AppContext";
 import { AccessDenied } from "../components/AccessDenied";
@@ -450,301 +453,412 @@ export function Reports() {
     return { outcome, recommendation, growthPct, last7, prev7, avgLast7, nextForecast };
   })();
 
-  // Print function — injects the printable report into a hidden window
+  // Print function — Opens a dedicated, clean printable view
   const handlePrint = () => {
-    const printContent = printRef.current;
-    if (!printContent) return;
-
     const reportTitle = `BCD Siomai — ${reportType.charAt(0).toUpperCase() + reportType.slice(1)} Report`;
     const today = new Date().toLocaleDateString("en-PH", { year: "numeric", month: "long", day: "numeric" });
 
-    const html = `
-      <!DOCTYPE html>
-      <html>
-      <head>
-        <title>${reportTitle}</title>
-        <style>
-          * { margin: 0; padding: 0; box-sizing: border-box; }
-          body { font-family: Arial, sans-serif; color: #1f2937; padding: 32px; font-size: 13px; }
-          .header { display: flex; align-items: center; gap: 16px; margin-bottom: 24px; padding-bottom: 16px; border-bottom: 2px solid #f97316; }
-          .logo { width: 48px; height: 48px; background: #f97316; border-radius: 12px; display: flex; align-items: center; justify-content: center; color: white; font-size: 20px; font-weight: bold; }
-          .title { }
-          .title h1 { font-size: 20px; font-weight: bold; color: #1f2937; }
-          .title p { font-size: 12px; color: #6b7280; margin-top: 2px; }
-          .stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-bottom: 24px; }
-          .stat-card { padding: 14px; border-radius: 10px; border: 1px solid #e5e7eb; }
-          .stat-card .label { font-size: 11px; color: #6b7280; text-transform: uppercase; letter-spacing: 0.05em; }
-          .stat-card .value { font-size: 20px; font-weight: bold; margin-top: 4px; }
-          .stat-card.orange .value { color: #f97316; }
-          .stat-card.red .value { color: #ef4444; }
-          .stat-card.green .value { color: #22c55e; }
-          .stat-card.blue .value { color: #3b82f6; }
-          table { width: 100%; border-collapse: collapse; margin-top: 16px; }
-          th { background: #f9fafb; text-align: left; padding: 10px 12px; font-size: 11px; font-weight: 600; color: #6b7280; text-transform: uppercase; border-bottom: 1px solid #e5e7eb; }
-          td { padding: 10px 12px; border-bottom: 1px solid #f3f4f6; font-size: 12px; }
-          tfoot td { background: #fff7ed; font-weight: bold; border-top: 2px solid #fed7aa; }
-          .profit-positive { color: #16a34a; }
-          .profit-negative { color: #dc2626; }
-          .footer { margin-top: 32px; padding-top: 16px; border-top: 1px solid #e5e7eb; font-size: 11px; color: #9ca3af; display: flex; justify-content: space-between; }
-          @media print { body { padding: 20px; } }
-        </style>
-      </head>
-      <body>
-        <div class="header">
-          <div class="logo">BCD</div>
-          <div class="title">
-            <h1>${reportTitle}</h1>
-            <p>Generated on ${today} · BCD Siomai Management System</p>
-          </div>
-        </div>
+    const printWindow = window.open("", "_blank", "width=960,height=800");
+    if (!printWindow) {
+      toast.error("Popup blocked by browser. Please allow popups to open the printable view.");
+      return;
+    }
 
-        <div class="stats">
-          <div class="stat-card orange">
-            <div class="label">Total Sales</div>
-            <div class="value">₱${totalSales.toLocaleString()}</div>
-          </div>
-          <div class="stat-card red">
-            <div class="label">Total Expenses</div>
-            <div class="value">₱${totalExpenses.toLocaleString()}</div>
-          </div>
-          <div class="stat-card ${netProfit >= 0 ? "green" : "red"}">
-            <div class="label">Net Profit</div>
-            <div class="value ${netProfit >= 0 ? "profit-positive" : "profit-negative"}">${netProfit >= 0 ? "+" : ""}₱${netProfit.toLocaleString()}</div>
-          </div>
-          <div class="stat-card blue">
-            <div class="label">Net Margin</div>
-            <div class="value">${netMargin}%</div>
-          </div>
-        </div>
+    const html = `<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <title>${reportTitle}</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; color: #1e293b; background: #ffffff; padding: 32px; font-size: 13px; line-height: 1.5; }
+    .no-print { display: flex; align-items: center; justify-content: space-between; background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 12px; padding: 12px 20px; margin-bottom: 24px; }
+    .no-print button { cursor: pointer; border: none; border-radius: 8px; font-weight: 600; font-size: 13px; padding: 8px 16px; transition: opacity 0.2s; }
+    .btn-print { background: #ea580c; color: #ffffff; margin-right: 8px; }
+    .btn-close { background: #e2e8f0; color: #475569; }
+    .header { display: flex; align-items: center; justify-content: space-between; border-bottom: 2px solid #ea580c; padding-bottom: 16px; margin-bottom: 24px; }
+    .header-left h1 { font-size: 22px; font-weight: 800; color: #0f172a; margin-bottom: 4px; }
+    .header-left p { font-size: 12px; color: #64748b; }
+    .logo-badge { font-size: 16px; font-weight: 800; background: #ea580c; color: #ffffff; padding: 8px 14px; border-radius: 10px; letter-spacing: 0.05em; }
+    .kpi-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-bottom: 28px; }
+    .kpi-card { padding: 14px 16px; border-radius: 10px; border: 1px solid #e2e8f0; }
+    .kpi-card.sales { background: #fff7ed; border-color: #fed7aa; }
+    .kpi-card.expenses { background: #fef2f2; border-color: #fecaca; }
+    .kpi-card.profit { background: #f0fdf4; border-color: #bbf7d0; }
+    .kpi-card.margin { background: #eff6ff; border-color: #bfdbfe; }
+    .kpi-card .label { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 4px; }
+    .kpi-card.sales .label { color: #9a3412; }
+    .kpi-card.expenses .label { color: #991b1b; }
+    .kpi-card.profit .label { color: #166534; }
+    .kpi-card.margin .label { color: #1e40af; }
+    .kpi-card .value { font-size: 20px; font-weight: 800; }
+    .kpi-card.sales .value { color: #ea580c; }
+    .kpi-card.expenses .value { color: #dc2626; }
+    .kpi-card.profit .value { color: #16a34a; }
+    .kpi-card.margin .value { color: #2563eb; }
+    .section-title { font-size: 15px; font-weight: 700; color: #1e293b; margin-bottom: 12px; }
+    table { width: 100%; border-collapse: collapse; margin-bottom: 28px; font-size: 12px; }
+    th { background: #f8fafc; border-bottom: 2px solid #cbd5e1; text-align: left; padding: 10px 14px; font-weight: 700; color: #475569; text-transform: uppercase; font-size: 11px; }
+    th.text-right, td.text-right { text-align: right; }
+    th.text-center, td.text-center { text-align: center; }
+    td { padding: 10px 14px; border-bottom: 1px solid #f1f5f9; color: #334155; }
+    tfoot td { background: #fff7ed; font-weight: 800; border-top: 2px solid #fed7aa; color: #0f172a; }
+    .footer { margin-top: 32px; padding-top: 16px; border-top: 1px solid #e2e8f0; font-size: 11px; color: #94a3b8; display: flex; justify-content: space-between; }
+    @media print {
+      body { padding: 0; }
+      .no-print { display: none !important; }
+      @page { margin: 15mm; }
+    }
+  </style>
+</head>
+<body>
+  <div class="no-print">
+    <div><strong>Print Preview:</strong> ${reportTitle}</div>
+    <div>
+      <button class="btn-print" onclick="window.print()">Print Report</button>
+      <button class="btn-close" onclick="window.close()">Close</button>
+    </div>
+  </div>
 
-        <table>
-          <thead>
-            <tr>
-              <th>Period</th>
-              <th>Sales</th>
-              <th>Expenses</th>
-              <th>Net Profit</th>
-              <th>Margin</th>
-            </tr>
-          </thead>
-          <tbody>
-            ${chartData.map((row) => {
-              const profit = row.sales - (row.expenses || 0);
-              const margin = row.sales > 0 ? ((profit / row.sales) * 100).toFixed(1) : "0.0";
-              return `<tr>
-                <td><strong>${row.label}</strong></td>
-                <td>₱${row.sales.toLocaleString()}</td>
-                <td>₱${(row.expenses || 0).toLocaleString()}</td>
-                <td class="${profit >= 0 ? "profit-positive" : "profit-negative"}">${profit >= 0 ? "+" : ""}₱${profit.toLocaleString()}</td>
-                <td>${margin}%</td>
-              </tr>`;
-            }).join("")}
-          </tbody>
-          <tfoot>
-            <tr>
-              <td>TOTAL</td>
-              <td>₱${totalSales.toLocaleString()}</td>
-              <td>₱${totalExpenses.toLocaleString()}</td>
-              <td class="${netProfit >= 0 ? "profit-positive" : "profit-negative"}">${netProfit >= 0 ? "+" : ""}₱${netProfit.toLocaleString()}</td>
-              <td>${netMargin}%</td>
-            </tr>
-          </tfoot>
-        </table>
+  <div class="header">
+    <div class="header-left">
+      <h1>${reportTitle}</h1>
+      <p>Generated on ${today} · BCD Siomai Management System</p>
+    </div>
+    <div class="logo-badge">BCD SIOMAI</div>
+  </div>
 
-        <div class="footer">
-          <span>BCD Siomai · Alexander De Asis · Owner</span>
-          <span>Formula: Net Profit = Total Sales - Total Expenses</span>
-        </div>
-      </body>
-      </html>
-    `;
+  <div class="kpi-grid">
+    <div class="kpi-card sales">
+      <div class="label">Total Sales</div>
+      <div class="value">₱${totalSales.toLocaleString()}</div>
+    </div>
+    <div class="kpi-card expenses">
+      <div class="label">Total Expenses</div>
+      <div class="value">₱${totalExpenses.toLocaleString()}</div>
+    </div>
+    <div class="kpi-card profit">
+      <div class="label">Net Profit</div>
+      <div class="value">${netProfit >= 0 ? "+" : ""}₱${netProfit.toLocaleString()}</div>
+    </div>
+    <div class="kpi-card margin">
+      <div class="label">Net Margin</div>
+      <div class="value">${netMargin}%</div>
+    </div>
+  </div>
 
-    // Non-blocking hidden iframe avoids browser popup freeze and window thread locking
-    const existingFrame = document.getElementById("bcd-print-frame");
-    if (existingFrame) existingFrame.remove();
+  <div class="section-title">Financial Performance Breakdown</div>
+  <table>
+    <thead>
+      <tr>
+        <th>Period</th>
+        <th class="text-right">Sales</th>
+        <th class="text-right">Expenses</th>
+        <th class="text-right">Net Profit</th>
+        <th class="text-right">Margin</th>
+      </tr>
+    </thead>
+    <tbody>
+      ${chartData.map((row) => {
+        const profit = row.sales - (row.expenses || 0);
+        const margin = row.sales > 0 ? ((profit / row.sales) * 100).toFixed(1) : "0.0";
+        return `<tr>
+          <td><strong>${row.label}</strong></td>
+          <td class="text-right">₱${row.sales.toLocaleString()}</td>
+          <td class="text-right">₱${(row.expenses || 0).toLocaleString()}</td>
+          <td class="text-right" style="color: ${profit >= 0 ? '#16a34a' : '#dc2626'}; font-weight: 700;">
+            ${profit >= 0 ? "+" : ""}₱${profit.toLocaleString()}
+          </td>
+          <td class="text-right">${margin}%</td>
+        </tr>`;
+      }).join("")}
+    </tbody>
+    <tfoot>
+      <tr>
+        <td>TOTAL</td>
+        <td class="text-right">₱${totalSales.toLocaleString()}</td>
+        <td class="text-right">₱${totalExpenses.toLocaleString()}</td>
+        <td class="text-right" style="color: ${netProfit >= 0 ? '#16a34a' : '#dc2626'};">
+          ${netProfit >= 0 ? "+" : ""}₱${netProfit.toLocaleString()}
+        </td>
+        <td class="text-right">${netMargin}%</td>
+      </tr>
+    </tfoot>
+  </table>
 
-    const iframe = document.createElement("iframe");
-    iframe.id = "bcd-print-frame";
-    iframe.style.position = "fixed";
-    iframe.style.right = "0";
-    iframe.style.bottom = "0";
-    iframe.style.width = "0";
-    iframe.style.height = "0";
-    iframe.style.border = "none";
-    iframe.style.visibility = "hidden";
-    document.body.appendChild(iframe);
+  ${vendorLeaderboard.length > 0 ? `
+    <div class="section-title">Top Vendor Sales Rankings</div>
+    <table>
+      <thead>
+        <tr>
+          <th style="width: 60px;">Rank</th>
+          <th>Vendor Name</th>
+          <th class="text-center">Orders</th>
+          <th class="text-center">Units Sold</th>
+          <th class="text-right">Revenue</th>
+        </tr>
+      </thead>
+      <tbody>
+        ${vendorLeaderboard.slice(0, 8).map((v, i) => `
+          <tr>
+            <td><strong>#${i + 1}</strong></td>
+            <td>${v.name}</td>
+            <td class="text-center">${v.txnCount}</td>
+            <td class="text-center">${v.totalQty}</td>
+            <td class="text-right" style="font-weight: 700; color: #ea580c;">₱${v.totalRevenue.toLocaleString()}</td>
+          </tr>
+        `).join("")}
+      </tbody>
+    </table>
+  ` : ''}
 
-    const doc = iframe.contentWindow?.document;
-    if (!doc) return;
-    doc.open();
-    doc.write(html);
-    doc.close();
+  <div class="footer">
+    <span>BCD Siomai Management System · Alexander De Asis · Owner</span>
+    <span>Confidential Executive Performance Report</span>
+  </div>
+</body>
+</html>`;
 
+    printWindow.document.open();
+    printWindow.document.write(html);
+    printWindow.document.close();
+    printWindow.focus();
     setTimeout(() => {
-      try {
-        iframe.contentWindow?.focus();
-        iframe.contentWindow?.print();
-      } catch (err) {
-        console.error("Print error:", err);
-      } finally {
-        setTimeout(() => {
-          const f = document.getElementById("bcd-print-frame");
-          if (f) f.remove();
-          document.body.style.pointerEvents = "auto";
-        }, 1000);
-      }
-    }, 350);
+      printWindow.print();
+    }, 400);
   };
 
+  // Dedicated PDF generation and download via jsPDF + autoTable
   const handleDownloadPDF = async () => {
     setDownloadingPdf(true);
-    let container: HTMLDivElement | null = null;
     try {
-      if (!(window as any).html2pdf) {
-        await new Promise<void>((resolve, reject) => {
-          const script = document.createElement("script");
-          script.src = "https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js";
-          script.onload = () => resolve();
-          script.onerror = () => reject(new Error("Failed to load html2pdf"));
-          document.head.appendChild(script);
+      const doc = new jsPDF({
+        orientation: "portrait",
+        unit: "mm",
+        format: "a4",
+      });
+
+      const todayStr = new Date().toLocaleDateString("en-PH", {
+        year: "numeric",
+        month: "long",
+        day: "numeric",
+      });
+      const reportTitle = `BCD Siomai — ${reportType.charAt(0).toUpperCase() + reportType.slice(1)} Performance Report`;
+
+      // Header Banner
+      doc.setFillColor(249, 115, 22);
+      doc.rect(14, 12, 182, 3, "F");
+
+      doc.setFont("helvetica", "bold");
+      doc.setFontSize(16);
+      doc.setTextColor(30, 41, 59);
+      doc.text("BCD SIOMAI MANAGEMENT SYSTEM", 14, 22);
+
+      doc.setFontSize(11);
+      doc.setTextColor(234, 88, 12);
+      doc.text(reportTitle.toUpperCase(), 14, 28);
+
+      doc.setFont("helvetica", "normal");
+      doc.setFontSize(9);
+      doc.setTextColor(100, 116, 139);
+      doc.text(`Generated on ${todayStr} · Owner: Alexander De Asis`, 14, 33);
+
+      doc.setDrawColor(226, 232, 240);
+      doc.setLineWidth(0.4);
+      doc.line(14, 36, 196, 36);
+
+      // KPI Summary Cards
+      const boxY = 40;
+      const boxW = 42.5;
+      const boxH = 17;
+      const gap = 4;
+
+      // Card 1: Sales
+      doc.setFillColor(255, 247, 237);
+      doc.setDrawColor(254, 215, 170);
+      doc.roundedRect(14, boxY, boxW, boxH, 2, 2, "FD");
+      doc.setFont("helvetica", "bold");
+      doc.setFontSize(7.5);
+      doc.setTextColor(154, 52, 18);
+      doc.text("TOTAL SALES", 17, boxY + 5.5);
+      doc.setFontSize(11);
+      doc.setTextColor(234, 88, 12);
+      doc.text(`PHP ${totalSales.toLocaleString()}`, 17, boxY + 12.5);
+
+      // Card 2: Expenses
+      const x2 = 14 + boxW + gap;
+      doc.setFillColor(254, 242, 242);
+      doc.setDrawColor(254, 202, 202);
+      doc.roundedRect(x2, boxY, boxW, boxH, 2, 2, "FD");
+      doc.setFont("helvetica", "bold");
+      doc.setFontSize(7.5);
+      doc.setTextColor(153, 27, 27);
+      doc.text("TOTAL EXPENSES", x2 + 3, boxY + 5.5);
+      doc.setFontSize(11);
+      doc.setTextColor(220, 38, 38);
+      doc.text(`PHP ${totalExpenses.toLocaleString()}`, x2 + 3, boxY + 12.5);
+
+      // Card 3: Net Profit
+      const x3 = x2 + boxW + gap;
+      doc.setFillColor(240, 253, 244);
+      doc.setDrawColor(187, 247, 208);
+      doc.roundedRect(x3, boxY, boxW, boxH, 2, 2, "FD");
+      doc.setFont("helvetica", "bold");
+      doc.setFontSize(7.5);
+      doc.setTextColor(22, 101, 52);
+      doc.text("NET PROFIT", x3 + 3, boxY + 5.5);
+      doc.setFontSize(11);
+      doc.setTextColor(22, 163, 74);
+      doc.text(`${netProfit >= 0 ? "+" : ""}PHP ${netProfit.toLocaleString()}`, x3 + 3, boxY + 12.5);
+
+      // Card 4: Margin
+      const x4 = x3 + boxW + gap;
+      doc.setFillColor(239, 246, 255);
+      doc.setDrawColor(191, 219, 254);
+      doc.roundedRect(x4, boxY, boxW, boxH, 2, 2, "FD");
+      doc.setFont("helvetica", "bold");
+      doc.setFontSize(7.5);
+      doc.setTextColor(30, 64, 175);
+      doc.text("PROFIT MARGIN", x4 + 3, boxY + 5.5);
+      doc.setFontSize(11);
+      doc.setTextColor(37, 99, 235);
+      doc.text(`${netMargin}%`, x4 + 3, boxY + 12.5);
+
+      // Financial Breakdown Table
+      doc.setFont("helvetica", "bold");
+      doc.setFontSize(11);
+      doc.setTextColor(30, 41, 59);
+      doc.text("Financial Performance Breakdown", 14, 64);
+
+      const tableRows = chartData.map((row) => {
+        const profit = row.sales - (row.expenses || 0);
+        const margin = row.sales > 0 ? ((profit / row.sales) * 100).toFixed(1) : "0.0";
+        return [
+          row.label,
+          `PHP ${row.sales.toLocaleString()}`,
+          `PHP ${(row.expenses || 0).toLocaleString()}`,
+          `${profit >= 0 ? "+" : ""}PHP ${profit.toLocaleString()}`,
+          `${margin}%`,
+        ];
+      });
+
+      const tableFoot = [
+        [
+          "TOTAL",
+          `PHP ${totalSales.toLocaleString()}`,
+          `PHP ${totalExpenses.toLocaleString()}`,
+          `${netProfit >= 0 ? "+" : ""}PHP ${netProfit.toLocaleString()}`,
+          `${netMargin}%`,
+        ],
+      ];
+
+      autoTable(doc, {
+        startY: 68,
+        head: [["Period", "Sales", "Expenses", "Net Profit", "Margin"]],
+        body: tableRows,
+        foot: tableFoot,
+        theme: "striped",
+        headStyles: {
+          fillColor: [249, 115, 22],
+          textColor: [255, 255, 255],
+          fontStyle: "bold",
+          fontSize: 9,
+          halign: "left",
+        },
+        footStyles: {
+          fillColor: [255, 247, 237],
+          textColor: [15, 23, 42],
+          fontStyle: "bold",
+          fontSize: 9,
+        },
+        styles: {
+          fontSize: 8.5,
+          cellPadding: 3,
+          textColor: [51, 65, 85],
+        },
+        columnStyles: {
+          0: { cellWidth: 50, halign: "left" },
+          1: { halign: "right" },
+          2: { halign: "right" },
+          3: { halign: "right", fontStyle: "bold" },
+          4: { halign: "right" },
+        },
+        alternateRowStyles: {
+          fillColor: [248, 250, 252],
+        },
+      });
+
+      // Vendor Leaderboard Table (if available)
+      if (vendorLeaderboard.length > 0) {
+        const lastY = (doc as any).lastAutoTable?.finalY || 140;
+        let startVendorY = lastY + 10;
+        if (startVendorY > 230) {
+          doc.addPage();
+          startVendorY = 20;
+        }
+
+        doc.setFont("helvetica", "bold");
+        doc.setFontSize(11);
+        doc.setTextColor(30, 41, 59);
+        doc.text("Top Vendor Sales Rankings", 14, startVendorY);
+
+        const vendorRows = vendorLeaderboard.slice(0, 8).map((v, i) => [
+          `#${i + 1}`,
+          v.name,
+          String(v.txnCount),
+          String(v.totalQty),
+          `PHP ${v.totalRevenue.toLocaleString()}`,
+        ]);
+
+        autoTable(doc, {
+          startY: startVendorY + 4,
+          head: [["Rank", "Vendor Name", "Orders", "Units Sold", "Total Revenue"]],
+          body: vendorRows,
+          theme: "striped",
+          headStyles: {
+            fillColor: [71, 85, 105],
+            textColor: [255, 255, 255],
+            fontStyle: "bold",
+            fontSize: 9,
+          },
+          styles: {
+            fontSize: 8.5,
+            cellPadding: 2.8,
+            textColor: [51, 65, 85],
+          },
+          columnStyles: {
+            0: { cellWidth: 20, halign: "center", fontStyle: "bold" },
+            1: { halign: "left" },
+            2: { cellWidth: 28, halign: "center" },
+            3: { cellWidth: 28, halign: "center" },
+            4: { halign: "right", fontStyle: "bold", textColor: [234, 88, 12] },
+          },
+          alternateRowStyles: {
+            fillColor: [248, 250, 252],
+          },
         });
       }
 
-      const reportTitle = `BCD Siomai — ${reportType.charAt(0).toUpperCase() + reportType.slice(1)} Report`;
-      const todayStr = new Date().toLocaleDateString("en-PH", { year: "numeric", month: "long", day: "numeric" });
-
-      container = document.createElement("div");
-      container.id = "bcd-pdf-render-box";
-      container.style.position = "fixed";
-      container.style.left = "-9999px";
-      container.style.top = "0";
-      container.style.width = "800px";
-      container.style.zIndex = "-9999";
-      container.style.pointerEvents = "none";
-      container.style.padding = "24px";
-      container.style.fontFamily = "Arial, sans-serif";
-      container.style.color = "#1f2937";
-      container.style.background = "#ffffff";
-      container.innerHTML = `
-        <div style="display:flex; align-items:center; justify-content:space-between; border-bottom:2px solid #f97316; padding-bottom:12px; margin-bottom:16px;">
-          <div>
-            <h1 style="font-size:20px; font-weight:bold; color:#1f2937; margin:0;">${reportTitle}</h1>
-            <p style="font-size:12px; color:#6b7280; margin:4px 0 0 0;">Generated on ${todayStr} · BCD Siomai Management System</p>
-          </div>
-          <div style="font-size:24px;">BCD</div>
-        </div>
-
-        <div style="display:grid; grid-template-columns:repeat(4, 1fr); gap:10px; margin-bottom:20px;">
-          <div style="padding:10px; border-radius:8px; border:1px solid #fed7aa; background:#fff7ed;">
-            <div style="font-size:10px; color:#9a3412; font-weight:bold; text-transform:uppercase;">Total Sales</div>
-            <div style="font-size:18px; font-weight:bold; color:#ea580c; margin-top:2px;">₱${totalSales.toLocaleString()}</div>
-          </div>
-          <div style="padding:10px; border-radius:8px; border:1px solid #fecaca; background:#fef2f2;">
-            <div style="font-size:10px; color:#991b1b; font-weight:bold; text-transform:uppercase;">Total Expenses</div>
-            <div style="font-size:18px; font-weight:bold; color:#dc2626; margin-top:2px;">₱${totalExpenses.toLocaleString()}</div>
-          </div>
-          <div style="padding:10px; border-radius:8px; border:1px solid #bbf7d0; background:#f0fdf4;">
-            <div style="font-size:10px; color:#166534; font-weight:bold; text-transform:uppercase;">Net Profit</div>
-            <div style="font-size:18px; font-weight:bold; color:#16a34a; margin-top:2px;">${netProfit >= 0 ? "+" : ""}₱${netProfit.toLocaleString()}</div>
-          </div>
-          <div style="padding:10px; border-radius:8px; border:1px solid #bfdbfe; background:#eff6ff;">
-            <div style="font-size:10px; color:#1e40af; font-weight:bold; text-transform:uppercase;">Profit Margin</div>
-            <div style="font-size:18px; font-weight:bold; color:#2563eb; margin-top:2px;">${netMargin}%</div>
-          </div>
-        </div>
-
-        <h3 style="font-size:14px; font-weight:bold; margin-bottom:8px; color:#374151;">Financial Performance Summary</h3>
-        <table style="width:100%; border-collapse:collapse; margin-bottom:20px; font-size:12px;">
-          <thead>
-            <tr style="background:#f9fafb; border-bottom:1px solid #e5e7eb;">
-              <th style="text-align:left; padding:8px 10px;">Period</th>
-              <th style="text-align:right; padding:8px 10px;">Sales</th>
-              <th style="text-align:right; padding:8px 10px;">Expenses</th>
-              <th style="text-align:right; padding:8px 10px;">Net Profit</th>
-              <th style="text-align:right; padding:8px 10px;">Margin</th>
-            </tr>
-          </thead>
-          <tbody>
-            ${chartData.map((row) => {
-              const profit = row.sales - (row.expenses || 0);
-              const margin = row.sales > 0 ? ((profit / row.sales) * 100).toFixed(1) : "0.0";
-              return `<tr style="border-bottom:1px solid #f3f4f6;">
-                <td style="padding:8px 10px; font-weight:bold;">${row.label}</td>
-                <td style="padding:8px 10px; text-align:right;">₱${row.sales.toLocaleString()}</td>
-                <td style="padding:8px 10px; text-align:right;">₱${(row.expenses || 0).toLocaleString()}</td>
-                <td style="padding:8px 10px; text-align:right; color:${profit >= 0 ? '#16a34a' : '#dc2626'}; font-weight:bold;">
-                  ${profit >= 0 ? "+" : ""}₱${profit.toLocaleString()}
-                </td>
-                <td style="padding:8px 10px; text-align:right;">${margin}%</td>
-              </tr>`;
-            }).join("")}
-          </tbody>
-          <tfoot>
-            <tr style="background:#fff7ed; font-weight:bold; border-top:2px solid #fed7aa;">
-              <td style="padding:8px 10px;">TOTAL</td>
-              <td style="padding:8px 10px; text-align:right;">₱${totalSales.toLocaleString()}</td>
-              <td style="padding:8px 10px; text-align:right;">₱${totalExpenses.toLocaleString()}</td>
-              <td style="padding:8px 10px; text-align:right; color:${netProfit >= 0 ? '#16a34a' : '#dc2626'};">
-                ${netProfit >= 0 ? "+" : ""}₱${netProfit.toLocaleString()}
-              </td>
-              <td style="padding:8px 10px; text-align:right;">${netMargin}%</td>
-            </tr>
-          </tfoot>
-        </table>
-
-        ${vendorLeaderboard.length > 0 ? `
-          <h3 style="font-size:14px; font-weight:bold; margin-bottom:8px; color:#374151;">Vendor Sales Rankings</h3>
-          <table style="width:100%; border-collapse:collapse; margin-bottom:20px; font-size:12px;">
-            <thead>
-              <tr style="background:#f9fafb; border-bottom:1px solid #e5e7eb;">
-                <th style="text-align:left; padding:8px 10px;">Rank</th>
-                <th style="text-align:left; padding:8px 10px;">Vendor</th>
-                <th style="text-align:center; padding:8px 10px;">Orders</th>
-                <th style="text-align:center; padding:8px 10px;">Units Sold</th>
-                <th style="text-align:right; padding:8px 10px;">Revenue</th>
-              </tr>
-            </thead>
-            <tbody>
-              ${vendorLeaderboard.slice(0, 8).map((v, i) => `
-                <tr style="border-bottom:1px solid #f3f4f6;">
-                  <td style="padding:8px 10px; font-weight:bold;">#${i + 1}</td>
-                  <td style="padding:8px 10px;">${v.name}</td>
-                  <td style="padding:8px 10px; text-align:center;">${v.txnCount}</td>
-                  <td style="padding:8px 10px; text-align:center;">${v.totalQty}</td>
-                  <td style="padding:8px 10px; text-align:right; font-weight:bold; color:#ea580c;">₱${v.totalRevenue.toLocaleString()}</td>
-                </tr>
-              `).join("")}
-            </tbody>
-          </table>
-        ` : ''}
-
-        <div style="margin-top:24px; padding-top:12px; border-top:1px solid #e5e7eb; font-size:11px; color:#9ca3af; display:flex; justify-content:space-between;">
-          <span>BCD Siomai Management System · Alexander De Asis</span>
-          <span>Official Business Performance Report</span>
-        </div>
-      `;
-
-      document.body.appendChild(container);
-
-      const opt = {
-        margin: [10, 10, 10, 10],
-        filename: `BCD_Siomai_${reportType}_Report_${new Date().toISOString().split("T")[0]}.pdf`,
-        image: { type: "jpeg", quality: 0.98 },
-        html2canvas: { scale: 2, useCORS: true },
-        jsPDF: { unit: "mm", format: "a4", orientation: "portrait" },
-      };
-
-      await (window as any).html2pdf().set(opt).from(container).save();
-    } catch (err) {
-      console.error("PDF download failed, falling back to clean print:", err);
-      handlePrint();
-    } finally {
-      if (container && document.body.contains(container)) {
-        container.remove();
+      // Page Footers
+      const pageCount = (doc.internal as any).getNumberOfPages();
+      for (let i = 1; i <= pageCount; i++) {
+        doc.setPage(i);
+        doc.setFontSize(8);
+        doc.setTextColor(148, 163, 184);
+        doc.setDrawColor(226, 232, 240);
+        doc.setLineWidth(0.3);
+        doc.line(14, 285, 196, 285);
+        doc.text("BCD Siomai Management System · Confidential Business Performance Report", 14, 290);
+        doc.text(`Page ${i} of ${pageCount}`, 196, 290, { align: "right" });
       }
-      document.querySelectorAll(".html2pdf__container").forEach((el) => el.remove());
-      document.querySelectorAll("#bcd-pdf-render-box").forEach((el) => el.remove());
-      document.body.style.pointerEvents = "auto";
+
+      const fileName = `BCD_Siomai_${reportType.toUpperCase()}_Report_${new Date().toISOString().split("T")[0]}.pdf`;
+      doc.save(fileName);
+      toast.success("PDF report generated and downloaded successfully.");
+    } catch (err: any) {
+      console.error("PDF generation failed:", err);
+      toast.error(`Failed to generate PDF: ${err.message || "Unknown error"}`);
+    } finally {
       setDownloadingPdf(false);
     }
   };
