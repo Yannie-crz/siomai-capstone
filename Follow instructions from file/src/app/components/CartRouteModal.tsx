@@ -336,22 +336,34 @@ export default function CartRouteModal({ open, onClose, cart, sales }: any) {
                 {/* Chronological stops with numbered waypoint flags (TC-0067) */}
                 {visibleLatLngs.map((ll, i) => {
                   const isStart = i === 0;
-                  const isEnd = i === visibleLatLngs.length - 1;
+                  const isTotalLastPoint = i === routePoints.length - 1;
+                  const isPlaybackHead = i === visibleLatLngs.length - 1;
                   const wpNumber = i + 1;
                   const pointData = routePoints[i];
-                  const flagColor = isEnd ? "#059669" : isStart ? "#2563eb" : "#ea580c";
-                  const fillColor = isEnd ? "#10b981" : isStart ? "#60a5fa" : "#fb923c";
-                  const flagLabel = isStart && visibleLatLngs.length > 1
-                    ? `Flag #1 (Start)`
-                    : isEnd && visibleLatLngs.length > 1
-                    ? `Flag #${wpNumber} (End)`
-                    : `Flag #${wpNumber}`;
+
+                  let flagLabel = `Stop #${wpNumber}`;
+                  let flagColor = "#ea580c";
+                  let fillColor = "#fb923c";
+
+                  if (isStart && routePoints.length > 1) {
+                    flagLabel = `Stop #1 (Start)`;
+                    flagColor = "#2563eb";
+                    fillColor = "#60a5fa";
+                  } else if (isTotalLastPoint && routePoints.length > 1) {
+                    flagLabel = `Stop #${wpNumber} (Current Location)`;
+                    flagColor = "#059669";
+                    fillColor = "#10b981";
+                  } else if (isPlaybackHead && playing && !isTotalLastPoint) {
+                    flagLabel = `Stop #${wpNumber} (In Transit)`;
+                    flagColor = "#d97706";
+                    fillColor = "#f59e0b";
+                  }
 
                   return (
                     <CircleMarker
                       key={`waypoint-flag-${i}`}
                       center={ll}
-                      radius={isEnd ? 8 : isStart ? 6.5 : 5}
+                      radius={isPlaybackHead ? 7.5 : isStart ? 6.5 : 5}
                       pathOptions={{
                         color: flagColor,
                         fillColor: fillColor,
@@ -360,11 +372,11 @@ export default function CartRouteModal({ open, onClose, cart, sales }: any) {
                       }}
                     >
                       <Tooltip
-                        permanent={isStart || isEnd || visibleLatLngs.length <= 6}
+                        permanent={isStart || isPlaybackHead || routePoints.length <= 5}
                         direction="top"
                         offset={[0, -8]}
                       >
-                        <div style={{ fontSize: "10px", lineHeight: "1.2" }}>
+                        <div style={{ fontSize: "10px", lineHeight: "1.2", whiteSpace: "nowrap" }}>
                           <span style={{ fontWeight: 700, color: flagColor }}>
                             {flagLabel}
                           </span>
