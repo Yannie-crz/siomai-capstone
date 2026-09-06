@@ -203,6 +203,9 @@ const KNOWN_AREA_LABELS: Array<LocationPoint & { label: string }> = [
 ];
 
 export function getNearestAreaLabel(point: LocationPoint): string {
+  if (!point || !Number.isFinite(Number(point.lat)) || !Number.isFinite(Number(point.lng))) {
+    return "Bacolod Central";
+  }
   const nearest = KNOWN_AREA_LABELS
     .map((area) => ({ ...area, distance: distanceKm(point, area) }))
     .sort((a, b) => a.distance - b.distance)[0];
@@ -228,25 +231,31 @@ export function resolveLocationName(
   lng?: number | null,
   quadrantKey?: string | null
 ): string {
-  const raw = (location || "").trim();
-  const isGeneric = !raw || raw.toLowerCase() === "live gps" || raw.toLowerCase() === "offline" || raw.toLowerCase() === "unknown" || raw.toLowerCase() === "unknown location";
+  try {
+    const raw = (location || "").trim();
+    const isGeneric = !raw || raw.toLowerCase() === "live gps" || raw.toLowerCase() === "offline" || raw.toLowerCase() === "unknown" || raw.toLowerCase() === "unknown location";
 
-  // If a real custom location name was entered by the user, preserve it
-  if (!isGeneric) {
-    return raw;
+    // If a real custom location name was entered by the user, preserve it
+    if (!isGeneric) {
+      return raw;
+    }
+
+    // If valid coordinates exist, resolve to the closest named district or landmark
+    const numLat = Number(lat);
+    const numLng = Number(lng);
+    if (Number.isFinite(numLat) && Number.isFinite(numLng) && numLat !== 0 && numLng !== 0) {
+      return getNearestAreaLabel({ lat: numLat, lng: numLng });
+    }
+
+    // If a quadrantKey exists, resolve from its centroid
+    if (quadrantKey) {
+      return getQuadrantLabel(quadrantKey);
+    }
+
+    return "Bacolod Central";
+  } catch {
+    return (location || "").trim() || "Bacolod Central";
   }
-
-  // If valid coordinates exist, resolve to the closest named district or landmark
-  if (Number.isFinite(Number(lat)) && Number.isFinite(Number(lng))) {
-    return getNearestAreaLabel({ lat: Number(lat), lng: Number(lng) });
-  }
-
-  // If a quadrantKey exists, resolve from its centroid
-  if (quadrantKey) {
-    return getQuadrantLabel(quadrantKey);
-  }
-
-  return "Bacolod Central";
 }
 
 /**

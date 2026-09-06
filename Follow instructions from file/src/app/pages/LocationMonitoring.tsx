@@ -413,11 +413,30 @@ export function LocationMonitoring() {
   // Derive GPS enabled state directly from activeLocation (server source of truth)
   const isGpsEnabled = activeLocation?.status === 'active' && Number(activeLocation?.userId) === Number(currentUser?.id);
 
-  const parseCoords = (c?: string) => {
+  const parseCoords = (c?: any) => {
     if (!c) return null;
+    if (typeof c === 'object') {
+      const lat = Number(c.lat ?? c.latitude);
+      const lng = Number(c.lng ?? c.longitude);
+      if (Number.isFinite(lat) && Number.isFinite(lng)) return { lat, lng };
+      return null;
+    }
+    if (typeof c !== 'string') return null;
     const parts = c.split(',').map((s) => Number(s.trim()));
     if (parts.length >= 2 && !isNaN(parts[0]) && !isNaN(parts[1])) return { lat: parts[0], lng: parts[1] };
     return null;
+  };
+
+  const getDisplayLocationName = (loc: any): string => {
+    if (!loc) return "Bacolod Central";
+    try {
+      const parsed = parseCoords(loc.coordinates);
+      const lat = Number.isFinite(Number(loc.lat)) ? Number(loc.lat) : parsed?.lat;
+      const lng = Number.isFinite(Number(loc.lng)) ? Number(loc.lng) : parsed?.lng;
+      return resolveLocationName(loc.location, lat, lng, loc.quadrantKey);
+    } catch {
+      return String(loc.location || "Bacolod Central");
+    }
   };
 
   // Sync coordinates when activeLocation changes
@@ -603,7 +622,7 @@ export function LocationMonitoring() {
             lastSeen: lastSeen,
             quadrantLabel: quadrantLabel,
             sales: sales,
-            locationText: resolveLocationName(cart.lastLocation?.location, coords.lat, coords.lng, quadrantKey),
+            locationText: resolveLocationName(cart.lastLocation?.location, coords.lat, coords.lng, cart.lastLocation?.quadrantKey),
           };
         })
         .filter(Boolean) as Array<CartMapLocation>
@@ -838,12 +857,7 @@ export function LocationMonitoring() {
           </div>
           <div className="flex-1 min-w-0">
             <p className="font-semibold">
-              Currently Deployed: {(() => {
-                const parsed = parseCoords(activeLocation.coordinates);
-                const lat = Number.isFinite(Number(activeLocation.lat)) ? Number(activeLocation.lat) : parsed?.lat;
-                const lng = Number.isFinite(Number(activeLocation.lng)) ? Number(activeLocation.lng) : parsed?.lng;
-                return resolveLocationName(activeLocation.location, lat, lng, activeLocation.quadrantKey);
-              })()}
+              Currently Deployed: {getDisplayLocationName(activeLocation)}
             </p>
             <p className="text-sm text-orange-100">{activeLocation.coordinates}</p>
             {/* Quadrant Indicator */}
@@ -936,7 +950,7 @@ export function LocationMonitoring() {
                 lastSeen: activeLocation?.updatedAt || activeLocation?.date || new Date().toISOString(),
                 quadrantLabel: getQuadrantLabelWithCoords(activeLocation?.quadrantKey, mapLat, mapLng),
                 sales: Number(activeLocation?.sales || 0),
-                locationText: resolveLocationName(activeLocation?.location, mapLat, mapLng, activeLocation?.quadrantKey),
+                locationText: getDisplayLocationName(activeLocation),
               }]}
               showGrid={false}
               height="h-[420px] sm:h-[520px]"
@@ -975,10 +989,7 @@ export function LocationMonitoring() {
           <div className={mobileView === "cards" ? "md:hidden p-4 space-y-3" : "hidden"}>
             {displayLocationHistory.map((loc) => {
               const online = isLocationOnline(loc);
-              const parsed = parseCoords(loc.coordinates);
-              const lat = Number.isFinite(Number(loc.lat)) ? Number(loc.lat) : parsed?.lat;
-              const lng = Number.isFinite(Number(loc.lng)) ? Number(loc.lng) : parsed?.lng;
-              const resolvedLoc = resolveLocationName(loc.location, lat, lng, loc.quadrantKey);
+              const resolvedLoc = getDisplayLocationName(loc);
               const isGeneric = isGenericPlaceholder(loc.location);
               return (
               <div
@@ -1057,10 +1068,7 @@ export function LocationMonitoring() {
               ) : (
                 displayLocationHistory.map((loc) => {
                   const online = isLocationOnline(loc);
-                  const parsed = parseCoords(loc.coordinates);
-                  const lat = Number.isFinite(Number(loc.lat)) ? Number(loc.lat) : parsed?.lat;
-                  const lng = Number.isFinite(Number(loc.lng)) ? Number(loc.lng) : parsed?.lng;
-                  const resolvedLoc = resolveLocationName(loc.location, lat, lng, loc.quadrantKey);
+                  const resolvedLoc = getDisplayLocationName(loc);
                   const isGeneric = isGenericPlaceholder(loc.location);
                   return (
                   <tr
