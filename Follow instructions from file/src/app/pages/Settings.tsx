@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react";
-import { User, Bell, Shield, Store, Save, Eye, EyeOff, Lock, Moon, Sun, UserPlus, Trash2, RotateCcw } from "lucide-react";
+import { User, Bell, Shield, Store, Save, Eye, EyeOff, Lock, Moon, Sun, UserPlus, Trash2, RotateCcw, Plus } from "lucide-react";
 import { useApp } from "../context/AppContext";
 
 const API_BASE = import.meta.env.VITE_API_BASE || 'http://localhost:4000';
@@ -120,8 +120,10 @@ export function Settings() {
 
   const [cartUnits, setCartUnits] = useState<Array<{ id: number; name: string }>>([]);
   const [cartCountToAdd, setCartCountToAdd] = useState(1);
+  const [cartNameToAdd, setCartNameToAdd] = useState("");
   const [cartError, setCartError] = useState("");
   const [cartSuccess, setCartSuccess] = useState("");
+  const [deletingCartId, setDeletingCartId] = useState<number | null>(null);
 
   useEffect(() => {
     if (!isAdmin) return;
@@ -376,29 +378,57 @@ export function Settings() {
   const handleAddCarts = async () => {
     setCartError("");
     setCartSuccess("");
+    const trimmedName = cartNameToAdd.trim();
     const count = Number(cartCountToAdd || 0);
-    if (!Number.isFinite(count) || count < 1 || count > 50) {
-      setCartError("Enter a number between 1 and 50");
+    if (!trimmedName && (!Number.isFinite(count) || count < 1 || count > 50)) {
+      setCartError("Enter a cart name/code (e.g. Cart-00) or number between 1 and 50");
       return;
     }
     try {
       const res = await fetch(`${API_BASE}/api/cart-units`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        credentials: 'include',
-        body: JSON.stringify({ count }),
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        credentials: "include",
+        body: JSON.stringify(trimmedName ? { name: trimmedName, count: 1 } : { count }),
       });
+      const data = await res.json();
       if (!res.ok) {
-        const data = await res.json();
-        setCartError(data.error || 'Failed to add carts');
+        setCartError(data.error || "Failed to add carts");
         return;
       }
-      const created = await res.json();
-      setCartUnits((prev) => [...prev, ...(created || [])]);
-      setCartSuccess(`Added ${created?.length || count} cart(s)`);
+      const created = Array.isArray(data) ? data : [data];
+      setCartUnits((prev) => [...prev, ...created]);
+      setCartSuccess(trimmedName ? `Added ${trimmedName} successfully` : `Added ${created.length} cart(s)`);
+      setCartNameToAdd("");
       setCartCountToAdd(1);
-    } catch (e) {
-      setCartError('Network error');
+    } catch {
+      setCartError("Network error adding cart unit");
+    }
+  };
+
+  const handleDeleteCart = async (cart: { id: number; name: string }) => {
+    setCartError("");
+    setCartSuccess("");
+    if (!window.confirm(`Are you sure you want to delete ${cart.name}?`)) {
+      return;
+    }
+    setDeletingCartId(cart.id);
+    try {
+      const res = await fetch(`${API_BASE}/api/cart-units/${cart.id}`, {
+        method: "DELETE",
+        credentials: "include",
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        setCartError(data.error || `Cart ${cart.name} is currently assigned to an active dispatch and cannot be deleted.`);
+        return;
+      }
+      setCartUnits((prev) => prev.filter((c) => c.id !== cart.id));
+      setCartSuccess(`Successfully deleted ${cart.name}`);
+    } catch {
+      setCartError("Network error while deleting cart unit");
+    } finally {
+      setDeletingCartId(null);
     }
   };
 
@@ -709,32 +739,65 @@ export function Settings() {
                   </div>
                 )}
 
-                <div className="flex flex-col sm:flex-row gap-3">
-                  <div className="flex-1">
-                    <label className={`text-sm font-medium ${isDark ? 'text-gray-400' : 'text-gray-600'} block mb-1`}>Add number of carts</label>
+                <div className="grid grid-cols-1 sm:grid-cols-12 gap-3 items-end">
+                  <div className="sm:col-span-6">
+                    <label className={`text-xs font-medium ${isDark ? 'text-gray-400' : 'text-gray-600'} block mb-1`}>
+                      Cart Code / Name (e.g. Cart-00)
+                    </label>
+                    <input
+                      type="text"
+                      value={cartNameToAdd}
+                      placeholder="e.g. Cart-00, CART-06"
+                      onChange={(e) => setCartNameToAdd(e.target.value)}
+                      className={`w-full px-3 py-2.5 rounded-xl border ${isDark ? 'border-slate-800 bg-slate-800 text-white' : 'border-gray-200 bg-gray-50 text-gray-800'} text-sm font-medium focus:outline-none focus:ring-2 ${isDark ? 'focus:ring-orange-500' : 'focus:ring-orange-400'}`}
+                    />
+                  </div>
+                  <div className="sm:col-span-3">
+                    <label className={`text-xs font-medium ${isDark ? 'text-gray-400' : 'text-gray-600'} block mb-1`}>
+                      Batch Qty
+                    </label>
                     <input
                       type="text"
                       inputMode="numeric"
                       value={cartCountToAdd === 0 ? "" : cartCountToAdd}
                       placeholder="1"
+                      disabled={Boolean(cartNameToAdd.trim())}
                       onChange={(e) => setCartCountToAdd(Math.min(50, Math.max(0, Number(e.target.value.replace(/[^0-9]/g, '')) || 0)))}
-                      className={`w-full px-3 py-2.5 rounded-xl border ${isDark ? 'border-slate-800 bg-slate-800 text-white' : 'border-gray-200 bg-gray-50 text-gray-800'} text-sm font-medium focus:outline-none focus:ring-2 ${isDark ? 'focus:ring-orange-500' : 'focus:ring-orange-400'}`}
+                      className={`w-full px-3 py-2.5 rounded-xl border ${isDark ? 'border-slate-800 bg-slate-800 text-white' : 'border-gray-200 bg-gray-50 text-gray-800'} text-sm font-medium focus:outline-none focus:ring-2 ${isDark ? 'focus:ring-orange-500' : 'focus:ring-orange-400'} ${cartNameToAdd.trim() ? 'opacity-50 cursor-not-allowed' : ''}`}
                     />
                   </div>
-                  <button
-                    onClick={handleAddCarts}
-                    className={`flex items-center justify-center gap-2 px-5 py-2.5 ${isDark ? 'bg-orange-600 hover:bg-orange-700' : 'bg-orange-500 hover:bg-orange-600'} text-white rounded-xl text-sm font-medium transition-colors`}
-                  >
-                    + Add Carts
-                  </button>
+                  <div className="sm:col-span-3">
+                    <button
+                      type="button"
+                      onClick={handleAddCarts}
+                      className={`w-full flex items-center justify-center gap-1.5 px-4 py-2.5 ${isDark ? 'bg-orange-600 hover:bg-orange-700' : 'bg-orange-500 hover:bg-orange-600'} text-white rounded-xl text-sm font-medium transition-colors shadow-sm`}
+                    >
+                      <Plus className="w-4 h-4" /> Add Cart
+                    </button>
+                  </div>
                 </div>
 
                 {cartUnits.length > 0 && (
-                  <div className="flex flex-wrap gap-2">
+                  <div className="flex flex-wrap gap-2 pt-2">
                     {cartUnits.map((c) => (
-                      <span key={c.id} className={`px-2.5 py-1 ${isDark ? 'bg-slate-800 border-slate-800 text-gray-400' : 'bg-gray-50 border-gray-200 text-gray-600'} border rounded-full text-xs`}>
-                        {c.name}
-                      </span>
+                      <div
+                        key={c.id}
+                        className={`group flex items-center gap-1.5 px-3 py-1.5 ${
+                          isDark ? 'bg-slate-800 border-slate-700 text-gray-200' : 'bg-gray-50 border-gray-200 text-gray-700'
+                        } border rounded-full text-xs font-medium shadow-sm transition-all hover:border-orange-300 dark:hover:border-orange-500`}
+                      >
+                        <span>{c.name}</span>
+                        <button
+                          type="button"
+                          onClick={() => handleDeleteCart(c)}
+                          disabled={deletingCartId === c.id}
+                          title={`Delete ${c.name}`}
+                          aria-label={`Delete ${c.name}`}
+                          className="p-0.5 rounded-full hover:bg-red-100 dark:hover:bg-red-950/70 text-gray-400 hover:text-red-600 dark:hover:text-red-400 transition-colors disabled:opacity-50"
+                        >
+                          <Trash2 className="w-3.5 h-3.5" />
+                        </button>
+                      </div>
                     ))}
                   </div>
                 )}

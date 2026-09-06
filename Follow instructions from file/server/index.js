@@ -1744,26 +1744,33 @@ app.get('/api/cart-units', requireAuth, async (req, res) => {
 app.post('/api/cart-units', requireAuth, async (req, res) => {
   if (req.user.role !== 'admin') return res.status(403).json({ error: 'Admin only' });
   const count = Number(req.body?.count || 1);
-  if (!Number.isFinite(count) || count < 1 || count > 50) {
+  const customName = typeof req.body?.name === 'string' && req.body.name.trim() ? req.body.name.trim() : null;
+
+  if (!customName && (!Number.isFinite(count) || count < 1 || count > 50)) {
     return res.status(400).json({ error: 'Count must be between 1 and 50' });
   }
 
   try {
-    const { data: existing, error: fetchErr } = await supabase
-      .from('carts')
-      .select('name');
-    if (fetchErr) throw fetchErr;
+    let inserts;
+    if (customName) {
+      inserts = [{ name: customName }];
+    } else {
+      const { data: existing, error: fetchErr } = await supabase
+        .from('carts')
+        .select('name');
+      if (fetchErr) throw fetchErr;
 
-    const maxNum = (existing || []).reduce((max, row) => {
-      const match = String(row.name || '').match(/cart\s*(\d+)/i);
-      if (!match) return max;
-      const num = Number(match[1]);
-      return Number.isFinite(num) ? Math.max(max, num) : max;
-    }, 0);
+      const maxNum = (existing || []).reduce((max, row) => {
+        const match = String(row.name || '').match(/cart\s*(\d+)/i);
+        if (!match) return max;
+        const num = Number(match[1]);
+        return Number.isFinite(num) ? Math.max(max, num) : max;
+      }, 0);
 
-    const inserts = Array.from({ length: count }, (_, idx) => ({
-      name: `Cart ${maxNum + idx + 1}`,
-    }));
+      inserts = Array.from({ length: count }, (_, idx) => ({
+        name: `Cart ${maxNum + idx + 1}`,
+      }));
+    }
 
     const { data, error } = await supabase
       .from('carts')
@@ -1793,7 +1800,7 @@ app.delete('/api/cart-units/:id', requireAuth, async (req, res) => {
       .limit(1)
       .maybeSingle();
     if (aErr) throw aErr;
-    if (active) return res.status(409).json({ error: 'Cart is assigned to an active dispatch' });
+    if (active) return res.status(409).json({ error: 'Cart is assigned to an active dispatch and cannot be deleted.' });
 
     // Null out historical references to this cart to preserve records
     const { error: uErr } = await supabase
