@@ -24,10 +24,65 @@ function calculateTotalDistance(coords: [number, number][]): number {
   return totalKm;
 }
 
+const API_BASE = import.meta.env.VITE_API_BASE || "http://localhost:4000";
+
+// Fetch road-snapped polyline coordinates via OSRM to follow real streets and avoid obstacles
+async function fetchRoadRoute(
+  coords: [number, number][]
+): Promise<{ coordinates: [number, number][]; distanceKm?: number }> {
+  if (coords.length < 2) return { coordinates: coords };
+  const coordsQuery = coords.map(([lat, lng]) => `${lng},${lat}`).join(";");
+
+  // 1. Try local server route proxy
+  try {
+    const res = await fetch(`${API_BASE}/api/route?coords=${encodeURIComponent(coordsQuery)}`, {
+      credentials: "include",
+    });
+    if (res.ok) {
+      const data = await res.json();
+      if (data.routes && data.routes[0]?.geometry?.coordinates) {
+        const roadCoords: [number, number][] = data.routes[0].geometry.coordinates.map(
+          ([lng, lat]: [number, number]) => [lat, lng]
+        );
+        const distanceKm = data.routes[0].distance
+          ? Number((data.routes[0].distance / 1000).toFixed(2))
+          : undefined;
+        return { coordinates: roadCoords, distanceKm };
+      }
+    }
+  } catch (e) {
+    // Fall back to direct OSRM
+  }
+
+  // 2. Direct OSRM public router
+  try {
+    const osrmUrl = `https://router.project-osrm.org/route/v1/driving/${coordsQuery}?overview=full&geometries=geojson`;
+    const res = await fetch(osrmUrl);
+    if (res.ok) {
+      const data = await res.json();
+      if (data.routes && data.routes[0]?.geometry?.coordinates) {
+        const roadCoords: [number, number][] = data.routes[0].geometry.coordinates.map(
+          ([lng, lat]: [number, number]) => [lat, lng]
+        );
+        const distanceKm = data.routes[0].distance
+          ? Number((data.routes[0].distance / 1000).toFixed(2))
+          : undefined;
+        return { coordinates: roadCoords, distanceKm };
+      }
+    }
+  } catch (e) {
+    // Fallback to straight connection
+  }
+
+  return { coordinates: coords };
+}
+
 export default function CartRouteModal({ open, onClose, cart, sales }: any) {
   const [playIndex, setPlayIndex] = useState(0);
   const [playing, setPlaying] = useState(false);
   const [RL, setRL] = useState<any>(null);
+  const [roadPath, setRoadPath] = useState<[number, number][]>([]);
+  const [roadDistanceKm, setRoadDistanceKm] = useState<number | null>(null);
   const timerRef = useRef<number | null>(null);
 
   // Normalize and build route points from historical path + current lastLocation
@@ -146,6 +201,31 @@ export default function CartRouteModal({ open, onClose, cart, sales }: any) {
   const center: [number, number] = latlngs.length > 0 ? latlngs[latlngs.length - 1] : BACOLOD_CENTER;
   const visibleLatLngs = latlngs.slice(0, Math.min(playIndex + 1, latlngs.length));
 
+  // Fetch road-following street coordinates for the current visible transition waypoints
+  useEffect(() => {
+    let active = true;
+    if (visibleLatLngs.length < 2) {
+      setRoadPath(visibleLatLngs);
+      setRoadDistanceKm(null);
+      return;
+    }
+
+    fetchRoadRoute(visibleLatLngs).then(({ coordinates, distanceKm }) => {
+      if (!active) return;
+      setRoadPath(coordinates);
+      if (distanceKm !== undefined) {
+        setRoadDistanceKm(distanceKm);
+      }
+    });
+
+    return () => {
+      active = false;
+    };
+  }, [visibleLatLngs]);
+
+  const displayPolylineCoords = roadPath.length > 1 ? roadPath : visibleLatLngs;
+  const displayDistance = roadDistanceKm !== null ? roadDistanceKm.toFixed(2) : totalDistanceKm;
+
   const handleTogglePlay = () => {
     if (!playing && playIndex >= routePoints.length - 1) {
       setPlayIndex(0);
@@ -208,7 +288,7 @@ export default function CartRouteModal({ open, onClose, cart, sales }: any) {
                   <span>{cart.email}</span>
                   <span>·</span>
                   <span className="font-medium text-orange-600 dark:text-orange-400">
-                    {totalDistanceKm} km traveled
+                    {displayDistance} km traveled (street route)
                   </span>
                   <span>·</span>
                   <span>{routePoints.length} stops</span>
@@ -237,12 +317,12 @@ export default function CartRouteModal({ open, onClose, cart, sales }: any) {
                   attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
                   url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
                 />
-                <FitBounds coords={latlngs} />
+                <FitBounds coords={displayPolylineCoords.length > 0 ? displayPolylineCoords : latlngs} />
 
-                {/* Continuous line connecting chronological stops (TC-0067) */}
-                {visibleLatLngs.length > 1 && (
+                {/* Continuous road-following street route (avoids buildings/obstacles) */}
+                {displayPolylineCoords.length > 1 && (
                   <Polyline
-                    positions={visibleLatLngs}
+                    positions={displayPolylineCoords}
                     pathOptions={{
                       color: "#ea580c",
                       weight: 4.5,
