@@ -1,8 +1,8 @@
 import { useState, useEffect, useRef, useCallback } from "react";
-import { MapPin, Navigation, Clock, Plus, X, ExternalLink, Grid3X3, AlertTriangle } from "lucide-react";
+import { MapPin, Navigation, Clock, Plus, X, ExternalLink, Grid3X3, AlertTriangle, ChevronDown, ChevronUp } from "lucide-react";
 import { useApp } from "../context/AppContext";
 import { CART_ONLINE_THRESHOLD_MINUTES, getCartLastSeen, isCartOnline, getCartRelativeTime } from "../data/cartStatus";
-import { getQuadrantKey, getQuadrantBounds, GRID_CONFIG, getQuadrantLabel, resolveLocationName } from "../utils/quadrant";
+import { getQuadrantKey, getQuadrantBounds, GRID_CONFIG, getQuadrantLabel, resolveLocationName, BACOLOD_LANDMARKS, getNearestAreaLabel } from "../utils/quadrant";
 // Using real data from Supabase only - no mock data fallback
 
 const OSMMap = ({
@@ -378,6 +378,11 @@ export function LocationMonitoring() {
   const [isDark, setIsDark] = useState(false);
   const [isReplayingTransactions, setIsReplayingTransactions] = useState(false);
   const [transactionReplayStep, setTransactionReplayStep] = useState(0);
+  const [showAdvancedCoords, setShowAdvancedCoords] = useState(false);
+  const [selectedLandmark, setSelectedLandmark] = useState<string>("");
+  const [selectedVendorId, setSelectedVendorId] = useState<string>("");
+  const [isDetectingGps, setIsDetectingGps] = useState(false);
+  const [gpsDetectionMsg, setGpsDetectionMsg] = useState<{ text: string; isError?: boolean } | null>(null);
   const [form, setForm] = useState({
     location: "",
     date: new Date().toISOString().split("T")[0],
@@ -559,14 +564,69 @@ export function LocationMonitoring() {
     };
   }, [isGpsEnabled, isVendor, resetGpsIdleTimer]);
 
+  const handleSelectLandmark = (landmarkLabel: string) => {
+    setSelectedLandmark(landmarkLabel);
+    if (!landmarkLabel) return;
+    if (landmarkLabel === "custom") {
+      setGpsDetectionMsg({ text: "Custom location mode. Enter location description below." });
+      return;
+    }
+    const found = BACOLOD_LANDMARKS.find((lm) => lm.label === landmarkLabel);
+    if (found) {
+      setForm((prev) => ({
+        ...prev,
+        location: found.label,
+        lat: found.lat.toFixed(4),
+        lng: found.lng.toFixed(4),
+      }));
+      setGpsDetectionMsg({ text: `Coordinates auto-assigned to ${found.label}` });
+    }
+  };
+
+  const handleDetectGps = () => {
+    if (!navigator.geolocation) {
+      setGpsDetectionMsg({ text: "Geolocation is not supported by your browser.", isError: true });
+      return;
+    }
+    setIsDetectingGps(true);
+    setGpsDetectionMsg({ text: "Acquiring GPS fix..." });
+    navigator.geolocation.getCurrentPosition(
+      (pos) => {
+        setIsDetectingGps(false);
+        const lat = pos.coords.latitude;
+        const lng = pos.coords.longitude;
+        const nearest = getNearestAreaLabel({ lat, lng });
+        setForm((prev) => ({
+          ...prev,
+          location: prev.location && prev.location.trim() && !prev.location.includes("Bacolod") ? prev.location : nearest,
+          lat: lat.toFixed(6),
+          lng: lng.toFixed(6),
+        }));
+        setSelectedLandmark(nearest);
+        setGpsDetectionMsg({
+          text: `GPS Acquired: Near ${nearest} (accuracy: ±${Math.round(pos.coords.accuracy)}m)`,
+        });
+      },
+      (err) => {
+        setIsDetectingGps(false);
+        setGpsDetectionMsg({
+          text: `GPS error: ${err.message || "Unable to acquire location"}. You can pick a Bacolod landmark instead.`,
+          isError: true,
+        });
+      },
+      { enableHighAccuracy: true, timeout: 10000, maximumAge: 60000 }
+    );
+  };
+
   const handleAddLocation = async () => {
-    if (!form.location) return;
-    const latNum = Number(form.lat);
-    const lngNum = Number(form.lng);
+    if (!form.location.trim()) return;
+    const latNum = Number(form.lat) || 10.6676;
+    const lngNum = Number(form.lng) || 122.9456;
+    const targetUserId = selectedVendorId ? Number(selectedVendorId) : currentUser?.id;
     await addLocation({
-      userId: currentUser?.id,
+      userId: targetUserId,
       date: form.date,
-      location: form.location,
+      location: form.location.trim(),
       lat: latNum,
       lng: lngNum,
       coordinates: `${latNum},${lngNum}`,
@@ -575,6 +635,10 @@ export function LocationMonitoring() {
     });
     setShowModal(false);
     setForm({ location: "", date: new Date().toISOString().split("T")[0], sales: "", lat: "10.6676", lng: "122.9456" });
+    setSelectedLandmark("");
+    setSelectedVendorId("");
+    setShowAdvancedCoords(false);
+    setGpsDetectionMsg(null);
   };
 
   // Map center: prefer live GPS, then last-known active location coordinates
@@ -743,7 +807,7 @@ export function LocationMonitoring() {
             </button>
           )}
           {isVendor && (
-            <div className="flex flex-col gap-2">
+            <div className="flex flex-col sm:flex-row gap-2">
               <button
                 onClick={isGpsEnabled ? disableTracking : enableTracking}
                 disabled={isToggling}
@@ -758,6 +822,18 @@ export function LocationMonitoring() {
                 <Navigation className={`w-4 h-4 ${isToggling ? "animate-spin" : isGpsEnabled ? "animate-pulse" : ""}`} />
                 {isToggling ? "Updating..." : isGpsEnabled ? "Disable GPS" : "Enable GPS"}
               </button>
+              <button
+                onClick={() => {
+                  setShowModal(true);
+                  setSelectedLandmark("");
+                  setGpsDetectionMsg(null);
+                }}
+                className="flex w-full sm:w-auto items-center justify-center gap-2 px-3 py-2.5 rounded-xl border border-gray-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-gray-700 dark:text-gray-200 hover:bg-gray-50 dark:hover:bg-slate-800 text-sm font-medium transition-colors"
+                title="Manually log or choose your station location"
+              >
+                <MapPin className="w-4 h-4 text-orange-500" />
+                Set Location
+              </button>
               {gpsError && (
                 <span className="text-xs text-red-500">{gpsError}</span>
               )}
@@ -766,7 +842,11 @@ export function LocationMonitoring() {
 
           {isAdmin && (
             <button
-              onClick={() => setShowModal(true)}
+              onClick={() => {
+                setShowModal(true);
+                setSelectedLandmark("");
+                setGpsDetectionMsg(null);
+              }}
               className="flex w-full sm:w-auto items-center justify-center gap-2 bg-orange-500 hover:bg-orange-600 text-white px-4 py-2.5 rounded-xl text-sm font-medium transition-colors shadow-sm dark:shadow-slate-950 shadow-orange-200"
             >
               <Plus className="w-4 h-4" />
@@ -1169,94 +1249,199 @@ export function LocationMonitoring() {
       )}
 
       {/* Log Location Modal */}
-      {isAdmin && showModal && (
+      {(isAdmin || isVendor) && showModal && (
         <div className="fixed inset-0 bg-black/40 flex items-center justify-center z-50 p-4">
-          <div className="bg-white dark:bg-slate-900 rounded-3xl p-6 w-full max-w-md shadow-2xl">
-            <div className="flex items-center justify-between mb-5">
-              <h3 className="font-bold text-gray-800 dark:text-white">Log Deployment Location</h3>
-              <button onClick={() => setShowModal(false)} className="p-2 rounded-xl hover:bg-gray-100 dark:hover:bg-slate-800 dark:bg-slate-800">
+          <div className="bg-white dark:bg-slate-900 rounded-3xl p-6 w-full max-w-lg shadow-2xl max-h-[90vh] overflow-y-auto">
+            <div className="flex items-center justify-between mb-4">
+              <div>
+                <h3 className="font-bold text-gray-800 dark:text-white text-base">
+                  {isAdmin ? "Log Deployment Location" : "Set Cart Station Location"}
+                </h3>
+                <p className="text-xs text-gray-500 dark:text-gray-400 mt-0.5">
+                  Pick a Bacolod landmark or use auto-detect. No coordinate lookup required.
+                </p>
+              </div>
+              <button
+                onClick={() => {
+                  setShowModal(false);
+                  setGpsDetectionMsg(null);
+                }}
+                className="p-2 rounded-xl hover:bg-gray-100 dark:hover:bg-slate-800"
+              >
                 <X className="w-4 h-4 text-gray-500 dark:text-gray-400" />
               </button>
             </div>
 
+            {/* Live GPS Auto-Detect Button */}
+            <div className="mb-4">
+              <button
+                type="button"
+                onClick={handleDetectGps}
+                disabled={isDetectingGps}
+                className="w-full py-2.5 px-4 rounded-xl bg-orange-50 dark:bg-orange-950/40 border border-orange-200 dark:border-orange-800/60 text-orange-700 dark:text-orange-300 hover:bg-orange-100 dark:hover:bg-orange-900/40 font-medium text-sm flex items-center justify-center gap-2 transition-colors disabled:opacity-60"
+              >
+                <Navigation className={`w-4 h-4 ${isDetectingGps ? "animate-spin" : ""}`} />
+                {isDetectingGps ? "Acquiring GPS Position..." : "Auto-Detect My Current GPS Location"}
+              </button>
+              {gpsDetectionMsg && (
+                <p className={`text-xs mt-1.5 px-1 ${gpsDetectionMsg.isError ? "text-red-500 dark:text-red-400 font-medium" : "text-emerald-600 dark:text-emerald-400 font-medium"}`}>
+                  {gpsDetectionMsg.text}
+                </p>
+              )}
+            </div>
+
             {/* Mini map preview */}
-            <div className="mb-4 rounded-xl overflow-hidden h-32 border border-gray-200 dark:border-slate-800">
+            <div className="mb-4 rounded-xl overflow-hidden h-36 border border-gray-200 dark:border-slate-800 relative">
               <iframe
                 src={`https://www.openstreetmap.org/export/embed.html?bbox=${Number(form.lng) - 0.01}%2C${Number(form.lat) - 0.008}%2C${Number(form.lng) + 0.01}%2C${Number(form.lat) + 0.008}&layer=mapnik&marker=${form.lat}%2C${form.lng}`}
                 className="w-full h-full border-0"
                 title="Location preview"
                 loading="lazy"
               />
+              <div className="absolute bottom-2 left-2 bg-white/95 dark:bg-slate-900/95 backdrop-blur-sm px-2.5 py-1 rounded-lg shadow text-[11px] font-semibold text-gray-700 dark:text-gray-200">
+                {getNearestAreaLabel({ lat: Number(form.lat) || 10.6676, lng: Number(form.lng) || 122.9456 })}
+              </div>
             </div>
 
-            <div className="space-y-3">
-              <div>
-                <label className="text-sm font-medium text-gray-600 dark:text-gray-400 block mb-1">Location Name</label>
-                <input type="text" placeholder="e.g. SM North EDSA, Trinoma Mall"
-                  value={form.location} onChange={(e) => setForm({ ...form, location: e.target.value })}
-                  className="w-full px-3 py-2.5 rounded-xl border border-gray-200 dark:border-slate-800 bg-gray-50 dark:bg-slate-950 text-sm focus:outline-none focus:ring-2 focus:ring-orange-400" />
-              </div>
-              <div className="grid grid-cols-2 gap-3">
+            <div className="space-y-3.5">
+              {/* Admin: Cart / Vendor Selector */}
+              {isAdmin && (carts || []).length > 0 && (
                 <div>
-                  <label className="text-sm font-medium text-gray-600 dark:text-gray-400 block mb-1">Latitude</label>
-                  <input
-                    type="text"
-                    inputMode="decimal"
-                    placeholder="10.6676"
-                    value={form.lat}
-                    onChange={(e) => setForm({ ...form, lat: e.target.value.replace(/[^0-9.-]/g, '') })}
-                    className="w-full px-3 py-2.5 rounded-xl border border-gray-200 dark:border-slate-800 bg-gray-50 dark:bg-slate-950 text-sm font-medium text-gray-800 dark:text-white focus:outline-none focus:ring-2 focus:ring-orange-400"
-                  />
+                  <label className="text-xs font-semibold text-gray-600 dark:text-gray-400 block mb-1">
+                    Assign to Cart / Vendor
+                  </label>
+                  <select
+                    value={selectedVendorId}
+                    onChange={(e) => setSelectedVendorId(e.target.value)}
+                    className="w-full px-3 py-2 rounded-xl border border-gray-200 dark:border-slate-800 bg-gray-50 dark:bg-slate-950 text-sm text-gray-800 dark:text-white focus:outline-none focus:ring-2 focus:ring-orange-400"
+                  >
+                    <option value="">Current Account ({currentUser?.name || "Admin"})</option>
+                    {carts.map((cart: any) => (
+                      <option key={cart.vendorId} value={cart.vendorId}>
+                        {cart.assignedCartName || `Cart #${cart.assignedCartId || cart.vendorId}`} · {cart.vendorName || `Vendor #${cart.vendorId}`}
+                      </option>
+                    ))}
+                  </select>
                 </div>
-                <div>
-                  <label className="text-sm font-medium text-gray-600 dark:text-gray-400 block mb-1">Longitude</label>
-                  <input
-                    type="text"
-                    inputMode="decimal"
-                    placeholder="122.9456"
-                    value={form.lng}
-                    onChange={(e) => setForm({ ...form, lng: e.target.value.replace(/[^0-9.-]/g, '') })}
-                    className="w-full px-3 py-2.5 rounded-xl border border-gray-200 dark:border-slate-800 bg-gray-50 dark:bg-slate-950 text-sm font-medium text-gray-800 dark:text-white focus:outline-none focus:ring-2 focus:ring-orange-400"
-                  />
-                </div>
-              </div>
+              )}
+
+              {/* Landmark Quick-Picker Dropdown */}
               <div>
-                <label className="text-sm font-medium text-gray-600 dark:text-gray-400 block mb-1">Date</label>
-                <input type="date" value={form.date} onChange={(e) => setForm({ ...form, date: e.target.value })}
-                  className="w-full px-3 py-2.5 rounded-xl border border-gray-200 dark:border-slate-800 bg-gray-50 dark:bg-slate-950 text-sm focus:outline-none focus:ring-2 focus:ring-orange-400" />
+                <label className="text-xs font-semibold text-gray-600 dark:text-gray-400 block mb-1">
+                  Bacolod Landmark / Hub (Auto-Fills Position)
+                </label>
+                <select
+                  value={selectedLandmark}
+                  onChange={(e) => handleSelectLandmark(e.target.value)}
+                  className="w-full px-3 py-2 rounded-xl border border-gray-200 dark:border-slate-800 bg-gray-50 dark:bg-slate-950 text-sm text-gray-800 dark:text-white focus:outline-none focus:ring-2 focus:ring-orange-400"
+                >
+                  <option value="">-- Choose a Bacolod Hub / Landmark --</option>
+                  {BACOLOD_LANDMARKS.map((lm) => (
+                    <option key={lm.label} value={lm.label}>
+                      {lm.label}
+                    </option>
+                  ))}
+                  <option value="custom">Custom Location / Enter Below</option>
+                </select>
               </div>
+
+              {/* Location Name / Description Input */}
               <div>
-                <label className="text-sm font-medium text-gray-600 dark:text-gray-400 block mb-1">Daily Sales (₱)</label>
+                <label className="text-xs font-semibold text-gray-600 dark:text-gray-400 block mb-1">
+                  Location / Stall Description
+                </label>
                 <input
                   type="text"
-                  inputMode="numeric"
-                  placeholder="0"
-                  value={form.sales}
-                  onChange={(e) => setForm({ ...form, sales: e.target.value.replace(/[^0-9.]/g, '') })}
-                  className="w-full px-3 py-2.5 rounded-xl border border-gray-200 dark:border-slate-800 bg-gray-50 dark:bg-slate-950 text-sm font-medium text-gray-800 dark:text-white focus:outline-none focus:ring-2 focus:ring-orange-400"
+                  placeholder="e.g. Bacolod Public Plaza, Lacson St., Burgos Market"
+                  value={form.location}
+                  onChange={(e) => setForm({ ...form, location: e.target.value })}
+                  className="w-full px-3 py-2.5 rounded-xl border border-gray-200 dark:border-slate-800 bg-gray-50 dark:bg-slate-950 text-sm text-gray-800 dark:text-white focus:outline-none focus:ring-2 focus:ring-orange-400"
                 />
               </div>
-              <button
-                onClick={() => {
-                  navigator.geolocation?.getCurrentPosition(
-                    (pos) => setForm({ ...form, lat: pos.coords.latitude.toString(), lng: pos.coords.longitude.toString() }),
-                    () => {}
-                  );
-                }}
-                className="w-full py-2 rounded-xl border-2 border-dashed border-gray-200 dark:border-slate-800 text-sm text-gray-500 dark:text-gray-400 hover:border-orange-300 hover:text-orange-500 flex items-center justify-center gap-2"
-              >
-                <Navigation className="w-4 h-4" />
-                Use Current GPS Location
-              </button>
+
+              {/* Date & Daily Sales Grid */}
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="text-xs font-semibold text-gray-600 dark:text-gray-400 block mb-1">Deployment Date</label>
+                  <input
+                    type="date"
+                    value={form.date}
+                    onChange={(e) => setForm({ ...form, date: e.target.value })}
+                    className="w-full px-3 py-2 rounded-xl border border-gray-200 dark:border-slate-800 bg-gray-50 dark:bg-slate-950 text-sm text-gray-800 dark:text-white focus:outline-none focus:ring-2 focus:ring-orange-400"
+                  />
+                </div>
+                <div>
+                  <label className="text-xs font-semibold text-gray-600 dark:text-gray-400 block mb-1">Initial Daily Sales (₱)</label>
+                  <input
+                    type="text"
+                    inputMode="numeric"
+                    placeholder="0"
+                    value={form.sales}
+                    onChange={(e) => setForm({ ...form, sales: e.target.value.replace(/[^0-9.]/g, '') })}
+                    className="w-full px-3 py-2 rounded-xl border border-gray-200 dark:border-slate-800 bg-gray-50 dark:bg-slate-950 text-sm font-medium text-gray-800 dark:text-white focus:outline-none focus:ring-2 focus:ring-orange-400"
+                  />
+                </div>
+              </div>
+
+              {/* Collapsible Advanced Coordinates Accordion */}
+              <div className="pt-1">
+                <button
+                  type="button"
+                  onClick={() => setShowAdvancedCoords(!showAdvancedCoords)}
+                  className="w-full flex items-center justify-between px-3 py-2 rounded-xl bg-gray-50 dark:bg-slate-800/60 border border-gray-200/80 dark:border-slate-800 text-xs font-medium text-gray-600 dark:text-gray-400 hover:bg-gray-100 dark:hover:bg-slate-800 transition-colors"
+                >
+                  <span className="flex items-center gap-1.5">
+                    <MapPin className="w-3.5 h-3.5 text-orange-500" />
+                    Advanced GPS Coordinates (Optional)
+                  </span>
+                  {showAdvancedCoords ? <ChevronUp className="w-3.5 h-3.5" /> : <ChevronDown className="w-3.5 h-3.5" />}
+                </button>
+
+                {showAdvancedCoords && (
+                  <div className="grid grid-cols-2 gap-3 mt-2.5 p-3 rounded-xl bg-gray-50/70 dark:bg-slate-950/50 border border-gray-100 dark:border-slate-800">
+                    <div>
+                      <label className="text-[11px] font-semibold text-gray-500 dark:text-gray-400 block mb-1">Latitude</label>
+                      <input
+                        type="text"
+                        inputMode="decimal"
+                        placeholder="10.6676"
+                        value={form.lat}
+                        onChange={(e) => setForm({ ...form, lat: e.target.value.replace(/[^0-9.-]/g, '') })}
+                        className="w-full px-2.5 py-1.5 rounded-lg border border-gray-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-xs font-mono text-gray-800 dark:text-white focus:outline-none focus:ring-2 focus:ring-orange-400"
+                      />
+                    </div>
+                    <div>
+                      <label className="text-[11px] font-semibold text-gray-500 dark:text-gray-400 block mb-1">Longitude</label>
+                      <input
+                        type="text"
+                        inputMode="decimal"
+                        placeholder="122.9456"
+                        value={form.lng}
+                        onChange={(e) => setForm({ ...form, lng: e.target.value.replace(/[^0-9.-]/g, '') })}
+                        className="w-full px-2.5 py-1.5 rounded-lg border border-gray-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-xs font-mono text-gray-800 dark:text-white focus:outline-none focus:ring-2 focus:ring-orange-400"
+                      />
+                    </div>
+                  </div>
+                )}
+              </div>
             </div>
-            <div className="flex gap-3 mt-5">
-              <button onClick={() => setShowModal(false)} className="flex-1 py-2.5 rounded-xl border border-gray-200 dark:border-slate-800 text-sm font-medium text-gray-600 dark:text-gray-400 hover:bg-gray-50 dark:hover:bg-slate-800 dark:bg-slate-950">
+
+            <div className="flex gap-3 mt-6">
+              <button
+                type="button"
+                onClick={() => {
+                  setShowModal(false);
+                  setGpsDetectionMsg(null);
+                }}
+                className="flex-1 py-2.5 rounded-xl border border-gray-200 dark:border-slate-800 text-sm font-medium text-gray-600 dark:text-gray-400 hover:bg-gray-50 dark:hover:bg-slate-800"
+              >
                 Cancel
               </button>
               <button
+                type="button"
                 onClick={handleAddLocation}
-                disabled={!form.location}
-                className="flex-1 py-2.5 rounded-xl bg-orange-500 hover:bg-orange-600 disabled:opacity-50 text-white text-sm font-medium"
+                disabled={!form.location.trim()}
+                className="flex-1 py-2.5 rounded-xl bg-orange-500 hover:bg-orange-600 disabled:opacity-50 text-white text-sm font-semibold transition-colors shadow-sm shadow-orange-200 dark:shadow-none"
               >
                 Save Location
               </button>

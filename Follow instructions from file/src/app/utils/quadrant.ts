@@ -179,12 +179,21 @@ function toRad(deg: number): number {
   return deg * (Math.PI / 180);
 }
 
-const KNOWN_AREA_LABELS: Array<LocationPoint & { label: string }> = [
+export interface LandmarkPoint extends LocationPoint {
+  label: string;
+}
+
+export const KNOWN_AREA_LABELS: LandmarkPoint[] = [
   { label: "Bacolod Public Plaza", lat: 10.6676, lng: 122.9456 },
   { label: "Bacolod City Government Center", lat: 10.6580, lng: 122.9750 },
   { label: "Capitol Park & Lagoon", lat: 10.6730, lng: 122.9510 },
   { label: "Lacson St. Commercial Strip", lat: 10.6780, lng: 122.9520 },
+  { label: "SM City Bacolod", lat: 10.6710, lng: 122.9425 },
+  { label: "Ayala Malls Capitol Central", lat: 10.6740, lng: 122.9485 },
+  { label: "Robinsons Place Bacolod", lat: 10.6865, lng: 122.9540 },
+  { label: "Libertad Public Market", lat: 10.6590, lng: 122.9480 },
   { label: "Villamonte / Burgos Market", lat: 10.6650, lng: 122.9610 },
+  { label: "Central Market (Downtown)", lat: 10.6690, lng: 122.9460 },
   { label: "Mandalagan Commercial Area", lat: 10.6860, lng: 122.9560 },
   { label: "Bata / North Terminal Area", lat: 10.6980, lng: 122.9600 },
   { label: "Singcang / Goldenfield", lat: 10.6430, lng: 122.9410 },
@@ -201,6 +210,8 @@ const KNOWN_AREA_LABELS: Array<LocationPoint & { label: string }> = [
   { label: "Victorias City Commercial Area", lat: 10.9015, lng: 123.0705 },
   { label: "Bago Area", lat: 10.5350, lng: 122.8380 },
 ];
+
+export const BACOLOD_LANDMARKS = KNOWN_AREA_LABELS;
 
 export function getNearestAreaLabel(point: LocationPoint): string {
   if (!point || !Number.isFinite(Number(point.lat)) || !Number.isFinite(Number(point.lng))) {
