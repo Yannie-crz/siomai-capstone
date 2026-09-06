@@ -4,6 +4,26 @@ import { X, MapPin, Play, Pause, RotateCcw, Navigation } from "lucide-react";
 // Bacolod City Center (Plaza) fallback coordinate
 const BACOLOD_CENTER: [number, number] = [10.6676, 122.9456];
 
+function calculateTotalDistance(coords: [number, number][]): number {
+  if (coords.length < 2) return 0;
+  const toRad = (x: number) => (x * Math.PI) / 180;
+  let totalKm = 0;
+  for (let i = 0; i < coords.length - 1; i++) {
+    const [lat1, lon1] = coords[i];
+    const [lat2, lon2] = coords[i + 1];
+    const R = 6371; // Earth's radius in km
+    const dLat = toRad(lat2 - lat1);
+    const dLon = toRad(lon2 - lon1);
+    const a =
+      Math.sin(dLat / 2) * Math.sin(dLat / 2) +
+      Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) *
+      Math.sin(dLon / 2) * Math.sin(dLon / 2);
+    const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+    totalKm += R * c;
+  }
+  return totalKm;
+}
+
 export default function CartRouteModal({ open, onClose, cart, sales }: any) {
   const [playIndex, setPlayIndex] = useState(0);
   const [playing, setPlaying] = useState(false);
@@ -120,6 +140,9 @@ export default function CartRouteModal({ open, onClose, cart, sales }: any) {
   if (!open || !cart) return null;
 
   const latlngs: [number, number][] = routePoints.map((p) => [p.lat, p.lng]);
+  const totalDistanceKm = useMemo(() => {
+    return calculateTotalDistance(latlngs).toFixed(2);
+  }, [latlngs]);
   const center: [number, number] = latlngs.length > 0 ? latlngs[latlngs.length - 1] : BACOLOD_CENTER;
   const visibleLatLngs = latlngs.slice(0, Math.min(playIndex + 1, latlngs.length));
 
@@ -181,9 +204,15 @@ export default function CartRouteModal({ open, onClose, cart, sales }: any) {
                 <p className="font-semibold text-gray-800 dark:text-white">
                   {cart.assignedCartName || `Cart ${cart.assignedCartId || ''}`} · {cart.vendorName || "Vendor"}
                 </p>
-                <p className="text-xs text-gray-400 dark:text-gray-500">
-                  {cart.email} · {routePoints.length} transition waypoint{routePoints.length === 1 ? '' : 's'}
-                </p>
+                <div className="flex items-center gap-2 text-xs text-gray-400 dark:text-gray-500 mt-0.5">
+                  <span>{cart.email}</span>
+                  <span>·</span>
+                  <span className="font-medium text-orange-600 dark:text-orange-400">
+                    {totalDistanceKm} km traveled
+                  </span>
+                  <span>·</span>
+                  <span>{routePoints.length} stops</span>
+                </div>
               </div>
             </div>
             <button
@@ -210,78 +239,65 @@ export default function CartRouteModal({ open, onClose, cart, sales }: any) {
                 />
                 <FitBounds coords={latlngs} />
 
-                {/* Transition Trail Polyline */}
+                {/* Continuous line connecting chronological stops (TC-0067) */}
                 {visibleLatLngs.length > 1 && (
                   <Polyline
                     positions={visibleLatLngs}
                     pathOptions={{
                       color: "#ea580c",
-                      weight: 4,
-                      opacity: 0.85,
-                      dashArray: "8, 8",
+                      weight: 4.5,
+                      opacity: 0.9,
                       lineCap: "round",
                       lineJoin: "round",
                     }}
                   />
                 )}
 
-                {/* Starting Origin Marker */}
-                {visibleLatLngs.length > 1 && (
-                  <CircleMarker
-                    center={visibleLatLngs[0]}
-                    radius={6}
-                    pathOptions={{
-                      color: "#2563eb",
-                      fillColor: "#60a5fa",
-                      fillOpacity: 0.9,
-                      weight: 2,
-                    }}
-                  >
-                    <Tooltip direction="top" offset={[0, -6]}>
-                      <span className="text-xs font-semibold">Start: {routePoints[0]?.location || "Origin"}</span>
-                    </Tooltip>
-                  </CircleMarker>
-                )}
+                {/* Chronological stops with numbered waypoint flags (TC-0067) */}
+                {visibleLatLngs.map((ll, i) => {
+                  const isStart = i === 0;
+                  const isEnd = i === visibleLatLngs.length - 1;
+                  const wpNumber = i + 1;
+                  const pointData = routePoints[i];
+                  const flagColor = isEnd ? "#059669" : isStart ? "#2563eb" : "#ea580c";
+                  const fillColor = isEnd ? "#10b981" : isStart ? "#60a5fa" : "#fb923c";
+                  const flagLabel = isStart && visibleLatLngs.length > 1
+                    ? `Flag #1 (Start)`
+                    : isEnd && visibleLatLngs.length > 1
+                    ? `Flag #${wpNumber} (End)`
+                    : `Flag #${wpNumber}`;
 
-                {/* Intermediate Transit Waypoints */}
-                {visibleLatLngs.slice(1, -1).map((ll, i) => (
-                  <CircleMarker
-                    key={i}
-                    center={ll}
-                    radius={4}
-                    pathOptions={{
-                      color: "#f97316",
-                      fillColor: "#fb923c",
-                      fillOpacity: 0.85,
-                      weight: 1.5,
-                    }}
-                  >
-                    <Tooltip direction="top" offset={[0, -4]}>
-                      <span className="text-xs">Waypoint #{i + 2}: {routePoints[i + 1]?.location || `${ll[0].toFixed(4)}, ${ll[1].toFixed(4)}`}</span>
-                    </Tooltip>
-                  </CircleMarker>
-                ))}
-
-                {/* Active / Current Destination Marker */}
-                {visibleLatLngs.length > 0 && (
-                  <CircleMarker
-                    center={visibleLatLngs[visibleLatLngs.length - 1]}
-                    radius={8}
-                    pathOptions={{
-                      color: "#059669",
-                      fillColor: "#10b981",
-                      fillOpacity: 1,
-                      weight: 2.5,
-                    }}
-                  >
-                    <Tooltip permanent direction="top" offset={[0, -8]}>
-                      <span className="font-semibold text-xs text-emerald-800">
-                        {visibleLatLngs.length === 1 ? "Current Location: " : "Latest Position: "}
-                        {routePoints[visibleLatLngs.length - 1]?.location || `${visibleLatLngs[visibleLatLngs.length - 1][0].toFixed(4)}, ${visibleLatLngs[visibleLatLngs.length - 1][1].toFixed(4)}`}
-                      </span>
-                    </Tooltip>
-                  </CircleMarker>
-                )}
+                  return (
+                    <CircleMarker
+                      key={`waypoint-flag-${i}`}
+                      center={ll}
+                      radius={isEnd ? 8 : isStart ? 6.5 : 5}
+                      pathOptions={{
+                        color: flagColor,
+                        fillColor: fillColor,
+                        fillOpacity: 0.95,
+                        weight: 2,
+                      }}
+                    >
+                      <Tooltip
+                        permanent={isStart || isEnd || visibleLatLngs.length <= 6}
+                        direction="top"
+                        offset={[0, -8]}
+                      >
+                        <div style={{ fontSize: "10px", lineHeight: "1.2" }}>
+                          <span style={{ fontWeight: 700, color: flagColor }}>
+                            {flagLabel}
+                          </span>
+                          {pointData?.location && (
+                            <div style={{ color: "#475569", fontSize: "9px" }}>
+                              {pointData.location}
+                            </div>
+                          )}
+                        </div>
+                      </Tooltip>
+                    </CircleMarker>
+                  );
+                })}
               </MapContainer>
             </div>
 
