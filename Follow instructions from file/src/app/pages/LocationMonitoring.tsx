@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef, useCallback } from "react";
+import { useState, useEffect, useRef, useCallback, useMemo } from "react";
 import { MapPin, Navigation, Clock, Plus, X, ExternalLink, Grid3X3, AlertTriangle, ChevronDown, ChevronUp } from "lucide-react";
 import { useApp } from "../context/AppContext";
 import { CART_ONLINE_THRESHOLD_MINUTES, getCartLastSeen, isCartOnline, getCartRelativeTime } from "../data/cartStatus";
@@ -70,6 +70,87 @@ interface CartMapLocation {
   locationText?: string;
 }
 
+function createCartMarkerIcon(L: any, isOnline: boolean) {
+  const primaryColor = isOnline ? "#10b981" : "#64748b";
+  const stopColor = isOnline ? "#059669" : "#475569";
+  const pulseHtml = isOnline ? `<div class="cart-pin-pulse-ring"></div>` : "";
+  const shadowColor = isOnline ? "rgba(5, 150, 105, 0.35)" : "rgba(0, 0, 0, 0.28)";
+
+  const svgHtml = `
+    <div class="cart-pin-wrapper ${isOnline ? "cart-pin-active" : "cart-pin-inactive"}">
+      ${pulseHtml}
+      <svg width="44" height="52" viewBox="0 0 44 52" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <defs>
+          <linearGradient id="pinGrad_${isOnline ? "on" : "off"}" x1="22" y1="2" x2="22" y2="50" gradientUnits="userSpaceOnUse">
+            <stop stop-color="${primaryColor}"/>
+            <stop offset="1" stop-color="${stopColor}"/>
+          </linearGradient>
+          <filter id="pinShadow_${isOnline ? "on" : "off"}" x="0" y="0" width="44" height="56" filterUnits="userSpaceOnUse">
+            <feDropShadow dx="0" dy="4" stdDeviation="3.5" flood-color="${shadowColor}" flood-opacity="0.35"/>
+          </filter>
+        </defs>
+        <path d="M22 2C12.6 2 5 9.6 5 19C5 31.5 22 50 22 50C22 50 39 31.5 39 19C39 9.6 31.4 2 22 2Z" fill="url(#pinGrad_${isOnline ? "on" : "off"})" filter="url(#pinShadow_${isOnline ? "on" : "off"})"/>
+        <circle cx="22" cy="18" r="13" fill="${isOnline ? "#ffffff" : "#f8fafc"}"/>
+        <g transform="translate(13,9) scale(0.75)" stroke="${primaryColor}" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M2.05 2.05h2l2.66 12.42A2 2 0 0 0 8.71 16h9.58a2 2 0 0 0 1.95-1.57l1.65-7.43H5.12" fill="none"/>
+        </g>
+        <circle cx="19" cy="24.75" r="1.6" fill="${primaryColor}"/>
+        <circle cx="27.25" cy="24.75" r="1.6" fill="${primaryColor}"/>
+      </svg>
+    </div>
+  `;
+
+  return L.divIcon({
+    className: "cart-pin-marker",
+    html: svgHtml,
+    iconSize: [44, 52],
+    iconAnchor: [22, 50],
+    popupAnchor: [0, -50],
+    tooltipAnchor: [0, -50],
+  });
+}
+
+function buildCartTooltipHtml(loc: CartMapLocation) {
+  const isOnline = Boolean(loc.online ?? (loc.status === "active"));
+  const cartTitle = loc.cartName || loc.label?.split(" - ")[0] || "Food Cart";
+  const vendorName = loc.vendorName || (loc.label?.includes(" - ") ? loc.label.split(" - ")[1] : "Assigned Vendor");
+  const locText = loc.locationText || `${loc.lat.toFixed(4)}° N, ${loc.lng.toFixed(4)}° E`;
+  const timeStr = loc.lastSeen ? new Date(loc.lastSeen).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) : null;
+
+  return `
+    <div class="cart-map-hover-card">
+      <div class="cart-tooltip-header">
+        <span class="cart-tooltip-title">${cartTitle}</span>
+        <span class="cart-tooltip-badge ${isOnline ? "badge-online" : "badge-offline"}">
+          <span class="pulse-dot"></span>${isOnline ? "Active" : "Offline"}
+        </span>
+      </div>
+      <div class="cart-tooltip-vendor">${vendorName}</div>
+      <div class="cart-tooltip-meta">
+        <div class="cart-tooltip-row">
+          <span class="cart-tooltip-label">Location:</span>
+          <span class="cart-tooltip-val">${locText}</span>
+        </div>
+        ${loc.quadrantLabel ? `
+        <div class="cart-tooltip-row">
+          <span class="cart-tooltip-label">Area:</span>
+          <span class="cart-tooltip-val" style="color:#ea580c;font-weight:600;">${loc.quadrantLabel}</span>
+        </div>` : ""}
+        ${loc.sales !== undefined && loc.sales > 0 ? `
+        <div class="cart-tooltip-row">
+          <span class="cart-tooltip-label">Sales:</span>
+          <span class="cart-tooltip-val" style="color:#10b981;font-weight:700;">₱${Number(loc.sales).toLocaleString()}</span>
+        </div>` : ""}
+        ${timeStr ? `
+        <div class="cart-tooltip-row">
+          <span class="cart-tooltip-label">Last Seen:</span>
+          <span class="cart-tooltip-val">${timeStr}</span>
+        </div>` : ""}
+      </div>
+    </div>
+  `;
+}
+
 // Multi-marker map for showing all carts with dynamic status pins and hover cards
 const MultiCartMap = ({
   locations,
@@ -88,10 +169,117 @@ const MultiCartMap = ({
 }) => {
   const mapRef = useRef<HTMLDivElement>(null);
   const mapInstanceRef = useRef<any>(null);
-  const overlayRef = useRef<any>(null);
+  const gridLayerRef = useRef<any>(null);
+  const cartMarkersLayerRef = useRef<any>(null);
+  const txnPointsLayerRef = useRef<any>(null);
   const labelMarkersRef = useRef<any[]>([]);
+  const hasFittedBoundsRef = useRef<boolean>(false);
+  const [leafletLoaded, setLeafletLoaded] = useState(() => Boolean((window as any).L));
 
+  // 1. Ensure Leaflet CSS and JS are loaded into window
   useEffect(() => {
+    if ((window as any).L) {
+      setLeafletLoaded(true);
+      return;
+    }
+
+    if (!document.querySelector('link[href*="leaflet.min.css"]')) {
+      const link = document.createElement("link");
+      link.rel = "stylesheet";
+      link.href = "https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css";
+      document.head.appendChild(link);
+    }
+
+    if (!document.querySelector('script[src*="leaflet.min.js"]')) {
+      const script = document.createElement("script");
+      script.src = "https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js";
+      script.async = true;
+      script.onload = () => setLeafletLoaded(true);
+      document.head.appendChild(script);
+    } else {
+      const pollTimer = setInterval(() => {
+        if ((window as any).L) {
+          setLeafletLoaded(true);
+          clearInterval(pollTimer);
+        }
+      }, 50);
+      return () => clearInterval(pollTimer);
+    }
+  }, []);
+
+  // 2. Initialize Leaflet map instance ONCE on mount
+  useEffect(() => {
+    if (!leafletLoaded || !mapRef.current || mapInstanceRef.current) return;
+    const L = (window as any).L;
+    if (!L) return;
+
+    const validLocs = locations.filter((loc) =>
+      Number.isFinite(Number(loc.lat)) && Number.isFinite(Number(loc.lng))
+    );
+    const initialCenter = validLocs.length > 0
+      ? [validLocs[0].lat, validLocs[0].lng]
+      : [10.6676, 122.9456];
+
+    const map = L.map(mapRef.current).setView(initialCenter, 13);
+    mapInstanceRef.current = map;
+
+    L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
+      maxZoom: 19,
+      attribution: "© OpenStreetMap contributors",
+    }).addTo(map);
+
+    L.control.scale({ metric: true, imperial: false, position: "bottomleft" }).addTo(map);
+
+    gridLayerRef.current = L.layerGroup().addTo(map);
+    cartMarkersLayerRef.current = L.layerGroup().addTo(map);
+    txnPointsLayerRef.current = L.layerGroup().addTo(map);
+
+    const updateLabelVisibility = () => {
+      const zoom = map.getZoom();
+      const showLabels = zoom >= 14;
+      labelMarkersRef.current.forEach((marker) => {
+        const el = marker.getElement();
+        if (el) {
+          el.style.opacity = showLabels ? "1" : "0";
+        }
+      });
+    };
+    map.on("zoomend", updateLabelVisibility);
+
+    const resizeTimer = setTimeout(() => {
+      if (mapInstanceRef.current === map) {
+        map.invalidateSize();
+      }
+    }, 100);
+
+    return () => {
+      clearTimeout(resizeTimer);
+      map.off("zoomend", updateLabelVisibility);
+      if (gridLayerRef.current) {
+        gridLayerRef.current.clearLayers();
+        gridLayerRef.current = null;
+      }
+      if (cartMarkersLayerRef.current) {
+        cartMarkersLayerRef.current.clearLayers();
+        cartMarkersLayerRef.current = null;
+      }
+      if (txnPointsLayerRef.current) {
+        txnPointsLayerRef.current.clearLayers();
+        txnPointsLayerRef.current = null;
+      }
+      labelMarkersRef.current = [];
+      map.remove();
+      mapInstanceRef.current = null;
+      hasFittedBoundsRef.current = false;
+    };
+  }, [leafletLoaded]);
+
+  // 3. Dynamic layer updates in-place without destroying the map
+  useEffect(() => {
+    const map = mapInstanceRef.current;
+    const L = (window as any).L;
+    if (!map || !L || !gridLayerRef.current || !cartMarkersLayerRef.current || !txnPointsLayerRef.current) return;
+
     const validLocations = locations.filter((loc) =>
       Number.isFinite(Number(loc.lat)) && Number.isFinite(Number(loc.lng))
     );
@@ -99,296 +287,147 @@ const MultiCartMap = ({
       Number.isFinite(Number(point.lat)) && Number.isFinite(Number(point.lng))
     );
 
-    if (!mapRef.current || validLocations.length === 0) return;
+    // Update Quadrant Grid
+    gridLayerRef.current.clearLayers();
+    labelMarkersRef.current = [];
 
-    let cancelled = false;
+    if (showGrid) {
+      const rows = Math.ceil((GRID_CONFIG.maxLat - GRID_CONFIG.minLat) / GRID_CONFIG.cellSize);
+      const cols = Math.ceil((GRID_CONFIG.maxLng - GRID_CONFIG.minLng) / GRID_CONFIG.cellSize);
+      const activeQuadrants = new Set(validLocations.map((loc) => getQuadrantKey(loc.lat, loc.lng)));
 
-    // Check if Leaflet is already loaded
-    if (!(window as any).L) {
-      const link = document.createElement('link');
-      link.rel = 'stylesheet';
-      link.href = 'https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css';
-      document.head.appendChild(link);
+      for (let row = 0; row < rows; row++) {
+        for (let col = 0; col < cols; col++) {
+          const key = `Q${String(row).padStart(2, "0")}${String(col).padStart(2, "0")}`;
+          const quadrantCode = `Q-R${row}-C${col}`;
+          const bounds = getQuadrantBounds(key);
+          if (!bounds) continue;
 
-      const script = document.createElement('script');
-      script.src = 'https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js';
-      script.async = true;
-      script.onload = initializeMap;
-      document.head.appendChild(script);
-    } else {
-      initializeMap();
-    }
+          const isFocused = Boolean(
+            focusedQuadrant &&
+            focusedQuadrant !== "all" &&
+            (key === focusedQuadrant || quadrantCode.toLowerCase() === focusedQuadrant.toLowerCase())
+          );
+          const isActive = activeQuadrants.has(key);
+          const strokeColor = isFocused ? "#f97316" : isActive ? "#10b981" : "#9ca3af";
+          const weight = isFocused ? 3 : isActive ? 2 : 1;
+          const centerLat = (bounds.minLat + bounds.maxLat) / 2;
+          const centerLng = (bounds.minLng + bounds.maxLng) / 2;
+          const areaLabel = getQuadrantLabel(key);
 
-    function createCartMarkerIcon(L: any, isOnline: boolean) {
-      const primaryColor = isOnline ? "#10b981" : "#64748b";
-      const stopColor = isOnline ? "#059669" : "#475569";
-      const pulseHtml = isOnline ? `<div class="cart-pin-pulse-ring"></div>` : '';
-      const shadowColor = isOnline ? "rgba(5, 150, 105, 0.35)" : "rgba(0, 0, 0, 0.28)";
-
-      const svgHtml = `
-        <div class="cart-pin-wrapper ${isOnline ? 'cart-pin-active' : 'cart-pin-inactive'}">
-          ${pulseHtml}
-          <svg width="44" height="52" viewBox="0 0 44 52" fill="none" xmlns="http://www.w3.org/2000/svg">
-            <defs>
-              <linearGradient id="pinGrad_${isOnline ? 'on' : 'off'}" x1="22" y1="2" x2="22" y2="50" gradientUnits="userSpaceOnUse">
-                <stop stop-color="${primaryColor}"/>
-                <stop offset="1" stop-color="${stopColor}"/>
-              </linearGradient>
-              <filter id="pinShadow_${isOnline ? 'on' : 'off'}" x="0" y="0" width="44" height="56" filterUnits="userSpaceOnUse">
-                <feDropShadow dx="0" dy="4" stdDeviation="3.5" flood-color="${shadowColor}" flood-opacity="0.35"/>
-              </filter>
-            </defs>
-            <path d="M22 2C12.6 2 5 9.6 5 19C5 31.5 22 50 22 50C22 50 39 31.5 39 19C39 9.6 31.4 2 22 2Z" fill="url(#pinGrad_${isOnline ? 'on' : 'off'})" filter="url(#pinShadow_${isOnline ? 'on' : 'off'})"/>
-            <circle cx="22" cy="18" r="13" fill="${isOnline ? '#ffffff' : '#f8fafc'}"/>
-            <g transform="translate(13,9) scale(0.75)" stroke="${primaryColor}" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">
-              <path d="M2.05 2.05h2l2.66 12.42A2 2 0 0 0 8.71 16h9.58a2 2 0 0 0 1.95-1.57l1.65-7.43H5.12" fill="none"/>
-            </g>
-            <circle cx="19" cy="24.75" r="1.6" fill="${primaryColor}"/>
-            <circle cx="27.25" cy="24.75" r="1.6" fill="${primaryColor}"/>
-          </svg>
-        </div>
-      `;
-
-      return L.divIcon({
-        className: "cart-pin-marker",
-        html: svgHtml,
-        iconSize: [44, 52],
-        iconAnchor: [22, 50],
-        popupAnchor: [0, -50],
-        tooltipAnchor: [0, -50],
-      });
-    }
-
-    function buildCartTooltipHtml(loc: CartMapLocation) {
-      const isOnline = Boolean(loc.online ?? (loc.status === 'active'));
-      const cartTitle = loc.cartName || loc.label?.split(' - ')[0] || 'Food Cart';
-      const vendorName = loc.vendorName || (loc.label?.includes(' - ') ? loc.label.split(' - ')[1] : 'Assigned Vendor');
-      const locText = loc.locationText || `${loc.lat.toFixed(4)}° N, ${loc.lng.toFixed(4)}° E`;
-      const timeStr = loc.lastSeen ? new Date(loc.lastSeen).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : null;
-
-      return `
-        <div class="cart-map-hover-card">
-          <div class="cart-tooltip-header">
-            <span class="cart-tooltip-title">${cartTitle}</span>
-            <span class="cart-tooltip-badge ${isOnline ? 'badge-online' : 'badge-offline'}">
-              <span class="pulse-dot"></span>${isOnline ? 'Active' : 'Offline'}
-            </span>
-          </div>
-          <div class="cart-tooltip-vendor">${vendorName}</div>
-          <div class="cart-tooltip-meta">
-            <div class="cart-tooltip-row">
-              <span class="cart-tooltip-label">Location:</span>
-              <span class="cart-tooltip-val">${locText}</span>
-            </div>
-            ${loc.quadrantLabel ? `
-            <div class="cart-tooltip-row">
-              <span class="cart-tooltip-label">Area:</span>
-              <span class="cart-tooltip-val" style="color:#ea580c;font-weight:600;">${loc.quadrantLabel}</span>
-            </div>` : ''}
-            ${loc.sales !== undefined && loc.sales > 0 ? `
-            <div class="cart-tooltip-row">
-              <span class="cart-tooltip-label">Sales:</span>
-              <span class="cart-tooltip-val" style="color:#10b981;font-weight:700;">₱${Number(loc.sales).toLocaleString()}</span>
-            </div>` : ''}
-            ${timeStr ? `
-            <div class="cart-tooltip-row">
-              <span class="cart-tooltip-label">Last Seen:</span>
-              <span class="cart-tooltip-val">${timeStr}</span>
-            </div>` : ''}
-          </div>
-        </div>
-      `;
-    }
-
-    function initializeMap() {
-      const L = (window as any).L;
-      if (!L || !mapRef.current || cancelled) return;
-
-      // Destroy existing map if it exists
-      if (mapInstanceRef.current) {
-        mapInstanceRef.current.remove();
-        mapInstanceRef.current = null;
-      }
-
-      // Create new map
-      const map = L.map(mapRef.current).setView([validLocations[0].lat, validLocations[0].lng], 13);
-      mapInstanceRef.current = map;
-      window.setTimeout(() => {
-        if (!cancelled && mapInstanceRef.current === map) {
-          map.invalidateSize();
-        }
-      }, 50);
-
-      L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
-        maxZoom: 19,
-        attribution: '© OpenStreetMap contributors'
-      }).addTo(map);
-
-      // Metric measurement scale bar for verifying 1.1km grid dimensions
-      L.control.scale({ metric: true, imperial: false, position: 'bottomleft' }).addTo(map);
-
-      // Quadrant grid overlay (based on GRID_CONFIG)
-      if (overlayRef.current) {
-        overlayRef.current.remove();
-      }
-      overlayRef.current = L.layerGroup().addTo(map);
-      labelMarkersRef.current = [];
-
-      if (showGrid) {
-        const rows = Math.ceil((GRID_CONFIG.maxLat - GRID_CONFIG.minLat) / GRID_CONFIG.cellSize);
-        const cols = Math.ceil((GRID_CONFIG.maxLng - GRID_CONFIG.minLng) / GRID_CONFIG.cellSize);
-        const activeQuadrants = new Set(validLocations.map((loc) => getQuadrantKey(loc.lat, loc.lng)));
-
-        for (let row = 0; row < rows; row++) {
-          for (let col = 0; col < cols; col++) {
-            const key = `Q${String(row).padStart(2, '0')}${String(col).padStart(2, '0')}`;
-            const quadrantCode = `Q-R${row}-C${col}`;
-            const bounds = getQuadrantBounds(key);
-            if (!bounds) continue;
-
-            const isFocused = Boolean(
-              focusedQuadrant &&
-              focusedQuadrant !== "all" &&
-              (key === focusedQuadrant || quadrantCode.toLowerCase() === focusedQuadrant.toLowerCase())
-            );
-            const isActive = activeQuadrants.has(key);
-            const strokeColor = isFocused ? "#f97316" : isActive ? "#10b981" : "#9ca3af";
-            const weight = isFocused ? 3 : isActive ? 2 : 1;
-            const centerLat = (bounds.minLat + bounds.maxLat) / 2;
-            const centerLng = (bounds.minLng + bounds.maxLng) / 2;
-            const areaLabel = getQuadrantLabel(key);
-
-            L.rectangle(
-              [[bounds.minLat, bounds.minLng], [bounds.maxLat, bounds.maxLng]],
-              {
-                color: strokeColor,
-                weight,
-                fillColor: isFocused ? "#f97316" : undefined,
-                fillOpacity: isFocused ? 0.15 : 0,
-              }
+          L.rectangle(
+            [[bounds.minLat, bounds.minLng], [bounds.maxLat, bounds.maxLng]],
+            {
+              color: strokeColor,
+              weight,
+              fillColor: isFocused ? "#f97316" : undefined,
+              fillOpacity: isFocused ? 0.15 : 0,
+            }
+          )
+            .bindTooltip(
+              `<div style="font-size:11px;font-family:sans-serif;line-height:1.4;">
+                <strong>${quadrantCode}</strong> (${areaLabel})<br/>
+                <span style="color:#64748b;">Grid Dimension:</span> 0.01° × 0.01° (~1.1 km × 1.1 km)<br/>
+                <span style="color:#64748b;">Lat:</span> ${bounds.minLat.toFixed(2)}° to ${bounds.maxLat.toFixed(2)}° N<br/>
+                <span style="color:#64748b;">Lng:</span> ${bounds.minLng.toFixed(2)}° to ${bounds.maxLng.toFixed(2)}° E
+              </div>`,
+              { sticky: true }
             )
-              .bindTooltip(
-                `<div style="font-size:11px;font-family:sans-serif;line-height:1.4;">
-                  <strong>${quadrantCode}</strong> (${areaLabel})<br/>
-                  <span style="color:#64748b;">Grid Dimension:</span> 0.01° × 0.01° (~1.1 km × 1.1 km)<br/>
-                  <span style="color:#64748b;">Lat:</span> ${bounds.minLat.toFixed(2)}° to ${bounds.maxLat.toFixed(2)}° N<br/>
-                  <span style="color:#64748b;">Lng:</span> ${bounds.minLng.toFixed(2)}° to ${bounds.maxLng.toFixed(2)}° E
-                </div>`,
-                { sticky: true }
-              )
-              .addTo(overlayRef.current);
+            .addTo(gridLayerRef.current);
 
-            const labelMarker = L.marker([centerLat, centerLng], {
-              icon: L.divIcon({
-                className: "quadrant-label",
-                html: `<div style="font-size:10px;font-weight:700;color:${isFocused ? "#ea580c" : strokeColor};background:${isFocused ? "#fff7ed" : "#ffffffdd"};padding:2px 6px;border-radius:999px;border:${isFocused ? "1.5px solid #f97316" : `1px solid ${strokeColor}`};white-space:nowrap;box-shadow:0 1px 3px rgba(0,0,0,0.15);">${quadrantCode} · ${areaLabel}</div>`,
-                iconSize: [0, 0],
-              }),
-              interactive: false,
-            }).addTo(overlayRef.current);
-            labelMarkersRef.current.push(labelMarker);
-          }
+          const labelMarker = L.marker([centerLat, centerLng], {
+            icon: L.divIcon({
+              className: "quadrant-label",
+              html: `<div style="font-size:10px;font-weight:700;color:${isFocused ? "#ea580c" : strokeColor};background:${isFocused ? "#fff7ed" : "#ffffffdd"};padding:2px 6px;border-radius:999px;border:${isFocused ? "1.5px solid #f97316" : `1px solid ${strokeColor}`};white-space:nowrap;box-shadow:0 1px 3px rgba(0,0,0,0.15);">${quadrantCode} · ${areaLabel}</div>`,
+              iconSize: [0, 0],
+            }),
+            interactive: false,
+          }).addTo(gridLayerRef.current);
+          labelMarkersRef.current.push(labelMarker);
         }
-      }
-
-      // Add markers for all cart locations with dynamic Green/Gray pins and hover status cards
-      const markers: any[] = [];
-      validLocations.forEach((loc) => {
-        const isOnline = Boolean(loc.online ?? (loc.status === 'active'));
-        const icon = createCartMarkerIcon(L, isOnline);
-        const marker = L.marker([loc.lat, loc.lng], { title: loc.label, icon }).addTo(map);
-        
-        // Hover status window tooltip directly above the pin
-        marker.bindTooltip(buildCartTooltipHtml(loc), {
-          direction: 'top',
-          offset: [0, -48],
-          opacity: 1,
-          className: 'cart-status-leaflet-tooltip'
-        });
-
-        // Click popup fallback
-        marker.bindPopup(`
-          <div style="font-size: 12px; min-width: 170px; padding: 2px;">
-            <p style="font-weight: bold; margin: 0; color: #0f172a;">${loc.cartName || loc.label}</p>
-            <p style="margin: 2px 0 6px 0; color: #64748b; font-size: 11px;">Vendor: ${loc.vendorName || 'Assigned Vendor'}</p>
-            <div style="display: inline-block; font-size: 10px; font-weight: 600; padding: 2px 8px; border-radius: 999px; background: ${isOnline ? '#ecfdf5' : '#f1f5f9'}; color: ${isOnline ? '#059669' : '#64748b'}; border: 1px solid ${isOnline ? '#a7f3d0' : '#cbd5e1'}; margin-bottom: 6px;">
-              ${isOnline ? '● ACTIVE / ONLINE' : '○ INACTIVE / OFFLINE'}
-            </div>
-            <p style="margin: 2px 0 0 0; color: #475569;">${loc.lat.toFixed(4)}° N, ${loc.lng.toFixed(4)}° E</p>
-            ${loc.quadrantLabel ? `<p style="margin: 2px 0 0 0; color: #ea580c; font-weight: 600;">Area: ${loc.quadrantLabel}</p>` : ''}
-            ${loc.sales ? `<p style="margin: 2px 0 0 0; color: #10b981; font-weight: 600;">Sales: ₱${Number(loc.sales).toLocaleString()}</p>` : ''}
-            <button 
-              type="button" 
-              onclick="window.dispatchEvent(new CustomEvent('openCartRoute', { detail: { vendorId: ${loc.id || 1} } }))" 
-              style="margin-top: 8px; width: 100%; padding: 5px 8px; font-size: 11px; font-weight: 600; color: #fff; background: #ea580c; border: none; border-radius: 6px; cursor: pointer;"
-            >
-              View Route History
-            </button>
-          </div>
-        `);
-        markers.push(marker);
-      });
-
-      const visiblePoints = validTransactionPoints.slice(
-        0,
-        Math.max(0, Math.min(validTransactionPoints.length, replayStep ?? validTransactionPoints.length))
-      );
-      visiblePoints.forEach((point, idx) => {
-        const isLatest = idx === visiblePoints.length - 1;
-        const dot = L.marker([point.lat, point.lng], {
-          icon: L.divIcon({
-            className: "sales-activity-marker",
-            html: `<span class="sales-activity-dot${isLatest ? " sales-activity-dot-latest" : ""}"></span>`,
-            iconSize: [28, 28],
-            iconAnchor: [14, 14],
-          }),
-          title: point.label,
-        }).addTo(map);
-        dot.bindPopup(`
-          <div style="font-size: 12px;">
-            <p style="font-weight: 700; margin: 0;">${point.label}</p>
-            <p style="margin: 4px 0 0 0; color: #666;">Sales: ₱${Number(point.sales || 0).toLocaleString()}</p>
-            <p style="margin: 2px 0 0 0; color: #666;">${new Date(point.at).toLocaleString()}</p>
-          </div>
-        `);
-      });
-
-      const updateLabelVisibility = () => {
-        if (!showGrid) return;
-        const zoom = map.getZoom();
-        const showLabels = zoom >= 14;
-        labelMarkersRef.current.forEach((marker) => {
-          const el = marker.getElement();
-          if (el) {
-            el.style.opacity = showLabels ? "1" : "0";
-          }
-        });
-      };
-
-      map.on("zoomend", updateLabelVisibility);
-      updateLabelVisibility();
-
-      // Fit all markers in view
-      if (markers.length > 0) {
-        const group = L.featureGroup(markers);
-        map.fitBounds(group.getBounds().pad(0.1));
       }
     }
 
-    return () => {
-      cancelled = true;
-      if (overlayRef.current) {
-        overlayRef.current.remove();
-        overlayRef.current = null;
-      }
-      labelMarkersRef.current = [];
-      if (mapInstanceRef.current) {
-        mapInstanceRef.current.remove();
-        mapInstanceRef.current = null;
-      }
-    };
-  }, [locations, showGrid, transactionPoints, replayStep, focusedQuadrant]);
+    // Refresh quadrant label zoom visibility
+    const currentZoom = map.getZoom();
+    const showLabels = currentZoom >= 14;
+    labelMarkersRef.current.forEach((marker) => {
+      const el = marker.getElement();
+      if (el) el.style.opacity = showLabels ? "1" : "0";
+    });
 
+    // Update Cart Markers
+    cartMarkersLayerRef.current.clearLayers();
+    const markers: any[] = [];
+    validLocations.forEach((loc) => {
+      const isOnline = Boolean(loc.online ?? (loc.status === "active"));
+      const icon = createCartMarkerIcon(L, isOnline);
+      const marker = L.marker([loc.lat, loc.lng], { title: loc.label, icon }).addTo(cartMarkersLayerRef.current);
+
+      marker.bindTooltip(buildCartTooltipHtml(loc), {
+        direction: "top",
+        offset: [0, -48],
+        opacity: 1,
+        className: "cart-status-leaflet-tooltip",
+      });
+
+      marker.bindPopup(`
+        <div style="font-size: 12px; min-width: 170px; padding: 2px;">
+          <p style="font-weight: bold; margin: 0; color: #0f172a;">${loc.cartName || loc.label}</p>
+          <p style="margin: 2px 0 6px 0; color: #64748b; font-size: 11px;">Vendor: ${loc.vendorName || "Assigned Vendor"}</p>
+          <div style="display: inline-block; font-size: 10px; font-weight: 600; padding: 2px 8px; border-radius: 999px; background: ${isOnline ? "#ecfdf5" : "#f1f5f9"}; color: ${isOnline ? "#059669" : "#64748b"}; border: 1px solid ${isOnline ? "#a7f3d0" : "#cbd5e1"}; margin-bottom: 6px;">
+            ${isOnline ? "● ACTIVE / ONLINE" : "○ INACTIVE / OFFLINE"}
+          </div>
+          <p style="margin: 2px 0 0 0; color: #475569;">${loc.lat.toFixed(4)}° N, ${loc.lng.toFixed(4)}° E</p>
+          ${loc.quadrantLabel ? `<p style="margin: 2px 0 0 0; color: #ea580c; font-weight: 600;">Area: ${loc.quadrantLabel}</p>` : ""}
+          ${loc.sales ? `<p style="margin: 2px 0 0 0; color: #10b981; font-weight: 600;">Sales: ₱${Number(loc.sales).toLocaleString()}</p>` : ""}
+          <button 
+            type="button" 
+            onclick="window.dispatchEvent(new CustomEvent('openCartRoute', { detail: { vendorId: ${loc.id || 1} } }))" 
+            style="margin-top: 8px; width: 100%; padding: 5px 8px; font-size: 11px; font-weight: 600; color: #fff; background: #ea580c; border: none; border-radius: 6px; cursor: pointer;"
+          >
+            View Route History
+          </button>
+        </div>
+      `);
+      markers.push(marker);
+    });
+
+    // Update Transaction Points
+    txnPointsLayerRef.current.clearLayers();
+    const visiblePoints = validTransactionPoints.slice(
+      0,
+      Math.max(0, Math.min(validTransactionPoints.length, replayStep ?? validTransactionPoints.length))
+    );
+    visiblePoints.forEach((point, idx) => {
+      const isLatest = idx === visiblePoints.length - 1;
+      const dot = L.marker([point.lat, point.lng], {
+        icon: L.divIcon({
+          className: "sales-activity-marker",
+          html: `<span class="sales-activity-dot${isLatest ? " sales-activity-dot-latest" : ""}"></span>`,
+          iconSize: [28, 28],
+          iconAnchor: [14, 14],
+        }),
+        title: point.label,
+      }).addTo(txnPointsLayerRef.current);
+      dot.bindPopup(`
+        <div style="font-size: 12px;">
+          <p style="font-weight: 700; margin: 0;">${point.label}</p>
+          <p style="margin: 4px 0 0 0; color: #666;">Sales: ₱${Number(point.sales || 0).toLocaleString()}</p>
+          <p style="margin: 2px 0 0 0; color: #666;">${new Date(point.at).toLocaleString()}</p>
+        </div>
+      `);
+    });
+
+    // Initial fitBounds only once when markers first arrive
+    if (!hasFittedBoundsRef.current && markers.length > 0) {
+      hasFittedBoundsRef.current = true;
+      const group = L.featureGroup(markers);
+      map.fitBounds(group.getBounds().pad(0.1));
+    }
+  }, [locations, showGrid, transactionPoints, replayStep, focusedQuadrant, leafletLoaded]);
+
+  // 4. Fly to quadrant if focused
   useEffect(() => {
     if (!focusedQuadrant || focusedQuadrant === "all" || !mapInstanceRef.current) return;
     const bounds = getQuadrantBounds(focusedQuadrant);
@@ -404,7 +443,7 @@ const MultiCartMap = ({
     <div 
       ref={mapRef}
       className={`${height} rounded-2xl overflow-hidden border border-gray-200 dark:border-slate-800 bg-gray-100 dark:bg-slate-800`}
-      style={{ minHeight: '400px' }}
+      style={{ minHeight: "400px" }}
     />
   );
 };
@@ -716,12 +755,14 @@ export function LocationMonitoring() {
   const mapLng = liveCoords?.lng ?? activeCoords?.lng ?? 122.9456;
   const mapLabel = isGpsEnabled && liveCoords ? "Live GPS Position" : (activeLocation?.location ?? "Enable GPS to track location");
 
-  const vendorNameById = new Map(
-    (carts || []).map((cart: any) => [Number(cart.vendorId), cart.vendorName || null])
+  const vendorNameById = useMemo(
+    () => new Map((carts || []).map((cart: any) => [Number(cart.vendorId), cart.vendorName || null])),
+    [carts]
   );
 
-  const cartNameByVendorId = new Map(
-    (carts || []).map((cart: any) => [Number(cart.vendorId), cart.assignedCartName || null])
+  const cartNameByVendorId = useMemo(
+    () => new Map((carts || []).map((cart: any) => [Number(cart.vendorId), cart.assignedCartName || null])),
+    [carts]
   );
 
   const assignedCartCount = isAdmin
@@ -729,93 +770,155 @@ export function LocationMonitoring() {
     : 0;
 
   // Get all cart locations for admin map view (showing both active and inactive with dynamic pins)
-  const activeCartLocations = isAdmin 
-    ? (carts || [])
-        .map((cart: any) => {
-          const coords = parseCoords(cart.lastLocation?.coordinates);
-          if (!coords) return null;
-          const cartLabel = cart.assignedCartName || (cart.assignedCartId ? `Cart ${cart.assignedCartId}` : `Cart (Vendor ${cart.vendorId})`);
-          const vendorLabel = cart.vendorName || 'Unknown Vendor';
-          const online = isCartOnline(cart);
-          const isLocActive = cart.lastLocation?.status === 'active';
-          const isActive = online && isLocActive;
-          const lastSeen = getCartLastSeen(cart);
-          const quadrantLabel = cart.lastLocation ? getQuadrantLabelWithCoords(cart.lastLocation.quadrantKey, coords.lat, coords.lng) : "Unknown";
-          const sales = Number(cart.lastLocation?.sales || 0);
-          return {
-            lat: coords.lat,
-            lng: coords.lng,
-            label: `${cartLabel} - ${vendorLabel}`,
-            id: cart.vendorId,
-            cartName: cartLabel,
-            vendorName: vendorLabel,
-            online: isActive,
-            status: cart.lastLocation?.status || (isActive ? 'active' : 'inactive'),
-            lastSeen: lastSeen,
-            quadrantLabel: quadrantLabel,
-            sales: sales,
-            locationText: resolveLocationName(cart.lastLocation?.location, coords.lat, coords.lng, cart.lastLocation?.quadrantKey),
-          };
-        })
-        .filter(Boolean) as Array<CartMapLocation>
-    : [];
+  const activeCartLocations = useMemo(
+    () =>
+      isAdmin
+        ? (carts || [])
+            .map((cart: any) => {
+              const coords = parseCoords(cart.lastLocation?.coordinates);
+              if (!coords) return null;
+              const cartLabel =
+                cart.assignedCartName ||
+                (cart.assignedCartId ? `Cart ${cart.assignedCartId}` : `Cart (Vendor ${cart.vendorId})`);
+              const vendorLabel = cart.vendorName || "Unknown Vendor";
+              const online = isCartOnline(cart);
+              const isLocActive = cart.lastLocation?.status === "active";
+              const isActive = online && isLocActive;
+              const lastSeen = getCartLastSeen(cart);
+              const quadrantLabel = cart.lastLocation
+                ? getQuadrantLabelWithCoords(cart.lastLocation.quadrantKey, coords.lat, coords.lng)
+                : "Unknown";
+              const sales = Number(cart.lastLocation?.sales || 0);
+              return {
+                lat: coords.lat,
+                lng: coords.lng,
+                label: `${cartLabel} - ${vendorLabel}`,
+                id: cart.vendorId,
+                cartName: cartLabel,
+                vendorName: vendorLabel,
+                online: isActive,
+                status: cart.lastLocation?.status || (isActive ? "active" : "inactive"),
+                lastSeen: lastSeen,
+                quadrantLabel: quadrantLabel,
+                sales: sales,
+                locationText: resolveLocationName(
+                  cart.lastLocation?.location,
+                  coords.lat,
+                  coords.lng,
+                  cart.lastLocation?.quadrantKey
+                ),
+              };
+            })
+            .filter(Boolean) as Array<CartMapLocation>
+        : [],
+    [isAdmin, carts]
+  );
 
-  const filteredCartLocations = activeCartLocations.filter((loc) => {
-    if (selectedQuadrantFilter !== "all") {
-      const qKey = getQuadrantKey(loc.lat, loc.lng);
-      const qCode = formatQuadrantCode(qKey);
-      if (qKey !== selectedQuadrantFilter && qCode.toLowerCase() !== selectedQuadrantFilter.toLowerCase()) {
-        return false;
-      }
-    }
-    if (cartStatusFilter === "online" && !loc.online) {
-      return false;
-    }
-    if (cartStatusFilter === "offline" && loc.online) {
-      return false;
-    }
-    return true;
-  });
+  const filteredCartLocations = useMemo(
+    () =>
+      activeCartLocations.filter((loc) => {
+        if (selectedQuadrantFilter !== "all") {
+          const qKey = getQuadrantKey(loc.lat, loc.lng);
+          const qCode = formatQuadrantCode(qKey);
+          if (qKey !== selectedQuadrantFilter && qCode.toLowerCase() !== selectedQuadrantFilter.toLowerCase()) {
+            return false;
+          }
+        }
+        if (cartStatusFilter === "online" && !loc.online) {
+          return false;
+        }
+        if (cartStatusFilter === "offline" && loc.online) {
+          return false;
+        }
+        return true;
+      }),
+    [activeCartLocations, selectedQuadrantFilter, cartStatusFilter]
+  );
 
-  const filteredCarts = (carts || []).filter((cart: any) => {
-    const isOnline = isCartOnline(cart);
-    if (cartStatusFilter === "online" && !isOnline) return false;
-    if (cartStatusFilter === "offline" && isOnline) return false;
-    return true;
-  });
+  const filteredCarts = useMemo(
+    () =>
+      (carts || []).filter((cart: any) => {
+        const isOnline = isCartOnline(cart);
+        if (cartStatusFilter === "online" && !isOnline) return false;
+        if (cartStatusFilter === "offline" && isOnline) return false;
+        return true;
+      }),
+    [carts, cartStatusFilter]
+  );
 
-  const deploymentLocations = (locationHistory || []).filter((loc) => loc.recordType !== "sale");
+  const deploymentLocations = useMemo(
+    () => (locationHistory || []).filter((loc) => loc.recordType !== "sale"),
+    [locationHistory]
+  );
 
-  const displayLocationHistory = isAdmin
-    ? deploymentLocations.map((loc) => ({
-        ...loc,
-        vendorName: loc.vendorName || vendorNameById.get(Number(loc.userId)) || null,
-        cartName: loc.cartName || cartNameByVendorId.get(Number(loc.userId)) || null,
-      }))
-    : deploymentLocations;
+  const displayLocationHistory = useMemo(
+    () =>
+      isAdmin
+        ? deploymentLocations.map((loc) => ({
+            ...loc,
+            vendorName: loc.vendorName || vendorNameById.get(Number(loc.userId)) || null,
+            cartName: loc.cartName || cartNameByVendorId.get(Number(loc.userId)) || null,
+          }))
+        : deploymentLocations,
+    [isAdmin, deploymentLocations, vendorNameById, cartNameByVendorId]
+  );
 
-  const recentTransactionPoints = isAdmin
-    ? locationHistory
-        .filter((loc) => loc.recordType === "sale")
-        .map((loc) => {
-          const fallbackCoords = parseCoords(loc.coordinates);
-          const lat = Number.isFinite(Number(loc.lat)) ? Number(loc.lat) : fallbackCoords?.lat;
-          const lng = Number.isFinite(Number(loc.lng)) ? Number(loc.lng) : fallbackCoords?.lng;
-          const at = String(loc.updatedAt || loc.date || "");
-          const sales = Number(loc.sales || 0);
-          if (!Number.isFinite(lat) || !Number.isFinite(lng) || !at || sales <= 0) return null;
-          return {
-            lat: Number(lat),
-            lng: Number(lng),
-            label: `${loc.location}${loc.vendorName ? ` · ${loc.vendorName}` : ""}`,
-            sales,
-            at,
-          };
-        })
-        .filter(Boolean)
-        .sort((a: any, b: any) => new Date(a.at).getTime() - new Date(b.at).getTime())
-        .slice(-40) as Array<{ lat: number; lng: number; label: string; sales: number; at: string }>
-    : [];
+  const recentTransactionPoints = useMemo(
+    () =>
+      isAdmin
+        ? (locationHistory
+            .filter((loc) => loc.recordType === "sale")
+            .map((loc) => {
+              const fallbackCoords = parseCoords(loc.coordinates);
+              const lat = Number.isFinite(Number(loc.lat)) ? Number(loc.lat) : fallbackCoords?.lat;
+              const lng = Number.isFinite(Number(loc.lng)) ? Number(loc.lng) : fallbackCoords?.lng;
+              const at = String(loc.updatedAt || loc.date || "");
+              const sales = Number(loc.sales || 0);
+              if (!Number.isFinite(lat) || !Number.isFinite(lng) || !at || sales <= 0) return null;
+              return {
+                lat: Number(lat),
+                lng: Number(lng),
+                label: `${loc.location}${loc.vendorName ? ` · ${loc.vendorName}` : ""}`,
+                sales,
+                at,
+              };
+            })
+            .filter(Boolean)
+            .sort((a: any, b: any) => new Date(a.at).getTime() - new Date(b.at).getTime())
+            .slice(-40) as Array<{ lat: number; lng: number; label: string; sales: number; at: string }>)
+        : [],
+    [isAdmin, locationHistory]
+  );
+
+  const vendorCartLocations = useMemo(() => {
+    if (!hasLocation) return [];
+    return [{
+      lat: mapLat,
+      lng: mapLng,
+      label: mapLabel,
+      cartName: "My Food Cart",
+      vendorName: currentUser?.name || "Vendor",
+      online: isGpsEnabled,
+      status: isGpsEnabled ? "active" : "inactive",
+      lastSeen: activeLocation?.updatedAt || activeLocation?.date || "",
+      quadrantLabel: getQuadrantLabelWithCoords(activeLocation?.quadrantKey, mapLat, mapLng),
+      sales: Number(activeLocation?.sales || 0),
+      locationText: getDisplayLocationName(activeLocation),
+    }];
+  }, [
+    hasLocation,
+    mapLat,
+    mapLng,
+    mapLabel,
+    currentUser?.name,
+    isGpsEnabled,
+    activeLocation?.updatedAt,
+    activeLocation?.date,
+    activeLocation?.quadrantKey,
+    activeLocation?.sales,
+    activeLocation?.location,
+    activeLocation?.coordinates,
+  ]);
 
   useEffect(() => {
     setIsReplayingTransactions(false);
@@ -1260,19 +1363,7 @@ export function LocationMonitoring() {
             )
           ) : hasLocation ? (
             <MultiCartMap
-              locations={[{
-                lat: mapLat,
-                lng: mapLng,
-                label: mapLabel,
-                cartName: "My Food Cart",
-                vendorName: currentUser?.name || "Vendor",
-                online: isGpsEnabled,
-                status: isGpsEnabled ? "active" : "inactive",
-                lastSeen: activeLocation?.updatedAt || activeLocation?.date || new Date().toISOString(),
-                quadrantLabel: getQuadrantLabelWithCoords(activeLocation?.quadrantKey, mapLat, mapLng),
-                sales: Number(activeLocation?.sales || 0),
-                locationText: getDisplayLocationName(activeLocation),
-              }]}
+              locations={vendorCartLocations}
               showGrid={false}
               height="h-[420px] sm:h-[520px]"
             />
