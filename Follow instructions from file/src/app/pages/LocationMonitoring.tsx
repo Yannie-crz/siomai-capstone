@@ -409,6 +409,7 @@ export function LocationMonitoring() {
   });
   const [showQuadrantGrid, setShowQuadrantGrid] = useState(true);
   const [selectedQuadrantFilter, setSelectedQuadrantFilter] = useState<string>("all");
+  const [cartStatusFilter, setCartStatusFilter] = useState<"all" | "online" | "offline">("all");
   const [isDark, setIsDark] = useState(false);
   const [isReplayingTransactions, setIsReplayingTransactions] = useState(false);
   const [transactionReplayStep, setTransactionReplayStep] = useState(0);
@@ -746,13 +747,29 @@ export function LocationMonitoring() {
         .filter(Boolean) as Array<CartMapLocation>
     : [];
 
-  const filteredCartLocations = selectedQuadrantFilter === "all"
-    ? activeCartLocations
-    : activeCartLocations.filter((loc) => {
-        const qKey = getQuadrantKey(loc.lat, loc.lng);
-        const qCode = formatQuadrantCode(qKey);
-        return qKey === selectedQuadrantFilter || qCode.toLowerCase() === selectedQuadrantFilter.toLowerCase();
-      });
+  const filteredCartLocations = activeCartLocations.filter((loc) => {
+    if (selectedQuadrantFilter !== "all") {
+      const qKey = getQuadrantKey(loc.lat, loc.lng);
+      const qCode = formatQuadrantCode(qKey);
+      if (qKey !== selectedQuadrantFilter && qCode.toLowerCase() !== selectedQuadrantFilter.toLowerCase()) {
+        return false;
+      }
+    }
+    if (cartStatusFilter === "online" && !loc.online) {
+      return false;
+    }
+    if (cartStatusFilter === "offline" && loc.online) {
+      return false;
+    }
+    return true;
+  });
+
+  const filteredCarts = (carts || []).filter((cart: any) => {
+    const isOnline = isCartOnline(cart);
+    if (cartStatusFilter === "online" && !isOnline) return false;
+    if (cartStatusFilter === "offline" && isOnline) return false;
+    return true;
+  });
 
   const deploymentLocations = (locationHistory || []).filter((loc) => loc.recordType !== "sale");
 
@@ -851,6 +868,51 @@ export function LocationMonitoring() {
                 }`}
               >
                 Table
+              </button>
+            </div>
+          )}
+          {isAdmin && (
+            <div className="flex items-center gap-1 bg-gray-100 dark:bg-slate-800 p-1 rounded-xl" data-testid="status-filters-header" title="Filters: [All] [Online] [Offline]">
+              <button
+                type="button"
+                data-testid="filter-status-all-header"
+                onClick={() => setCartStatusFilter("all")}
+                className={`px-2.5 py-1.5 text-xs font-semibold rounded-lg transition-colors ${
+                  cartStatusFilter === "all"
+                    ? "bg-white dark:bg-slate-900 text-gray-800 dark:text-white shadow-xs"
+                    : "text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-200"
+                }`}
+                title="All Carts"
+              >
+                All
+              </button>
+              <button
+                type="button"
+                data-testid="filter-status-online-header"
+                onClick={() => setCartStatusFilter("online")}
+                className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-semibold rounded-lg transition-colors ${
+                  cartStatusFilter === "online"
+                    ? "bg-white dark:bg-slate-900 text-green-700 dark:text-green-400 shadow-xs"
+                    : "text-gray-500 dark:text-gray-400 hover:text-green-600 dark:hover:text-green-400"
+                }`}
+                title="Online Only"
+              >
+                <span className="w-1.5 h-1.5 rounded-full bg-green-500 animate-pulse" />
+                Online Only
+              </button>
+              <button
+                type="button"
+                data-testid="filter-status-offline-header"
+                onClick={() => setCartStatusFilter("offline")}
+                className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-semibold rounded-lg transition-colors ${
+                  cartStatusFilter === "offline"
+                    ? "bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-200 shadow-xs"
+                    : "text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-200"
+                }`}
+                title="Offline Only"
+              >
+                <span className="w-1.5 h-1.5 rounded-full bg-gray-400" />
+                Offline Only
               </button>
             </div>
           )}
@@ -962,10 +1024,12 @@ export function LocationMonitoring() {
             <span className="text-xs text-gray-400 dark:text-gray-500">{assignedCartCount} assigned carts · online if active in last {CART_ONLINE_THRESHOLD_MINUTES} min</span>
           </div>
           <div className="divide-y divide-gray-50">
-            {(carts || []).length === 0 ? (
-              <div className="px-4 py-8 text-sm text-gray-400 dark:text-gray-500 text-center">No cart trackers available yet.</div>
+            {filteredCarts.length === 0 ? (
+              <div className="px-4 py-8 text-sm text-gray-400 dark:text-gray-500 text-center">
+                No {cartStatusFilter === "online" ? "online" : cartStatusFilter === "offline" ? "offline" : ""} cart trackers available.
+              </div>
             ) : (
-              (carts || []).map((cart: any) => {
+              filteredCarts.map((cart: any) => {
                 const lastSeen = getCartLastSeen(cart);
                 const online = isCartOnline(cart);
                 const cartLoc = cart.lastLocation;
@@ -1081,10 +1145,57 @@ export function LocationMonitoring() {
                 <span className={`text-xs ${isDark ? 'text-green-400' : 'text-green-700'} font-medium`}>Live GPS</span>
               </div>
             )}
+            {isAdmin && (
+              <div className="flex items-center gap-1 bg-gray-100 dark:bg-slate-800 p-1 rounded-xl" data-testid="status-filters-map" title="Filters: [All] [Online] [Offline]">
+                <button
+                  type="button"
+                  data-testid="filter-status-all-map"
+                  onClick={() => setCartStatusFilter("all")}
+                  className={`px-2.5 py-1 text-xs font-semibold rounded-lg transition-colors ${
+                    cartStatusFilter === "all"
+                      ? "bg-white dark:bg-slate-900 text-gray-800 dark:text-white shadow-xs"
+                      : "text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-200"
+                  }`}
+                  title="All Carts"
+                >
+                  All
+                </button>
+                <button
+                  type="button"
+                  data-testid="filter-status-online-map"
+                  onClick={() => setCartStatusFilter("online")}
+                  className={`inline-flex items-center gap-1.5 px-2.5 py-1 text-xs font-semibold rounded-lg transition-colors ${
+                    cartStatusFilter === "online"
+                      ? "bg-white dark:bg-slate-900 text-green-700 dark:text-green-400 shadow-xs"
+                      : "text-gray-500 dark:text-gray-400 hover:text-green-600 dark:hover:text-green-400"
+                  }`}
+                  title="Online Only"
+                >
+                  <span className="w-1.5 h-1.5 rounded-full bg-green-500 animate-pulse" />
+                  Online Only
+                </button>
+                <button
+                  type="button"
+                  data-testid="filter-status-offline-map"
+                  onClick={() => setCartStatusFilter("offline")}
+                  className={`inline-flex items-center gap-1.5 px-2.5 py-1 text-xs font-semibold rounded-lg transition-colors ${
+                    cartStatusFilter === "offline"
+                      ? "bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-200 shadow-xs"
+                      : "text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-200"
+                  }`}
+                  title="Offline Only"
+                >
+                  <span className="w-1.5 h-1.5 rounded-full bg-gray-400" />
+                  Offline Only
+                </button>
+              </div>
+            )}
             {isAdmin && activeCartLocations.length > 0 && (
               <div className={`flex items-center gap-1.5 ${isDark ? 'bg-slate-800' : 'bg-blue-50'} px-2.5 py-1 rounded-full`}>
                 <div className="w-1.5 h-1.5 bg-blue-500 rounded-full animate-pulse" />
-                <span className={`text-xs ${isDark ? 'text-blue-400' : 'text-blue-700'} font-medium`}>{activeCartLocations.length} carts</span>
+                <span className={`text-xs ${isDark ? 'text-blue-400' : 'text-blue-700'} font-medium`}>
+                  {filteredCartLocations.length} / {activeCartLocations.length} carts
+                </span>
               </div>
             )}
             {isAdmin && recentTransactionPoints.length > 0 && (
@@ -1124,7 +1235,11 @@ export function LocationMonitoring() {
               <div className="h-[420px] sm:h-[520px] rounded-2xl border-2 border-dashed border-gray-200 dark:border-slate-800 bg-gray-50 dark:bg-slate-950 flex flex-col items-center justify-center gap-3">
                 <MapPin className="w-10 h-10 text-gray-300" />
                 <p className="text-sm text-gray-400 dark:text-gray-500 text-center px-4">
-                  {selectedQuadrantFilter !== "all"
+                  {cartStatusFilter === "online"
+                    ? "No online carts currently active on the map."
+                    : cartStatusFilter === "offline"
+                    ? "No offline carts found."
+                    : selectedQuadrantFilter !== "all"
                     ? `No active carts currently deployed in quadrant ${selectedQuadrantFilter}.`
                     : "No carts with GPS enabled yet."}
                 </p>
