@@ -6,6 +6,7 @@ import {
 import {
   ShoppingBag, Receipt, TrendingUp, AlertTriangle,
   ArrowUp, ArrowDown, Clock, ShoppingCart, Zap, MapPin, Eye, EyeOff,
+  WifiOff, Package,
 } from "lucide-react";
 import CartRouteModal from "../components/CartRouteModal";
 import { useApp } from "../context/AppContext";
@@ -151,14 +152,32 @@ export function Dashboard() {
   // Prefer app-wide notifications (socket-driven) for Recent Activity. Fallback to local aggregation.
   const recentActivity = useMemo(() => {
     if (notifications && notifications.length > 0) {
-      return notifications.slice(0, 8).map((n) => ({
-        id: n.id,
-        type: (n.type === 'location' || n.type === 'inventory') ? 'alert' : (n.type === 'sales' ? 'sale' : 'info'),
-        text: n.text,
-        amount: n.type === 'sales' ? '' : '',
-        time: n.time ? new Date(n.time).toLocaleString() : 'Now',
-        positive: n.type === 'sales',
-      }));
+      return notifications.slice(0, 8).map((n) => {
+        const lowerText = String(n.text || "").toLowerCase();
+        const isOffline = lowerText.includes("offline");
+        let activityType = "info";
+
+        if (isOffline) {
+          activityType = "offline";
+        } else if (n.type === "location") {
+          activityType = "location";
+        } else if (n.type === "danger" || (n.type === "inventory" && lowerText.includes("low"))) {
+          activityType = "alert";
+        } else if (n.type === "inventory") {
+          activityType = "inventory";
+        } else if (n.type === "sales") {
+          activityType = "sale";
+        }
+
+        return {
+          id: n.id,
+          type: activityType,
+          text: n.text,
+          amount: "",
+          time: n.time ? new Date(n.time).toLocaleString() : "Now",
+          positive: n.type === "sales",
+        };
+      });
     }
     return [
       ...todayTransactions.slice(0, 5).map((t) => ({
@@ -766,23 +785,50 @@ export function Dashboard() {
                 </div>
               ) : (
                 <div className="space-y-2">
-                  {recentActivity.map((a) => (
-                    <div key={a.id} className={`flex items-center gap-3 p-2.5 rounded-xl ${a.type === "alert" ? "bg-red-50" : "bg-gray-50 dark:bg-slate-950"}`}>
-                      <div className={`w-7 h-7 rounded-lg flex items-center justify-center flex-shrink-0 ${a.type === "alert" ? "bg-red-100" : "bg-orange-100"}`}>
-                        {a.type === "alert"
-                          ? <AlertTriangle className="w-3.5 h-3.5 text-red-500" />
-                          : <ShoppingCart className="w-3.5 h-3.5 text-orange-500" />
-                        }
+                  {recentActivity.map((a) => {
+                    let containerClass = "bg-gray-50 dark:bg-slate-950";
+                    let iconBgClass = "bg-gray-100 dark:bg-slate-800 text-gray-600 dark:text-gray-300";
+                    let IconComponent = Clock;
+
+                    if (a.type === "location") {
+                      containerClass = "bg-blue-50/60 dark:bg-blue-950/20 border border-blue-100/60 dark:border-blue-900/30";
+                      iconBgClass = "bg-blue-100 dark:bg-blue-900/60 text-blue-600 dark:text-blue-400";
+                      IconComponent = MapPin;
+                    } else if (a.type === "offline") {
+                      containerClass = "bg-amber-50/70 dark:bg-amber-950/20 border border-amber-200/60 dark:border-amber-900/40";
+                      iconBgClass = "bg-amber-100 dark:bg-amber-900/60 text-amber-600 dark:text-amber-400";
+                      IconComponent = WifiOff;
+                    } else if (a.type === "alert") {
+                      containerClass = "bg-red-50/70 dark:bg-red-950/20 border border-red-200/60 dark:border-red-900/40";
+                      iconBgClass = "bg-red-100 dark:bg-red-900/60 text-red-500 dark:text-red-400";
+                      IconComponent = AlertTriangle;
+                    } else if (a.type === "sale") {
+                      containerClass = "bg-emerald-50/50 dark:bg-emerald-950/20 border border-emerald-100/50 dark:border-emerald-900/30";
+                      iconBgClass = "bg-emerald-100 dark:bg-emerald-900/60 text-emerald-600 dark:text-emerald-400";
+                      IconComponent = ShoppingCart;
+                    } else if (a.type === "inventory") {
+                      containerClass = "bg-indigo-50/50 dark:bg-indigo-950/20 border border-indigo-100/50 dark:border-indigo-900/30";
+                      iconBgClass = "bg-indigo-100 dark:bg-indigo-900/60 text-indigo-600 dark:text-indigo-400";
+                      IconComponent = Package;
+                    }
+
+                    return (
+                      <div key={a.id} className={`flex items-center gap-3 p-2.5 rounded-xl transition-colors ${containerClass}`}>
+                        <div className={`w-7 h-7 rounded-lg flex items-center justify-center flex-shrink-0 ${iconBgClass}`}>
+                          <IconComponent className="w-3.5 h-3.5" />
+                        </div>
+                        <div className="flex-1 min-w-0">
+                          <p className="text-xs font-medium text-gray-700 dark:text-gray-300 truncate">{a.text}</p>
+                          <p className="text-[11px] text-gray-400 dark:text-gray-500">{a.time}</p>
+                        </div>
+                        {a.amount ? (
+                          <span className={`text-xs font-semibold flex-shrink-0 ${a.positive ? "text-emerald-600 dark:text-emerald-400" : "text-red-500 dark:text-red-400"}`}>
+                            {a.amount}
+                          </span>
+                        ) : null}
                       </div>
-                      <div className="flex-1 min-w-0">
-                        <p className="text-xs font-medium text-gray-700 dark:text-gray-300 truncate">{a.text}</p>
-                        <p className="text-xs text-gray-400">{a.time}</p>
-                      </div>
-                      <span className={`text-xs font-semibold flex-shrink-0 ${a.positive ? "text-green-600" : "text-red-500"}`}>
-                        {a.amount}
-                      </span>
-                    </div>
-                  ))}
+                    );
+                  })}
                 </div>
               )}
             </div>
