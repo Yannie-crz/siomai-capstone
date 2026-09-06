@@ -2,7 +2,7 @@ import { useState, useEffect, useRef, useCallback } from "react";
 import { MapPin, Navigation, Clock, Plus, X, ExternalLink, Grid3X3, AlertTriangle, ChevronDown, ChevronUp } from "lucide-react";
 import { useApp } from "../context/AppContext";
 import { CART_ONLINE_THRESHOLD_MINUTES, getCartLastSeen, isCartOnline, getCartRelativeTime } from "../data/cartStatus";
-import { getQuadrantKey, getQuadrantBounds, GRID_CONFIG, getQuadrantLabel, resolveLocationName, BACOLOD_LANDMARKS, getNearestAreaLabel } from "../utils/quadrant";
+import { getQuadrantKey, getQuadrantBounds, GRID_CONFIG, getQuadrantLabel, resolveLocationName, BACOLOD_LANDMARKS, getNearestAreaLabel, formatQuadrantCode, formatQuadrantTag } from "../utils/quadrant";
 // Using real data from Supabase only - no mock data fallback
 
 const OSMMap = ({
@@ -76,12 +76,14 @@ const MultiCartMap = ({
   transactionPoints = [],
   replayStep,
   height = "h-72",
+  focusedQuadrant,
 }: {
   locations: Array<CartMapLocation>;
   showGrid: boolean;
   transactionPoints?: Array<{ lat: number; lng: number; label: string; sales: number; at: string }>;
   replayStep?: number;
   height?: string;
+  focusedQuadrant?: string | null;
 }) => {
   const mapRef = useRef<HTMLDivElement>(null);
   const mapInstanceRef = useRef<any>(null);
@@ -236,24 +238,36 @@ const MultiCartMap = ({
         for (let row = 0; row < rows; row++) {
           for (let col = 0; col < cols; col++) {
             const key = `Q${String(row).padStart(2, '0')}${String(col).padStart(2, '0')}`;
+            const quadrantCode = `Q-R${row}-C${col}`;
             const bounds = getQuadrantBounds(key);
             if (!bounds) continue;
 
+            const isFocused = Boolean(
+              focusedQuadrant &&
+              focusedQuadrant !== "all" &&
+              (key === focusedQuadrant || quadrantCode.toLowerCase() === focusedQuadrant.toLowerCase())
+            );
             const isActive = activeQuadrants.has(key);
-            const strokeColor = isActive ? "#10b981" : "#9ca3af";
-            const weight = isActive ? 2 : 1;
+            const strokeColor = isFocused ? "#f97316" : isActive ? "#10b981" : "#9ca3af";
+            const weight = isFocused ? 3 : isActive ? 2 : 1;
 
             L.rectangle(
               [[bounds.minLat, bounds.minLng], [bounds.maxLat, bounds.maxLng]],
-              { color: strokeColor, weight, fillOpacity: 0 }
+              {
+                color: strokeColor,
+                weight,
+                fillColor: isFocused ? "#f97316" : undefined,
+                fillOpacity: isFocused ? 0.15 : 0,
+              }
             ).addTo(overlayRef.current);
 
             const centerLat = (bounds.minLat + bounds.maxLat) / 2;
             const centerLng = (bounds.minLng + bounds.maxLng) / 2;
+            const areaLabel = getQuadrantLabel(key);
             const labelMarker = L.marker([centerLat, centerLng], {
               icon: L.divIcon({
                 className: "quadrant-label",
-                html: `<div style="font-size:10px;font-weight:700;color:${strokeColor};background:#ffffffcc;padding:2px 6px;border-radius:999px;border:1px solid ${strokeColor};">${getQuadrantLabel(key)}</div>`,
+                html: `<div style="font-size:10px;font-weight:700;color:${isFocused ? "#ea580c" : strokeColor};background:${isFocused ? "#fff7ed" : "#ffffffdd"};padding:2px 6px;border-radius:999px;border:${isFocused ? "1.5px solid #f97316" : `1px solid ${strokeColor}`};white-space:nowrap;box-shadow:0 1px 3px rgba(0,0,0,0.15);">${quadrantCode} · ${areaLabel}</div>`,
                 iconSize: [0, 0],
               }),
               interactive: false,
@@ -352,7 +366,18 @@ const MultiCartMap = ({
         mapInstanceRef.current = null;
       }
     };
-  }, [locations, showGrid, transactionPoints, replayStep]);
+  }, [locations, showGrid, transactionPoints, replayStep, focusedQuadrant]);
+
+  useEffect(() => {
+    if (!focusedQuadrant || focusedQuadrant === "all" || !mapInstanceRef.current) return;
+    const bounds = getQuadrantBounds(focusedQuadrant);
+    if (bounds) {
+      mapInstanceRef.current.flyToBounds(
+        [[bounds.minLat, bounds.minLng], [bounds.maxLat, bounds.maxLng]],
+        { padding: [50, 50], maxZoom: 16 }
+      );
+    }
+  }, [focusedQuadrant]);
 
   return (
     <div 
@@ -375,6 +400,7 @@ export function LocationMonitoring() {
     return (localStorage.getItem("bcd_mobile_view") as "cards" | "table") || "cards";
   });
   const [showQuadrantGrid, setShowQuadrantGrid] = useState(true);
+  const [selectedQuadrantFilter, setSelectedQuadrantFilter] = useState<string>("all");
   const [isDark, setIsDark] = useState(false);
   const [isReplayingTransactions, setIsReplayingTransactions] = useState(false);
   const [transactionReplayStep, setTransactionReplayStep] = useState(0);
@@ -408,11 +434,11 @@ export function LocationMonitoring() {
     };
   }, []);
 
-  // Use shared quadrant label function for consistency
+  // Use shared quadrant label function with Q-R{row}-C{col} format for consistency
   const getQuadrantLabelWithCoords = (quadrantKey?: string, lat?: number, lng?: number): string => {
     const hasCoords = Number.isFinite(Number(lat)) && Number.isFinite(Number(lng));
     const key = hasCoords ? getQuadrantKey(Number(lat), Number(lng)) : quadrantKey;
-    return key ? getQuadrantLabel(key) : "Unknown";
+    return key ? formatQuadrantTag(key) : "Unknown Area";
   };
 
   // Derive GPS enabled state directly from activeLocation (server source of truth)
@@ -692,7 +718,13 @@ export function LocationMonitoring() {
         .filter(Boolean) as Array<CartMapLocation>
     : [];
 
-  const deploymentLocations = locationHistory.filter((loc) => loc.recordType !== "sale");
+  const filteredCartLocations = selectedQuadrantFilter === "all"
+    ? activeCartLocations
+    : activeCartLocations.filter((loc) => {
+        const qKey = getQuadrantKey(loc.lat, loc.lng);
+        const qCode = formatQuadrantCode(qKey);
+        return qKey === selectedQuadrantFilter || qCode.toLowerCase() === selectedQuadrantFilter.toLowerCase();
+      });
 
   const displayLocationHistory = isAdmin
     ? deploymentLocations.map((loc) => ({
@@ -793,18 +825,43 @@ export function LocationMonitoring() {
             </div>
           )}
           {isAdmin && (
-            <button
-              type="button"
-              onClick={() => setShowQuadrantGrid((prev) => !prev)}
-              className={`flex items-center gap-2 px-3 py-2 rounded-xl text-xs font-medium border transition-colors ${
-                showQuadrantGrid
-                  ? isDark ? "bg-slate-800 border-slate-700 text-orange-400" : "bg-orange-50 border-orange-200 text-orange-700"
-                  : "bg-gray-100 dark:bg-slate-800 border-gray-200 dark:border-slate-800 text-gray-600 dark:text-gray-400"
-              }`}
-            >
-              <Grid3X3 className="w-3.5 h-3.5" />
-              {showQuadrantGrid ? "Hide Quadrants" : "Show Quadrants"}
-            </button>
+            <div className="flex flex-wrap items-center gap-2">
+              <select
+                value={selectedQuadrantFilter}
+                onChange={(e) => {
+                  setSelectedQuadrantFilter(e.target.value);
+                  if (e.target.value !== "all") {
+                    setShowQuadrantGrid(true);
+                  }
+                }}
+                className="px-3 py-2 rounded-xl text-xs font-semibold border border-gray-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-gray-700 dark:text-gray-200 focus:outline-none focus:ring-2 focus:ring-orange-400"
+                title="Filter carts by quadrant area (TC-0064)"
+              >
+                <option value="all">All Quadrants</option>
+                <option value="Q-R8-C4">Q-R8-C4 (Public Plaza / Downtown)</option>
+                <option value="Q-R9-C5">Q-R9-C5 (Lacson St. Commercial Strip)</option>
+                <option value="Q-R7-C7">Q-R7-C7 (Bacolod City Gov Center / BCGC)</option>
+                <option value="Q-R8-C6">Q-R8-C6 (Burgos Public Market)</option>
+                <option value="Q-R7-C4">Q-R7-C4 (Libertad Public Market)</option>
+                <option value="Q-R9-C4">Q-R9-C4 (SM City Bacolod)</option>
+                <option value="Q-R10-C5">Q-R10-C5 (Mandalagan Commercial Area)</option>
+                <option value="Q-R7-C6">Q-R7-C6 (Alijis Commercial Hub)</option>
+                <option value="Q-R3-C2">Q-R3-C2 (Sum-ag District)</option>
+              </select>
+
+              <button
+                type="button"
+                onClick={() => setShowQuadrantGrid((prev) => !prev)}
+                className={`flex items-center gap-2 px-3 py-2 rounded-xl text-xs font-medium border transition-colors ${
+                  showQuadrantGrid
+                    ? isDark ? "bg-slate-800 border-slate-700 text-orange-400" : "bg-orange-50 border-orange-200 text-orange-700"
+                    : "bg-gray-100 dark:bg-slate-800 border-gray-200 dark:border-slate-800 text-gray-600 dark:text-gray-400"
+                }`}
+              >
+                <Grid3X3 className="w-3.5 h-3.5" />
+                {showQuadrantGrid ? "Hide Quadrants" : "Show Quadrants"}
+              </button>
+            </div>
           )}
           {isVendor && (
             <div className="flex flex-col sm:flex-row gap-2">
@@ -1010,18 +1067,23 @@ export function LocationMonitoring() {
           </div>
 
           {isAdmin ? (
-            activeCartLocations.length > 0 ? (
+            filteredCartLocations.length > 0 ? (
               <MultiCartMap
-                locations={activeCartLocations}
+                locations={filteredCartLocations}
                 showGrid={showQuadrantGrid}
                 transactionPoints={recentTransactionPoints}
                 replayStep={isReplayingTransactions ? transactionReplayStep : recentTransactionPoints.length}
                 height="h-[420px] sm:h-[520px]"
+                focusedQuadrant={selectedQuadrantFilter}
               />
             ) : (
               <div className="h-[420px] sm:h-[520px] rounded-2xl border-2 border-dashed border-gray-200 dark:border-slate-800 bg-gray-50 dark:bg-slate-950 flex flex-col items-center justify-center gap-3">
                 <MapPin className="w-10 h-10 text-gray-300" />
-                <p className="text-sm text-gray-400 dark:text-gray-500 text-center px-4">No carts with GPS enabled yet.</p>
+                <p className="text-sm text-gray-400 dark:text-gray-500 text-center px-4">
+                  {selectedQuadrantFilter !== "all"
+                    ? `No active carts currently deployed in quadrant ${selectedQuadrantFilter}.`
+                    : "No carts with GPS enabled yet."}
+                </p>
               </div>
             )
           ) : hasLocation ? (

@@ -36,7 +36,15 @@ export interface LocationPoint {
   lng: number;
 }
 
-function parseQuadrantKey(key: string): { row: number; col: number } | null {
+export function parseQuadrantKey(key: string): { row: number; col: number } | null {
+  if (!key) return null;
+
+  // Hyphenated format: Q-R8-C4 or Q-R08-C04
+  const hyphenated = key.match(/^Q-?R(\d+)-?C(\d+)$/i);
+  if (hyphenated) {
+    return { row: parseInt(hyphenated[1], 10), col: parseInt(hyphenated[2], 10) };
+  }
+
   const modern = key.match(/^Q(\d{2})(\d{2})$/i);
   if (modern) {
     return { row: parseInt(modern[1], 10), col: parseInt(modern[2], 10) };
@@ -49,6 +57,24 @@ function parseQuadrantKey(key: string): { row: number; col: number } | null {
   }
 
   return null;
+}
+
+/**
+ * Format quadrant key to hyphenated standard: "Q-R8-C4"
+ */
+export function formatQuadrantCode(key: string): string {
+  const parsed = parseQuadrantKey(key);
+  if (!parsed) return key;
+  return `Q-R${parsed.row}-C${parsed.col}`;
+}
+
+/**
+ * Format quadrant key with descriptive area name: "Q-R8-C4 (Bacolod Public Plaza)"
+ */
+export function formatQuadrantTag(key: string): string {
+  const code = formatQuadrantCode(key);
+  const label = getQuadrantLabel(key);
+  return `${code} (${label})`;
 }
 
 /**
