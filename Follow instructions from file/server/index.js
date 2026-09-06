@@ -2290,50 +2290,58 @@ app.put('/api/dispatches/:id/unarchive', requireAuth, async (req, res) => {
   try {
     const { data: existing, error: existingErr } = await supabase
       .from('cart_dispatches')
-      .select('id, vendor_id, cart_id, status')
+      .select('id, vendor_id, cart_id, status, return_time, dispatch_items(quantity_returned)')
       .eq('id', dispatchId)
       .maybeSingle();
     if (existingErr) throw existingErr;
     if (!existing) return res.status(404).json({ error: 'Dispatch not found' });
-    if (existing.status === 'dispatched') {
-      return res.status(400).json({ error: 'Dispatch is already active' });
+    if (existing.status !== 'archived') {
+      return res.status(400).json({ error: 'Dispatch is not archived' });
     }
 
-    const { data: vendorConflict, error: vendorConflictErr } = await supabase
-      .from('cart_dispatches')
-      .select('id')
-      .eq('vendor_id', existing.vendor_id)
-      .eq('status', 'dispatched')
-      .neq('id', dispatchId)
-      .maybeSingle();
-    if (vendorConflictErr) throw vendorConflictErr;
-    if (vendorConflict) {
-      return res.status(409).json({ error: 'This vendor already has another active dispatch' });
-    }
+    const hasReturns = Boolean(existing.return_time) || (existing.dispatch_items || []).some(i => Number(i.quantity_returned || 0) > 0);
+    const targetStatus = hasReturns ? 'reconciled' : 'dispatched';
 
-    if (existing.cart_id) {
-      const { data: cartConflict, error: cartConflictErr } = await supabase
+    if (targetStatus === 'dispatched') {
+      const { data: vendorConflict, error: vendorConflictErr } = await supabase
         .from('cart_dispatches')
         .select('id')
-        .eq('cart_id', existing.cart_id)
+        .eq('vendor_id', existing.vendor_id)
         .eq('status', 'dispatched')
         .neq('id', dispatchId)
         .maybeSingle();
-      if (cartConflictErr) throw cartConflictErr;
-      if (cartConflict) {
-        return res.status(409).json({ error: 'This cart is already assigned to another active dispatch' });
+      if (vendorConflictErr) throw vendorConflictErr;
+      if (vendorConflict) {
+        return res.status(409).json({ error: 'This vendor already has another active dispatch' });
+      }
+
+      if (existing.cart_id) {
+        const { data: cartConflict, error: cartConflictErr } = await supabase
+          .from('cart_dispatches')
+          .select('id')
+          .eq('cart_id', existing.cart_id)
+          .eq('status', 'dispatched')
+          .neq('id', dispatchId)
+          .maybeSingle();
+        if (cartConflictErr) throw cartConflictErr;
+        if (cartConflict) {
+          return res.status(409).json({ error: 'This cart is already assigned to another active dispatch' });
+        }
       }
     }
 
+    const updatePayload = targetStatus === 'dispatched'
+      ? { status: 'dispatched', return_time: null, dispatch_time: new Date().toISOString() }
+      : { status: 'reconciled' };
+
     const { data: updated, error: uErr } = await supabase
       .from('cart_dispatches')
-      .update({ status: 'dispatched', return_time: null, dispatch_time: new Date().toISOString() })
+      .update(updatePayload)
       .eq('id', dispatchId)
-      .neq('status', 'dispatched')
       .select(`*, dispatch_items(*)`)
       .maybeSingle();
     if (uErr) throw uErr;
-    if (!updated) return res.status(404).json({ error: 'Dispatch not found or already dispatched' });
+    if (!updated) return res.status(404).json({ error: 'Dispatch not found' });
 
     const result = {
       id: updated.id,
