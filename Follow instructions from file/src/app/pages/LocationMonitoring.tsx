@@ -3,6 +3,7 @@ import { MapPin, Navigation, Clock, Plus, X, ExternalLink, Grid3X3, AlertTriangl
 import { useApp } from "../context/AppContext";
 import { CART_ONLINE_THRESHOLD_MINUTES, getCartLastSeen, isCartOnline, getCartRelativeTime } from "../data/cartStatus";
 import { getQuadrantKey, getQuadrantBounds, GRID_CONFIG, getQuadrantLabel, resolveLocationName, BACOLOD_LANDMARKS, getNearestAreaLabel, formatQuadrantCode, formatQuadrantTag } from "../utils/quadrant";
+import CartRouteModal from "../components/CartRouteModal";
 // Using real data from Supabase only - no mock data fallback
 
 const OSMMap = ({
@@ -303,6 +304,13 @@ const MultiCartMap = ({
             <p style="margin: 2px 0 0 0; color: #475569;">${loc.lat.toFixed(4)}° N, ${loc.lng.toFixed(4)}° E</p>
             ${loc.quadrantLabel ? `<p style="margin: 2px 0 0 0; color: #ea580c; font-weight: 600;">Area: ${loc.quadrantLabel}</p>` : ''}
             ${loc.sales ? `<p style="margin: 2px 0 0 0; color: #10b981; font-weight: 600;">Sales: ₱${Number(loc.sales).toLocaleString()}</p>` : ''}
+            <button 
+              type="button" 
+              onclick="window.dispatchEvent(new CustomEvent('openCartRoute', { detail: { vendorId: ${loc.id || 1} } }))" 
+              style="margin-top: 8px; width: 100%; padding: 5px 8px; font-size: 11px; font-weight: 600; color: #fff; background: #ea580c; border: none; border-radius: 6px; cursor: pointer;"
+            >
+              View Route History
+            </button>
           </div>
         `);
         markers.push(marker);
@@ -416,6 +424,26 @@ export function LocationMonitoring() {
     lat: "10.6676",
     lng: "122.9456",
   });
+  const [selectedCartForRoute, setSelectedCartForRoute] = useState<any>(null);
+  const [showRouteModal, setShowRouteModal] = useState(false);
+
+  useEffect(() => {
+    const handleOpenRoute = (e: any) => {
+      const vendorId = e?.detail?.vendorId;
+      const targetCart = (carts || []).find(
+        (c: any) => Number(c.vendorId) === Number(vendorId) || Number(c.assignedCartId) === Number(vendorId)
+      );
+      if (targetCart) {
+        setSelectedCartForRoute(targetCart);
+        setShowRouteModal(true);
+      } else if (carts && carts.length > 0) {
+        setSelectedCartForRoute(carts[0]);
+        setShowRouteModal(true);
+      }
+    };
+    window.addEventListener("openCartRoute", handleOpenRoute);
+    return () => window.removeEventListener("openCartRoute", handleOpenRoute);
+  }, [carts]);
 
   useEffect(() => {
     const darkMode = localStorage.getItem('darkMode') === 'true';
@@ -973,18 +1001,32 @@ export function LocationMonitoring() {
                         </span>
                       </div>
                     </div>
-                    <span
-                      className={`mt-0.5 inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-medium self-start sm:self-auto ${
-                        online
-                          ? isDark ? "bg-slate-800 text-green-400" : "bg-green-50 text-green-700"
-                          : !hasAssignedCart
-                            ? isDark ? "bg-slate-800 text-blue-400" : "bg-blue-50 text-blue-700"
-                            : "bg-gray-100 dark:bg-slate-800 text-gray-500 dark:text-gray-400"
-                      }`}
-                    >
-                      <div className={`w-1.5 h-1.5 rounded-full ${online ? "bg-green-500 animate-pulse" : !hasAssignedCart ? "bg-blue-400" : "bg-gray-400"}`} />
-                      {statusLabel}
-                    </span>
+                    <div className="flex items-center gap-2 self-start sm:self-auto mt-1 sm:mt-0">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setSelectedCartForRoute(cart);
+                          setShowRouteModal(true);
+                        }}
+                        className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-semibold bg-orange-50 hover:bg-orange-100 text-orange-700 dark:bg-orange-950/60 dark:hover:bg-orange-900/80 dark:text-orange-300 border border-orange-200 dark:border-orange-800 transition-colors"
+                        title="Open Route History & Distance Metrics (TC-0068)"
+                      >
+                        <Navigation className="w-3 h-3 text-orange-500" />
+                        View Route
+                      </button>
+                      <span
+                        className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-medium ${
+                          online
+                            ? isDark ? "bg-slate-800 text-green-400" : "bg-green-50 text-green-700"
+                            : !hasAssignedCart
+                              ? isDark ? "bg-slate-800 text-blue-400" : "bg-blue-50 text-blue-700"
+                              : "bg-gray-100 dark:bg-slate-800 text-gray-500 dark:text-gray-400"
+                        }`}
+                      >
+                        <div className={`w-1.5 h-1.5 rounded-full ${online ? "bg-green-500 animate-pulse" : !hasAssignedCart ? "bg-blue-400" : "bg-gray-400"}`} />
+                        {statusLabel}
+                      </span>
+                    </div>
                   </div>
                 );
               })
@@ -1510,6 +1552,19 @@ export function LocationMonitoring() {
             </div>
           </div>
         </div>
+      )}
+
+      {/* Route History Modal (TC-0067 & TC-0068) */}
+      {showRouteModal && selectedCartForRoute && (
+        <CartRouteModal
+          open={showRouteModal}
+          onClose={() => {
+            setShowRouteModal(false);
+            setSelectedCartForRoute(null);
+          }}
+          cart={selectedCartForRoute}
+          sales={locationHistory}
+        />
       )}
     </div>
   );
