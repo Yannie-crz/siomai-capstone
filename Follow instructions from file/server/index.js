@@ -770,29 +770,41 @@ app.get('/api/carts', requireAuth, async (req, res) => {
     const vendorIds = (allVendors || []).map(v => v.id);
     if (vendorIds.length === 0) return res.json([]);
 
-    const { data: activeDispatches, error: adErr } = await supabase
+    const { data: allDispatches, error: adErr } = await supabase
       .from('cart_dispatches')
       .select(`
         id,
         vendor_id,
         cart_id,
         dispatch_time,
+        status,
         cart:carts!cart_dispatches_cart_id_fkey(id, name)
       `)
       .in('vendor_id', vendorIds)
-      .eq('status', 'dispatched')
       .order('dispatch_time', { ascending: false });
     if (adErr) throw adErr;
 
     const activeDispatchByVendor = {};
-    for (const d of activeDispatches || []) {
-      if (activeDispatchByVendor[d.vendor_id]) continue;
-      activeDispatchByVendor[d.vendor_id] = {
-        dispatchId: d.id,
-        cartId: d.cart?.id || d.cart_id || null,
-        cartName: d.cart?.name || null,
-        dispatchTime: d.dispatch_time,
-      };
+    const latestDispatchByVendor = {};
+    for (const d of allDispatches || []) {
+      if (!latestDispatchByVendor[d.vendor_id]) {
+        latestDispatchByVendor[d.vendor_id] = {
+          dispatchId: d.id,
+          cartId: d.cart?.id || d.cart_id || null,
+          cartName: d.cart?.name || null,
+          dispatchTime: d.dispatch_time,
+          status: d.status,
+        };
+      }
+      if (d.status === 'dispatched' && !activeDispatchByVendor[d.vendor_id]) {
+        activeDispatchByVendor[d.vendor_id] = {
+          dispatchId: d.id,
+          cartId: d.cart?.id || d.cart_id || null,
+          cartName: d.cart?.name || null,
+          dispatchTime: d.dispatch_time,
+          status: d.status,
+        };
+      }
     }
 
     const { data: allHistory, error: hErr } = await supabase
@@ -835,14 +847,19 @@ app.get('/api/carts', requireAuth, async (req, res) => {
     // Build results
     const results = (allVendors || []).map(v => {
       const activeDispatch = activeDispatchByVendor[v.id] || null;
+      const latestDispatch = latestDispatchByVendor[v.id] || null;
+      const resolvedCartId = activeDispatch?.cartId || latestDispatch?.cartId || null;
+      const resolvedCartName = activeDispatch?.cartName || latestDispatch?.cartName || null;
       return {
         vendorId: v.id,
         vendorName: v.name,
         email: v.email,
-        assignedCartId: activeDispatch?.cartId || null,
-        assignedCartName: activeDispatch?.cartName || null,
-        activeDispatchId: activeDispatch?.dispatchId || null,
-        activeDispatchTime: activeDispatch?.dispatchTime || null,
+        assignedCartId: resolvedCartId,
+        assignedCartName: resolvedCartName,
+        isActiveDispatched: Boolean(activeDispatch),
+        dispatchStatus: activeDispatch ? 'dispatched' : (latestDispatch?.status || null),
+        activeDispatchId: activeDispatch?.dispatchId || latestDispatch?.dispatchId || null,
+        activeDispatchTime: activeDispatch?.dispatchTime || latestDispatch?.dispatchTime || null,
         lastLocation: locationByVendor[v.id] || null,
         path: historyByVendor[v.id] || []
       };

@@ -804,7 +804,8 @@ export function LocationMonitoring() {
                 const cartLoc = cart.lastLocation;
                 const quadrantLabel = cartLoc ? getQuadrantLabelWithCoords(cartLoc.quadrantKey, cartLoc.lat, cartLoc.lng) : "Unknown";
                 const hasAssignedCart = Boolean(cart.assignedCartId);
-                const cartLabel = cart.assignedCartName || "No Cart Assigned";
+                const cartLabel = cart.assignedCartName || (cart.assignedCartId ? `Cart ${cart.assignedCartId}` : "Cart Unassigned");
+                const locName = getDisplayLocationName(cartLoc);
                 return (
                   <div key={cart.vendorId} className="px-4 py-3 flex flex-col sm:flex-row sm:items-start sm:justify-between gap-2">
                     <div>
@@ -812,9 +813,11 @@ export function LocationMonitoring() {
                         {cartLabel} · {cart.vendorName || "Unknown vendor"}
                       </p>
                       <p className="text-sm text-gray-600 dark:text-gray-400">
-                        {hasAssignedCart
-                          ? `Last seen on ${cart.lastLocation?.location || "Unknown location"}`
-                          : "No active cart assigned to this vendor"}
+                        {cartLoc
+                          ? `Last seen on ${locName}`
+                          : hasAssignedCart
+                            ? "Awaiting GPS signal"
+                            : "No active cart assigned to this vendor"}
                       </p>
                       <div className="flex items-center gap-3 mt-1">
                         <p className="text-xs text-gray-400 dark:text-gray-500">
@@ -829,17 +832,15 @@ export function LocationMonitoring() {
                     </div>
                     <span
                       className={`mt-0.5 inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-medium self-start sm:self-auto ${
-                        !hasAssignedCart
-                          ? isDark ? "bg-slate-800 text-blue-400" : "bg-blue-50 text-blue-700"
-                          : online
-                            ? isDark ? "bg-slate-800 text-green-400" : "bg-green-50 text-green-700"
+                        online
+                          ? isDark ? "bg-slate-800 text-green-400" : "bg-green-50 text-green-700"
+                          : !hasAssignedCart
+                            ? isDark ? "bg-slate-800 text-blue-400" : "bg-blue-50 text-blue-700"
                             : "bg-gray-100 dark:bg-slate-800 text-gray-500 dark:text-gray-400"
                       }`}
                     >
-                      {hasAssignedCart && (
-                        <div className={`w-1.5 h-1.5 rounded-full ${online ? "bg-green-500 animate-pulse" : "bg-gray-400"}`} />
-                      )}
-                      {!hasAssignedCart ? "Unassigned" : online ? "Online" : "Offline"}
+                      <div className={`w-1.5 h-1.5 rounded-full ${online ? "bg-green-500 animate-pulse" : !hasAssignedCart ? "bg-blue-400" : "bg-gray-400"}`} />
+                      {online ? "Online" : !hasAssignedCart ? "Unassigned" : "Offline"}
                     </span>
                   </div>
                 );
