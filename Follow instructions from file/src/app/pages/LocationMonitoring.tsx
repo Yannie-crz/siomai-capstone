@@ -224,6 +224,9 @@ const MultiCartMap = ({
         attribution: '© OpenStreetMap contributors'
       }).addTo(map);
 
+      // Metric measurement scale bar for verifying 1.1km grid dimensions
+      L.control.scale({ metric: true, imperial: false, position: 'bottomleft' }).addTo(map);
+
       // Quadrant grid overlay (based on GRID_CONFIG)
       if (overlayRef.current) {
         overlayRef.current.remove();
@@ -260,7 +263,17 @@ const MultiCartMap = ({
                 fillColor: isFocused ? "#f97316" : undefined,
                 fillOpacity: isFocused ? 0.15 : 0,
               }
-            ).addTo(overlayRef.current);
+            )
+              .bindTooltip(
+                `<div style="font-size:11px;font-family:sans-serif;line-height:1.4;">
+                  <strong>${quadrantCode}</strong> (${areaLabel})<br/>
+                  <span style="color:#64748b;">Grid Dimension:</span> 0.01° × 0.01° (~1.1 km × 1.1 km)<br/>
+                  <span style="color:#64748b;">Lat:</span> ${bounds.minLat.toFixed(2)}° to ${bounds.maxLat.toFixed(2)}° N<br/>
+                  <span style="color:#64748b;">Lng:</span> ${bounds.minLng.toFixed(2)}° to ${bounds.maxLng.toFixed(2)}° E
+                </div>`,
+                { sticky: true }
+              )
+              .addTo(overlayRef.current);
 
             const centerLat = (bounds.minLat + bounds.maxLat) / 2;
             const centerLng = (bounds.minLng + bounds.maxLng) / 2;
