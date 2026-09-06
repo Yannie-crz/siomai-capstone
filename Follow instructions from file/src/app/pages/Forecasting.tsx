@@ -11,7 +11,7 @@ import {
   Bar,
   Cell,
 } from "recharts";
-import { TrendingUp, Package, AlertTriangle, Zap, Brain, MapPin, Eye, Compass, Award } from "lucide-react";
+import { TrendingUp, Package, AlertTriangle, Zap, Brain, MapPin, Eye, EyeOff, Compass, Award, BookOpen, Calculator } from "lucide-react";
 import { useMemo, useState, useEffect } from "react";
 import { useApp } from "../context/AppContext";
 import { AccessDenied } from "../components/AccessDenied";
@@ -23,6 +23,42 @@ export function Forecasting() {
   const { inventory, sales, isAdmin, locationHistory } = useApp();
   const [isDark, setIsDark] = useState(false);
   const [showFormulaReference, setShowFormulaReference] = useState(false);
+
+  const [showAlgorithmChart, setShowAlgorithmChart] = useState<boolean>(() => {
+    try {
+      return localStorage.getItem("forecasting_show_algo_chart") !== "false";
+    } catch {
+      return true;
+    }
+  });
+
+  const toggleAlgorithmChart = () => {
+    setShowAlgorithmChart((prev) => {
+      const next = !prev;
+      try {
+        localStorage.setItem("forecasting_show_algo_chart", String(next));
+      } catch {}
+      return next;
+    });
+  };
+
+  const [showAlgorithmGuide, setShowAlgorithmGuide] = useState<boolean>(() => {
+    try {
+      return localStorage.getItem("forecasting_show_algo_guide") !== "false";
+    } catch {
+      return true;
+    }
+  });
+
+  const toggleAlgorithmGuide = () => {
+    setShowAlgorithmGuide((prev) => {
+      const next = !prev;
+      try {
+        localStorage.setItem("forecasting_show_algo_guide", String(next));
+      } catch {}
+      return next;
+    });
+  };
 
   useEffect(() => {
     const darkMode = localStorage.getItem('darkMode') === 'true';
@@ -483,13 +519,26 @@ export function Forecasting() {
 
       {/* Known Forecasting Algorithms */}
       <div className="bg-white dark:bg-slate-900 rounded-2xl p-5 shadow-sm dark:shadow-slate-950 border border-gray-100 dark:border-slate-800">
-        <div className="flex items-center gap-2 mb-1">
-          <TrendingUp className="w-4 h-4 text-blue-500" />
-          <h3 className="font-semibold text-gray-800 dark:text-white">Known Forecasting Algorithms</h3>
+        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-4">
+          <div>
+            <div className="flex items-center gap-2">
+              <TrendingUp className="w-4 h-4 text-blue-500" />
+              <h3 className="font-semibold text-gray-800 dark:text-white">Known Forecasting Algorithms</h3>
+            </div>
+            <p className="text-xs text-gray-400 dark:text-gray-500 mt-1">
+              Additional algorithm-based forecasts using daily revenue history (ARIMA + SARIMA). Model trained on {dailyValues.length} day{dailyValues.length === 1 ? "" : "s"}; chart showing latest {chartHistoryDays} day{chartHistoryDays === 1 ? "" : "s"}.
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={toggleAlgorithmChart}
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium text-gray-600 dark:text-gray-300 hover:text-gray-900 dark:hover:text-white bg-gray-100 hover:bg-gray-200 dark:bg-slate-800 dark:hover:bg-slate-700 transition-colors self-start sm:self-auto"
+            title={showAlgorithmChart ? "Hide Chart" : "View Chart"}
+          >
+            {showAlgorithmChart ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
+            <span>{showAlgorithmChart ? "Hide Chart" : "View Chart"}</span>
+          </button>
         </div>
-        <p className="text-xs text-gray-400 dark:text-gray-500 mb-4">
-          Additional algorithm-based forecasts using daily revenue history (ARIMA + SARIMA). Model trained on {dailyValues.length} day{dailyValues.length === 1 ? "" : "s"}; chart showing latest {chartHistoryDays} day{chartHistoryDays === 1 ? "" : "s"}.
-        </p>
 
         <div className="grid grid-cols-1 md:grid-cols-2 gap-3 mb-4">
           {knownAlgorithmForecasts.map((algo) => (
@@ -503,21 +552,160 @@ export function Forecasting() {
           ))}
         </div>
 
-        <ResponsiveContainer width="100%" height={220}>
-          <LineChart data={algorithmForecastChart}>
-            <CartesianGrid strokeDasharray="3 3" stroke={isDark ? "#475569" : "#f3f4f6"} />
-            <XAxis dataKey="date" tick={{ fontSize: 10, fill: isDark ? "#9ca3af" : "#9ca3af" }} />
-            <YAxis tick={{ fontSize: 10, fill: isDark ? "#9ca3af" : "#9ca3af" }} tickFormatter={(v) => `₱${v}`} />
-            <Tooltip
-              contentStyle={{ borderRadius: "12px", border: "none", boxShadow: "0 4px 20px rgba(0,0,0,0.1)", fontSize: 12, backgroundColor: isDark ? "#1e293b" : "#ffffff", color: isDark ? "#f1f5f9" : "#1f2937" }}
-              formatter={(val, name) => [`₱${Number(val).toLocaleString()}`, name === "actual" ? "Actual" : name === "arima" ? "ARIMA(1,1,0)" : "SARIMA(1,1,0)(1,0,0,7)"]}
-            />
-            <Legend iconType="circle" iconSize={8} wrapperStyle={{ fontSize: 11, color: isDark ? "#d1d5db" : "#000000" }} />
-            <Line type="monotone" dataKey="actual" stroke="#f97316" strokeWidth={2.5} dot={{ fill: "#f97316", r: 3 }} connectNulls={false} name="actual" />
-            <Line type="monotone" dataKey="arima" stroke="#3b82f6" strokeWidth={2} strokeDasharray="5 5" dot={{ fill: "#3b82f6", r: 2 }} name="arima" />
-            <Line type="monotone" dataKey="sarima" stroke="#10b981" strokeWidth={2} strokeDasharray="5 5" dot={{ fill: "#10b981", r: 2 }} name="sarima" />
-          </LineChart>
-        </ResponsiveContainer>
+        {showAlgorithmChart && (
+          <ResponsiveContainer width="100%" height={220}>
+            <LineChart data={algorithmForecastChart}>
+              <CartesianGrid strokeDasharray="3 3" stroke={isDark ? "#475569" : "#f3f4f6"} />
+              <XAxis dataKey="date" tick={{ fontSize: 10, fill: isDark ? "#9ca3af" : "#9ca3af" }} />
+              <YAxis tick={{ fontSize: 10, fill: isDark ? "#9ca3af" : "#9ca3af" }} tickFormatter={(v) => `₱${v}`} />
+              <Tooltip
+                contentStyle={{ borderRadius: "12px", border: "none", boxShadow: "0 4px 20px rgba(0,0,0,0.1)", fontSize: 12, backgroundColor: isDark ? "#1e293b" : "#ffffff", color: isDark ? "#f1f5f9" : "#1f2937" }}
+                formatter={(val, name) => [`₱${Number(val).toLocaleString()}`, name === "actual" ? "Actual" : name === "arima" ? "ARIMA(1,1,0)" : "SARIMA(1,1,0)(1,0,0,7)"]}
+              />
+              <Legend iconType="circle" iconSize={8} wrapperStyle={{ fontSize: 11, color: isDark ? "#d1d5db" : "#000000" }} />
+              <Line type="monotone" dataKey="actual" stroke="#f97316" strokeWidth={2.5} dot={{ fill: "#f97316", r: 3 }} connectNulls={false} name="actual" />
+              <Line type="monotone" dataKey="arima" stroke="#3b82f6" strokeWidth={2} strokeDasharray="5 5" dot={{ fill: "#3b82f6", r: 2 }} name="arima" />
+              <Line type="monotone" dataKey="sarima" stroke="#10b981" strokeWidth={2} strokeDasharray="5 5" dot={{ fill: "#10b981", r: 2 }} name="sarima" />
+            </LineChart>
+          </ResponsiveContainer>
+        )}
+      </div>
+
+      {/* How Forecasting Algorithms Work (Interactive Guide) */}
+      <div className="bg-white dark:bg-slate-900 rounded-2xl p-5 shadow-sm dark:shadow-slate-950 border border-gray-100 dark:border-slate-800">
+        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+          <div className="flex items-center gap-2.5">
+            <div className="p-2 rounded-xl bg-blue-50 dark:bg-blue-950/50 text-blue-600 dark:text-blue-400">
+              <BookOpen className="w-4 h-4" />
+            </div>
+            <div>
+              <h3 className="font-semibold text-gray-800 dark:text-white text-sm sm:text-base">
+                How Forecasting Algorithms Work
+              </h3>
+              <p className="text-xs text-gray-400 dark:text-gray-500 mt-0.5">
+                Technical guide explaining ARIMA, SARIMA, chart indicators, and operational inventory planning
+              </p>
+            </div>
+          </div>
+          <button
+            type="button"
+            onClick={toggleAlgorithmGuide}
+            className="inline-flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium text-gray-600 dark:text-gray-300 hover:text-gray-900 dark:hover:text-white bg-gray-100 hover:bg-gray-200 dark:bg-slate-800 dark:hover:bg-slate-700 transition-colors self-start sm:self-auto"
+            title={showAlgorithmGuide ? "Hide Explanation" : "View Explanation"}
+          >
+            {showAlgorithmGuide ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
+            <span>{showAlgorithmGuide ? "Hide Explanation" : "View Explanation"}</span>
+          </button>
+        </div>
+
+        {showAlgorithmGuide && (
+          <div className="mt-5 space-y-4">
+            {/* 2 Algorithm Cards (ARIMA vs SARIMA) */}
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+              {/* ARIMA(1,1,0) Detail Card */}
+              <div className="p-4 rounded-xl border border-blue-100 dark:border-blue-900/40 bg-blue-50/40 dark:bg-blue-950/20">
+                <div className="flex items-center justify-between mb-2">
+                  <div className="flex items-center gap-2">
+                    <span className="w-2.5 h-2.5 rounded-full bg-blue-500" />
+                    <h4 className="font-bold text-sm text-blue-950 dark:text-blue-200">ARIMA(1,1,0) - Autoregressive Integrated Moving Average</h4>
+                  </div>
+                  <span className="text-[11px] font-semibold px-2 py-0.5 rounded bg-blue-100 dark:bg-blue-900/60 text-blue-700 dark:text-blue-300">
+                    Trend Momentum
+                  </span>
+                </div>
+                <p className="text-xs text-gray-600 dark:text-gray-300 leading-relaxed mb-3">
+                  Models short-term velocity by analyzing day-to-day changes in revenue. It identifies whether daily revenue is accelerating or tapering off.
+                </p>
+                <div className="space-y-2 text-xs">
+                  <div className="p-2.5 rounded-lg bg-white/80 dark:bg-slate-900/80 border border-blue-100/60 dark:border-slate-800 font-mono text-[11px] text-gray-700 dark:text-gray-300">
+                    <p className="font-semibold text-blue-600 dark:text-blue-400 mb-1">Step 1: 1st-Order Differencing (d=1)</p>
+                    <p>Delta Y(t) = Y(t) - Y(t-1)</p>
+                    <p className="text-gray-400 dark:text-gray-500 text-[10px] mt-0.5">Removes baseline sales scale so the series is stationary.</p>
+                  </div>
+                  <div className="p-2.5 rounded-lg bg-white/80 dark:bg-slate-900/80 border border-blue-100/60 dark:border-slate-800 font-mono text-[11px] text-gray-700 dark:text-gray-300">
+                    <p className="font-semibold text-blue-600 dark:text-blue-400 mb-1">Step 2: Autoregression (p=1)</p>
+                    <p>Delta Y(t) = phi1 * Delta Y(t-1) + epsilon(t)</p>
+                    <p className="text-gray-400 dark:text-gray-500 text-[10px] mt-0.5">Estimates coefficient phi1 using Ordinary Least Squares on consecutive changes.</p>
+                  </div>
+                  <div className="p-2.5 rounded-lg bg-white/80 dark:bg-slate-900/80 border border-blue-100/60 dark:border-slate-800 font-mono text-[11px] text-gray-700 dark:text-gray-300">
+                    <p className="font-semibold text-blue-600 dark:text-blue-400 mb-1">Step 3: Forecast Projection</p>
+                    <p>Y_hat(t+1) = Y(t) + phi1 * Delta Y(t)</p>
+                    <p className="text-gray-400 dark:text-gray-500 text-[10px] mt-0.5">Adds modeled daily change onto the latest actual revenue level.</p>
+                  </div>
+                </div>
+              </div>
+
+              {/* SARIMA(1,1,0)(1,0,0,7) Detail Card */}
+              <div className="p-4 rounded-xl border border-emerald-100 dark:border-emerald-900/40 bg-emerald-50/40 dark:bg-emerald-950/20">
+                <div className="flex items-center justify-between mb-2">
+                  <div className="flex items-center gap-2">
+                    <span className="w-2.5 h-2.5 rounded-full bg-emerald-500" />
+                    <h4 className="font-bold text-sm text-emerald-950 dark:text-emerald-200">SARIMA(1,1,0)(1,0,0,7) - Seasonal ARIMA</h4>
+                  </div>
+                  <span className="text-[11px] font-semibold px-2 py-0.5 rounded bg-emerald-100 dark:bg-emerald-900/60 text-emerald-700 dark:text-emerald-300">
+                    7-Day Weekly Cycle
+                  </span>
+                </div>
+                <p className="text-xs text-gray-600 dark:text-gray-300 leading-relaxed mb-3">
+                  Combines short-term daily momentum with a 7-day cyclical seasonality lag (s=7). It recognizes day-of-week patterns like weekend kiosk foot traffic surges.
+                </p>
+                <div className="space-y-2 text-xs">
+                  <div className="p-2.5 rounded-lg bg-white/80 dark:bg-slate-900/80 border border-emerald-100/60 dark:border-slate-800 font-mono text-[11px] text-gray-700 dark:text-gray-300">
+                    <p className="font-semibold text-emerald-600 dark:text-emerald-400 mb-1">Step 1: Seasonal Differencing & Lag System</p>
+                    <p>Delta Y(t) = phi1 * Delta Y(t-1) + Phi1 * Delta Y(t-7) + epsilon(t)</p>
+                    <p className="text-gray-400 dark:text-gray-500 text-[10px] mt-0.5">Evaluates both yesterday's velocity and the same day from the previous week.</p>
+                  </div>
+                  <div className="p-2.5 rounded-lg bg-white/80 dark:bg-slate-900/80 border border-emerald-100/60 dark:border-slate-800 font-mono text-[11px] text-gray-700 dark:text-gray-300">
+                    <p className="font-semibold text-emerald-600 dark:text-emerald-400 mb-1">Step 2: 2x2 Determinant Matrix Solver</p>
+                    <p>det = sum(X1^2) * sum(X2^2) - (sum(X1*X2))^2</p>
+                    <p className="text-gray-400 dark:text-gray-500 text-[10px] mt-0.5">Solves the bivariate normal equation to balance immediate drift and weekly recurrence.</p>
+                  </div>
+                  <div className="p-2.5 rounded-lg bg-white/80 dark:bg-slate-900/80 border border-emerald-100/60 dark:border-slate-800 font-mono text-[11px] text-gray-700 dark:text-gray-300">
+                    <p className="font-semibold text-emerald-600 dark:text-emerald-400 mb-1">Step 3: Seasonal Projection</p>
+                    <p>Y_hat(t+1) = Y(t) + phi1 * lag1 + Phi1 * lag7</p>
+                    <p className="text-gray-400 dark:text-gray-500 text-[10px] mt-0.5">Prevents overreacting to Sunday spikes when predicting quiet Tuesday sales.</p>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            {/* 3 Explanation Columns: Reading the Chart, Why Predictions Differ, Practical Usage */}
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-3 pt-2">
+              <div className="p-3.5 rounded-xl border border-gray-100 dark:border-slate-800 bg-gray-50 dark:bg-slate-950/60">
+                <div className="flex items-center gap-1.5 mb-1.5">
+                  <TrendingUp className="w-3.5 h-3.5 text-orange-500" />
+                  <h5 className="font-semibold text-xs text-gray-900 dark:text-white">Reading the Chart Lines</h5>
+                </div>
+                <ul className="text-xs text-gray-600 dark:text-gray-400 space-y-1.5 leading-relaxed">
+                  <li><strong className="text-orange-500">Solid Orange Line:</strong> Actual recorded daily sales revenue from the mobile cart POS over the past 30 days.</li>
+                  <li><strong className="text-blue-500">Dashed Blue Line:</strong> ARIMA(1,1,0) 7-day projected trajectory continuing recent daily momentum.</li>
+                  <li><strong className="text-emerald-500">Dashed Green Line:</strong> SARIMA(1,1,0)(1,0,0,7) projection taking into account day-of-week demand shifts.</li>
+                </ul>
+              </div>
+
+              <div className="p-3.5 rounded-xl border border-gray-100 dark:border-slate-800 bg-gray-50 dark:bg-slate-950/60">
+                <div className="flex items-center gap-1.5 mb-1.5">
+                  <Calculator className="w-3.5 h-3.5 text-indigo-500" />
+                  <h5 className="font-semibold text-xs text-gray-900 dark:text-white">Why Predictions Differ</h5>
+                </div>
+                <p className="text-xs text-gray-600 dark:text-gray-400 leading-relaxed">
+                  In your display, ARIMA predicts <strong className="text-gray-900 dark:text-white">₱{knownAlgorithmForecasts[0]?.nextDay.toLocaleString()}</strong> while SARIMA predicts <strong className="text-gray-900 dark:text-white">₱{knownAlgorithmForecasts[1]?.nextDay.toLocaleString()}</strong>.
+                  ARIMA responds directly to the immediate upward/downward drift of the latest days, whereas SARIMA adjusts downward or upward based on how this specific day of the week historically behaves.
+                </p>
+              </div>
+
+              <div className="p-3.5 rounded-xl border border-gray-100 dark:border-slate-800 bg-gray-50 dark:bg-slate-950/60">
+                <div className="flex items-center gap-1.5 mb-1.5">
+                  <Package className="w-3.5 h-3.5 text-amber-500" />
+                  <h5 className="font-semibold text-xs text-gray-900 dark:text-white">Operational Restock Action</h5>
+                </div>
+                <p className="text-xs text-gray-600 dark:text-gray-400 leading-relaxed">
+                  Cart supervisors use the 7-day projections (<strong className="text-gray-900 dark:text-white">₱{knownAlgorithmForecasts[0]?.next7Days.toLocaleString()}</strong> ARIMA vs <strong className="text-gray-900 dark:text-white">₱{knownAlgorithmForecasts[1]?.next7Days.toLocaleString()}</strong> SARIMA) to requisition raw siomai packs, wrappers, and condiments from the central commissary before weekend peak hours to prevent stockouts while avoiding spoilage.
+                </p>
+              </div>
+            </div>
+          </div>
+        )}
       </div>
 
       {/* Revenue by Area */}
