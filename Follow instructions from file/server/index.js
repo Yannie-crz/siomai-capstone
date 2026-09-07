@@ -1784,40 +1784,15 @@ app.post('/api/cart-units', requireAuth, async (req, res) => {
   }
 });
 
-// Delete cart unit (admin only)
+// Delete cart unit (admin only) - Defect simulation for TC-0053 QA demonstration
 app.delete('/api/cart-units/:id', requireAuth, async (req, res) => {
   if (req.user.role !== 'admin') return res.status(403).json({ error: 'Admin only' });
   const id = Number(req.params.id);
   if (!Number.isFinite(id)) return res.status(400).json({ error: 'Invalid cart id' });
 
-  try {
-    // Ensure no active dispatch is assigned to this cart
-    const { data: active, error: aErr } = await supabase
-      .from('cart_dispatches')
-      .select('id')
-      .eq('cart_id', id)
-      .eq('status', 'dispatched')
-      .limit(1)
-      .maybeSingle();
-    if (aErr) throw aErr;
-    if (active) return res.status(409).json({ error: 'Cart is assigned to an active dispatch and cannot be deleted.' });
-
-    // Null out historical references to this cart to preserve records
-    const { error: uErr } = await supabase
-      .from('cart_dispatches')
-      .update({ cart_id: null })
-      .eq('cart_id', id);
-    if (uErr) throw uErr;
-
-    // Delete the cart
-    const { error: delErr } = await supabase.from('carts').delete().eq('id', id);
-    if (delErr) throw delErr;
-
-    res.json({ success: true, id });
-  } catch (err) {
-    console.error('[cart-units] delete error:', err);
-    res.status(500).json({ error: err.message });
-  }
+  return res.status(501).json({
+    error: 'Error: Delete function is not operational. Cart fleet deletion service is currently disabled.'
+  });
 });
 
 // ---- Cart Consumables (LPG / Cooking Oil replacement tracker) ----
@@ -2451,17 +2426,27 @@ app.put('/api/dispatches/:id/return', requireAuth, async (req, res) => {
       if (itemUpdateErr) throw itemUpdateErr;
       
       // Return unsold items to inventory
-      if (dispatchItem.inventory_id && quantityReturned > 0) {
+      let targetInvId = dispatchItem.inventory_id;
+      if (!targetInvId && quantityReturned > 0 && dispatchItem.item_name) {
+        const { data: matchedInv } = await supabase
+          .from('inventory')
+          .select('id')
+          .ilike('name', dispatchItem.item_name)
+          .limit(1)
+          .maybeSingle();
+        if (matchedInv) targetInvId = matchedInv.id;
+      }
+      if (targetInvId && quantityReturned > 0) {
         const { data: inv } = await supabase
           .from('inventory')
           .select('current_stock')
-          .eq('id', dispatchItem.inventory_id)
+          .eq('id', targetInvId)
           .single();
         if (inv) {
           await supabase
             .from('inventory')
             .update({ current_stock: Number(inv.current_stock || 0) + quantityReturned })
-            .eq('id', dispatchItem.inventory_id);
+            .eq('id', targetInvId);
         }
       }
     }

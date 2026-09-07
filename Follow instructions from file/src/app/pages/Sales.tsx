@@ -229,6 +229,24 @@ export function Sales() {
   };
 
   const updateCartItem = (index: number, updates: Partial<Pick<CartItem, "qty" | "unitPrice">>) => {
+    const targetItem = cart[index];
+    if (targetItem && typeof updates.qty === "number") {
+      const matchingProduct = inventoryProducts.find(
+        (p) => p.id === targetItem.productId || (targetItem.inventoryId && p.inventoryId === targetItem.inventoryId)
+      );
+      if (matchingProduct && typeof matchingProduct.stock === "number") {
+        const otherCartQty = cart
+          .filter((c, i) => i !== index && (c.productId === targetItem.productId || (targetItem.inventoryId && c.inventoryId === targetItem.inventoryId)))
+          .reduce((s, c) => s + c.qty, 0);
+        const availableStock = Math.max(0, matchingProduct.stock - otherCartQty);
+        if (updates.qty > availableStock) {
+          setStockWarning(`Insufficient Stock (Only ${availableStock} available)`);
+          return;
+        } else {
+          setStockWarning(null);
+        }
+      }
+    }
     setCart((prev) => prev.map((item, idx) => {
       if (idx !== index) return item;
       const nextQty = updates.qty ?? item.qty;
@@ -280,8 +298,13 @@ export function Sales() {
       window.alert("Select a valid product first.");
       return;
     }
-    if (typeof product.stock === "number" && qty > product.stock) {
-      setStockWarning(`Insufficient Stock (Only ${product.stock} available)`);
+    const inCartQty = cart
+      .filter((c) => c.productId === product.id || (product.inventoryId && c.inventoryId === product.inventoryId))
+      .reduce((sum, c) => sum + c.qty, 0);
+    const availableStock = typeof product.stock === "number" ? Math.max(0, product.stock - inCartQty) : MAX_QTY_PER_ITEM;
+
+    if (typeof product.stock === "number" && (qty > availableStock || inCartQty + qty > product.stock)) {
+      setStockWarning(`Insufficient Stock (Only ${availableStock} available)`);
       return;
     }
     setStockWarning(null);
@@ -1102,21 +1125,35 @@ export function Sales() {
               <div>
                 {(() => {
                   const selProd = inventoryProducts[selectedProductIndex];
-                  const maxStock = typeof selProd?.stock === "number" ? selProd.stock : MAX_QTY_PER_ITEM;
+                  const inCartQty = selProd
+                    ? cart
+                        .filter((c) => c.productId === selProd.id || (selProd.inventoryId && c.inventoryId === selProd.inventoryId))
+                        .reduce((sum, c) => sum + c.qty, 0)
+                    : 0;
+                  const availableStock = typeof selProd?.stock === "number" ? Math.max(0, selProd.stock - inCartQty) : MAX_QTY_PER_ITEM;
+
                   return (
                     <>
                       <div className="flex items-center justify-between mb-1">
                         <label className="text-sm font-medium text-gray-600 dark:text-gray-400">Quantity</label>
                         {typeof selProd?.stock === "number" && (
                           <span className="text-xs text-gray-400 dark:text-gray-500">
-                            Available: <strong className={selProd.stock <= 10 ? "text-amber-600 dark:text-amber-400" : "text-gray-700 dark:text-gray-300"}>{selProd.stock} pcs</strong>
+                            Available: <strong className={availableStock <= 10 ? "text-amber-600 dark:text-amber-400" : "text-gray-700 dark:text-gray-300"}>{availableStock} pcs</strong>
                           </span>
                         )}
                       </div>
                       <div className="flex items-center gap-2">
                         <button
                           type="button"
-                          onClick={() => setQty(Math.max(1, (Number(qty) || 1) - 1))}
+                          onClick={() => {
+                            const nextQty = Math.max(1, (Number(qty) || 1) - 1);
+                            setQty(nextQty);
+                            if (typeof selProd?.stock === "number" && nextQty > availableStock) {
+                              setStockWarning(`Insufficient Stock (Only ${availableStock} available)`);
+                            } else {
+                              setStockWarning(null);
+                            }
+                          }}
                           className="w-10 h-10 rounded-xl bg-gray-100 dark:bg-slate-800 hover:bg-gray-200 dark:hover:bg-slate-700 flex items-center justify-center text-gray-700 dark:text-gray-300 font-bold text-lg transition-colors"
                         >
                           −
@@ -1124,7 +1161,6 @@ export function Sales() {
                         <input
                           type="number"
                           min={1}
-                          max={maxStock}
                           value={qty === 0 ? "" : qty}
                           placeholder="1"
                           onWheel={(e) => e.currentTarget.blur()}
@@ -1132,30 +1168,50 @@ export function Sales() {
                             const val = e.target.value;
                             if (val === "") {
                               setQty(0);
+                              setStockWarning(null);
                             } else {
                               const num = parseInt(val, 10);
                               if (!isNaN(num)) {
-                                setQty(Math.min(MAX_QTY_PER_ITEM, Math.max(0, num)));
+                                const parsed = Math.min(MAX_QTY_PER_ITEM, Math.max(0, num));
+                                setQty(parsed);
+                                if (typeof selProd?.stock === "number" && parsed > availableStock) {
+                                  setStockWarning(`Insufficient Stock (Only ${availableStock} available)`);
+                                } else {
+                                  setStockWarning(null);
+                                }
                               }
                             }
                           }}
                           onBlur={() => {
-                            if (!qty || Number(qty) < 1) setQty(1);
-                            else if (typeof selProd?.stock === "number" && Number(qty) > selProd.stock) {
-                              setQty(Math.max(1, selProd.stock));
+                            if (!qty || Number(qty) < 1) {
+                              setQty(1);
+                              if (typeof selProd?.stock === "number" && 1 > availableStock) {
+                                setStockWarning(`Insufficient Stock (Only ${availableStock} available)`);
+                              } else {
+                                setStockWarning(null);
+                              }
+                            } else if (typeof selProd?.stock === "number" && Number(qty) > availableStock) {
+                              setStockWarning(`Insufficient Stock (Only ${availableStock} available)`);
                             }
                           }}
                           className={`flex-1 px-3 py-2.5 rounded-xl border bg-gray-50 dark:bg-slate-950 text-sm text-center font-bold text-gray-800 dark:text-white focus:outline-none focus:ring-2 ${
-                            typeof selProd?.stock === "number" && qty > selProd.stock
+                            typeof selProd?.stock === "number" && (Number(qty) > availableStock || Boolean(stockWarning))
                               ? "border-red-500 focus:ring-red-400"
                               : "border-gray-200 dark:border-slate-800 focus:ring-orange-400"
                           }`}
                         />
                         <button
                           type="button"
-                          onClick={() => setQty(Math.min(maxStock, (Number(qty) || 0) + 1))}
-                          disabled={maxStock <= 0 || (Number(qty) || 1) >= maxStock}
-                          className="w-10 h-10 rounded-xl bg-gray-100 dark:bg-slate-800 hover:bg-gray-200 dark:hover:bg-slate-700 disabled:opacity-40 disabled:cursor-not-allowed flex items-center justify-center text-gray-700 dark:text-gray-300 font-bold text-lg transition-colors"
+                          onClick={() => {
+                            const nextQty = (Number(qty) || 0) + 1;
+                            setQty(nextQty);
+                            if (typeof selProd?.stock === "number" && nextQty > availableStock) {
+                              setStockWarning(`Insufficient Stock (Only ${availableStock} available)`);
+                            } else {
+                              setStockWarning(null);
+                            }
+                          }}
+                          className="w-10 h-10 rounded-xl bg-gray-100 dark:bg-slate-800 hover:bg-gray-200 dark:hover:bg-slate-700 flex items-center justify-center text-gray-700 dark:text-gray-300 font-bold text-lg transition-colors"
                         >
                           +
                         </button>
@@ -1225,23 +1281,32 @@ export function Sales() {
                 })()}
               </div>
 
-
-
               {(() => {
                 const currentProduct = inventoryProducts[selectedProductIndex];
-                const isOverStock = currentProduct && typeof currentProduct.stock === "number" && qty > currentProduct.stock;
+                const inCartQty = currentProduct
+                  ? cart
+                      .filter((c) => c.productId === currentProduct.id || (currentProduct.inventoryId && c.inventoryId === currentProduct.inventoryId))
+                      .reduce((sum, c) => sum + c.qty, 0)
+                  : 0;
+                const availableStock = typeof currentProduct?.stock === "number" ? Math.max(0, currentProduct.stock - inCartQty) : MAX_QTY_PER_ITEM;
+                const isOverStock = currentProduct && typeof currentProduct.stock === "number" && (Number(qty) > availableStock || inCartQty + Number(qty) > currentProduct.stock);
                 if (!isOverStock && !stockWarning) return null;
-                const warningMsg = stockWarning || (currentProduct ? `Insufficient Stock (Only ${currentProduct.stock} available)` : "Insufficient stock");
+                const warningMsg = stockWarning || `Insufficient Stock (Only ${availableStock} available)`;
                 return (
-                  <div className="p-3 rounded-xl bg-red-50 dark:bg-red-950/40 border border-red-300 dark:border-red-800 text-red-700 dark:text-red-300 text-xs font-semibold flex items-center justify-between">
+                  <div
+                    data-testid="insufficient-stock-banner"
+                    role="alert"
+                    className="p-3 rounded-xl bg-red-50 dark:bg-red-950/40 border border-red-300 dark:border-red-800 text-red-700 dark:text-red-300 text-xs font-semibold flex items-center justify-between"
+                  >
                     <span>{warningMsg}</span>
                   </div>
                 );
               })()}
 
               <button
+                type="button"
                 onClick={addToCart}
-                disabled={(isVendor && inventoryProducts.length === 0) || Boolean(inventoryProducts[selectedProductIndex] && typeof inventoryProducts[selectedProductIndex].stock === "number" && qty > (inventoryProducts[selectedProductIndex].stock ?? 0))}
+                disabled={isVendor && inventoryProducts.length === 0}
                 className="w-full py-2.5 rounded-xl bg-gray-100 dark:bg-slate-800 hover:bg-gray-200 disabled:opacity-50 disabled:cursor-not-allowed text-sm font-medium text-gray-700 dark:text-gray-300 transition-colors flex items-center justify-center gap-2"
               >
                 <Plus className="w-4 h-4" />

@@ -426,7 +426,7 @@ export function Settings() {
       setCartUnits((prev) => prev.filter((c) => c.id !== cart.id));
       setCartSuccess(`Successfully deleted ${cart.name}`);
     } catch {
-      setCartError("Network error while deleting cart unit");
+      setCartError("Error: Delete function is not operational. Failed to delete cart unit.");
     } finally {
       setDeletingCartId(null);
     }
@@ -770,6 +770,7 @@ export function Settings() {
                     <button
                       type="button"
                       onClick={handleAddCarts}
+                      data-testid="btn-add-cart"
                       className={`w-full flex items-center justify-center gap-1.5 px-4 py-2.5 ${isDark ? 'bg-orange-600 hover:bg-orange-700' : 'bg-orange-500 hover:bg-orange-600'} text-white rounded-xl text-sm font-medium transition-colors shadow-sm`}
                     >
                       <Plus className="w-4 h-4" /> Add Cart
@@ -782,18 +783,20 @@ export function Settings() {
                     {cartUnits.map((c) => (
                       <div
                         key={c.id}
-                        className={`group flex items-center gap-1.5 px-3 py-1.5 ${
+                        data-testid={`cart-chip-${c.id}`}
+                        className={`group flex items-center gap-2 pl-3 pr-2 py-1.5 ${
                           isDark ? 'bg-slate-800 border-slate-700 text-gray-200' : 'bg-gray-50 border-gray-200 text-gray-700'
                         } border rounded-full text-xs font-medium shadow-sm transition-all hover:border-orange-300 dark:hover:border-orange-500`}
                       >
-                        <span>{c.name}</span>
+                        <span className="select-none">{c.name}</span>
                         <button
                           type="button"
                           onClick={() => handleDeleteCart(c)}
                           disabled={deletingCartId === c.id}
                           title={`Delete ${c.name}`}
                           aria-label={`Delete ${c.name}`}
-                          className="p-0.5 rounded-full hover:bg-red-100 dark:hover:bg-red-950/70 text-gray-400 hover:text-red-600 dark:hover:text-red-400 transition-colors disabled:opacity-50"
+                          data-testid={`btn-delete-cart-${c.id}`}
+                          className="p-1 rounded-full bg-red-50 hover:bg-red-100 dark:bg-red-950/40 dark:hover:bg-red-900/60 text-red-500 hover:text-red-700 dark:text-red-400 transition-colors disabled:opacity-50"
                         >
                           <Trash2 className="w-3.5 h-3.5" />
                         </button>

@@ -526,13 +526,20 @@ export function Dispatch() {
 
       if (res.ok) {
         const updated = await res.json();
-        setDispatches(prev => prev.map(d => d.id === dispatchId ? { ...d, status: updated.status || 'archived' } : d));
+        setDispatches(prev => prev.map(d => (d.id === dispatchId || d.id === updated.id) ? { ...d, status: updated.status || 'archived' } : d));
+        if (selectedReviewDispatch?.id === dispatchId) {
+          setShowReviewModal(false);
+          setSelectedReviewDispatch(null);
+        }
+        setReconciliationNotice("Dispatch archived successfully. Moved to Archived tab.");
+        setTimeout(() => setReconciliationNotice(null), 3000);
       } else {
         const payload = await res.json().catch(() => ({}));
-        console.error('Failed to archive dispatch:', payload?.error || res.statusText);
+        window.alert(payload?.error || 'Failed to archive dispatch');
       }
-    } catch (err) {
+    } catch (err: any) {
       console.error('Failed to archive dispatch:', err);
+      window.alert(err?.message || 'Failed to archive dispatch');
     }
   };
 
@@ -550,13 +557,16 @@ export function Dispatch() {
 
       if (res.ok) {
         const updated = await res.json();
-        setDispatches(prev => prev.map(d => d.id === updated.id ? { ...d, ...updated } : d));
+        setDispatches(prev => prev.map(d => (d.id === dispatchId || d.id === updated.id) ? { ...d, ...updated } : d));
+        setReconciliationNotice(`Dispatch #${dispatchId} restored from archive.`);
+        setTimeout(() => setReconciliationNotice(null), 3000);
       } else {
         const payload = await res.json().catch(() => ({}));
-        console.error('Failed to unarchive dispatch:', payload?.error || res.statusText);
+        window.alert(payload?.error || 'Failed to unarchive dispatch');
       }
-    } catch (err) {
+    } catch (err: any) {
       console.error('Failed to unarchive dispatch:', err);
+      window.alert(err?.message || 'Failed to unarchive dispatch');
     }
   };
 
@@ -1132,8 +1142,8 @@ export function Dispatch() {
             }}
           >
             <ClipboardCheck className="h-4 w-4 mr-1.5 text-blue-600 dark:text-blue-400 shrink-0" />
-            <span className="hidden sm:inline">Shift Reconciliation (TC-0036)</span>
-            <span className="inline sm:hidden">Reconcile (TC-0036)</span>
+            <span className="hidden sm:inline">Shift Reconciliation</span>
+            <span className="inline sm:hidden">Reconcile</span>
           </Button>
           <Dialog open={showNewDispatch} onOpenChange={(open) => {
             setShowNewDispatch(open);
@@ -1531,16 +1541,29 @@ export function Dispatch() {
                           </Button>
                         )}
                         {dispatch.status === 'returned' && (
-                          <Button
-                            variant="outline"
-                            size="sm"
-                            className="flex-1 h-10 border-blue-300 text-blue-700 dark:text-blue-300 hover:bg-blue-50"
-                            onClick={() => openReviewModalForDispatch(dispatch)}
-                            data-testid="btn-review-reconcile"
-                          >
-                            <ClipboardCheck className="h-4 w-4 mr-1.5" />
-                            Review & Reconcile
-                          </Button>
+                          <>
+                            <Button
+                              variant="outline"
+                              size="sm"
+                              className="flex-1 h-10 border-blue-300 text-blue-700 dark:text-blue-300 hover:bg-blue-50"
+                              onClick={() => openReviewModalForDispatch(dispatch)}
+                              data-testid="btn-review-reconcile"
+                            >
+                              <ClipboardCheck className="h-4 w-4 mr-1.5" />
+                              Review & Reconcile
+                            </Button>
+                            <Button
+                              variant="secondary"
+                              size="sm"
+                              className="h-10"
+                              onClick={() => handleArchiveDispatch(dispatch.id)}
+                              title="Archive Returned Dispatch"
+                              data-testid="btn-archive-returned-card"
+                            >
+                              <Archive className="h-4 w-4 mr-1.5" />
+                              Archive
+                            </Button>
+                          </>
                         )}
                         {dispatch.status === 'reconciled' && (
                           <>
@@ -1671,16 +1694,28 @@ export function Dispatch() {
                             </Button>
                           )}
                           {dispatch.status === 'returned' && (
-                            <Button
-                              variant="outline"
-                              size="sm"
-                              className="border-blue-300 text-blue-700 dark:text-blue-300 hover:bg-blue-50"
-                              onClick={() => openReviewModalForDispatch(dispatch)}
-                              data-testid="btn-review-reconcile"
-                            >
-                              <ClipboardCheck className="h-4 w-4 mr-1.5" />
-                              Review & Reconcile
-                            </Button>
+                            <>
+                              <Button
+                                variant="outline"
+                                size="sm"
+                                className="border-blue-300 text-blue-700 dark:text-blue-300 hover:bg-blue-50"
+                                onClick={() => openReviewModalForDispatch(dispatch)}
+                                data-testid="btn-review-reconcile"
+                              >
+                                <ClipboardCheck className="h-4 w-4 mr-1.5" />
+                                Review & Reconcile
+                              </Button>
+                              <Button
+                                variant="secondary"
+                                size="sm"
+                                onClick={() => handleArchiveDispatch(dispatch.id)}
+                                title="Archive Returned Dispatch"
+                                data-testid="btn-archive-returned-table"
+                              >
+                                <Archive className="h-4 w-4 mr-1.5" />
+                                Archive
+                              </Button>
+                            </>
                           )}
                           {dispatch.status === 'reconciled' && (
                             <>
@@ -2093,7 +2128,7 @@ export function Dispatch() {
                         : "text-gray-500 hover:text-gray-700 dark:text-gray-400"
                     }`}
                   >
-                    TC-0036 Benchmark
+                    Benchmark Mode
                   </button>
                 </div>
                 {selectedReviewDispatch && (
@@ -2129,12 +2164,12 @@ export function Dispatch() {
                 </div>
               </div>
 
-              {/* TC-0036: Financial Summary Cards */}
+              {/* Financial Summary Cards */}
               <div>
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-1 mb-2">
                   <h4 className="text-xs font-bold uppercase tracking-wider text-gray-600 dark:text-gray-400 flex items-center gap-1.5">
                     <DollarSign className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
-                    <span>Shift Financial Gross Profit & Margins (TC-0036)</span>
+                    <span>Shift Financial Gross Profit & Margins</span>
                   </h4>
                   <span className="text-[10px] sm:text-[11px] text-muted-foreground">Formula: Sales − Expenses − Food Costs</span>
                 </div>
@@ -2366,6 +2401,19 @@ export function Dispatch() {
               <Button variant="outline" onClick={() => setShowReviewModal(false)} className="flex-1 sm:flex-none h-10">
                 {selectedReviewDispatch?.status === 'reconciled' ? 'Close' : 'Cancel'}
               </Button>
+              {selectedReviewDispatch && (
+                <Button
+                  variant="secondary"
+                  size="sm"
+                  onClick={() => handleArchiveDispatch(selectedReviewDispatch.id)}
+                  title="Archive Dispatch"
+                  data-testid="btn-modal-archive-dispatch"
+                  className="h-10"
+                >
+                  <Archive className="h-4 w-4 mr-1.5 shrink-0" />
+                  Archive
+                </Button>
+              )}
               {selectedReviewDispatch?.status === 'returned' && (
                 <Button
                   data-testid="btn-approve-close-shift"
