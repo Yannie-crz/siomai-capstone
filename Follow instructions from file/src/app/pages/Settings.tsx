@@ -426,7 +426,7 @@ export function Settings() {
       setCartUnits((prev) => prev.filter((c) => c.id !== cart.id));
       setCartSuccess(`Successfully deleted ${cart.name}`);
     } catch {
-      setCartError("Error: Delete function is not operational. Failed to delete cart unit.");
+      setCartError("Network error while attempting to delete cart unit.");
     } finally {
       setDeletingCartId(null);
     }
@@ -729,12 +729,20 @@ export function Settings() {
                 </div>
 
                 {cartSuccess && (
-                  <div className={`px-3 py-2 ${isDark ? 'bg-green-900 border-green-700 text-green-200' : 'bg-green-50 border-green-200 text-green-700'} border rounded-xl text-xs`}>
+                  <div
+                    data-testid="cart-success-banner"
+                    role="status"
+                    className={`px-3 py-2 ${isDark ? 'bg-green-900 border-green-700 text-green-200' : 'bg-green-50 border-green-200 text-green-700'} border rounded-xl text-xs`}
+                  >
                      {cartSuccess}
                   </div>
                 )}
                 {cartError && (
-                  <div className={`px-3 py-2 ${isDark ? 'bg-red-900 border-red-700 text-red-200' : 'bg-red-50 border-red-200 text-red-700'} border rounded-xl text-xs`}>
+                  <div
+                    data-testid="cart-error-banner"
+                    role="alert"
+                    className={`px-3 py-2 ${isDark ? 'bg-red-900 border-red-700 text-red-200' : 'bg-red-50 border-red-200 text-red-700'} border rounded-xl text-xs`}
+                  >
                     {cartError}
                   </div>
                 )}

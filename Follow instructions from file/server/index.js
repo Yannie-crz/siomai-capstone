@@ -1784,15 +1784,54 @@ app.post('/api/cart-units', requireAuth, async (req, res) => {
   }
 });
 
-// Delete cart unit (admin only) - Defect simulation for TC-0053 QA demonstration
+// Delete cart unit (admin only)
 app.delete('/api/cart-units/:id', requireAuth, async (req, res) => {
   if (req.user.role !== 'admin') return res.status(403).json({ error: 'Admin only' });
   const id = Number(req.params.id);
   if (!Number.isFinite(id)) return res.status(400).json({ error: 'Invalid cart id' });
 
-  return res.status(501).json({
-    error: 'Error: Delete function is not operational. Cart fleet deletion service is currently disabled.'
-  });
+  try {
+    // Ensure no active dispatch is assigned to this cart
+    const { data: active, error: aErr } = await supabase
+      .from('cart_dispatches')
+      .select('id, status')
+      .eq('cart_id', id)
+      .in('status', ['dispatched', 'returned'])
+      .limit(1)
+      .maybeSingle();
+    if (aErr) throw aErr;
+    if (active) {
+      return res.status(409).json({
+        error: 'Cart is assigned to an active dispatch and cannot be deleted.'
+      });
+    }
+
+    // Null out historical references to this cart to preserve records
+    const { error: uErr } = await supabase
+      .from('cart_dispatches')
+      .update({ cart_id: null })
+      .eq('cart_id', id);
+    if (uErr) throw uErr;
+
+    // Null out or remove consumable records for this cart if any
+    try {
+      await supabase
+        .from('cart_consumables')
+        .update({ cart_id: null })
+        .eq('cart_id', id);
+    } catch {
+      // Ignore if column/table absent
+    }
+
+    // Delete the cart
+    const { error: delErr } = await supabase.from('carts').delete().eq('id', id);
+    if (delErr) throw delErr;
+
+    res.json({ success: true, id });
+  } catch (err) {
+    console.error('[cart-units] delete error:', err);
+    res.status(500).json({ error: err.message });
+  }
 });
 
 // ---- Cart Consumables (LPG / Cooking Oil replacement tracker) ----
