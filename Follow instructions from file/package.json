@@ -8,9 +8,9 @@
     "dev": "vite",
     "test:server": "npm --prefix server test",
     "test:whitebox": "node run_whitebox_tests.cjs",
-    "test:domain1": "node run_whitebox_tests.cjs 1",
-    "test:domain2": "node run_whitebox_tests.cjs 2",
-    "test:domain3": "node run_whitebox_tests.cjs 3"
+    "test:domain1": "node test_domain1_security.cjs",
+    "test:domain2": "node test_domain2_logic.cjs",
+    "test:domain3": "node test_domain3_system.cjs"
   },
   "dependencies": {
     "@emotion/react": "11.14.0",
