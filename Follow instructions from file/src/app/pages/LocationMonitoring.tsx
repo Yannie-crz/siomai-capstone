@@ -456,6 +456,29 @@ const MultiCartMap = ({
 
 export function LocationMonitoring() {
   const { locationHistory, addLocation, activeLocation, currentUser, carts, isAdmin, isVendor, sales } = useApp();
+
+  // Stably sort carts deterministically by assigned cart ID, then vendor ID
+  const sortedCarts = useMemo(() => {
+    return [...(carts || [])].sort((a: any, b: any) => {
+      const aCartId = Number(a.assignedCartId || 999999);
+      const bCartId = Number(b.assignedCartId || 999999);
+      if (aCartId !== bCartId) return aCartId - bCartId;
+      const aVendorId = Number(a.vendorId || 0);
+      const bVendorId = Number(b.vendorId || 0);
+      return aVendorId - bVendorId;
+    });
+  }, [carts]);
+
+  const vendorNameById = useMemo(
+    () => new Map(sortedCarts.map((cart: any) => [Number(cart.vendorId), cart.vendorName || null])),
+    [sortedCarts]
+  );
+
+  const cartNameByVendorId = useMemo(
+    () => new Map(sortedCarts.map((cart: any) => [Number(cart.vendorId), cart.assignedCartName || null])),
+    [sortedCarts]
+  );
+
   const [showModal, setShowModal] = useState(false);
   const [liveCoords, setLiveCoords] = useState<{ lat: number; lng: number } | null>(null);
   const [selectedLoc, setSelectedLoc] = useState<typeof locationHistory[0] | null>(null);
@@ -762,28 +785,6 @@ export function LocationMonitoring() {
   const mapLat = liveCoords?.lat ?? activeCoords?.lat ?? 10.6676;
   const mapLng = liveCoords?.lng ?? activeCoords?.lng ?? 122.9456;
   const mapLabel = isGpsEnabled && liveCoords ? "Live GPS Position" : (activeLocation?.location ?? "Enable GPS to track location");
-
-  const vendorNameById = useMemo(
-    () => new Map((carts || []).map((cart: any) => [Number(cart.vendorId), cart.vendorName || null])),
-    [carts]
-  );
-
-  // Stably sort carts deterministically by assigned cart ID, then vendor ID
-  const sortedCarts = useMemo(() => {
-    return [...(carts || [])].sort((a: any, b: any) => {
-      const aCartId = Number(a.assignedCartId || 999999);
-      const bCartId = Number(b.assignedCartId || 999999);
-      if (aCartId !== bCartId) return aCartId - bCartId;
-      const aVendorId = Number(a.vendorId || 0);
-      const bVendorId = Number(b.vendorId || 0);
-      return aVendorId - bVendorId;
-    });
-  }, [carts]);
-
-  const cartNameByVendorId = useMemo(
-    () => new Map(sortedCarts.map((cart: any) => [Number(cart.vendorId), cart.assignedCartName || null])),
-    [sortedCarts]
-  );
 
   const assignedCartCount = isAdmin
     ? sortedCarts.filter((cart: any) => Boolean(cart.assignedCartId)).length
