@@ -569,6 +569,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
     } catch (e) {}
     setCurrentUser(null);
     localStorage.removeItem('sc_user');
+    localStorage.removeItem('sc_last_active');
     if (typeof window !== "undefined") {
       sessionStorage.removeItem('session_expired');
     }
@@ -600,41 +601,93 @@ export function AppProvider({ children }: { children: ReactNode }) {
   // ---- TC-0008: Idle Session Automatic Expiration (Set to 5 minutes of inactivity for Admin only) ----
   const IDLE_TIMEOUT_MS = 5 * 60 * 1000;
   const idleTimerRef = useRef<NodeJS.Timeout | null>(null);
+  const isExpiringRef = useRef(false);
 
-  const resetIdleTimer = useCallback(() => {
+  const triggerExpiration = useCallback(async () => {
+    if (isExpiringRef.current) return;
+    isExpiringRef.current = true;
     if (idleTimerRef.current) clearTimeout(idleTimerRef.current);
-    // Restrict idle auto-logout strictly to admin accounts to protect financial records and settings.
-    // Vendors are exempted so mobile POS operations outdoors are not disrupted between customers.
+    localStorage.removeItem("sc_last_active");
+    await logout();
+    if (typeof window !== "undefined") {
+      sessionStorage.setItem("session_expired", "true");
+      try {
+        window.alert("Your session has expired due to 5 minutes of inactivity. Please log in again.");
+      } catch (err) {
+        // Suppressed alert on mobile background
+      }
+      window.location.href = "/?expired=true";
+    }
+  }, []);
+
+  const checkAndResetTimer = useCallback(() => {
     if (!currentUser || currentUser.role !== "admin") return;
 
-    idleTimerRef.current = setTimeout(async () => {
-      await logout();
-      if (typeof window !== "undefined") {
-        sessionStorage.setItem("session_expired", "true");
-        window.alert("Your session has expired due to 5 minutes of inactivity. Please log in again.");
-        window.location.href = "/?expired=true";
-      }
-    }, IDLE_TIMEOUT_MS);
-  }, [currentUser]);
+    const now = Date.now();
+    const storedLastActive = localStorage.getItem("sc_last_active");
+    const lastActive = storedLastActive ? parseInt(storedLastActive, 10) : now;
+
+    // If more than 5 minutes have elapsed in real wall-clock time (e.g., phone screen locked or tab inactive)
+    if (now - lastActive >= IDLE_TIMEOUT_MS) {
+      triggerExpiration();
+      return;
+    }
+
+    // Still within active window: update timestamp
+    localStorage.setItem("sc_last_active", now.toString());
+
+    if (idleTimerRef.current) clearTimeout(idleTimerRef.current);
+    const remainingTime = Math.max(1000, IDLE_TIMEOUT_MS - (now - lastActive));
+    idleTimerRef.current = setTimeout(() => {
+      triggerExpiration();
+    }, remainingTime);
+  }, [currentUser, triggerExpiration]);
 
   useEffect(() => {
     if (!currentUser || currentUser.role !== "admin") {
       if (idleTimerRef.current) clearTimeout(idleTimerRef.current);
+      localStorage.removeItem("sc_last_active");
       return;
     }
 
-    resetIdleTimer();
+    isExpiringRef.current = false;
+    const now = Date.now();
+    const storedLastActive = localStorage.getItem("sc_last_active");
+    if (!storedLastActive) {
+      localStorage.setItem("sc_last_active", now.toString());
+    }
+
+    checkAndResetTimer();
 
     const activityEvents = ["mousedown", "mousemove", "keydown", "touchstart", "scroll"];
-    const handleActivity = () => resetIdleTimer();
+    const handleActivity = () => checkAndResetTimer();
+    const handleVisibilityChange = () => {
+      if (document.visibilityState === "visible") {
+        checkAndResetTimer();
+      }
+    };
+    const handleFocus = () => checkAndResetTimer();
+
+    // Heartbeat check every 10s to catch elapsed time even if background timers throttled
+    const heartbeatInterval = setInterval(() => {
+      const stored = localStorage.getItem("sc_last_active");
+      if (stored && Date.now() - parseInt(stored, 10) >= IDLE_TIMEOUT_MS) {
+        triggerExpiration();
+      }
+    }, 10000);
 
     activityEvents.forEach((ev) => window.addEventListener(ev, handleActivity, { passive: true }));
+    document.addEventListener("visibilitychange", handleVisibilityChange);
+    window.addEventListener("focus", handleFocus);
 
     return () => {
       if (idleTimerRef.current) clearTimeout(idleTimerRef.current);
+      clearInterval(heartbeatInterval);
       activityEvents.forEach((ev) => window.removeEventListener(ev, handleActivity));
+      document.removeEventListener("visibilitychange", handleVisibilityChange);
+      window.removeEventListener("focus", handleFocus);
     };
-  }, [currentUser, resetIdleTimer]);
+  }, [currentUser, checkAndResetTimer, triggerExpiration]);
 
   const addSales = async (txns: SaleTransaction[]) => {
     const errors: string[] = [];
