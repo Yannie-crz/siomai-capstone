@@ -151,10 +151,46 @@ export function Sales() {
     setShowEditAddOnsModal(true);
   };
 
+  const handleAddCustomAddOn = () => {
+    setEditingAddOns((prev) => [
+      ...prev,
+      {
+        id: Date.now() + Math.floor(Math.random() * 1000),
+        name: "",
+        price: 5,
+        inventoryId: null,
+      },
+    ]);
+  };
+
+  const handleAddFromInventory = (invItem: any) => {
+    setEditingAddOns((prev) => [
+      ...prev,
+      {
+        id: Date.now() + Math.floor(Math.random() * 1000),
+        name: invItem.name,
+        price: Number(invItem.price) || 5,
+        inventoryId: invItem.id,
+      },
+    ]);
+  };
+
+  const handleDeleteEditingAddOn = (index: number) => {
+    setEditingAddOns((prev) => prev.filter((_, i) => i !== index));
+  };
+
   const handleSaveAddOns = async () => {
     setIsSavingAddOns(true);
     try {
-      for (const item of editingAddOns) {
+      const sanitized = editingAddOns
+        .map((item) => ({
+          ...item,
+          name: item.name.trim(),
+          price: Math.max(0, Number(item.price) || 0),
+        }))
+        .filter((item) => item.name.length > 0);
+
+      for (const item of sanitized) {
         if (item.inventoryId && updateInventory) {
           try {
             await updateInventory(item.inventoryId, {
@@ -166,10 +202,12 @@ export function Sales() {
           }
         }
       }
-      setAddOnList(editingAddOns);
-      localStorage.setItem("bcd_sales_addons", JSON.stringify(editingAddOns));
+      setAddOnList(sanitized);
+      localStorage.setItem("bcd_sales_addons", JSON.stringify(sanitized));
+      // Deselect any add-ons that were removed
+      setSelectedAddOns((prev) => prev.filter((id) => sanitized.some((s) => s.id === id)));
       setShowEditAddOnsModal(false);
-      setSaleSuccessToast({ message: "Add-ons updated successfully!" });
+      setSaleSuccessToast({ message: "Add-ons & sauces updated successfully!" });
       setTimeout(() => setSaleSuccessToast(null), 3000);
     } finally {
       setIsSavingAddOns(false);
@@ -1523,15 +1561,15 @@ export function Sales() {
       {/* Edit Add-ons & Sauces Modal */}
       {showEditAddOnsModal && (
         <div className="fixed inset-0 bg-black/60 backdrop-blur-sm z-50 flex items-center justify-center p-4">
-          <div className="bg-white dark:bg-slate-900 rounded-2xl max-w-md w-full p-6 shadow-2xl border border-gray-100 dark:border-slate-800 space-y-4 animate-in fade-in zoom-in-95">
-            <div className="flex items-center justify-between">
+          <div className="bg-white dark:bg-slate-900 rounded-2xl max-w-lg w-full p-5 sm:p-6 shadow-2xl border border-gray-100 dark:border-slate-800 space-y-4 animate-in fade-in zoom-in-95 max-h-[90vh] flex flex-col">
+            <div className="flex items-center justify-between shrink-0">
               <div>
                 <h3 className="text-base font-bold text-gray-800 dark:text-white flex items-center gap-1.5">
                   <Edit2 className="w-4 h-4 text-orange-500" />
                   Edit Add-ons & Sauces
                 </h3>
                 <p className="text-xs text-gray-400 dark:text-gray-500 mt-0.5">
-                  Customize the name and price for order add-ons
+                  Add, edit, or delete sauces and add-ons for mobile POS orders
                 </p>
               </div>
               <button
@@ -1543,48 +1581,125 @@ export function Sales() {
               </button>
             </div>
 
-            <div className="space-y-3 max-h-[60vh] overflow-y-auto pr-1">
-              {editingAddOns.map((item, idx) => (
-                <div key={item.id} className="p-3 rounded-xl border border-gray-200 dark:border-slate-800 bg-gray-50 dark:bg-slate-950 space-y-2">
-                  <div className="flex items-center gap-2">
-                    <div className="flex-1">
-                      <label className="text-[11px] font-semibold text-gray-500 dark:text-gray-400 block mb-0.5">Add-on Name</label>
-                      <input
-                        type="text"
-                        value={item.name}
-                        onChange={(e) => {
-                          const val = e.target.value;
-                          setEditingAddOns((prev) => prev.map((a, i) => (i === idx ? { ...a, name: val } : a)));
-                        }}
-                        className="w-full px-3 py-1.5 rounded-lg border border-gray-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-sm font-medium text-gray-800 dark:text-white focus:outline-none focus:ring-2 focus:ring-orange-400"
-                        placeholder="e.g. Chili Sauce"
-                      />
-                    </div>
-                    <div className="w-24">
-                      <label className="text-[11px] font-semibold text-gray-500 dark:text-gray-400 block mb-0.5">Price (₱)</label>
-                      <input
-                        type="number"
-                        min="0"
-                        step="1"
-                        value={item.price}
-                        onChange={(e) => {
-                          const val = Math.max(0, parseFloat(e.target.value) || 0);
-                          setEditingAddOns((prev) => prev.map((a, i) => (i === idx ? { ...a, price: val } : a)));
-                        }}
-                        className="w-full px-3 py-1.5 rounded-lg border border-gray-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-sm font-bold text-gray-800 dark:text-white text-right focus:outline-none focus:ring-2 focus:ring-orange-400"
-                        placeholder="5"
-                      />
-                    </div>
+            {/* Quick add from warehouse inventory sauces if available */}
+            {(() => {
+              const unadded = inventory
+                .filter((inv) => {
+                  const cat = String(inv.category || '').toLowerCase();
+                  return (cat === 'sauce' || cat === 'add-ons') && inv.isActive !== false;
+                })
+                .filter(
+                  (inv) =>
+                    !editingAddOns.some(
+                      (e) =>
+                        e.name.trim().toLowerCase() === inv.name.trim().toLowerCase() ||
+                        (e.inventoryId && e.inventoryId === inv.id)
+                    )
+                );
+              if (unadded.length === 0) return null;
+              return (
+                <div className="p-2.5 rounded-xl bg-orange-50/60 dark:bg-slate-800/60 border border-orange-100 dark:border-slate-700/60 shrink-0">
+                  <p className="text-[11px] font-semibold text-gray-600 dark:text-gray-300 mb-1.5">
+                    Quick-add from warehouse catalog:
+                  </p>
+                  <div className="flex flex-wrap gap-1.5">
+                    {unadded.map((inv) => (
+                      <button
+                        key={inv.id}
+                        type="button"
+                        onClick={() => handleAddFromInventory(inv)}
+                        className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-medium bg-white dark:bg-slate-900 border border-orange-200 dark:border-slate-700 text-orange-700 dark:text-orange-400 hover:bg-orange-100 dark:hover:bg-slate-800 transition-colors shadow-xs cursor-pointer"
+                      >
+                        <Plus className="w-3 h-3" />
+                        <span>{inv.name} (₱{inv.price || 0})</span>
+                      </button>
+                    ))}
                   </div>
                 </div>
-              ))}
+              );
+            })()}
+
+            {/* List of Add-ons / Sauces with Edit and Delete */}
+            <div className="space-y-2.5 overflow-y-auto pr-1 flex-1 min-h-0">
+              {editingAddOns.length === 0 ? (
+                <div className="text-center py-6 border-2 border-dashed border-gray-200 dark:border-slate-800 rounded-xl">
+                  <p className="text-xs text-gray-500 dark:text-gray-400">No sauces or add-ons configured.</p>
+                  <p className="text-[11px] text-gray-400 dark:text-gray-500 mt-1">Click the button below to add your first sauce.</p>
+                </div>
+              ) : (
+                editingAddOns.map((item, idx) => (
+                  <div
+                    key={item.id || idx}
+                    className="p-3 rounded-xl border border-gray-200 dark:border-slate-800 bg-gray-50 dark:bg-slate-950 space-y-1.5 transition-all hover:border-orange-200 dark:hover:border-slate-700"
+                  >
+                    <div className="flex items-center gap-2">
+                      <div className="flex-1 min-w-0">
+                        <label className="text-[10px] font-semibold text-gray-500 dark:text-gray-400 block mb-0.5 uppercase tracking-wide">
+                          Sauce / Add-on Name
+                        </label>
+                        <input
+                          type="text"
+                          value={item.name}
+                          onChange={(e) => {
+                            const val = e.target.value;
+                            setEditingAddOns((prev) => prev.map((a, i) => (i === idx ? { ...a, name: val } : a)));
+                          }}
+                          className="w-full px-3 py-1.5 rounded-lg border border-gray-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-sm font-medium text-gray-800 dark:text-white focus:outline-none focus:ring-2 focus:ring-orange-400"
+                          placeholder="e.g. Chili Sauce, Vinegar, Garlic"
+                        />
+                      </div>
+                      <div className="w-24 shrink-0">
+                        <label className="text-[10px] font-semibold text-gray-500 dark:text-gray-400 block mb-0.5 uppercase tracking-wide">
+                          Price (₱)
+                        </label>
+                        <input
+                          type="number"
+                          min="0"
+                          step="1"
+                          value={item.price}
+                          onChange={(e) => {
+                            const val = Math.max(0, parseFloat(e.target.value) || 0);
+                            setEditingAddOns((prev) => prev.map((a, i) => (i === idx ? { ...a, price: val } : a)));
+                          }}
+                          className="w-full px-3 py-1.5 rounded-lg border border-gray-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-sm font-bold text-gray-800 dark:text-white text-right focus:outline-none focus:ring-2 focus:ring-orange-400"
+                          placeholder="5"
+                        />
+                      </div>
+                      <div className="pt-4 shrink-0">
+                        <button
+                          type="button"
+                          onClick={() => handleDeleteEditingAddOn(idx)}
+                          title={`Delete ${item.name || 'item'}`}
+                          aria-label={`Delete ${item.name || 'item'}`}
+                          className="p-2 rounded-lg text-red-500 hover:text-red-700 hover:bg-red-50 dark:hover:bg-red-950/40 border border-transparent hover:border-red-200 dark:hover:border-red-900/40 transition-colors cursor-pointer"
+                        >
+                          <Trash2 className="w-4 h-4" />
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+                ))
+              )}
             </div>
 
-            <div className="flex items-center gap-2 pt-2 border-t border-gray-100 dark:border-slate-800">
+            {/* Add Custom Button */}
+            <div className="pt-1 shrink-0">
+              <button
+                type="button"
+                onClick={handleAddCustomAddOn}
+                className="w-full py-2 px-3 rounded-xl border-2 border-dashed border-gray-200 dark:border-slate-700 hover:border-orange-400 dark:hover:border-orange-500 text-xs font-semibold text-gray-600 dark:text-gray-300 hover:text-orange-600 dark:hover:text-orange-400 flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
+              >
+                <Plus className="w-4 h-4" />
+                <span>Add Sauce or Add-on</span>
+              </button>
+            </div>
+
+            {/* Modal Actions */}
+            <div className="flex items-center gap-2 pt-3 border-t border-gray-100 dark:border-slate-800 shrink-0">
               <button
                 type="button"
                 onClick={() => setShowEditAddOnsModal(false)}
-                className="flex-1 py-2 rounded-xl border border-gray-200 dark:border-slate-800 text-sm font-medium text-gray-600 dark:text-gray-400 hover:bg-gray-50 dark:hover:bg-slate-800"
+                className="flex-1 py-2.5 rounded-xl border border-gray-200 dark:border-slate-800 text-sm font-medium text-gray-600 dark:text-gray-400 hover:bg-gray-50 dark:hover:bg-slate-800 transition-colors"
               >
                 Cancel
               </button>
@@ -1592,7 +1707,7 @@ export function Sales() {
                 type="button"
                 onClick={handleSaveAddOns}
                 disabled={isSavingAddOns}
-                className="flex-1 py-2 rounded-xl bg-orange-500 hover:bg-orange-600 text-white text-sm font-semibold transition-colors disabled:opacity-50 flex items-center justify-center gap-1.5"
+                className="flex-1 py-2.5 rounded-xl bg-orange-500 hover:bg-orange-600 text-white text-sm font-semibold transition-colors disabled:opacity-50 flex items-center justify-center gap-1.5 shadow-sm cursor-pointer"
               >
                 {isSavingAddOns ? (
                   <span>Saving...</span>
