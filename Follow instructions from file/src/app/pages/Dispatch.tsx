@@ -166,12 +166,46 @@ export function Dispatch() {
   });
 
   const activeCartIds = useMemo(() => {
-    return new Set(
+    const ids = new Set(
       dispatches
         .filter(d => d.status === 'dispatched' && Number.isFinite(Number(d.cartId)))
         .map(d => Number(d.cartId))
     );
-  }, [dispatches]);
+    (carts || []).forEach((c: any) => {
+      if (c.isActiveDispatched && Number.isFinite(Number(c.assignedCartId))) {
+        ids.add(Number(c.assignedCartId));
+      }
+    });
+    return ids;
+  }, [dispatches, carts]);
+
+  const activeVendorIds = useMemo(() => {
+    const ids = new Set<number>();
+    dispatches
+      .filter(d => d.status === 'dispatched' && Number.isFinite(Number(d.vendorId)))
+      .forEach(d => ids.add(Number(d.vendorId)));
+    (carts || []).forEach((c: any) => {
+      if (c.isActiveDispatched && Number.isFinite(Number(c.vendorId))) {
+        ids.add(Number(c.vendorId));
+      }
+    });
+    return ids;
+  }, [dispatches, carts]);
+
+  const activeVendorCartMap = useMemo(() => {
+    const map = new Map<number, string>();
+    dispatches
+      .filter(d => d.status === 'dispatched' && Number.isFinite(Number(d.vendorId)))
+      .forEach(d => {
+        map.set(Number(d.vendorId), d.cartName || (d.cartId ? `Cart ${d.cartId}` : 'Active Cart'));
+      });
+    (carts || []).forEach((c: any) => {
+      if (c.isActiveDispatched && Number.isFinite(Number(c.vendorId)) && !map.has(Number(c.vendorId))) {
+        map.set(Number(c.vendorId), c.assignedCartName || (c.assignedCartId ? `Cart ${c.assignedCartId}` : "Active Cart"));
+      }
+    });
+    return map;
+  }, [dispatches, carts]);
 
   // Fetch dispatches and vendors
   useEffect(() => {
@@ -343,6 +377,15 @@ export function Dispatch() {
 
     if (stockIssues.length > 0) {
       const errMsg = `Cannot create dispatch: Insufficient warehouse stock.\n\n${stockIssues.join("\n")}\n\nPlease adjust the dispatch quantity to the available warehouse balance.`;
+      setDispatchError(errMsg);
+      window.alert(errMsg);
+      return;
+    }
+
+    const selectedVendorId = Number(selectedVendor);
+    if (activeVendorIds.has(selectedVendorId)) {
+      const assignedCart = activeVendorCartMap.get(selectedVendorId);
+      const errMsg = `This vendor is already assigned to an active cart (${assignedCart || 'Active Cart'}). Please select an available vendor.`;
       setDispatchError(errMsg);
       window.alert(errMsg);
       return;
@@ -1147,7 +1190,12 @@ export function Dispatch() {
           </Button>
           <Dialog open={showNewDispatch} onOpenChange={(open) => {
             setShowNewDispatch(open);
-            if (open) initializeDispatchItems();
+            if (open) {
+              initializeDispatchItems();
+              setSelectedVendor("");
+              setSelectedCart("");
+              setDispatchError(null);
+            }
           }}>
             <DialogTrigger asChild>
               <Button className="flex-1 sm:flex-none h-9 px-3 text-xs sm:text-sm">
@@ -1189,11 +1237,15 @@ export function Dispatch() {
                     <SelectValue placeholder="Choose a vendor..." />
                   </SelectTrigger>
                   <SelectContent>
-                    {vendors.map(v => (
-                      <SelectItem key={v.id} value={v.id.toString()}>
-                        {v.name} ({v.email})
-                      </SelectItem>
-                    ))}
+                    {vendors.map(v => {
+                      const isBusy = activeVendorIds.has(Number(v.id));
+                      const assignedCart = activeVendorCartMap.get(Number(v.id));
+                      return (
+                        <SelectItem key={v.id} value={v.id.toString()} disabled={isBusy}>
+                          {v.name} ({v.email}){isBusy ? ` (Assigned: ${assignedCart || 'Active Cart'})` : ''}
+                        </SelectItem>
+                      );
+                    })}
                   </SelectContent>
                 </Select>
               </div>
