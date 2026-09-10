@@ -597,13 +597,15 @@ export function AppProvider({ children }: { children: ReactNode }) {
     return mergedUser;
   };
 
-  // ---- TC-0008: Idle Session Automatic Expiration (Set to 5 minutes of inactivity) ----
+  // ---- TC-0008: Idle Session Automatic Expiration (Set to 5 minutes of inactivity for Admin only) ----
   const IDLE_TIMEOUT_MS = 5 * 60 * 1000;
   const idleTimerRef = useRef<NodeJS.Timeout | null>(null);
 
   const resetIdleTimer = useCallback(() => {
     if (idleTimerRef.current) clearTimeout(idleTimerRef.current);
-    if (!currentUser) return;
+    // Restrict idle auto-logout strictly to admin accounts to protect financial records and settings.
+    // Vendors are exempted so mobile POS operations outdoors are not disrupted between customers.
+    if (!currentUser || currentUser.role !== "admin") return;
 
     idleTimerRef.current = setTimeout(async () => {
       await logout();
@@ -616,7 +618,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
   }, [currentUser]);
 
   useEffect(() => {
-    if (!currentUser) {
+    if (!currentUser || currentUser.role !== "admin") {
       if (idleTimerRef.current) clearTimeout(idleTimerRef.current);
       return;
     }
