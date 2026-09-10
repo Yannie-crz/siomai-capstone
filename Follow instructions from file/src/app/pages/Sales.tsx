@@ -1339,7 +1339,7 @@ export function Sales() {
                   const bundles = Math.floor(safeQty / BUNDLE_QTY);
                   const remainder = safeQty % BUNDLE_QTY;
                   const baseTotal = bundles * BUNDLE_PRICE + remainder * unitPrice;
-                  const addOnOnce = addOns.filter((a) => selectedAddOns.includes(a.id)).reduce((s, a) => s + a.price, 0);
+                  const addOnOnce = addOnList.filter((a) => selectedAddOns.includes(a.id)).reduce((s, a) => s + a.price, 0);
                   const total = baseTotal + addOnOnce;
                   return (
                     <>
@@ -1362,7 +1362,7 @@ export function Sales() {
                       </div>
                       {selectedAddOns.length > 0 && (
                         <p className="text-xs text-gray-400 dark:text-gray-500 mt-1">
-                          Includes: {addOns.filter((a) => selectedAddOns.includes(a.id)).map((a) => a.name).join(", ")}
+                          Includes: {addOnList.filter((a) => selectedAddOns.includes(a.id)).map((a) => a.name).join(", ")}
                         </p>
                       )}
                     </>
