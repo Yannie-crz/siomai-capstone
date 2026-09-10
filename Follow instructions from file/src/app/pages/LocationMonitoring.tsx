@@ -760,20 +760,32 @@ export function LocationMonitoring() {
     [carts]
   );
 
+  // Stably sort carts deterministically by assigned cart ID, then vendor ID
+  const sortedCarts = useMemo(() => {
+    return [...(carts || [])].sort((a: any, b: any) => {
+      const aCartId = Number(a.assignedCartId || 999999);
+      const bCartId = Number(b.assignedCartId || 999999);
+      if (aCartId !== bCartId) return aCartId - bCartId;
+      const aVendorId = Number(a.vendorId || 0);
+      const bVendorId = Number(b.vendorId || 0);
+      return aVendorId - bVendorId;
+    });
+  }, [carts]);
+
   const cartNameByVendorId = useMemo(
-    () => new Map((carts || []).map((cart: any) => [Number(cart.vendorId), cart.assignedCartName || null])),
-    [carts]
+    () => new Map(sortedCarts.map((cart: any) => [Number(cart.vendorId), cart.assignedCartName || null])),
+    [sortedCarts]
   );
 
   const assignedCartCount = isAdmin
-    ? (carts || []).filter((cart: any) => Boolean(cart.assignedCartId)).length
+    ? sortedCarts.filter((cart: any) => Boolean(cart.assignedCartId)).length
     : 0;
 
   // Get all cart locations for admin map view (showing both active and inactive with dynamic pins)
   const activeCartLocations = useMemo(
     () =>
       isAdmin
-        ? (carts || [])
+        ? sortedCarts
             .map((cart: any) => {
               const coords = parseCoords(cart.lastLocation?.coordinates);
               if (!coords) return null;
@@ -811,7 +823,7 @@ export function LocationMonitoring() {
             })
             .filter(Boolean) as Array<CartMapLocation>
         : [],
-    [isAdmin, carts]
+    [isAdmin, sortedCarts]
   );
 
   const filteredCartLocations = useMemo(
@@ -837,17 +849,20 @@ export function LocationMonitoring() {
 
   const filteredCarts = useMemo(
     () =>
-      (carts || []).filter((cart: any) => {
+      sortedCarts.filter((cart: any) => {
         const isOnline = isCartOnline(cart);
         if (cartStatusFilter === "online" && !isOnline) return false;
         if (cartStatusFilter === "offline" && isOnline) return false;
         return true;
       }),
-    [carts, cartStatusFilter]
+    [sortedCarts, cartStatusFilter]
   );
 
   const deploymentLocations = useMemo(
-    () => (locationHistory || []).filter((loc) => loc.recordType !== "sale"),
+    () =>
+      (locationHistory || [])
+        .filter((loc) => loc.recordType !== "sale")
+        .sort((a, b) => new Date(b.date || b.updatedAt || 0).getTime() - new Date(a.date || a.updatedAt || 0).getTime()),
     [locationHistory]
   );
 
@@ -955,7 +970,7 @@ export function LocationMonitoring() {
   return (
     <div className="p-4 sm:p-6 space-y-6">
       {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div>
           <h2 className="text-xl font-bold text-gray-800 dark:text-white">Location Monitoring</h2>
           <p className="text-sm text-gray-400 dark:text-gray-500">
@@ -964,113 +979,9 @@ export function LocationMonitoring() {
               : "Enable or disable your cart GPS tracking"}
           </p>
         </div>
-        <div className="flex flex-wrap gap-2">
-          {isAdmin && (
-            <div className="flex items-center gap-1 bg-gray-100 dark:bg-slate-800 p-1 rounded-xl">
-              <button
-                type="button"
-                onClick={() => setMobileView("cards")}
-                className={`px-2.5 py-1.5 text-xs font-medium rounded-lg transition-colors ${
-                  mobileView === "cards" ? "bg-white dark:bg-slate-900 text-gray-800 dark:text-white shadow" : "text-gray-500 dark:text-gray-400"
-                }`}
-              >
-                Cards
-              </button>
-              <button
-                type="button"
-                onClick={() => setMobileView("table")}
-                className={`px-2.5 py-1.5 text-xs font-medium rounded-lg transition-colors ${
-                  mobileView === "table" ? "bg-white dark:bg-slate-900 text-gray-800 dark:text-white shadow" : "text-gray-500 dark:text-gray-400"
-                }`}
-              >
-                Table
-              </button>
-            </div>
-          )}
-          {isAdmin && (
-            <div className="flex items-center gap-1 bg-gray-100 dark:bg-slate-800 p-1 rounded-xl" data-testid="status-filters-header" title="Filters: [All] [Online] [Offline]">
-              <button
-                type="button"
-                data-testid="filter-status-all-header"
-                onClick={() => setCartStatusFilter("all")}
-                className={`px-2.5 py-1.5 text-xs font-semibold rounded-lg transition-colors ${
-                  cartStatusFilter === "all"
-                    ? "bg-white dark:bg-slate-900 text-gray-800 dark:text-white shadow-xs"
-                    : "text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-200"
-                }`}
-                title="All Carts"
-              >
-                All
-              </button>
-              <button
-                type="button"
-                data-testid="filter-status-online-header"
-                onClick={() => setCartStatusFilter("online")}
-                className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-semibold rounded-lg transition-colors ${
-                  cartStatusFilter === "online"
-                    ? "bg-white dark:bg-slate-900 text-green-700 dark:text-green-400 shadow-xs"
-                    : "text-gray-500 dark:text-gray-400 hover:text-green-600 dark:hover:text-green-400"
-                }`}
-                title="Online Only"
-              >
-                <span className="w-1.5 h-1.5 rounded-full bg-green-500 animate-pulse" />
-                Online Only
-              </button>
-              <button
-                type="button"
-                data-testid="filter-status-offline-header"
-                onClick={() => setCartStatusFilter("offline")}
-                className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-semibold rounded-lg transition-colors ${
-                  cartStatusFilter === "offline"
-                    ? "bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-200 shadow-xs"
-                    : "text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-200"
-                }`}
-                title="Offline Only"
-              >
-                <span className="w-1.5 h-1.5 rounded-full bg-gray-400" />
-                Offline Only
-              </button>
-            </div>
-          )}
-          {isAdmin && (
-            <div className="flex flex-wrap items-center gap-2">
-              <select
-                value={selectedQuadrantFilter}
-                onChange={(e) => {
-                  setSelectedQuadrantFilter(e.target.value);
-                  if (e.target.value !== "all") {
-                    setShowQuadrantGrid(true);
-                  }
-                }}
-                className="px-3 py-2 rounded-xl text-xs font-semibold border border-gray-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-gray-700 dark:text-gray-200 focus:outline-none focus:ring-2 focus:ring-orange-400"
-                title="Filter carts by quadrant area (TC-0064)"
-              >
-                <option value="all">All Quadrants</option>
-                <option value="Q-R8-C4">Q-R8-C4 (Public Plaza / Downtown)</option>
-                <option value="Q-R9-C5">Q-R9-C5 (Lacson St. Commercial Strip)</option>
-                <option value="Q-R7-C7">Q-R7-C7 (Bacolod City Gov Center / BCGC)</option>
-                <option value="Q-R8-C6">Q-R8-C6 (Burgos Public Market)</option>
-                <option value="Q-R7-C4">Q-R7-C4 (Libertad Public Market)</option>
-                <option value="Q-R9-C4">Q-R9-C4 (SM City Bacolod)</option>
-                <option value="Q-R10-C5">Q-R10-C5 (Mandalagan Commercial Area)</option>
-                <option value="Q-R7-C6">Q-R7-C6 (Alijis Commercial Hub)</option>
-                <option value="Q-R3-C2">Q-R3-C2 (Sum-ag District)</option>
-              </select>
 
-              <button
-                type="button"
-                onClick={() => setShowQuadrantGrid((prev) => !prev)}
-                className={`flex items-center gap-2 px-3 py-2 rounded-xl text-xs font-medium border transition-colors ${
-                  showQuadrantGrid
-                    ? isDark ? "bg-slate-800 border-slate-700 text-orange-400" : "bg-orange-50 border-orange-200 text-orange-700"
-                    : "bg-gray-100 dark:bg-slate-800 border-gray-200 dark:border-slate-800 text-gray-600 dark:text-gray-400"
-                }`}
-              >
-                <Grid3X3 className="w-3.5 h-3.5" />
-                {showQuadrantGrid ? "Hide Quadrants" : "Show Quadrants"}
-              </button>
-            </div>
-          )}
+        {/* Primary Action Button (Pinned to Top-Right) */}
+        <div className="flex items-center gap-2 self-start sm:self-auto shrink-0">
           {isVendor && (
             <div className="flex flex-col sm:flex-row gap-2">
               <button
@@ -1112,7 +1023,7 @@ export function LocationMonitoring() {
                 setSelectedLandmark("");
                 setGpsDetectionMsg(null);
               }}
-              className="flex w-full sm:w-auto items-center justify-center gap-2 bg-orange-500 hover:bg-orange-600 text-white px-4 py-2.5 rounded-xl text-sm font-medium transition-colors shadow-sm dark:shadow-slate-950 shadow-orange-200"
+              className="flex items-center justify-center gap-2 bg-orange-500 hover:bg-orange-600 text-white px-4 py-2.5 rounded-xl text-sm font-semibold transition-colors shadow-sm dark:shadow-slate-950 shadow-orange-200 shrink-0"
             >
               <Plus className="w-4 h-4" />
               Log Location
@@ -1120,6 +1031,120 @@ export function LocationMonitoring() {
           )}
         </div>
       </div>
+
+      {/* Admin Dedicated Filter & View Toolbar */}
+      {isAdmin && (
+        <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-3 bg-white dark:bg-slate-900 p-3 rounded-2xl border border-gray-100 dark:border-slate-800 shadow-xs">
+          {/* Left Controls: View Mode & Status Filter */}
+          <div className="flex flex-wrap items-center gap-2">
+            {/* View Mode Toggle */}
+            <div className="flex items-center gap-1 bg-gray-100 dark:bg-slate-800 p-1 rounded-xl">
+              <button
+                type="button"
+                onClick={() => setMobileView("cards")}
+                className={`px-3 py-1.5 text-xs font-semibold rounded-lg transition-colors ${
+                  mobileView === "cards" ? "bg-white dark:bg-slate-900 text-gray-800 dark:text-white shadow-xs" : "text-gray-500 dark:text-gray-400"
+                }`}
+              >
+                Cards
+              </button>
+              <button
+                type="button"
+                onClick={() => setMobileView("table")}
+                className={`px-3 py-1.5 text-xs font-semibold rounded-lg transition-colors ${
+                  mobileView === "table" ? "bg-white dark:bg-slate-900 text-gray-800 dark:text-white shadow-xs" : "text-gray-500 dark:text-gray-400"
+                }`}
+              >
+                Table
+              </button>
+            </div>
+
+            {/* Cart Status Filters */}
+            <div className="flex items-center gap-1 bg-gray-100 dark:bg-slate-800 p-1 rounded-xl" data-testid="status-filters-header" title="Filters: [All] [Online] [Offline]">
+              <button
+                type="button"
+                data-testid="filter-status-all-header"
+                onClick={() => setCartStatusFilter("all")}
+                className={`px-3 py-1.5 text-xs font-semibold rounded-lg transition-colors ${
+                  cartStatusFilter === "all"
+                    ? "bg-white dark:bg-slate-900 text-gray-800 dark:text-white shadow-xs"
+                    : "text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-200"
+                }`}
+                title="All Carts"
+              >
+                All
+              </button>
+              <button
+                type="button"
+                data-testid="filter-status-online-header"
+                onClick={() => setCartStatusFilter("online")}
+                className={`inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-lg transition-colors ${
+                  cartStatusFilter === "online"
+                    ? "bg-white dark:bg-slate-900 text-green-700 dark:text-green-400 shadow-xs"
+                    : "text-gray-500 dark:text-gray-400 hover:text-green-600 dark:hover:text-green-400"
+                }`}
+                title="Online Only"
+              >
+                <span className="w-1.5 h-1.5 rounded-full bg-green-500 animate-pulse" />
+                Online Only
+              </button>
+              <button
+                type="button"
+                data-testid="filter-status-offline-header"
+                onClick={() => setCartStatusFilter("offline")}
+                className={`inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-lg transition-colors ${
+                  cartStatusFilter === "offline"
+                    ? "bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-200 shadow-xs"
+                    : "text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-200"
+                }`}
+                title="Offline Only"
+              >
+                <span className="w-1.5 h-1.5 rounded-full bg-gray-400" />
+                Offline Only
+              </button>
+            </div>
+          </div>
+
+          {/* Right Controls: Quadrant Selector & Grid Toggle */}
+          <div className="flex flex-wrap items-center gap-2">
+            <select
+              value={selectedQuadrantFilter}
+              onChange={(e) => {
+                setSelectedQuadrantFilter(e.target.value);
+                if (e.target.value !== "all") {
+                  setShowQuadrantGrid(true);
+                }
+              }}
+              className="px-3 py-1.5 rounded-xl text-xs font-semibold border border-gray-200 dark:border-slate-800 bg-gray-50 dark:bg-slate-800 text-gray-700 dark:text-gray-200 focus:outline-none focus:ring-2 focus:ring-orange-400"
+              title="Filter carts by quadrant area (TC-0064)"
+            >
+              <option value="all">All Quadrants</option>
+              <option value="Q-R8-C4">Q-R8-C4 (Public Plaza / Downtown)</option>
+              <option value="Q-R9-C5">Q-R9-C5 (Lacson St. Commercial Strip)</option>
+              <option value="Q-R7-C7">Q-R7-C7 (Bacolod City Gov Center / BCGC)</option>
+              <option value="Q-R8-C6">Q-R8-C6 (Burgos Public Market)</option>
+              <option value="Q-R7-C4">Q-R7-C4 (Libertad Public Market)</option>
+              <option value="Q-R9-C4">Q-R9-C4 (SM City Bacolod)</option>
+              <option value="Q-R10-C5">Q-R10-C5 (Mandalagan Commercial Area)</option>
+              <option value="Q-R7-C6">Q-R7-C6 (Alijis Commercial Hub)</option>
+              <option value="Q-R3-C2">Q-R3-C2 (Sum-ag District)</option>
+            </select>
+
+            <button
+              type="button"
+              onClick={() => setShowQuadrantGrid((prev) => !prev)}
+              className={`flex items-center gap-2 px-3 py-1.5 rounded-xl text-xs font-semibold border transition-colors ${
+                showQuadrantGrid
+                  ? isDark ? "bg-slate-800 border-slate-700 text-orange-400" : "bg-orange-50 border-orange-200 text-orange-700"
+                  : "bg-gray-50 dark:bg-slate-800 border-gray-200 dark:border-slate-700 text-gray-600 dark:text-gray-400"
+              }`}
+            >
+              <Grid3X3 className="w-3.5 h-3.5" />
+              {showQuadrantGrid ? "Hide Quadrants" : "Show Quadrants"}
+            </button>
+          </div>
+        </div>
+      )}
 
       {/* GPS Inactivity Auto-Off Notification Banner */}
       {gpsInactivityNotice && (

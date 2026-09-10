@@ -759,7 +759,8 @@ app.get('/api/carts', requireAuth, async (req, res) => {
     let vendorQuery = supabase
       .from('users')
       .select('id, name, email')
-      .eq('role', 'vendor');
+      .eq('role', 'vendor')
+      .order('id', { ascending: true });
     if (!isAdmin) {
       vendorQuery = vendorQuery.eq('id', req.user.id);
     }
