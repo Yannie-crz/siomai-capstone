@@ -246,6 +246,11 @@ const MultiCartMap = ({
     };
     map.on("zoomend", updateLabelVisibility);
 
+    const handleClosePopups = () => {
+      map.closePopup();
+    };
+    window.addEventListener("closeMapPopups", handleClosePopups);
+
     const resizeTimer = setTimeout(() => {
       if (mapInstanceRef.current === map) {
         map.invalidateSize();
@@ -255,6 +260,7 @@ const MultiCartMap = ({
     return () => {
       clearTimeout(resizeTimer);
       map.off("zoomend", updateLabelVisibility);
+      window.removeEventListener("closeMapPopups", handleClosePopups);
       if (gridLayerRef.current) {
         gridLayerRef.current.clearLayers();
         gridLayerRef.current = null;
@@ -482,21 +488,23 @@ export function LocationMonitoring() {
 
   useEffect(() => {
     const handleOpenRoute = (e: any) => {
+      // Close any background map popups so they don't bleed through
+      window.dispatchEvent(new CustomEvent('closeMapPopups'));
       const vendorId = e?.detail?.vendorId;
-      const targetCart = (carts || []).find(
+      const targetCart = (sortedCarts || []).find(
         (c: any) => Number(c.vendorId) === Number(vendorId) || Number(c.assignedCartId) === Number(vendorId)
       );
       if (targetCart) {
         setSelectedCartForRoute(targetCart);
         setShowRouteModal(true);
-      } else if (carts && carts.length > 0) {
-        setSelectedCartForRoute(carts[0]);
+      } else if (sortedCarts && sortedCarts.length > 0) {
+        setSelectedCartForRoute(sortedCarts[0]);
         setShowRouteModal(true);
       }
     };
     window.addEventListener("openCartRoute", handleOpenRoute);
     return () => window.removeEventListener("openCartRoute", handleOpenRoute);
-  }, [carts]);
+  }, [sortedCarts]);
 
   useEffect(() => {
     const darkMode = localStorage.getItem('darkMode') === 'true';
@@ -1212,6 +1220,7 @@ export function LocationMonitoring() {
                       <button
                         type="button"
                         onClick={() => {
+                          window.dispatchEvent(new CustomEvent('closeMapPopups'));
                           setSelectedCartForRoute(cart);
                           setShowRouteModal(true);
                         }}
