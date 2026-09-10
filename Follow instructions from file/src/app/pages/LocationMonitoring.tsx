@@ -1,8 +1,7 @@
 import { useState, useEffect, useRef, useCallback, useMemo } from "react";
 import { MapPin, Navigation, Clock, Plus, X, ExternalLink, Grid3X3, AlertTriangle, ChevronDown, ChevronUp } from "lucide-react";
 import { useApp } from "../context/AppContext";
-import { CART_ONLINE_THRESHOLD_MINUTES, getCartLastSeen, isCartOnline, getCartRelativeTime } from "../data/cartStatus";
-import { getQuadrantKey, getQuadrantBounds, GRID_CONFIG, getQuadrantLabel, resolveLocationName, BACOLOD_LANDMARKS, getNearestAreaLabel, formatQuadrantCode, formatQuadrantTag } from "../utils/quadrant";
+import { getQuadrantKey, getQuadrantBounds, GRID_CONFIG, getQuadrantLabel, resolveLocationName, BACOLOD_LANDMARKS, getNearestAreaLabel, formatQuadrantCode, formatQuadrantTag, formatQuadrantWithLandmark } from "../utils/quadrant";
 import CartRouteModal from "../components/CartRouteModal";
 // Using real data from Supabase only - no mock data fallback
 
@@ -515,11 +514,11 @@ export function LocationMonitoring() {
     };
   }, []);
 
-  // Use shared quadrant label function with Q-R{row}-C{col} format for consistency
+  // Use shared quadrant label function showing real-world landmark alongside quadrant code
   const getQuadrantLabelWithCoords = (quadrantKey?: string, lat?: number, lng?: number): string => {
     const hasCoords = Number.isFinite(Number(lat)) && Number.isFinite(Number(lng));
     const key = hasCoords ? getQuadrantKey(Number(lat), Number(lng)) : quadrantKey;
-    return key ? formatQuadrantTag(key) : "Unknown Area";
+    return key ? formatQuadrantWithLandmark(key, lat, lng) : "Unknown Area";
   };
 
   // Derive GPS enabled state directly from activeLocation (server source of truth)

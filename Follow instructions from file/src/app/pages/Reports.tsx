@@ -3,7 +3,8 @@ import {
   LineChart, Line, BarChart, Bar, XAxis, YAxis, CartesianGrid,
   Tooltip, ResponsiveContainer, Legend, Cell,
 } from "recharts";
-import { FileText, Download, Calendar, TrendingUp, TrendingDown, DollarSign, Printer, ChefHat, Trophy, MapPin, Compass, Loader2, Package, Eye, EyeOff } from "lucide-react";
+import { FileText, Download, Calendar, TrendingUp, TrendingDown, DollarSign, Printer, ChefHat, Trophy, MapPin, Compass, Loader2, Package, Eye, EyeOff, ArrowRight } from "lucide-react";
+import { Link } from "react-router";
 import { toast } from "sonner";
 import jsPDF from "jspdf";
 import autoTable from "jspdf-autotable";
@@ -1120,10 +1121,24 @@ export function Reports() {
 
       {/* Forecasting Card */}
       <div className={`rounded-2xl p-5 border ${isDark ? 'bg-slate-900 border-slate-800' : 'bg-white border-gray-100'} shadow-sm`}>
-        <div className="flex items-center gap-2 mb-4">
-          <TrendingUp className={`w-5 h-5 ${isDark ? 'text-orange-400' : 'text-orange-500'}`} />
-          <h3 className="font-semibold text-gray-800 dark:text-white">Sales Forecast</h3>
-          <span className={`ml-auto text-xs px-2 py-0.5 rounded-full font-medium ${isDark ? 'bg-slate-800 text-gray-400' : 'bg-gray-100 text-gray-500'}`}>Based on last 14 days</span>
+        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 mb-4">
+          <div className="flex items-center gap-2">
+            <TrendingUp className={`w-5 h-5 ${isDark ? 'text-orange-400' : 'text-orange-500'}`} />
+            <div>
+              <h3 className="font-semibold text-gray-800 dark:text-white">Sales Demand Forecast</h3>
+              <p className={`text-xs ${isDark ? 'text-gray-400' : 'text-gray-500'}`}>Rolling 14-day velocity and operational takeaway</p>
+            </div>
+          </div>
+          <div className="flex items-center gap-3 self-start sm:self-auto">
+            <span className={`text-xs px-2.5 py-0.5 rounded-full font-medium ${isDark ? 'bg-slate-800 text-gray-400' : 'bg-gray-100 text-gray-500'}`}>Based on last 14 days</span>
+            <Link
+              to="/forecasting"
+              className={`inline-flex items-center gap-1 text-xs font-semibold ${isDark ? 'text-orange-400 hover:text-orange-300' : 'text-orange-600 hover:text-orange-700'} hover:underline`}
+            >
+              <span>Full ARIMA & SARIMA Models</span>
+              <ArrowRight className="w-3.5 h-3.5" />
+            </Link>
+          </div>
         </div>
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
           {[
@@ -1518,7 +1533,7 @@ export function Reports() {
                 <div key={area.areaName} className="rounded-xl border border-gray-100 dark:border-slate-800 bg-gray-50/50 dark:bg-slate-800/40 p-3 flex flex-col justify-between">
                   <div className="flex items-center justify-between">
                     <span className="text-xs font-mono font-bold text-blue-600 dark:text-blue-400 bg-blue-50 dark:bg-blue-950/60 px-2 py-0.5 rounded border border-blue-200 dark:border-blue-900/40">
-                      {area.quadrantKey}
+                      {area.areaName} ({area.quadrantKey})
                     </span>
                     <span className="text-[11px] text-gray-400 font-medium">#{idx + 1} Territory</span>
                   </div>
@@ -1540,7 +1555,7 @@ export function Reports() {
                 <thead className="bg-gray-50 dark:bg-slate-950 text-gray-500 dark:text-gray-400 uppercase font-semibold border-b border-gray-100 dark:border-slate-800">
                   <tr>
                     <th className="px-4 py-3">Area / Neighborhood</th>
-                    <th className="px-4 py-3">Quadrant Key</th>
+                    <th className="px-4 py-3">Landmark & Quadrant Code</th>
                     <th className="px-4 py-3 text-center">Active Carts</th>
                     <th className="px-4 py-3 text-center">Orders</th>
                     <th className="px-4 py-3 text-center">Units Sold</th>
@@ -1556,7 +1571,7 @@ export function Reports() {
                         <span>{area.areaName}</span>
                       </td>
                       <td className="px-4 py-3 font-mono text-blue-600 dark:text-blue-400 font-medium">
-                        {area.quadrantKey}
+                        {area.areaName} ({area.quadrantKey})
                       </td>
                       <td className="px-4 py-3 text-center text-gray-600 dark:text-gray-400">
                         {area.cartCount}

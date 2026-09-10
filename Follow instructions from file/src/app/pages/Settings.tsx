@@ -406,10 +406,16 @@ export function Settings() {
     }
   };
 
-  const handleDeleteCart = async (cart: { id: number; name: string }) => {
+  const [lastDeletedCart, setLastDeletedCart] = useState<any | null>(null);
+  const [isUndoingCart, setIsUndoingCart] = useState(false);
+
+  const handleDeleteCart = async (cart: any) => {
     setCartError("");
     setCartSuccess("");
-    if (!window.confirm(`Are you sure you want to delete ${cart.name}?`)) {
+    const confirmed = window.confirm(
+      `Delete "${cart.name}"?\n\nWARNING & CONSEQUENCES:\n- Deleting this cart permanently removes its profile and active vendor pairing.\n- If this cart was dispatched in the past, historical reports will preserve sales records, but the cart unit itself cannot be reassigned.\n\nAre you sure you want to proceed?`
+    );
+    if (!confirmed) {
       return;
     }
     setDeletingCartId(cart.id);
@@ -423,12 +429,45 @@ export function Settings() {
         setCartError(data.error || `Cart ${cart.name} is currently assigned to an active dispatch and cannot be deleted.`);
         return;
       }
+      setLastDeletedCart(cart);
       setCartUnits((prev) => prev.filter((c) => c.id !== cart.id));
-      setCartSuccess(`Successfully deleted ${cart.name}`);
+      setCartSuccess(`Successfully deleted ${cart.name}. Click Undo Recovery if this was a mistake.`);
     } catch {
       setCartError("Network error while attempting to delete cart unit.");
     } finally {
       setDeletingCartId(null);
+    }
+  };
+
+  const handleUndoCart = async () => {
+    if (!lastDeletedCart) return;
+    setIsUndoingCart(true);
+    setCartError("");
+    try {
+      const res = await fetch(`${API_BASE}/api/cart-units`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          name: lastDeletedCart.name,
+          location: lastDeletedCart.location || "Bacolod Central",
+          vendorId: lastDeletedCart.vendorId || null,
+        }),
+        credentials: 'include',
+      });
+      if (!res.ok) {
+        const data = await res.json();
+        setCartError(data.error || 'Failed to restore cart unit');
+        return;
+      }
+      const restored = await res.json();
+      setCartUnits((prev) => [...prev, restored]);
+      setCartSuccess(`Restored "${lastDeletedCart.name}" successfully!`);
+      setLastDeletedCart(null);
+      setTimeout(() => setCartSuccess(""), 6000);
+    } catch {
+      setCartError('Network error while attempting to restore cart.');
+    } finally {
+      setIsUndoingCart(false);
     }
   };
 
@@ -732,9 +771,20 @@ export function Settings() {
                   <div
                     data-testid="cart-success-banner"
                     role="status"
-                    className={`px-3 py-2 ${isDark ? 'bg-green-900 border-green-700 text-green-200' : 'bg-green-50 border-green-200 text-green-700'} border rounded-xl text-xs`}
+                    className={`px-3 py-2 ${isDark ? 'bg-green-900 border-green-700 text-green-200' : 'bg-green-50 border-green-200 text-green-700'} border rounded-xl text-xs flex items-center justify-between gap-2`}
                   >
-                     {cartSuccess}
+                    <span>{cartSuccess}</span>
+                    {lastDeletedCart && (
+                      <button
+                        type="button"
+                        onClick={handleUndoCart}
+                        disabled={isUndoingCart}
+                        data-testid="btn-undo-delete-cart"
+                        className="font-semibold underline hover:no-underline text-xs shrink-0 cursor-pointer disabled:opacity-50"
+                      >
+                        {isUndoingCart ? "Restoring..." : "Undo Recovery"}
+                      </button>
+                    )}
                   </div>
                 )}
                 {cartError && (

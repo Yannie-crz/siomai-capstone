@@ -290,7 +290,9 @@ export function AppProvider({ children }: { children: ReactNode }) {
     manufacturingDate: it.manufacturingDate ?? it.manufacturing_date ?? null,
     expirationDate: it.expirationDate ?? it.expiration_date ?? null,
     releasedDate: it.releasedDate ?? it.released_date ?? null,
-    isActive: it.isActive !== false && it.is_active !== false,
+    isActive: it.isActive !== undefined
+      ? Boolean(it.isActive)
+      : it.is_active !== false && !['lpg', 'engine oil', 'cooking oil', 'gas tank'].some((kw) => String(it.name || '').toLowerCase().includes(kw)),
   });
 
   const normalizeSaleItem = (row: any): SaleTransaction | null => {

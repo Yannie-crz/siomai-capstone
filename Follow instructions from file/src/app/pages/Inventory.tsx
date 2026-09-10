@@ -1017,31 +1017,59 @@ export function Inventory() {
           </div>
         </div>
       )}
-      {/* Delete Item Confirmation Modal */}
+      {/* Delete Item Confirmation Modal with Consequence Warnings */}
       {itemToDelete && (
-        <div className="fixed inset-0 bg-black/50 backdrop-blur-xs flex items-center justify-center z-50 p-4 animate-in fade-in">
-          <div className="bg-white dark:bg-slate-900 rounded-3xl p-6 w-full max-w-sm shadow-2xl border border-gray-100 dark:border-slate-800 text-center">
-            <div className="w-12 h-12 rounded-2xl bg-red-100 dark:bg-red-950/60 text-red-600 dark:text-red-400 flex items-center justify-center mx-auto mb-4">
-              <Trash2 className="w-6 h-6" />
+        <div className="fixed inset-0 bg-black/60 backdrop-blur-sm flex items-center justify-center z-50 p-4 animate-in fade-in">
+          <div className="bg-white dark:bg-slate-900 rounded-3xl p-6 w-full max-w-md shadow-2xl border border-gray-100 dark:border-slate-800">
+            <div className="w-12 h-12 rounded-2xl bg-red-100 dark:bg-red-950/60 text-red-600 dark:text-red-400 flex items-center justify-center mx-auto mb-3">
+              <AlertTriangle className="w-6 h-6" />
             </div>
-            <h3 className="text-lg font-bold text-gray-800 dark:text-white">Delete Item?</h3>
-            <p className="text-sm text-gray-500 dark:text-gray-400 mt-2">
-              Are you sure you want to delete <strong className="text-gray-800 dark:text-white">&quot;{itemToDelete.name}&quot;</strong> from the inventory?
-            </p>
-            <div className="flex gap-3 mt-6">
+            <h3 className="text-lg font-bold text-gray-800 dark:text-white text-center">Delete &quot;{itemToDelete.name}&quot;?</h3>
+            
+            {/* Consequence Box */}
+            <div className="my-4 p-3.5 rounded-2xl bg-red-50/70 dark:bg-red-950/30 border border-red-200 dark:border-red-900/40 text-xs text-red-700 dark:text-red-300 space-y-2">
+              <p className="font-bold flex items-center gap-1.5 text-red-800 dark:text-red-200">
+                <AlertTriangle className="w-4 h-4 shrink-0 text-red-600 dark:text-red-400" />
+                Potential Consequences of Deletion:
+              </p>
+              <ul className="list-disc list-inside space-y-1 text-[11px] leading-relaxed pl-1 text-red-700/90 dark:text-red-300/90">
+                <li>This item will be permanently removed from the active commissary inventory.</li>
+                <li>Vendors will no longer be able to load or sell this item on their carts.</li>
+                <li>Historical transactions referencing this item will remain recorded, but the item catalog record will be unlinked.</li>
+              </ul>
+            </div>
+
+            <div className="p-3 rounded-xl bg-blue-50 dark:bg-blue-950/30 border border-blue-200 dark:border-blue-900/40 text-xs text-blue-700 dark:text-blue-300 mb-5">
+              <span className="font-semibold">Recommended alternative:</span> You can <strong>Deactivate</strong> this item instead. Deactivating hides it from vendors without destroying catalog records.
+            </div>
+
+            <div className="flex flex-col sm:flex-row gap-2">
               <button
                 onClick={() => setItemToDelete(null)}
                 disabled={isDeleting}
-                className="flex-1 py-2.5 rounded-xl border border-gray-200 dark:border-slate-800 text-sm font-medium text-gray-600 dark:text-gray-400 hover:bg-gray-50 dark:hover:bg-slate-800"
+                className="py-2.5 px-4 rounded-xl border border-gray-200 dark:border-slate-800 text-sm font-medium text-gray-600 dark:text-gray-400 hover:bg-gray-50 dark:hover:bg-slate-800 order-3 sm:order-1"
               >
                 Cancel
               </button>
               <button
+                onClick={() => {
+                  const target = itemToDelete;
+                  setItemToDelete(null);
+                  toggleActive(target);
+                }}
+                disabled={isDeleting}
+                className="py-2.5 px-4 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold transition-all flex items-center justify-center gap-1.5 order-2"
+              >
+                <EyeOff className="w-4 h-4" />
+                Deactivate Instead
+              </button>
+              <button
                 onClick={handleDelete}
                 disabled={isDeleting}
-                className="flex-1 py-2.5 rounded-xl bg-red-600 hover:bg-red-700 disabled:opacity-50 text-white text-sm font-semibold transition-all shadow-sm shadow-red-200 dark:shadow-none"
+                className="py-2.5 px-4 rounded-xl bg-red-600 hover:bg-red-700 disabled:opacity-50 text-white text-sm font-semibold transition-all shadow-sm shadow-red-200 dark:shadow-none flex items-center justify-center gap-1.5 order-1 sm:order-3"
               >
-                {isDeleting ? "Deleting..." : "Delete"}
+                <Trash2 className="w-4 h-4" />
+                {isDeleting ? "Deleting..." : "Delete Permanently"}
               </button>
             </div>
           </div>

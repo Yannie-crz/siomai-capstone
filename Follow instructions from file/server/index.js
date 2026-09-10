@@ -895,6 +895,11 @@ function getDynamicMeta(row) {
   let rel = row.released_date || todayStr;
   let active = row.is_active !== false;
 
+  // Non-perishable operational expense supplies are archived from active product inventory
+  if (name.includes('lpg') || name.includes('engine oil') || name.includes('cooking oil') || name.includes('gas tank')) {
+    active = false;
+  }
+
   if (!mfg && !exp) {
     if (cat === 'siomai') {
       if (name.includes('shrimp') || name.includes('sharkfin')) {

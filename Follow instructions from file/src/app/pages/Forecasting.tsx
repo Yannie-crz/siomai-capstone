@@ -11,7 +11,8 @@ import {
   Bar,
   Cell,
 } from "recharts";
-import { TrendingUp, Package, AlertTriangle, Zap, Brain, MapPin, Eye, EyeOff, Compass, Award, BookOpen, Calculator } from "lucide-react";
+import { TrendingUp, Package, AlertTriangle, Zap, Brain, MapPin, Eye, EyeOff, Compass, Award, BookOpen, Calculator, ArrowRight } from "lucide-react";
+import { Link } from "react-router";
 import { useMemo, useState, useEffect } from "react";
 import { useApp } from "../context/AppContext";
 import { AccessDenied } from "../components/AccessDenied";
@@ -117,6 +118,38 @@ export function Forecasting() {
   const avgDailyRevenue = recentHistorical.length
     ? Math.round(recentHistorical.reduce((s, h) => s + h.value, 0) / recentHistorical.length)
     : 0;
+
+  // 3-Outcome Executive Demand Decision: Rolling 7-day vs previous 7-day velocity (unified with Reports)
+  const forecastMeta = useMemo(() => {
+    const curDate = new Date();
+    const last7 = Array.from({ length: 7 }).map((_, i) => {
+      const d = new Date(curDate); d.setDate(curDate.getDate() - i);
+      return agg[d.toISOString().split('T')[0]] || 0;
+    }).reduce((a, b) => a + b, 0);
+    const prev7 = Array.from({ length: 7 }).map((_, i) => {
+      const d = new Date(curDate); d.setDate(curDate.getDate() - 7 - i);
+      return agg[d.toISOString().split('T')[0]] || 0;
+    }).reduce((a, b) => a + b, 0);
+    const avgLast7 = last7 / 7;
+    const growthPct = prev7 > 0 ? ((last7 - prev7) / prev7) * 100 : 0;
+    let outcome: 'increase' | 'maintain' | 'decrease';
+    let recommendation: string;
+    let nextForecast: number;
+    if (growthPct > 5) {
+      outcome = 'increase';
+      recommendation = 'Increase by 10%';
+      nextForecast = avgLast7 * 1.1;
+    } else if (growthPct < -5) {
+      outcome = 'decrease';
+      recommendation = 'Decrease';
+      nextForecast = avgLast7 * 0.9;
+    } else {
+      outcome = 'maintain';
+      recommendation = 'Maintain';
+      nextForecast = avgLast7;
+    }
+    return { outcome, recommendation, growthPct, last7, prev7, avgLast7, nextForecast };
+  }, [agg]);
 
   const liveWeeklyForecast = useMemo(() => {
     // Simple seeded random based on date so values are stable across re-renders
@@ -463,6 +496,111 @@ export function Forecasting() {
             <p className="text-xs text-gray-400 dark:text-gray-500 mt-0.5">{c.sub}</p>
           </div>
         ))}
+      </div>
+
+      {/* 3-Outcome Executive Demand Decision Card (Unified Forecasting & Reports Takeaway) */}
+      <div className={`rounded-2xl p-5 border ${isDark ? 'bg-slate-900 border-slate-800' : 'bg-white border-gray-100'} shadow-sm space-y-4`}>
+        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+          <div className="flex items-center gap-2.5">
+            <div className="p-2 rounded-xl bg-orange-50 dark:bg-orange-950/40 text-orange-600 dark:text-orange-400">
+              <TrendingUp className="w-5 h-5" />
+            </div>
+            <div>
+              <div className="flex items-center gap-2">
+                <h3 className="font-semibold text-gray-800 dark:text-white">Executive Demand Decision</h3>
+                <span className="text-[10px] px-2 py-0.5 rounded-full font-bold uppercase bg-orange-100 dark:bg-orange-950/80 text-orange-700 dark:text-orange-300 border border-orange-200 dark:border-orange-800/40">
+                  Unified Forecast
+                </span>
+              </div>
+              <p className={`text-xs ${isDark ? 'text-gray-400' : 'text-gray-500'}`}>
+                3-Outcome operational takeaway based on rolling 14-day sales velocity
+              </p>
+            </div>
+          </div>
+          <div className="flex items-center gap-2 self-start sm:self-auto">
+            <span className={`text-xs px-2.5 py-1 rounded-full font-medium ${isDark ? 'bg-slate-800 text-gray-400' : 'bg-gray-100 text-gray-500'}`}>
+              Weekly Velocity: {forecastMeta.growthPct >= 0 ? '+' : ''}{forecastMeta.growthPct.toFixed(1)}%
+            </span>
+            <Link
+              to="/reports"
+              className={`inline-flex items-center gap-1 text-xs font-medium ${isDark ? 'text-blue-400 hover:text-blue-300' : 'text-blue-600 hover:text-blue-700'} hover:underline`}
+            >
+              <span>View in Reports</span>
+              <ArrowRight className="w-3.5 h-3.5" />
+            </Link>
+          </div>
+        </div>
+
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          {[
+            {
+              label: 'Maintain',
+              active: forecastMeta.outcome === 'maintain',
+              desc: 'Sales trend is stable. Keep current kitchen production rate and standard cart inventory dispatches.',
+              color: forecastMeta.outcome === 'maintain'
+                ? isDark ? 'border-blue-500 bg-blue-950/30' : 'border-blue-400 bg-blue-50'
+                : isDark ? 'border-slate-700 bg-slate-800' : 'border-gray-200 bg-gray-50',
+              textColor: forecastMeta.outcome === 'maintain' ? (isDark ? 'text-blue-400' : 'text-blue-600') : (isDark ? 'text-gray-500' : 'text-gray-400'),
+            },
+            {
+              label: 'Increase by 10%',
+              active: forecastMeta.outcome === 'increase',
+              desc: `Sales grew ${forecastMeta.growthPct.toFixed(1)}% vs prior week. Increase daily prep batch allocations by +10%.`,
+              color: forecastMeta.outcome === 'increase'
+                ? isDark ? 'border-green-500 bg-green-950/30' : 'border-green-400 bg-green-50'
+                : isDark ? 'border-slate-700 bg-slate-800' : 'border-gray-200 bg-gray-50',
+              textColor: forecastMeta.outcome === 'increase' ? (isDark ? 'text-green-400' : 'text-green-600') : (isDark ? 'text-gray-500' : 'text-gray-400'),
+            },
+            {
+              label: 'Decrease',
+              active: forecastMeta.outcome === 'decrease',
+              desc: `Sales dropped ${Math.abs(forecastMeta.growthPct).toFixed(1)}% vs prior week. Trim dispatch loads to avoid spoilage.`,
+              color: forecastMeta.outcome === 'decrease'
+                ? isDark ? 'border-red-500 bg-red-950/30' : 'border-red-400 bg-red-50'
+                : isDark ? 'border-slate-700 bg-slate-800' : 'border-gray-200 bg-gray-50',
+              textColor: forecastMeta.outcome === 'decrease' ? (isDark ? 'text-red-400' : 'text-red-600') : (isDark ? 'text-gray-500' : 'text-gray-400'),
+            },
+          ].map((o) => (
+            <div key={o.label} className={`rounded-xl border-2 p-4 transition-all ${o.color} ${o.active ? 'shadow-md scale-[1.01]' : 'opacity-40'}`}>
+              <div className="flex items-center gap-2 mb-2">
+                <span className={`text-sm font-semibold ${o.textColor}`}>{o.label}</span>
+                {o.active && (
+                  <span className={`ml-auto text-[10px] px-1.5 py-0.5 rounded font-bold uppercase ${isDark ? 'bg-slate-700 text-white' : 'bg-white text-gray-700 shadow-sm'}`}>
+                    Active Signal
+                  </span>
+                )}
+              </div>
+              <p className={`text-xs ${isDark ? 'text-gray-400' : 'text-gray-500'}`}>{o.desc}</p>
+            </div>
+          ))}
+        </div>
+
+        <div className={`pt-3 border-t ${isDark ? 'border-slate-800' : 'border-gray-100'} grid grid-cols-2 sm:grid-cols-5 gap-4 text-sm`}>
+          <div>
+            <p className={`text-xs ${isDark ? 'text-gray-500' : 'text-gray-400'}`}>Last 7 Days Total</p>
+            <p className={`font-semibold ${isDark ? 'text-white' : 'text-gray-800'}`}>₱{forecastMeta.last7.toLocaleString()}</p>
+          </div>
+          <div>
+            <p className={`text-xs ${isDark ? 'text-gray-500' : 'text-gray-400'}`}>Prior 7 Days Total</p>
+            <p className={`font-semibold ${isDark ? 'text-white' : 'text-gray-800'}`}>₱{forecastMeta.prev7.toLocaleString()}</p>
+          </div>
+          <div>
+            <p className={`text-xs ${isDark ? 'text-gray-500' : 'text-gray-400'}`}>Daily Rolling Avg</p>
+            <p className={`font-semibold ${isDark ? 'text-white' : 'text-gray-800'}`}>₱{Math.round(forecastMeta.avgLast7).toLocaleString()}</p>
+          </div>
+          <div>
+            <p className={`text-xs ${isDark ? 'text-gray-500' : 'text-gray-400'}`}>Next Day Projected</p>
+            <p className={`font-semibold ${forecastMeta.outcome === 'increase' ? isDark ? 'text-green-400' : 'text-green-600' : forecastMeta.outcome === 'decrease' ? isDark ? 'text-red-400' : 'text-red-600' : isDark ? 'text-blue-400' : 'text-blue-600'}`}>
+              ₱{Math.round(forecastMeta.nextForecast).toLocaleString()}
+            </p>
+          </div>
+          <div>
+            <p className={`text-xs ${isDark ? 'text-gray-500' : 'text-gray-400'}`}>Week-over-Week</p>
+            <p className={`font-semibold ${forecastMeta.growthPct >= 0 ? isDark ? 'text-green-400' : 'text-green-600' : isDark ? 'text-red-400' : 'text-red-600'}`}>
+              {forecastMeta.growthPct >= 0 ? '+' : ''}{forecastMeta.growthPct.toFixed(1)}%
+            </p>
+          </div>
+        </div>
       </div>
 
       {/* Charts */}

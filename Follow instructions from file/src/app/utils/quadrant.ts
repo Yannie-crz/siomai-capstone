@@ -78,6 +78,22 @@ export function formatQuadrantTag(key: string): string {
 }
 
 /**
+ * Format quadrant key with landmark name alongside for user clarity:
+ * e.g., "Bacolod Public Plaza (Q-R8-C4)" or "Bacolod Central (Q1605)"
+ */
+export function formatQuadrantWithLandmark(
+  key?: string | null,
+  lat?: number | null,
+  lng?: number | null,
+  customLocation?: string | null
+): string {
+  if (!key && (lat == null || lng == null) && !customLocation) return "Bacolod Central";
+  const label = resolveLocationName(customLocation, lat, lng, key);
+  const code = key ? formatQuadrantCode(key) : (lat != null && lng != null ? formatQuadrantCode(getQuadrantKey(lat, lng)) : "");
+  return code ? `${label} (${code})` : label;
+}
+
+/**
  * Calculate quadrant key from coordinates
  * Format: "Q{row:2d}{col:2d}" e.g., "Q2340" for row 23, col 40
  */
