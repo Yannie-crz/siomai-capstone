@@ -1155,8 +1155,8 @@ export function Dispatch() {
                 New Dispatch
               </Button>
             </DialogTrigger>
-            <DialogContent className="max-w-4xl w-[calc(100vw-2rem)] sm:w-full max-h-[90vh] overflow-y-auto overflow-x-hidden">
-            <DialogHeader>
+            <DialogContent className="w-[96vw] sm:w-[92vw] md:w-[88vw] lg:w-[82vw] max-w-[96vw] sm:max-w-3xl md:max-w-4xl lg:max-w-5xl max-h-[90vh] overflow-y-auto overflow-x-hidden p-3.5 sm:p-6">
+            <DialogHeader className="pr-8 sm:pr-10">
               <DialogTitle>Create New Dispatch</DialogTitle>
               <DialogDescription>
                 Load a cart with inventory items before sending out a vendor
@@ -2094,19 +2094,22 @@ export function Dispatch() {
 
       {/* Shift Closing Review & Financial Reconciliation Modal (TC-0036, TC-0037, TC-0038) */}
       <Dialog open={showReviewModal} onOpenChange={setShowReviewModal}>
-        <DialogContent className="max-w-4xl w-[calc(100vw-1.5rem)] sm:w-full max-h-[92vh] overflow-y-auto p-3.5 sm:p-6" data-testid="shift-closing-review-modal">
-          <DialogHeader className="space-y-1.5 text-left">
+        <DialogContent
+          className="w-[96vw] sm:w-[92vw] md:w-[90vw] lg:w-[85vw] xl:w-[80vw] max-w-[96vw] sm:max-w-4xl md:max-w-5xl lg:max-w-6xl max-h-[92vh] overflow-y-auto overflow-x-hidden p-3 sm:p-6"
+          data-testid="shift-closing-review-modal"
+        >
+          <DialogHeader className="space-y-1.5 text-left pr-8 sm:pr-10">
             <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5">
-              <div>
+              <div className="min-w-0 flex-1">
                 <DialogTitle className="text-base sm:text-lg font-bold text-gray-900 dark:text-white flex items-center gap-2">
                   <ClipboardCheck className="h-5 w-5 text-blue-600 dark:text-blue-400 shrink-0" />
-                  <span>Admin Shift Closing Review & Reconciliation</span>
+                  <span className="truncate sm:whitespace-normal">Admin Shift Closing Review & Reconciliation</span>
                 </DialogTitle>
                 <DialogDescription className="text-xs text-gray-500 dark:text-gray-400 mt-0.5">
                   Inspect dispatched counts, physical returns, sales revenue, and net shift gross profit before final closing.
                 </DialogDescription>
               </div>
-              <div className="flex flex-wrap items-center justify-between sm:justify-end gap-2 pt-1 sm:pt-0">
+              <div className="flex flex-wrap items-center justify-between sm:justify-end gap-2 pt-1 sm:pt-0 shrink-0">
                 <div className="flex items-center gap-1 p-1 bg-gray-100 dark:bg-slate-800 rounded-lg text-xs">
                   <button
                     type="button"
@@ -2144,19 +2147,19 @@ export function Dispatch() {
             <div className="space-y-4 my-2">
               {/* Dispatch Metadata Card */}
               <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs bg-gray-50 dark:bg-slate-900 p-2.5 sm:p-3 rounded-xl border border-gray-100 dark:border-slate-800">
-                <div>
+                <div className="min-w-0">
                   <p className="text-[11px] text-gray-400 dark:text-gray-500">Dispatch ID</p>
                   <p className="font-semibold text-gray-800 dark:text-gray-200">#{selectedReviewDispatch.id}</p>
                 </div>
-                <div>
+                <div className="min-w-0">
                   <p className="text-[11px] text-gray-400 dark:text-gray-500">Vendor</p>
-                  <p className="font-semibold text-gray-800 dark:text-gray-200 truncate">{selectedReviewDispatch.vendorName}</p>
+                  <p className="font-semibold text-gray-800 dark:text-gray-200 truncate" title={selectedReviewDispatch.vendorName}>{selectedReviewDispatch.vendorName}</p>
                 </div>
-                <div>
+                <div className="min-w-0">
                   <p className="text-[11px] text-gray-400 dark:text-gray-500">Cart Unit</p>
-                  <p className="font-semibold text-gray-800 dark:text-gray-200 truncate">{selectedReviewDispatch.cartName || '—'}</p>
+                  <p className="font-semibold text-gray-800 dark:text-gray-200 truncate" title={selectedReviewDispatch.cartName || '—'}>{selectedReviewDispatch.cartName || '—'}</p>
                 </div>
-                <div>
+                <div className="min-w-0">
                   <p className="text-[11px] text-gray-400 dark:text-gray-500">Date & Shift</p>
                   <p className="font-semibold text-gray-800 dark:text-gray-200 truncate">
                     {new Date(selectedReviewDispatch.dispatchDate).toLocaleDateString()}
@@ -2173,29 +2176,29 @@ export function Dispatch() {
                   </h4>
                   <span className="text-[10px] sm:text-[11px] text-muted-foreground">Formula: Sales − Expenses − Food Costs</span>
                 </div>
-                <div className="grid grid-cols-2 lg:grid-cols-4 gap-2 sm:gap-3">
-                  <div className="rounded-xl border border-gray-100 dark:border-slate-800 bg-white dark:bg-slate-900 p-2.5 sm:p-3.5 shadow-xs">
+                <div className="grid grid-cols-2 md:grid-cols-4 gap-2 sm:gap-3">
+                  <div className="min-w-0 rounded-xl border border-gray-100 dark:border-slate-800 bg-white dark:bg-slate-900 p-2.5 sm:p-3.5 shadow-xs flex flex-col justify-between">
                     <p className="text-[11px] sm:text-xs text-gray-500 dark:text-gray-400 font-medium">Gross Sales</p>
                     <p className="text-base sm:text-lg font-bold text-gray-900 dark:text-white mt-0.5 sm:mt-1 truncate">
                       ₱{reviewMetrics.grossSales.toLocaleString()}
                     </p>
-                    <p className="text-[10px] text-muted-foreground mt-0.5">{reviewMetrics.totalSold} items sold</p>
+                    <p className="text-[10px] text-muted-foreground mt-0.5 truncate">{reviewMetrics.totalSold} items sold</p>
                   </div>
-                  <div className="rounded-xl border border-gray-100 dark:border-slate-800 bg-white dark:bg-slate-900 p-2.5 sm:p-3.5 shadow-xs">
+                  <div className="min-w-0 rounded-xl border border-gray-100 dark:border-slate-800 bg-white dark:bg-slate-900 p-2.5 sm:p-3.5 shadow-xs flex flex-col justify-between">
                     <p className="text-[11px] sm:text-xs text-gray-500 dark:text-gray-400 font-medium">Shift Expenses</p>
                     <p className="text-base sm:text-lg font-bold text-amber-600 dark:text-amber-400 mt-0.5 sm:mt-1 truncate">
                       ₱{reviewMetrics.shiftExpenses.toLocaleString()}
                     </p>
                     <p className="text-[10px] text-muted-foreground mt-0.5 truncate">Operating deductions</p>
                   </div>
-                  <div className="rounded-xl border border-gray-100 dark:border-slate-800 bg-white dark:bg-slate-900 p-2.5 sm:p-3.5 shadow-xs">
+                  <div className="min-w-0 rounded-xl border border-gray-100 dark:border-slate-800 bg-white dark:bg-slate-900 p-2.5 sm:p-3.5 shadow-xs flex flex-col justify-between">
                     <p className="text-[11px] sm:text-xs text-gray-500 dark:text-gray-400 font-medium">Food Costs (COGS)</p>
                     <p className="text-base sm:text-lg font-bold text-blue-600 dark:text-blue-400 mt-0.5 sm:mt-1 truncate">
                       ₱{reviewMetrics.foodCosts.toLocaleString()}
                     </p>
                     <p className="text-[10px] text-muted-foreground mt-0.5 truncate">Cost of sold inventory</p>
                   </div>
-                  <div className="rounded-xl border border-emerald-200 dark:border-emerald-900/40 bg-emerald-50/50 dark:bg-emerald-950/20 p-2.5 sm:p-3.5 shadow-xs">
+                  <div className="min-w-0 rounded-xl border border-emerald-200 dark:border-emerald-900/40 bg-emerald-50/50 dark:bg-emerald-950/20 p-2.5 sm:p-3.5 shadow-xs flex flex-col justify-between">
                     <div className="flex items-center justify-between gap-1">
                       <p className="text-[11px] sm:text-xs text-emerald-800 dark:text-emerald-300 font-medium">Net Gross Profit</p>
                       <span className="px-1.5 py-0.5 rounded text-[9px] sm:text-[10px] font-bold bg-emerald-100 text-emerald-800 dark:bg-emerald-900 dark:text-emerald-200 shrink-0">
@@ -2310,8 +2313,8 @@ export function Dispatch() {
                 </div>
 
                 {/* Desktop & Tablet Table (>= sm) */}
-                <div className="hidden sm:block rounded-xl border border-gray-100 dark:border-slate-800 overflow-x-auto min-w-full">
-                  <Table className="min-w-[620px]">
+                <div className="hidden sm:block rounded-xl border border-gray-100 dark:border-slate-800 overflow-x-auto w-full">
+                  <Table className="w-full min-w-[620px]">
                     <TableHeader>
                       <TableRow className="bg-gray-50 dark:bg-slate-900">
                         <TableHead className="font-semibold text-gray-700 dark:text-gray-300">Item</TableHead>
