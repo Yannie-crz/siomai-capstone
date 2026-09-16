@@ -48,6 +48,7 @@ const ROUTE_CACHE_MAX = Number(process.env.ROUTE_CACHE_MAX || 1000);
 
 // In-memory fallback cache (per-process)
 const routeCache = new Map(); // key -> { expires: number, data: any }
+const passwordResetRequests = new Map(); // userId -> { id, userId, userName, userEmail, phone, requestedAt, status }
 
 // Redis client (optional). If REDIS_URL is provided, we'll attempt to connect and use Redis as the
 // shared cache. If Redis is not available, we silently fall back to in-memory cache.
@@ -471,6 +472,111 @@ app.put('/api/users/:id/password', requireAuth, async (req, res) => {
     if (updateErr) throw updateErr;
     
     res.json({ success: true });
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
+// Vendor forgot password request (public endpoint)
+app.post('/api/password-reset-request', async (req, res) => {
+  const { email } = req.body;
+  if (!email || typeof email !== 'string') {
+    return res.status(400).json({ error: 'Email is required' });
+  }
+
+  try {
+    const cleanEmail = email.trim().toLowerCase();
+    const { data: user, error } = await supabase
+      .from('users')
+      .select('id, name, email, role, phone')
+      .eq('email', cleanEmail)
+      .single();
+
+    if (error || !user) {
+      return res.status(404).json({ error: 'No account found with this email address.' });
+    }
+
+    if (user.role !== 'vendor') {
+      return res.status(400).json({ error: 'Only cart vendor accounts can request password resets from administrator.' });
+    }
+
+    const reqItem = {
+      id: `pwd-req-${user.id}`,
+      userId: user.id,
+      userName: user.name,
+      userEmail: user.email,
+      phone: user.phone || '',
+      requestedAt: new Date().toISOString(),
+      status: 'pending',
+    };
+
+    passwordResetRequests.set(user.id, reqItem);
+
+    // Emit real-time notification to all connected admins
+    io.emit('password_reset_request', reqItem);
+    io.emit('notification', {
+      id: reqItem.id,
+      type: 'warning',
+      text: `${user.name} has requested to update forgotten password.`,
+      time: reqItem.requestedAt,
+      action: 'reset_password',
+      targetUserId: user.id,
+    });
+
+    console.log(`[password-reset] Request created for ${user.name} (${user.email})`);
+    res.json({
+      success: true,
+      userName: user.name,
+      message: `Password reset request submitted for ${user.name}. The administrator has been notified.`,
+    });
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
+// Get pending password reset requests (Admin only)
+app.get('/api/password-reset-requests', requireAuth, async (req, res) => {
+  if (req.user.role !== 'admin') return res.status(403).json({ error: 'Admin only' });
+  const list = Array.from(passwordResetRequests.values()).filter(r => r.status === 'pending');
+  res.json(list);
+});
+
+// Admin reset vendor password (Admin only)
+app.put('/api/users/:id/admin-reset-password', requireAuth, async (req, res) => {
+  if (req.user.role !== 'admin') return res.status(403).json({ error: 'Admin only' });
+  const id = parseInt(req.params.id);
+  const { newPassword } = req.body;
+
+  if (!newPassword || typeof newPassword !== 'string' || newPassword.length < 6) {
+    return res.status(400).json({ error: 'New password must be at least 6 characters' });
+  }
+
+  try {
+    const { data: user, error: fetchErr } = await supabase
+      .from('users')
+      .select('id, name, email, role')
+      .eq('id', id)
+      .single();
+
+    if (fetchErr || !user) return res.status(404).json({ error: 'User not found' });
+
+    const hashed = await bcrypt.hash(newPassword, 10);
+    const { error: updateErr } = await supabase
+      .from('users')
+      .update({ password: hashed })
+      .eq('id', id);
+
+    if (updateErr) throw updateErr;
+
+    // Clear active password reset request
+    passwordResetRequests.delete(id);
+    io.emit('password_reset_resolved', { userId: id });
+
+    console.log(`[admin-reset-password] Admin ${req.user.name} updated password for user ${user.name} (${user.email})`);
+    res.json({
+      success: true,
+      message: `Password for ${user.name} successfully updated.`,
+    });
   } catch (err) {
     res.status(500).json({ error: err.message });
   }

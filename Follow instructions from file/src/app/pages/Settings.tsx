@@ -1,11 +1,11 @@
 import { useState, useEffect } from "react";
-import { User, Bell, Shield, Store, Save, Eye, EyeOff, Lock, Moon, Sun, UserPlus, Trash2, RotateCcw, Plus } from "lucide-react";
+import { User, Bell, Shield, Store, Save, Eye, EyeOff, Lock, Moon, Sun, UserPlus, Trash2, RotateCcw, Plus, KeyRound, CheckCircle, Loader2, AlertCircle } from "lucide-react";
 import { useApp } from "../context/AppContext";
 
 const API_BASE = import.meta.env.VITE_API_BASE || 'http://localhost:4000';
 
 export function Settings() {
-  const { currentUser, isAdmin, isVendor, updateUserProfile } = useApp();
+  const { currentUser, isAdmin, isVendor, updateUserProfile, passwordResetRequests, refreshPasswordResetRequests } = useApp();
   const [activeTab, setActiveTab] = useState("profile");
   const [saved, setSaved] = useState(false);
   const [saveError, setSaveError] = useState("");
@@ -16,6 +16,50 @@ export function Settings() {
   const [deletingVendorId, setDeletingVendorId] = useState<number | null>(null);
   const [lastDeletedVendor, setLastDeletedVendor] = useState<any | null>(null);
   const [isUndoingVendor, setIsUndoingVendor] = useState(false);
+
+  // Admin vendor password reset state
+  const [resetModalOpen, setResetModalOpen] = useState(false);
+  const [selectedVendorToReset, setSelectedVendorToReset] = useState<any | null>(null);
+  const [vendorNewPassword, setVendorNewPassword] = useState("vendor123");
+  const [showVendorNewPassword, setShowVendorNewPassword] = useState(false);
+  const [resetLoading, setResetLoading] = useState(false);
+  const [resetSuccess, setResetSuccess] = useState("");
+  const [resetError, setResetError] = useState("");
+
+  const handleAdminResetPassword = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!selectedVendorToReset) return;
+    if (vendorNewPassword.length < 6) {
+      setResetError("Password must be at least 6 characters");
+      return;
+    }
+    setResetLoading(true);
+    setResetError("");
+    setResetSuccess("");
+    try {
+      const res = await fetch(`${API_BASE}/api/users/${selectedVendorToReset.id}/admin-reset-password`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ newPassword: vendorNewPassword }),
+        credentials: 'include',
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        setResetError(data.error || "Failed to update password");
+      } else {
+        setResetSuccess(`Password for ${selectedVendorToReset.name} updated to "${vendorNewPassword}"!`);
+        refreshPasswordResetRequests?.();
+        setTimeout(() => {
+          setResetModalOpen(false);
+          setResetSuccess("");
+        }, 1800);
+      }
+    } catch (err) {
+      setResetError("Network error. Please try again.");
+    } finally {
+      setResetLoading(false);
+    }
+  };
 
   useEffect(() => {
     const darkMode = localStorage.getItem('darkMode') === 'true';
@@ -690,31 +734,63 @@ export function Settings() {
                   <p className={`text-sm ${isDark ? 'text-gray-500' : 'text-gray-400'}`}>No vendor accounts yet</p>
                 ) : (
                   <div className="space-y-2 max-h-96 overflow-y-auto">
-                    {vendorAccounts.map((vendor: any) => (
-                      <div key={vendor.id} className={`flex items-center justify-between p-3 ${isDark ? 'bg-slate-800 border-slate-800' : 'bg-gray-50 border-gray-100'} rounded-xl border`}>
-                        <div className="flex items-center gap-3">
-                          <div className={`w-8 h-8 ${isDark ? 'bg-orange-900' : 'bg-orange-100'} rounded-lg flex items-center justify-center`}>
-                            <span className={`text-xs font-bold ${isDark ? 'text-orange-300' : 'text-orange-600'}`}>{vendor.initials}</span>
+                    {vendorAccounts.map((vendor: any) => {
+                      const hasResetRequest = passwordResetRequests?.some((r: any) => Number(r.userId) === Number(vendor.id));
+                      return (
+                        <div key={vendor.id} className={`flex items-center justify-between p-3 ${hasResetRequest ? (isDark ? 'bg-amber-950/30 border-amber-800' : 'bg-amber-50/70 border-amber-200') : isDark ? 'bg-slate-800 border-slate-800' : 'bg-gray-50 border-gray-100'} rounded-xl border transition-all`}>
+                          <div className="flex items-center gap-3 min-w-0">
+                            <div className={`w-8 h-8 ${isDark ? 'bg-orange-900' : 'bg-orange-100'} rounded-lg flex items-center justify-center shrink-0`}>
+                              <span className={`text-xs font-bold ${isDark ? 'text-orange-300' : 'text-orange-600'}`}>{vendor.initials}</span>
+                            </div>
+                            <div className="min-w-0">
+                              <div className="flex items-center gap-2 flex-wrap">
+                                <p className={`text-sm font-medium ${isDark ? 'text-white' : 'text-gray-800'}`}>{vendor.name}</p>
+                                {hasResetRequest && (
+                                  <span className="text-[10px] px-2 py-0.5 bg-amber-100 dark:bg-amber-900/80 text-amber-800 dark:text-amber-200 border border-amber-300 dark:border-amber-700 rounded-full font-bold animate-pulse flex items-center gap-1">
+                                    <Lock className="w-2.5 h-2.5 text-amber-600 dark:text-amber-400" /> Reset Requested
+                                  </span>
+                                )}
+                              </div>
+                              <p className={`text-xs ${isDark ? 'text-gray-400' : 'text-gray-500'} truncate`}>{vendor.email}</p>
+                              {vendor.phone && <p className={`text-xs ${isDark ? 'text-gray-500' : 'text-gray-400'}`}>{vendor.phone}</p>}
+                            </div>
                           </div>
-                          <div>
-                            <p className={`text-sm font-medium ${isDark ? 'text-white' : 'text-gray-800'}`}>{vendor.name}</p>
-                            <p className={`text-xs ${isDark ? 'text-gray-400' : 'text-gray-500'}`}>{vendor.email}</p>
-                            {vendor.phone && <p className={`text-xs ${isDark ? 'text-gray-500' : 'text-gray-400'}`}>{vendor.phone}</p>}
+                          <div className="flex items-center gap-2 shrink-0 ml-2">
+                            <span className={`text-xs px-2 py-1 ${isDark ? 'bg-orange-900 text-orange-300' : 'bg-orange-50 text-orange-600'} rounded-full font-medium hidden sm:inline`}>Vendor</span>
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setSelectedVendorToReset(vendor);
+                                setVendorNewPassword("vendor123");
+                                setResetError("");
+                                setResetSuccess("");
+                                setResetModalOpen(true);
+                              }}
+                              className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-semibold rounded-lg border transition-colors ${
+                                hasResetRequest
+                                  ? 'bg-amber-500 hover:bg-amber-600 text-white border-amber-600 shadow-sm'
+                                  : isDark
+                                    ? 'border-slate-700 text-orange-400 hover:bg-slate-700'
+                                    : 'border-orange-200 text-orange-600 hover:bg-orange-50'
+                              }`}
+                              title="Reset vendor account password"
+                            >
+                              <KeyRound className="w-3.5 h-3.5" />
+                              <span className="hidden sm:inline">Reset Password</span>
+                              <span className="sm:hidden">Reset</span>
+                            </button>
+                            <button
+                              onClick={() => handleDeleteVendor(vendor)}
+                              disabled={deletingVendorId === vendor.id}
+                              className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-medium rounded-lg ${isDark ? 'border-red-700 text-red-400 hover:bg-red-900' : 'border-red-200 text-red-600 hover:bg-red-50'} border disabled:opacity-60 disabled:cursor-not-allowed`}
+                            >
+                              <Trash2 className="w-3.5 h-3.5" />
+                              <span className="hidden sm:inline">{deletingVendorId === vendor.id ? 'Deleting...' : 'Delete'}</span>
+                            </button>
                           </div>
                         </div>
-                        <div className="flex items-center gap-2">
-                          <span className={`text-xs px-2 py-1 ${isDark ? 'bg-orange-900 text-orange-300' : 'bg-orange-50 text-orange-600'} rounded-full font-medium`}>Vendor</span>
-                          <button
-                            onClick={() => handleDeleteVendor(vendor)}
-                            disabled={deletingVendorId === vendor.id}
-                            className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-medium rounded-lg ${isDark ? 'border-red-700 text-red-400 hover:bg-red-900' : 'border-red-200 text-red-600 hover:bg-red-50'} border disabled:opacity-60 disabled:cursor-not-allowed`}
-                          >
-                            <Trash2 className="w-3.5 h-3.5" />
-                            {deletingVendorId === vendor.id ? 'Deleting...' : 'Delete'}
-                          </button>
-                        </div>
-                      </div>
-                    ))}
+                      );
+                    })}
                   </div>
                 )}
               </div>
@@ -944,6 +1020,126 @@ export function Settings() {
           )}
         </div>
       </div>
+
+      {/* Admin Reset Vendor Password Modal */}
+      {resetModalOpen && selectedVendorToReset && (
+        <div className="fixed inset-0 z-[10000] flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm animate-in fade-in">
+          <div className={`w-full max-w-md ${isDark ? 'bg-slate-900 border-slate-800 text-white' : 'bg-white border-gray-100 text-gray-800'} rounded-3xl p-6 border shadow-2xl relative`}>
+            <div className="flex items-center justify-between pb-4 border-b border-gray-100 dark:border-slate-800 mb-4">
+              <div className="flex items-center gap-3">
+                <div className="w-10 h-10 rounded-xl bg-orange-100 dark:bg-orange-950 flex items-center justify-center text-orange-600 dark:text-orange-400">
+                  <KeyRound className="w-5 h-5" />
+                </div>
+                <div>
+                  <h3 className="font-bold text-base">Reset Vendor Password</h3>
+                  <p className="text-xs text-gray-400">Set a new login password for this vendor</p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setResetModalOpen(false)}
+                className="p-1 rounded-lg text-gray-400 hover:text-gray-600 dark:hover:text-gray-200"
+              >
+                ✕
+              </button>
+            </div>
+
+            {/* Vendor Profile Info Card */}
+            <div className={`p-3.5 rounded-2xl ${isDark ? 'bg-slate-800 border-slate-700' : 'bg-gray-50 border-gray-100'} border mb-4 flex items-center gap-3`}>
+              <div className={`w-10 h-10 ${isDark ? 'bg-orange-900' : 'bg-orange-100'} rounded-xl flex items-center justify-center font-bold ${isDark ? 'text-orange-300' : 'text-orange-600'}`}>
+                {selectedVendorToReset.initials || "V"}
+              </div>
+              <div className="min-w-0 flex-1">
+                <p className="text-sm font-semibold truncate">{selectedVendorToReset.name}</p>
+                <p className="text-xs text-gray-400 truncate">{selectedVendorToReset.email}</p>
+              </div>
+              <span className="text-xs px-2 py-0.5 bg-orange-100 dark:bg-orange-900 text-orange-700 dark:text-orange-200 rounded-full font-medium">
+                Vendor
+              </span>
+            </div>
+
+            {passwordResetRequests?.some((r: any) => Number(r.userId) === Number(selectedVendorToReset.id)) && (
+              <div className="mb-4 p-3 rounded-xl bg-amber-50 dark:bg-amber-950/80 border border-amber-200 dark:border-amber-800 text-amber-800 dark:text-amber-200 text-xs flex items-center gap-2">
+                <Lock className="w-4 h-4 text-amber-600 shrink-0" />
+                <span>This vendor requested a forgotten password update. Updating will resolve the pending alert.</span>
+              </div>
+            )}
+
+            {resetSuccess && (
+              <div className="mb-4 p-3.5 rounded-xl bg-green-50 dark:bg-green-950 border border-green-200 dark:border-green-800 text-green-800 dark:text-green-200 text-xs flex items-center gap-2 font-medium">
+                <CheckCircle className="w-4 h-4 text-green-600 shrink-0" />
+                <span>{resetSuccess}</span>
+              </div>
+            )}
+
+            {resetError && (
+              <div className="mb-4 p-3 rounded-xl bg-red-50 dark:bg-red-950 border border-red-200 dark:border-red-900 text-red-600 dark:text-red-300 text-xs flex items-center gap-2">
+                <AlertCircle className="w-4 h-4 text-red-500 shrink-0" />
+                <span>{resetError}</span>
+              </div>
+            )}
+
+            <form onSubmit={handleAdminResetPassword} className="space-y-4">
+              <div>
+                <div className="flex items-center justify-between mb-1">
+                  <label className="text-xs font-semibold text-gray-600 dark:text-gray-300">
+                    New Password
+                  </label>
+                  <button
+                    type="button"
+                    onClick={() => setVendorNewPassword("vendor123")}
+                    className="text-[11px] text-orange-500 hover:text-orange-600 font-medium"
+                  >
+                    Use default: vendor123
+                  </button>
+                </div>
+                <div className="relative">
+                  <input
+                    type={showVendorNewPassword ? "text" : "password"}
+                    value={vendorNewPassword}
+                    onChange={(e) => setVendorNewPassword(e.target.value)}
+                    placeholder="Enter new password (min 6 chars)"
+                    className="w-full pl-3 pr-10 py-2.5 rounded-xl border border-gray-200 dark:border-slate-700 bg-gray-50 dark:bg-slate-800 text-sm focus:outline-none focus:ring-2 focus:ring-orange-500"
+                    required
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowVendorNewPassword(!showVendorNewPassword)}
+                    className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600 dark:hover:text-gray-200"
+                  >
+                    {showVendorNewPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                  </button>
+                </div>
+                <p className="text-[11px] text-gray-400 mt-1">Minimum 6 characters. Provide this new password to the vendor.</p>
+              </div>
+
+              <div className="flex gap-2 pt-2">
+                <button
+                  type="button"
+                  onClick={() => setResetModalOpen(false)}
+                  className="flex-1 py-2.5 border border-gray-200 dark:border-slate-700 rounded-xl text-sm font-medium text-gray-600 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-slate-800"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  disabled={resetLoading || vendorNewPassword.length < 6}
+                  className="flex-1 py-2.5 bg-orange-600 hover:bg-orange-700 disabled:opacity-60 text-white rounded-xl text-sm font-medium shadow-md transition-colors flex items-center justify-center gap-2"
+                >
+                  {resetLoading ? (
+                    <>
+                      <Loader2 className="w-4 h-4 animate-spin" />
+                      Saving...
+                    </>
+                  ) : (
+                    "Save Password"
+                  )}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

@@ -265,7 +265,16 @@ export function Layout() {
                 </div>
                 <div className="max-h-72 overflow-y-auto">
                   {notifications.map((n) => (
-                    <div key={n.id} className="px-4 py-3 hover:bg-gray-50 dark:hover:bg-slate-800 border-b border-gray-50 dark:border-slate-800 last:border-0 cursor-pointer">
+                    <div
+                      key={n.id}
+                      onClick={() => {
+                        setNotifOpen(false);
+                        if (n.text && n.text.includes("requested to update forgotten password")) {
+                          navigate("/settings");
+                        }
+                      }}
+                      className="px-4 py-3 hover:bg-gray-50 dark:hover:bg-slate-800 border-b border-gray-50 dark:border-slate-800 last:border-0 cursor-pointer"
+                    >
                       <div className="flex gap-3 items-start">
                         <div className={`mt-1 w-2 h-2 rounded-full flex-shrink-0 ${
                           n.type === "danger" ? "bg-red-500 dark:bg-red-600" :

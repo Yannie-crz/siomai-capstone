@@ -166,6 +166,8 @@ type AppContextType = {
   notifications: Array<{ id: string; type: string; text: string; time?: string; readAt?: string }>;
   addNotification: (n: { id: string; type: string; text: string }) => void;
   markAllNotificationsRead: () => void;
+  passwordResetRequests: Array<{ id: string; userId: number; userName: string; userEmail: string; phone?: string; requestedAt: string; status: string }>;
+  refreshPasswordResetRequests: () => void;
 };
 
 const AppContext = createContext<AppContextType | null>(null);
@@ -197,6 +199,21 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const [locationHistory, setLocationHistory] = useState<LocationRecord[]>([]);
   const [carts, setCarts] = useState<any[]>([]);
   const [notifications, setNotifications] = useState<Array<{ id: string; type: string; text: string; time?: string; readAt?: string }>>([]);
+  const [passwordResetRequests, setPasswordResetRequests] = useState<any[]>([]);
+
+  const refreshPasswordResetRequests = () => {
+    if (currentUser?.role === 'admin') {
+      fetch(`${API_BASE}/api/password-reset-requests`, { credentials: 'include' })
+        .then((r) => r.ok ? r.json() : [])
+        .then((data) => {
+          if (Array.isArray(data)) {
+            setPasswordResetRequests(data);
+          }
+        })
+        .catch(() => {});
+    }
+  };
+
   // Track recently updated location IDs to avoid duplicate updates from socket
   const recentLocationUpdates = useRef<Set<string>>(new Set());
   const locationUpdateTimeoutRef = useRef<NodeJS.Timeout | null>(null);
@@ -488,8 +505,38 @@ export function AppProvider({ children }: { children: ReactNode }) {
       addNotification({ id: `exp-deleted-${id}`, type: 'expenses', text: `Expense removed (id:${id})` });
     });
 
-    // suppliers
+    // Password reset request alerts (admin only)
+    socket.on('password_reset_request', (req) => {
+      if (currentUser?.role === 'admin') {
+        setPasswordResetRequests((prev) => {
+          const filtered = prev.filter((r) => r.userId !== req.userId);
+          return [req, ...filtered];
+        });
+        addNotification({
+          id: req.id,
+          type: 'warning',
+          text: `${req.userName} has requested to update forgotten password.`,
+          time: req.requestedAt,
+        });
+      }
+    });
 
+    socket.on('password_reset_resolved', ({ userId }) => {
+      if (currentUser?.role === 'admin') {
+        setPasswordResetRequests((prev) => prev.filter((r) => r.userId !== userId));
+      }
+    });
+
+    socket.on('notification', (notif) => {
+      if (notif && notif.text && currentUser?.role === 'admin') {
+        addNotification({
+          id: notif.id || `notif-${Date.now()}`,
+          type: notif.type || 'warning',
+          text: notif.text,
+          time: notif.time || new Date().toISOString(),
+        });
+      }
+    });
 
     return () => {
       socket.disconnect();
@@ -918,6 +965,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
         carts,
         todaySales, todayExpenses, todayTransactions, lowStockItems, activeLocation,
         notifications, addNotification, markAllNotificationsRead,
+        passwordResetRequests, refreshPasswordResetRequests,
       }}
     >
       {children}
