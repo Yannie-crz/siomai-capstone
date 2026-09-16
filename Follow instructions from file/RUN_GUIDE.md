@@ -122,3 +122,35 @@ Both must be running for the app to work fully.
 - ✅ Can you access http://localhost:5173 (or 5174) in browser?
 
 If yes to all → **You're good to go!**
+
+---
+
+## Production Deployment (Live Cloud VPS)
+
+The system is deployed in production on a dedicated Hostinger KVM VPS:
+
+* **Official Domain:** [https://bcdsiomai.tech](https://bcdsiomai.tech)
+* **Server IP:** `187.53.141.179`
+* **Operating System:** Ubuntu 22.04 LTS
+* **Web Server & Reverse Proxy:** Nginx with Let's Encrypt SSL/TLS
+* **Backend Process Manager:** PM2 (running 24/7 as a systemd daemon on port 4000)
+* **Real-time WebSockets:** Proxied through Nginx via `/socket.io/`
+
+### Useful Production Management Commands (on the VPS)
+
+```bash
+# Check backend server status
+pm2 status
+
+# View live backend logs
+pm2 logs siomai-backend
+
+# Restart backend after code updates
+pm2 restart siomai-backend
+
+# Check Nginx web server status
+systemctl status nginx
+
+# Re-check SSL certificate status
+certbot certificates
+```

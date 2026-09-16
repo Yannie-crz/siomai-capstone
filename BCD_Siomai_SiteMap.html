@@ -1,0 +1,338 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>BCD Siomai - System Hierarchical Site Map</title>
+  <style>
+    body {
+      font-family: 'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, sans-serif;
+      background: #f8f9fa;
+      margin: 0;
+      padding: 30px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+    .container {
+      max-width: 1320px;
+      width: 100%;
+      background: #ffffff;
+      padding: 24px;
+      border-radius: 12px;
+      box-shadow: 0 4px 20px rgba(0,0,0,0.08);
+      border: 1px solid #e0e0e0;
+    }
+    .header-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 20px;
+      border-bottom: 1px solid #edf2f7;
+      padding-bottom: 15px;
+    }
+    h1 {
+      margin: 0;
+      font-size: 24px;
+      color: #1a202c;
+    }
+    .subtitle {
+      color: #718096;
+      font-size: 14px;
+      margin-top: 4px;
+    }
+    .btn {
+      background: #1e8e3e;
+      color: white;
+      border: none;
+      padding: 10px 18px;
+      border-radius: 6px;
+      font-weight: 600;
+      cursor: pointer;
+      font-size: 14px;
+      text-decoration: none;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .btn:hover {
+      background: #167030;
+    }
+    .svg-wrapper {
+      width: 100%;
+      overflow-x: auto;
+      text-align: center;
+      padding: 10px 0;
+    }
+    .legend {
+      display: flex;
+      gap: 24px;
+      justify-content: center;
+      margin-top: 25px;
+      padding-top: 20px;
+      border-top: 1px solid #edf2f7;
+      font-size: 13px;
+      flex-wrap: wrap;
+    }
+    .legend-item {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .legend-color {
+      width: 14px;
+      height: 14px;
+      border-radius: 3px;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="header-bar">
+      <div>
+        <h1>BCD Siomai — System Hierarchical Site Map</h1>
+        <div class="subtitle">Architecture and screen hierarchy designed for Pre-Oral Defense &amp; Thesis Documentation</div>
+      </div>
+      <div>
+        <button class="btn" onclick="window.print()">🖨️ Print / Save as PDF</button>
+      </div>
+    </div>
+    
+    <div class="svg-wrapper">
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 760" width="100%" height="100%" style="background:#ffffff; font-family:'Segoe UI', Arial, sans-serif;">
+  <defs>
+    <filter id="shadow" x="-5%" y="-5%" width="115%" height="115%" filterUnits="userSpaceOnUse">
+      <feDropShadow dx="0" dy="3" stdDeviation="4" flood-color="#000000" flood-opacity="0.08"/>
+    </filter>
+  </defs>
+
+  <style>
+    .root-box { fill: #1e8e3e; rx: 8px; filter: url(#shadow); }
+    .root-text { fill: #ffffff; font-size: 20px; font-weight: bold; text-anchor: middle; }
+    
+    .col-header-1 { fill: #f9ab00; rx: 6px; filter: url(#shadow); }
+    .col-header-2 { fill: #e37400; rx: 6px; filter: url(#shadow); }
+    .col-header-3 { fill: #ea4335; rx: 6px; filter: url(#shadow); }
+    .col-header-4 { fill: #1a73e8; rx: 6px; filter: url(#shadow); }
+    .header-text { fill: #ffffff; font-size: 16px; font-weight: 700; text-anchor: middle; }
+    
+    .leaf-box { fill: #ffffff; rx: 5px; filter: url(#shadow); }
+    .leaf-text { font-size: 13px; font-weight: 500; fill: #202124; }
+    
+    .subgroup-text { font-size: 13px; font-weight: 700; fill: #e37400; }
+    
+    .tree-line { fill: none; stroke-linecap: round; stroke-linejoin: round; }
+  </style>
+
+  <!-- Title & Subtitle -->
+  <text x="640" y="35" font-size="14" font-weight="600" fill="#5f6368" text-anchor="middle" letter-spacing="1.5">BCD SIOMAI PLATFORM ARCHITECTURE</text>
+  <text x="640" y="58" font-size="22" font-weight="bold" fill="#202124" text-anchor="middle">System Hierarchical Site Map</text>
+
+  <!-- ROOT NODE: Homepage / Login -->
+  <g transform="translate(520, 85)">
+    <rect width="240" height="52" class="root-box"/>
+    <text x="120" y="33" class="root-text">System Homepage</text>
+  </g>
+
+  <!-- MAIN DISTRIBUTION BUS (Colors match columns) -->
+  <!-- Center drop from root -->
+  <path d="M 640 137 L 640 165" stroke="#1e8e3e" stroke-width="3" fill="none"/>
+
+  <!-- Horizontal Bus -->
+  <!-- Yellow branch to col 1 -->
+  <path d="M 640 165 L 180 165 L 180 195" stroke="#f9ab00" stroke-width="3" class="tree-line"/>
+  <!-- Orange branch to col 2 -->
+  <path d="M 640 165 L 480 165 L 480 195" stroke="#e37400" stroke-width="3" class="tree-line"/>
+  <!-- Red branch to col 3 -->
+  <path d="M 640 165 L 780 165 L 780 195" stroke="#ea4335" stroke-width="3" class="tree-line"/>
+  <!-- Blue branch to col 4 -->
+  <path d="M 640 165 L 1080 165 L 1080 195" stroke="#1a73e8" stroke-width="3" class="tree-line"/>
+
+  <!-- ====================================================================== -->
+  <!-- COLUMN 1: Yellow / Gold -> Executive Dashboard & Analytics -->
+  <!-- ====================================================================== -->
+  <g transform="translate(70, 195)">
+    <rect width="220" height="44" class="col-header-1"/>
+    <text x="110" y="28" class="header-text">Dashboard &amp; Analytics</text>
+  </g>
+
+  <!-- Spine 1 -->
+  <path d="M 100 239 L 100 520" stroke="#f9ab00" stroke-width="2" class="tree-line"/>
+
+  <!-- Branch items col 1 -->
+  <!-- Item 1.1 -->
+  <path d="M 100 275 L 125 275" stroke="#f9ab00" stroke-width="2"/>
+  <rect x="125" y="258" width="170" height="34" class="leaf-box" stroke="#f9ab00" stroke-width="1.5"/>
+  <text x="135" y="280" class="leaf-text">Live Fleet KPIs</text>
+
+  <!-- Item 1.2 -->
+  <path d="M 100 335 L 125 335" stroke="#f9ab00" stroke-width="2"/>
+  <rect x="125" y="318" width="170" height="34" class="leaf-box" stroke="#f9ab00" stroke-width="1.5"/>
+  <text x="135" y="340" class="leaf-text">Sales Demand Forecast</text>
+
+  <!-- Item 1.3 -->
+  <path d="M 100 395 L 125 395" stroke="#f9ab00" stroke-width="2"/>
+  <rect x="125" y="378" width="170" height="34" class="leaf-box" stroke="#f9ab00" stroke-width="1.5"/>
+  <text x="135" y="400" class="leaf-text">Gross Profit Margins</text>
+
+  <!-- Item 1.4 -->
+  <path d="M 100 455 L 125 455" stroke="#f9ab00" stroke-width="2"/>
+  <rect x="125" y="438" width="170" height="34" class="leaf-box" stroke="#f9ab00" stroke-width="1.5"/>
+  <text x="135" y="460" class="leaf-text">Vendor Performance</text>
+
+  <!-- Item 1.5 -->
+  <path d="M 100 515 L 125 515" stroke="#f9ab00" stroke-width="2"/>
+  <rect x="125" y="498" width="170" height="34" class="leaf-box" stroke="#f9ab00" stroke-width="1.5"/>
+  <text x="135" y="520" class="leaf-text">System Audit Logs</text>
+
+  <!-- ====================================================================== -->
+  <!-- COLUMN 2: Orange -> Dispatch & Fleet Operations (Nested Subgroups) -->
+  <!-- ====================================================================== -->
+  <g transform="translate(370, 195)">
+    <rect width="220" height="44" class="col-header-2"/>
+    <text x="110" y="28" class="header-text">Dispatch &amp; Operations</text>
+  </g>
+
+  <!-- Main Spine 2 -->
+  <path d="M 400 239 L 400 660" stroke="#e37400" stroke-width="2" class="tree-line"/>
+
+  <!-- Subgroup 2A: By Dispatch -->
+  <path d="M 400 275 L 425 275" stroke="#e37400" stroke-width="2"/>
+  <rect x="425" y="258" width="175" height="34" class="leaf-box" stroke="#e37400" stroke-width="2"/>
+  <text x="435" y="280" class="subgroup-text">Cart Dispatches</text>
+
+  <!-- Sub-spine for 2A -->
+  <path d="M 450 292 L 450 395" stroke="#e37400" stroke-width="1.5" class="tree-line"/>
+  <path d="M 450 335 L 475 335" stroke="#e37400" stroke-width="1.5"/>
+  <rect x="475" y="318" width="165" height="32" class="leaf-box" stroke="#e37400" stroke-width="1.2"/>
+  <text x="485" y="339" class="leaf-text">Morning Allocations</text>
+
+  <path d="M 450 385 L 475 385" stroke="#e37400" stroke-width="1.5"/>
+  <rect x="475" y="368" width="165" height="32" class="leaf-box" stroke="#e37400" stroke-width="1.2"/>
+  <text x="485" y="389" class="leaf-text">Consumables (LPG/Oil)</text>
+
+  <!-- Subgroup 2B: Shift Reconciliation -->
+  <path d="M 400 455 L 425 455" stroke="#e37400" stroke-width="2"/>
+  <rect x="425" y="438" width="175" height="34" class="leaf-box" stroke="#e37400" stroke-width="2"/>
+  <text x="435" y="460" class="subgroup-text">Reconciliation</text>
+
+  <!-- Sub-spine for 2B -->
+  <path d="M 450 472 L 450 565" stroke="#e37400" stroke-width="1.5" class="tree-line"/>
+  <path d="M 450 510 L 475 510" stroke="#e37400" stroke-width="1.5"/>
+  <rect x="475" y="493" width="165" height="32" class="leaf-box" stroke="#e37400" stroke-width="1.2"/>
+  <text x="485" y="514" class="leaf-text">Stock Returns Audit</text>
+
+  <path d="M 450 555 L 475 555" stroke="#e37400" stroke-width="1.5"/>
+  <rect x="475" y="538" width="165" height="32" class="leaf-box" stroke="#e37400" stroke-width="1.2"/>
+  <text x="485" y="559" class="leaf-text">Cash Variance Balances</text>
+
+  <!-- Subgroup 2C: Fleet Geospatial Map -->
+  <path d="M 400 625 L 425 625" stroke="#e37400" stroke-width="2"/>
+  <rect x="425" y="608" width="175" height="34" class="leaf-box" stroke="#e37400" stroke-width="2"/>
+  <text x="435" y="630" class="subgroup-text">Geospatial Fleet Map</text>
+
+  <path d="M 450 642 L 450 710" stroke="#e37400" stroke-width="1.5" class="tree-line"/>
+  <path d="M 450 675 L 475 675" stroke="#e37400" stroke-width="1.5"/>
+  <rect x="475" y="658" width="165" height="32" class="leaf-box" stroke="#e37400" stroke-width="1.2"/>
+  <text x="485" y="679" class="leaf-text">0.01° Quadrant Hotspots</text>
+
+  <!-- ====================================================================== -->
+  <!-- COLUMN 3: Red / Coral -> Inventory & Warehouse Catalog -->
+  <!-- ====================================================================== -->
+  <g transform="translate(670, 195)">
+    <rect width="220" height="44" class="col-header-3"/>
+    <text x="110" y="28" class="header-text">Inventory &amp; Catalog</text>
+  </g>
+
+  <!-- Spine 3 -->
+  <path d="M 700 239 L 700 645" stroke="#ea4335" stroke-width="2" class="tree-line"/>
+
+  <!-- Item 3.1 -->
+  <path d="M 700 275 L 725 275" stroke="#ea4335" stroke-width="2"/>
+  <rect x="725" y="258" width="170" height="34" class="leaf-box" stroke="#ea4335" stroke-width="1.5"/>
+  <text x="735" y="280" class="leaf-text">Siomai Product Catalog</text>
+
+  <!-- Item 3.2 -->
+  <path d="M 700 335 L 725 335" stroke="#ea4335" stroke-width="2"/>
+  <rect x="725" y="318" width="170" height="34" class="leaf-box" stroke="#ea4335" stroke-width="1.5"/>
+  <text x="735" y="340" class="leaf-text">Central Stock Levels</text>
+
+  <!-- Item 3.3 -->
+  <path d="M 700 395 L 725 395" stroke="#ea4335" stroke-width="2"/>
+  <rect x="725" y="378" width="170" height="34" class="leaf-box" stroke="#ea4335" stroke-width="1.5"/>
+  <text x="735" y="400" class="leaf-text">Consumables Inventory</text>
+
+  <!-- Item 3.4 -->
+  <path d="M 700 455 L 725 455" stroke="#ea4335" stroke-width="2"/>
+  <rect x="725" y="438" width="170" height="34" class="leaf-box" stroke="#ea4335" stroke-width="1.5"/>
+  <text x="735" y="460" class="leaf-text">Food Cart Units</text>
+
+  <!-- Item 3.5 -->
+  <path d="M 700 515 L 725 515" stroke="#ea4335" stroke-width="2"/>
+  <rect x="725" y="498" width="170" height="34" class="leaf-box" stroke="#ea4335" stroke-width="1.5"/>
+  <text x="735" y="520" class="leaf-text">Low-Stock Alert Rules</text>
+
+  <!-- Item 3.6 -->
+  <path d="M 700 575 L 725 575" stroke="#ea4335" stroke-width="2"/>
+  <rect x="725" y="558" width="170" height="34" class="leaf-box" stroke="#ea4335" stroke-width="1.5"/>
+  <text x="735" y="580" class="leaf-text">Supplier Directory</text>
+
+  <!-- Item 3.7 -->
+  <path d="M 700 635 L 725 635" stroke="#ea4335" stroke-width="2"/>
+  <rect x="725" y="618" width="170" height="34" class="leaf-box" stroke="#ea4335" stroke-width="1.5"/>
+  <text x="735" y="640" class="leaf-text">Batch &amp; Expiry Tracking</text>
+
+  <!-- ====================================================================== -->
+  <!-- COLUMN 4: Blue -> Mobile Field POS & Field Operations -->
+  <!-- ====================================================================== -->
+  <g transform="translate(970, 195)">
+    <rect width="220" height="44" class="col-header-4"/>
+    <text x="110" y="28" class="header-text">Field Operations &amp; POS</text>
+  </g>
+
+  <!-- Spine 4 -->
+  <path d="M 1000 239 L 1000 580" stroke="#1a73e8" stroke-width="2" class="tree-line"/>
+
+  <!-- Item 4.1 -->
+  <path d="M 1000 275 L 1025 275" stroke="#1a73e8" stroke-width="2"/>
+  <rect x="1025" y="258" width="175" height="34" class="leaf-box" stroke="#1a73e8" stroke-width="1.5"/>
+  <text x="1035" y="280" class="leaf-text">Mobile Cashiering POS</text>
+
+  <!-- Item 4.2 -->
+  <path d="M 1000 335 L 1025 335" stroke="#1a73e8" stroke-width="2"/>
+  <rect x="1025" y="318" width="175" height="34" class="leaf-box" stroke="#1a73e8" stroke-width="1.5"/>
+  <text x="1035" y="340" class="leaf-text">Bundle Pricing Engine</text>
+
+  <!-- Item 4.3 -->
+  <path d="M 1000 395 L 1025 395" stroke="#1a73e8" stroke-width="2"/>
+  <rect x="1025" y="378" width="175" height="34" class="leaf-box" stroke="#1a73e8" stroke-width="1.5"/>
+  <text x="1035" y="400" class="leaf-text">Live Cart Stock Balance</text>
+
+  <!-- Item 4.4 -->
+  <path d="M 1000 455 L 1025 455" stroke="#1a73e8" stroke-width="2"/>
+  <rect x="1025" y="438" width="175" height="34" class="leaf-box" stroke="#1a73e8" stroke-width="1.5"/>
+  <text x="1035" y="460" class="leaf-text">GPS Location Broadcast</text>
+
+  <!-- Item 4.5 -->
+  <path d="M 1000 515 L 1025 515" stroke="#1a73e8" stroke-width="2"/>
+  <rect x="1025" y="498" width="175" height="34" class="leaf-box" stroke="#1a73e8" stroke-width="1.5"/>
+  <text x="1035" y="520" class="leaf-text">Shift Summary &amp; Closeout</text>
+
+  <!-- Item 4.6 -->
+  <path d="M 1000 575 L 1025 575" stroke="#1a73e8" stroke-width="2"/>
+  <rect x="1025" y="558" width="175" height="34" class="leaf-box" stroke="#1a73e8" stroke-width="1.5"/>
+  <text x="1035" y="580" class="leaf-text">Account &amp; PIN Settings</text>
+
+</svg>
+    </div>
+
+    <div class="legend">
+      <div class="legend-item"><span class="legend-color" style="background:#1e8e3e;"></span> <strong>Root Entry:</strong> Login &amp; Portal Authentication</div>
+      <div class="legend-item"><span class="legend-color" style="background:#f9ab00;"></span> <strong>Executive:</strong> Dashboard &amp; Analytics</div>
+      <div class="legend-item"><span class="legend-color" style="background:#e37400;"></span> <strong>Operations:</strong> Cart Dispatch &amp; Route Logistics</div>
+      <div class="legend-item"><span class="legend-color" style="background:#ea4335;"></span> <strong>Inventory:</strong> Product Catalog &amp; Warehouse</div>
+      <div class="legend-item"><span class="legend-color" style="background:#1a73e8;"></span> <strong>Field POS:</strong> Mobile Cart Vendor Cashiering</div>
+    </div>
+  </div>
+</body>
+</html>

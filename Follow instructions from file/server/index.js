@@ -123,8 +123,9 @@ async function getRouteCache(key) {
 
 const JWT_SECRET = process.env.JWT_SECRET || "dev-secret-change-me";
 
+const corsOptions = { origin: true, credentials: true };
 const app = express();
-app.use(cors({ origin: process.env.FRONTEND_ORIGIN || 'http://localhost:5173', credentials: true }));
+app.use(cors(corsOptions));
 app.use(cookieParser());
 app.use(express.json());
 
@@ -133,7 +134,7 @@ app.get('/healthz', (req, res) => {
 });
 
 const server = http.createServer(app);
-const io = new Server(server, { cors: { origin: process.env.FRONTEND_ORIGIN || 'http://localhost:5173', credentials: true } });
+const io = new Server(server, { cors: corsOptions });
 
 io.use((socket, next) => {
   let token = socket.handshake.auth?.token;

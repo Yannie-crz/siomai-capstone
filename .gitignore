@@ -85,6 +85,8 @@ build/
 out/
 .next/
 Follow instructions from file/dist/
+*.tar.gz
+*.zip
 
 # --- Local Databases & Storage ---
 *.sqlite

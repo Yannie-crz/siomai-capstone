@@ -1,0 +1,400 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>BCD Siomai - Detailed Role Site Map</title>
+  <style>
+    body {
+      font-family: 'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, sans-serif;
+      background: #eceff1;
+      margin: 0;
+      padding: 24px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+    .container {
+      max-width: 1560px;
+      width: 100%;
+      background: #ffffff;
+      border-radius: 12px;
+      padding: 24px;
+      box-shadow: 0 4px 20px rgba(0,0,0,0.08);
+      border: 1px solid #cfd8dc;
+      box-sizing: border-box;
+    }
+    .top-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 20px;
+      padding-bottom: 15px;
+      border-bottom: 1px solid #e0e0e0;
+    }
+    h1 {
+      margin: 0;
+      font-size: 22px;
+      color: #263238;
+    }
+    .sub {
+      color: #78909c;
+      font-size: 13px;
+      margin-top: 4px;
+    }
+    .btn {
+      background: #2e7d32;
+      color: white;
+      border: none;
+      padding: 10px 18px;
+      border-radius: 6px;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .btn:hover {
+      background: #1b5e20;
+    }
+    .svg-wrap {
+      width: 100%;
+      overflow-x: auto;
+      text-align: center;
+      min-height: 800px;
+    }
+    .svg-wrap svg {
+      display: block;
+      margin: 0 auto;
+      max-width: 100%;
+      height: auto;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="top-header">
+      <div>
+        <h1>BCD Siomai — Role-Based Site Map with Branched Functions</h1>
+        <div class="sub">Log-in Page ➔ Vendor &amp; Owner Portals ➔ Modules ➔ Sub-functions</div>
+      </div>
+      <button class="btn" onclick="window.print()">🖨️ Print / Save as PDF</button>
+    </div>
+    <div class="svg-wrap">
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1520 1420" width="100%" height="auto" style="max-width: 1520px; width: 100%; height: auto; display: block; margin: 0 auto; background:#ffffff; font-family:'Segoe UI', -apple-system, BlinkMacSystemFont, Arial, sans-serif;">
+  <defs>
+    <filter id="card-shadow" x="-5%" y="-5%" width="115%" height="115%" filterUnits="userSpaceOnUse">
+      <feDropShadow dx="0" dy="2" stdDeviation="3" flood-color="#000000" flood-opacity="0.08"/>
+    </filter>
+  </defs>
+
+  <style>
+    .root-box { fill: #2e7d32; rx: 8px; filter: url(#card-shadow); }
+    .root-text { fill: #ffffff; font-size: 19px; font-weight: bold; text-anchor: middle; }
+    
+    .vendor-header { fill: #1565c0; rx: 6px; filter: url(#card-shadow); }
+    .owner-header { fill: #e65100; rx: 6px; filter: url(#card-shadow); }
+    .role-title { fill: #ffffff; font-size: 16px; font-weight: bold; text-anchor: middle; }
+
+    .v-mod-box { fill: #e3f2fd; stroke: #1565c0; stroke-width: 1.8px; rx: 6px; filter: url(#card-shadow); }
+    .v-mod-text { fill: #0d47a1; font-size: 13.5px; font-weight: bold; }
+
+    .o-mod-box { fill: #fff3e0; stroke: #e65100; stroke-width: 1.8px; rx: 6px; filter: url(#card-shadow); }
+    .o-mod-text { fill: #bf360c; font-size: 13.5px; font-weight: bold; }
+
+    .leaf-box { fill: #ffffff; rx: 4px; filter: url(#card-shadow); }
+    .leaf-text { font-size: 12px; font-weight: 500; fill: #263238; }
+
+    .tree-line { fill: none; stroke-linecap: round; stroke-linejoin: round; }
+  </style>
+
+  <!-- Title & Subtitle -->
+  <text x="760" y="32" font-size="13" font-weight="700" fill="#78909c" text-anchor="middle" letter-spacing="1.5">BCD SIOMAI SYSTEM ARCHITECTURE</text>
+  <text x="760" y="58" font-size="24" font-weight="bold" fill="#212121" text-anchor="middle">Role-Based System Site Map &amp; Feature Hierarchy</text>
+
+  <!-- 1. ROOT NODE: Log-in Page -->
+  <g transform="translate(630, 85)">
+    <rect width="260" height="50" class="root-box"/>
+    <text x="130" y="32" class="root-text">Log-in Page</text>
+  </g>
+
+  <!-- Main Branch Drop from Root -->
+  <path d="M 760 135 L 760 165" stroke="#2e7d32" stroke-width="3" fill="none"/>
+
+  <!-- Horizontal Split: Left to Vendor (360), Right to Owner (1160) -->
+  <path d="M 760 165 L 360 165 L 360 195" stroke="#1565c0" stroke-width="3" class="tree-line"/>
+  <path d="M 760 165 L 1160 165 L 1160 195" stroke="#e65100" stroke-width="3" class="tree-line"/>
+
+  <!-- Role Headers -->
+  <g transform="translate(230, 195)">
+    <rect width="260" height="42" class="vendor-header"/>
+    <text x="130" y="27" class="role-title">Vendor (Mobile Cart)</text>
+  </g>
+
+  <g transform="translate(1030, 195)">
+    <rect width="260" height="42" class="owner-header"/>
+    <text x="130" y="27" class="role-title">Owner (Central Admin)</text>
+  </g>
+
+  <path d="M 360 279 L 385 279" stroke="#1565c0" stroke-width="1.5"/>
+  <rect x="385" y="265" width="245" height="28" class="leaf-box" stroke="#90caf9" stroke-width="1.2"/>
+  <text x="397" y="284" class="leaf-text">Order Entry &amp; Flavor Selection</text>
+  <path d="M 360 315 L 385 315" stroke="#1565c0" stroke-width="1.5"/>
+  <rect x="385" y="301" width="245" height="28" class="leaf-box" stroke="#90caf9" stroke-width="1.2"/>
+  <text x="397" y="320" class="leaf-text">Bundle Pricing Engine (3 for ₱20)</text>
+  <path d="M 360 351 L 385 351" stroke="#1565c0" stroke-width="1.5"/>
+  <rect x="385" y="337" width="245" height="28" class="leaf-box" stroke="#90caf9" stroke-width="1.2"/>
+  <text x="397" y="356" class="leaf-text">Add-on Selection (Chili oil, garlic)</text>
+  <path d="M 360 387 L 385 387" stroke="#1565c0" stroke-width="1.5"/>
+  <rect x="385" y="373" width="245" height="28" class="leaf-box" stroke="#90caf9" stroke-width="1.2"/>
+  <text x="397" y="392" class="leaf-text">Cash Payment &amp; Change Calculator</text>
+  <path d="M 360 423 L 385 423" stroke="#1565c0" stroke-width="1.5"/>
+  <rect x="385" y="409" width="245" height="28" class="leaf-box" stroke="#90caf9" stroke-width="1.2"/>
+  <text x="397" y="428" class="leaf-text">Transaction Receipt Generation</text>
+  <!-- Module: Point-of-Sale (POS) -->
+  <path d="M 100 281 L 125 281" stroke="#1565c0" stroke-width="2"/>
+  <rect x="125" y="265" width="210" height="32" class="v-mod-box"/>
+  <text x="139" y="286" class="v-mod-text">Point-of-Sale (POS)</text>
+
+  <!-- Sub-spine for Point-of-Sale (POS) -->
+  <path d="M 335 281 L 360 281" stroke="#1565c0" stroke-width="1.5"/>
+  <path d="M 360 279 L 360 423" stroke="#1565c0" stroke-width="1.5" class="tree-line"/>
+
+  <path d="M 360 473 L 385 473" stroke="#1565c0" stroke-width="1.5"/>
+  <rect x="385" y="459" width="245" height="28" class="leaf-box" stroke="#90caf9" stroke-width="1.2"/>
+  <text x="397" y="478" class="leaf-text">Loaded Dispatched Stock (Qty Out)</text>
+  <path d="M 360 509 L 385 509" stroke="#1565c0" stroke-width="1.5"/>
+  <rect x="385" y="495" width="245" height="28" class="leaf-box" stroke="#90caf9" stroke-width="1.2"/>
+  <text x="397" y="514" class="leaf-text">Real-Time Sales Deduction</text>
+  <path d="M 360 545 L 385 545" stroke="#1565c0" stroke-width="1.5"/>
+  <rect x="385" y="531" width="245" height="28" class="leaf-box" stroke="#90caf9" stroke-width="1.2"/>
+  <text x="397" y="550" class="leaf-text">Live Available Stock Counter</text>
+  <path d="M 360 581 L 385 581" stroke="#1565c0" stroke-width="1.5"/>
+  <rect x="385" y="567" width="245" height="28" class="leaf-box" stroke="#90caf9" stroke-width="1.2"/>
+  <text x="397" y="586" class="leaf-text">Low-Stock Visual Warning</text>
+  <!-- Module: My Cart Inventory -->
+  <path d="M 100 475 L 125 475" stroke="#1565c0" stroke-width="2"/>
+  <rect x="125" y="459" width="210" height="32" class="v-mod-box"/>
+  <text x="139" y="480" class="v-mod-text">My Cart Inventory</text>
+
+  <!-- Sub-spine for My Cart Inventory -->
+  <path d="M 335 475 L 360 475" stroke="#1565c0" stroke-width="1.5"/>
+  <path d="M 360 473 L 360 581" stroke="#1565c0" stroke-width="1.5" class="tree-line"/>
+
+  <path d="M 360 631 L 385 631" stroke="#1565c0" stroke-width="1.5"/>
+  <rect x="385" y="617" width="245" height="28" class="leaf-box" stroke="#90caf9" stroke-width="1.2"/>
+  <text x="397" y="636" class="leaf-text">Morning Shift Clock-In</text>
+  <path d="M 360 667 L 385 667" stroke="#1565c0" stroke-width="1.5"/>
+  <rect x="385" y="653" width="245" height="28" class="leaf-box" stroke="#90caf9" stroke-width="1.2"/>
+  <text x="397" y="672" class="leaf-text">Background GPS Broadcast</text>
+  <path d="M 360 703 L 385 703" stroke="#1565c0" stroke-width="1.5"/>
+  <rect x="385" y="689" width="245" height="28" class="leaf-box" stroke="#90caf9" stroke-width="1.2"/>
+  <text x="397" y="708" class="leaf-text">Live Connection Status</text>
+  <path d="M 360 739 L 385 739" stroke="#1565c0" stroke-width="1.5"/>
+  <rect x="385" y="725" width="245" height="28" class="leaf-box" stroke="#90caf9" stroke-width="1.2"/>
+  <text x="397" y="744" class="leaf-text">End-of-Day Shift Clock-Out</text>
+  <!-- Module: Shift &amp; GPS Tracking -->
+  <path d="M 100 633 L 125 633" stroke="#1565c0" stroke-width="2"/>
+  <rect x="125" y="617" width="210" height="32" class="v-mod-box"/>
+  <text x="139" y="638" class="v-mod-text">Shift &amp; GPS Tracking</text>
+
+  <!-- Sub-spine for Shift &amp; GPS Tracking -->
+  <path d="M 335 633 L 360 633" stroke="#1565c0" stroke-width="1.5"/>
+  <path d="M 360 631 L 360 739" stroke="#1565c0" stroke-width="1.5" class="tree-line"/>
+
+  <path d="M 360 789 L 385 789" stroke="#1565c0" stroke-width="1.5"/>
+  <rect x="385" y="775" width="245" height="28" class="leaf-box" stroke="#90caf9" stroke-width="1.2"/>
+  <text x="397" y="794" class="leaf-text">Daily Gross Sales Total</text>
+  <path d="M 360 825 L 385 825" stroke="#1565c0" stroke-width="1.5"/>
+  <rect x="385" y="811" width="245" height="28" class="leaf-box" stroke="#90caf9" stroke-width="1.2"/>
+  <text x="397" y="830" class="leaf-text">Units Sold by Flavor Breakdown</text>
+  <path d="M 360 861 L 385 861" stroke="#1565c0" stroke-width="1.5"/>
+  <rect x="385" y="847" width="245" height="28" class="leaf-box" stroke="#90caf9" stroke-width="1.2"/>
+  <text x="397" y="866" class="leaf-text">Cash Remittance Audit</text>
+  <path d="M 360 897 L 385 897" stroke="#1565c0" stroke-width="1.5"/>
+  <rect x="385" y="883" width="245" height="28" class="leaf-box" stroke="#90caf9" stroke-width="1.2"/>
+  <text x="397" y="902" class="leaf-text">Final Shift Confirmation</text>
+  <!-- Module: Shift Summary &amp; Closeout -->
+  <path d="M 100 791 L 125 791" stroke="#1565c0" stroke-width="2"/>
+  <rect x="125" y="775" width="210" height="32" class="v-mod-box"/>
+  <text x="139" y="796" class="v-mod-text">Shift Summary &amp; Closeout</text>
+
+  <!-- Sub-spine for Shift Summary &amp; Closeout -->
+  <path d="M 335 791 L 360 791" stroke="#1565c0" stroke-width="1.5"/>
+  <path d="M 360 789 L 360 897" stroke="#1565c0" stroke-width="1.5" class="tree-line"/>
+
+  <path d="M 360 947 L 385 947" stroke="#1565c0" stroke-width="1.5"/>
+  <rect x="385" y="933" width="245" height="28" class="leaf-box" stroke="#90caf9" stroke-width="1.2"/>
+  <text x="397" y="952" class="leaf-text">Change Password &amp; PIN</text>
+  <path d="M 360 983 L 385 983" stroke="#1565c0" stroke-width="1.5"/>
+  <rect x="385" y="969" width="245" height="28" class="leaf-box" stroke="#90caf9" stroke-width="1.2"/>
+  <text x="397" y="988" class="leaf-text">Assigned Cart Details</text>
+  <path d="M 360 1019 L 385 1019" stroke="#1565c0" stroke-width="1.5"/>
+  <rect x="385" y="1005" width="245" height="28" class="leaf-box" stroke="#90caf9" stroke-width="1.2"/>
+  <text x="397" y="1024" class="leaf-text">Offline Sync Status</text>
+  <!-- Module: Settings &amp; Profile -->
+  <path d="M 100 949 L 125 949" stroke="#1565c0" stroke-width="2"/>
+  <rect x="125" y="933" width="210" height="32" class="v-mod-box"/>
+  <text x="139" y="954" class="v-mod-text">Settings &amp; Profile</text>
+
+  <!-- Sub-spine for Settings &amp; Profile -->
+  <path d="M 335 949 L 360 949" stroke="#1565c0" stroke-width="1.5"/>
+  <path d="M 360 947 L 360 1019" stroke="#1565c0" stroke-width="1.5" class="tree-line"/>
+
+  <path d="M 100 237 L 100 949" stroke="#1565c0" stroke-width="2" class="tree-line"/>
+  <path d="M 360 237 L 360 250 L 100 250 L 100 265" stroke="#1565c0" stroke-width="2" class="tree-line"/>
+
+  <path d="M 1145 279 L 1170 279" stroke="#e65100" stroke-width="1.5"/>
+  <rect x="1170" y="265" width="265" height="28" class="leaf-box" stroke="#ffcc80" stroke-width="1.2"/>
+  <text x="1182" y="284" class="leaf-text">Daily Revenue &amp; Fleet KPIs</text>
+  <path d="M 1145 315 L 1170 315" stroke="#e65100" stroke-width="1.5"/>
+  <rect x="1170" y="301" width="265" height="28" class="leaf-box" stroke="#ffcc80" stroke-width="1.2"/>
+  <text x="1182" y="320" class="leaf-text">Active Cart Counter &amp; Status</text>
+  <path d="M 1145 351 L 1170 351" stroke="#e65100" stroke-width="1.5"/>
+  <rect x="1170" y="337" width="265" height="28" class="leaf-box" stroke="#ffcc80" stroke-width="1.2"/>
+  <text x="1182" y="356" class="leaf-text">Sales Demand Forecasting</text>
+  <path d="M 1145 387 L 1170 387" stroke="#e65100" stroke-width="1.5"/>
+  <rect x="1170" y="373" width="265" height="28" class="leaf-box" stroke="#ffcc80" stroke-width="1.2"/>
+  <text x="1182" y="392" class="leaf-text">Top-Performing Cart Leaderboard</text>
+  <!-- Module: Executive Dashboard -->
+  <path d="M 880 281 L 905 281" stroke="#e65100" stroke-width="2"/>
+  <rect x="905" y="265" width="215" height="32" class="o-mod-box"/>
+  <text x="919" y="286" class="o-mod-text">Executive Dashboard</text>
+
+  <!-- Sub-spine for Executive Dashboard -->
+  <path d="M 1120 281 L 1145 281" stroke="#e65100" stroke-width="1.5"/>
+  <path d="M 1145 279 L 1145 387" stroke="#e65100" stroke-width="1.5" class="tree-line"/>
+
+  <path d="M 1145 437 L 1170 437" stroke="#e65100" stroke-width="1.5"/>
+  <rect x="1170" y="423" width="265" height="28" class="leaf-box" stroke="#ffcc80" stroke-width="1.2"/>
+  <text x="1182" y="442" class="leaf-text">Morning Stock Allocation</text>
+  <path d="M 1145 473 L 1170 473" stroke="#e65100" stroke-width="1.5"/>
+  <rect x="1170" y="459" width="265" height="28" class="leaf-box" stroke="#ffcc80" stroke-width="1.2"/>
+  <text x="1182" y="478" class="leaf-text">Consumables Issuance (LPG/Oil)</text>
+  <path d="M 1145 509 L 1170 509" stroke="#e65100" stroke-width="1.5"/>
+  <rect x="1170" y="495" width="265" height="28" class="leaf-box" stroke="#ffcc80" stroke-width="1.2"/>
+  <text x="1182" y="514" class="leaf-text">Vendor &amp; Cart Unit Assignment</text>
+  <path d="M 1145 545 L 1170 545" stroke="#e65100" stroke-width="1.5"/>
+  <rect x="1170" y="531" width="265" height="28" class="leaf-box" stroke="#ffcc80" stroke-width="1.2"/>
+  <text x="1182" y="550" class="leaf-text">Dispatch Record Generation</text>
+  <!-- Module: Dispatch Management -->
+  <path d="M 880 439 L 905 439" stroke="#e65100" stroke-width="2"/>
+  <rect x="905" y="423" width="215" height="32" class="o-mod-box"/>
+  <text x="919" y="444" class="o-mod-text">Dispatch Management</text>
+
+  <!-- Sub-spine for Dispatch Management -->
+  <path d="M 1120 439 L 1145 439" stroke="#e65100" stroke-width="1.5"/>
+  <path d="M 1145 437 L 1145 545" stroke="#e65100" stroke-width="1.5" class="tree-line"/>
+
+  <path d="M 1145 595 L 1170 595" stroke="#e65100" stroke-width="1.5"/>
+  <rect x="1170" y="581" width="265" height="28" class="leaf-box" stroke="#ffcc80" stroke-width="1.2"/>
+  <text x="1182" y="600" class="leaf-text">Physical Stock Returns Audit</text>
+  <path d="M 1145 631 L 1170 631" stroke="#e65100" stroke-width="1.5"/>
+  <rect x="1170" y="617" width="265" height="28" class="leaf-box" stroke="#ffcc80" stroke-width="1.2"/>
+  <text x="1182" y="636" class="leaf-text">Expected vs Actual Sales Check</text>
+  <path d="M 1145 667 L 1170 667" stroke="#e65100" stroke-width="1.5"/>
+  <rect x="1170" y="653" width="265" height="28" class="leaf-box" stroke="#ffcc80" stroke-width="1.2"/>
+  <text x="1182" y="672" class="leaf-text">Cash Remittance &amp; Variance Check</text>
+  <path d="M 1145 703 L 1170 703" stroke="#e65100" stroke-width="1.5"/>
+  <rect x="1170" y="689" width="265" height="28" class="leaf-box" stroke="#ffcc80" stroke-width="1.2"/>
+  <text x="1182" y="708" class="leaf-text">Consumables Usage Balancing</text>
+  <!-- Module: Shift Reconciliation -->
+  <path d="M 880 597 L 905 597" stroke="#e65100" stroke-width="2"/>
+  <rect x="905" y="581" width="215" height="32" class="o-mod-box"/>
+  <text x="919" y="602" class="o-mod-text">Shift Reconciliation</text>
+
+  <!-- Sub-spine for Shift Reconciliation -->
+  <path d="M 1120 597 L 1145 597" stroke="#e65100" stroke-width="1.5"/>
+  <path d="M 1145 595 L 1145 703" stroke="#e65100" stroke-width="1.5" class="tree-line"/>
+
+  <path d="M 1145 753 L 1170 753" stroke="#e65100" stroke-width="1.5"/>
+  <rect x="1170" y="739" width="265" height="28" class="leaf-box" stroke="#ffcc80" stroke-width="1.2"/>
+  <text x="1182" y="758" class="leaf-text">Real-Time Cart GPS Marker Tracking</text>
+  <path d="M 1145 789 L 1170 789" stroke="#e65100" stroke-width="1.5"/>
+  <rect x="1170" y="775" width="265" height="28" class="leaf-box" stroke="#ffcc80" stroke-width="1.2"/>
+  <text x="1182" y="794" class="leaf-text">0.01° Spatial Quadrant Heatmap</text>
+  <path d="M 1145 825 L 1170 825" stroke="#e65100" stroke-width="1.5"/>
+  <rect x="1170" y="811" width="265" height="28" class="leaf-box" stroke="#ffcc80" stroke-width="1.2"/>
+  <text x="1182" y="830" class="leaf-text">OSRM Route Trajectory Analysis</text>
+  <path d="M 1145 861 L 1170 861" stroke="#e65100" stroke-width="1.5"/>
+  <rect x="1170" y="847" width="265" height="28" class="leaf-box" stroke="#ffcc80" stroke-width="1.2"/>
+  <text x="1182" y="866" class="leaf-text">Fleet Status Filter (Active/Idle)</text>
+  <!-- Module: Live GPS Fleet Map -->
+  <path d="M 880 755 L 905 755" stroke="#e65100" stroke-width="2"/>
+  <rect x="905" y="739" width="215" height="32" class="o-mod-box"/>
+  <text x="919" y="760" class="o-mod-text">Live GPS Fleet Map</text>
+
+  <!-- Sub-spine for Live GPS Fleet Map -->
+  <path d="M 1120 755 L 1145 755" stroke="#e65100" stroke-width="1.5"/>
+  <path d="M 1145 753 L 1145 861" stroke="#e65100" stroke-width="1.5" class="tree-line"/>
+
+  <path d="M 1145 911 L 1170 911" stroke="#e65100" stroke-width="1.5"/>
+  <rect x="1170" y="897" width="265" height="28" class="leaf-box" stroke="#ffcc80" stroke-width="1.2"/>
+  <text x="1182" y="916" class="leaf-text">Siomai Catalog &amp; Unit Pricing</text>
+  <path d="M 1145 947 L 1170 947" stroke="#e65100" stroke-width="1.5"/>
+  <rect x="1170" y="933" width="265" height="28" class="leaf-box" stroke="#ffcc80" stroke-width="1.2"/>
+  <text x="1182" y="952" class="leaf-text">Central Warehouse Stock Management</text>
+  <path d="M 1145 983 L 1170 983" stroke="#e65100" stroke-width="1.5"/>
+  <rect x="1170" y="969" width="265" height="28" class="leaf-box" stroke="#ffcc80" stroke-width="1.2"/>
+  <text x="1182" y="988" class="leaf-text">Consumables Inventory Tracking</text>
+  <path d="M 1145 1019 L 1170 1019" stroke="#e65100" stroke-width="1.5"/>
+  <rect x="1170" y="1005" width="265" height="28" class="leaf-box" stroke="#ffcc80" stroke-width="1.2"/>
+  <text x="1182" y="1024" class="leaf-text">Food Cart Unit Registry</text>
+  <!-- Module: Inventory &amp; Warehouse -->
+  <path d="M 880 913 L 905 913" stroke="#e65100" stroke-width="2"/>
+  <rect x="905" y="897" width="215" height="32" class="o-mod-box"/>
+  <text x="919" y="918" class="o-mod-text">Inventory &amp; Warehouse</text>
+
+  <!-- Sub-spine for Inventory &amp; Warehouse -->
+  <path d="M 1120 913 L 1145 913" stroke="#e65100" stroke-width="1.5"/>
+  <path d="M 1145 911 L 1145 1019" stroke="#e65100" stroke-width="1.5" class="tree-line"/>
+
+  <path d="M 1145 1069 L 1170 1069" stroke="#e65100" stroke-width="1.5"/>
+  <rect x="1170" y="1055" width="265" height="28" class="leaf-box" stroke="#ffcc80" stroke-width="1.2"/>
+  <text x="1182" y="1074" class="leaf-text">Daily / Weekly / Monthly Sales</text>
+  <path d="M 1145 1105 L 1170 1105" stroke="#e65100" stroke-width="1.5"/>
+  <rect x="1170" y="1091" width="265" height="28" class="leaf-box" stroke="#ffcc80" stroke-width="1.2"/>
+  <text x="1182" y="1110" class="leaf-text">Gross Profit Margins Analysis</text>
+  <path d="M 1145 1141 L 1170 1141" stroke="#e65100" stroke-width="1.5"/>
+  <rect x="1170" y="1127" width="265" height="28" class="leaf-box" stroke="#ffcc80" stroke-width="1.2"/>
+  <text x="1182" y="1146" class="leaf-text">Consumables Expense Accounting</text>
+  <path d="M 1145 1177 L 1170 1177" stroke="#e65100" stroke-width="1.5"/>
+  <rect x="1170" y="1163" width="265" height="28" class="leaf-box" stroke="#ffcc80" stroke-width="1.2"/>
+  <text x="1182" y="1182" class="leaf-text">Exportable CSV / PDF Reports</text>
+  <!-- Module: Reports &amp; Analytics -->
+  <path d="M 880 1071 L 905 1071" stroke="#e65100" stroke-width="2"/>
+  <rect x="905" y="1055" width="215" height="32" class="o-mod-box"/>
+  <text x="919" y="1076" class="o-mod-text">Reports &amp; Analytics</text>
+
+  <!-- Sub-spine for Reports &amp; Analytics -->
+  <path d="M 1120 1071 L 1145 1071" stroke="#e65100" stroke-width="1.5"/>
+  <path d="M 1145 1069 L 1145 1177" stroke="#e65100" stroke-width="1.5" class="tree-line"/>
+
+  <path d="M 1145 1227 L 1170 1227" stroke="#e65100" stroke-width="1.5"/>
+  <rect x="1170" y="1213" width="265" height="28" class="leaf-box" stroke="#ffcc80" stroke-width="1.2"/>
+  <text x="1182" y="1232" class="leaf-text">User Accounts (Admin &amp; Vendors)</text>
+  <path d="M 1145 1263 L 1170 1263" stroke="#e65100" stroke-width="1.5"/>
+  <rect x="1170" y="1249" width="265" height="28" class="leaf-box" stroke="#ffcc80" stroke-width="1.2"/>
+  <text x="1182" y="1268" class="leaf-text">Role-Based Access Control (RBAC)</text>
+  <path d="M 1145 1299 L 1170 1299" stroke="#e65100" stroke-width="1.5"/>
+  <rect x="1170" y="1285" width="265" height="28" class="leaf-box" stroke="#ffcc80" stroke-width="1.2"/>
+  <text x="1182" y="1304" class="leaf-text">System Audit &amp; Activity Logs</text>
+  <path d="M 1145 1335 L 1170 1335" stroke="#e65100" stroke-width="1.5"/>
+  <rect x="1170" y="1321" width="265" height="28" class="leaf-box" stroke="#ffcc80" stroke-width="1.2"/>
+  <text x="1182" y="1340" class="leaf-text">Session &amp; Security Settings</text>
+  <!-- Module: User &amp; System Settings -->
+  <path d="M 880 1229 L 905 1229" stroke="#e65100" stroke-width="2"/>
+  <rect x="905" y="1213" width="215" height="32" class="o-mod-box"/>
+  <text x="919" y="1234" class="o-mod-text">User &amp; System Settings</text>
+
+  <!-- Sub-spine for User &amp; System Settings -->
+  <path d="M 1120 1229 L 1145 1229" stroke="#e65100" stroke-width="1.5"/>
+  <path d="M 1145 1227 L 1145 1335" stroke="#e65100" stroke-width="1.5" class="tree-line"/>
+
+  <path d="M 880 237 L 880 1229" stroke="#e65100" stroke-width="2" class="tree-line"/>
+  <path d="M 1160 237 L 1160 250 L 880 250 L 880 265" stroke="#e65100" stroke-width="2" class="tree-line"/>
+</svg>
+    </div>
+  </div>
+</body>
+</html>

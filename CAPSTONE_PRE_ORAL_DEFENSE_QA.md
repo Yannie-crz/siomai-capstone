@@ -2277,75 +2277,66 @@ Development Environment:
   Backend: localhost:4000 (Node/Express)
   Database: Supabase cloud (dev database)
 
-Production Environment (Recommended):
-  Frontend: Vercel / Netlify (auto-deploy on git push)
-  Backend: Heroku / AWS EC2 / Digital Ocean (auto-scaling)
-  Database: Supabase cloud (production database)
-  CDN: Cloudflare (cache static assets)
+Production Environment:
+  Infrastructure: Hostinger Cloud KVM VPS (Ubuntu 22.04 LTS)
+  Primary Domain: https://bcdsiomai.tech (Let's Encrypt SSL)
+  Server IP: 187.53.141.179
+  Web Server & Proxy: Nginx (Reverse proxy + WebSocket upgrade)
+  Process Manager: PM2 (Daemonized Node.js backend on port 4000)
+  Database: Supabase Cloud (Managed PostgreSQL)
+  Bandwidth Allowance: 4,000 GB (4 TB) / month
 ```
 
-**Deployment Steps:**
+**Deployment Architecture & Flow:**
 
 ```
 1. Code Repository
-   ├─ Push to GitHub
-   └─ Configure webhooks (auto-deploy)
+   ├─ Git version control on local machine and GitHub
+   └─ Clean archive packaging via deploy.sh
 
-2. Frontend Deployment (Vercel)
-   ├─ Connect GitHub repo
-   ├─ Set env variables (VITE_API_BASE → production URL)
-   ├─ Auto-deploy on main branch push
-   └─ Result: https://bcd-siomai.vercel.app
+2. Production Server (Hostinger KVM VPS)
+   ├─ Host OS: Ubuntu 22.04 LTS (Dedicated 4GB RAM / 50GB NVMe)
+   ├─ Web Server: Nginx (Port 80 HTTP -> 443 HTTPS redirect)
+   ├─ SSL/TLS: Let's Encrypt via Certbot auto-renewal
+   ├─ Application Directory: /var/www/bcdsiomai
+   ├─ Static Frontend: Built Vite assets in /dist served by Nginx
+   └─ Production Domain: https://bcdsiomai.tech
 
-3. Backend Deployment (Heroku)
-   ├─ Connect GitHub repo
-   ├─ Set env variables (.env):
-   │   ├─ SUPABASE_URL
-   │   ├─ SUPABASE_KEY
-   │   ├─ JWT_SECRET
-   │   └─ OSRM_PROVIDER
-   ├─ Configure Procfile
-   ├─ Auto-deploy on main push
-   └─ Result: https://bcd-siomai-api.herokuapp.com
+3. Backend Process Management (PM2)
+   ├─ Process Name: "siomai-backend" (Node.js + Express)
+   ├─ Local Listening Port: 127.0.0.1:4000
+   ├─ PM2 Autostart: systemd daemon enabled (auto-reboots on crash/restart)
+   ├─ WebSocket Gateway: Nginx proxies /socket.io/ with HTTP/1.1 Upgrade
+   └─ Uptime Reliability: 24/7 persistent execution (no 15-min idle sleep)
 
 4. Database (Supabase)
-   ├─ Create production database
-   ├─ Run migrations:
-   │   ├─ Create users table
-   │   ├─ Create inventory table
-   │   ├─ Create sales table
-   │   └─ ... etc for all tables
-   ├─ Set row-level security policies
-   └─ Configure backups (daily)
+   ├─ Managed Cloud PostgreSQL instance
+   ├─ Tables: users, locations, inventory, sales, dispatches, etc.
+   ├─ Row-Level Security (RLS) policies enabled
+   └─ Realtime broadcast listeners for fleet updates
 
-5. Security Checklist
-   ├─ Enable HTTPS only ✓
-   ├─ Configure CORS whitelist ✓
-   ├─ Set secure JWT_SECRET ✓
-   ├─ Enable database backups ✓
-   ├─ Configure rate limiting ✓
-   └─ Monitor error logs ✓
+5. Security & Infrastructure Checklist
+   ├─ Strict HTTPS encryption across all pages (Let's Encrypt) ✓
+   ├─ Phone GPS Unlocked: Valid SSL certificate allows mobile geolocation ✓
+   ├─ Same-Origin Nginx Proxy: Eliminates cross-origin CORS latency ✓
+   ├─ Secure JWT session cookies with 8-hour expiration ✓
+   ├─ 2 GB Linux Swapfile for compiler stability ✓
+   └─ 4,000 GB Bandwidth: Eliminates PaaS free-tier suspension limits ✓
 ```
 
-**Health Checks:**
+**Uptime & Health Monitoring:**
 
 ```
-Uptime Monitoring:
-  - Ping API every 5 minutes
-  - Alert if no response for 10 minutes
-  - Automatic restart on failure
+Always-On PM2 Daemon:
+  - Backend runs continuously without artificial external ping hacks
+  - PM2 automatically recovers and restarts the service if an exception occurs
+  - PM2 logs accessible via: pm2 logs siomai-backend
 
-Performance Monitoring:
-  - Monitor API response times
-  - Alert if >1s average
-  - Track database query times
-
-Error Monitoring:
-  - Log all 4xx and 5xx errors
-  - Alert on >5 errors per minute
-  - Correlate with code changes
+Health Verification:
+  - System health endpoint: https://bcdsiomai.tech/healthz
+  - Response: {"status":"ok","time":"..."}
+  - API and Socket proxy validated via Nginx status checks
 ```
-
 ---
 
 ## 14. FUTURE IMPROVEMENTS QUESTIONS (Already Covered in Q20)
