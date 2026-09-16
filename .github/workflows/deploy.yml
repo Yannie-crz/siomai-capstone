@@ -14,45 +14,38 @@ jobs:
       - name: Checkout Code
         uses: actions/checkout@v4
 
-      - name: Deploy to VPS via SSH
-        uses: appleboy/ssh-action@v1.0.3
-        with:
-          host: ${{ secrets.VPS_HOST }}
-          username: ${{ secrets.VPS_USERNAME || 'root' }}
-          key: ${{ secrets.VPS_SSH_KEY }}
-          port: ${{ secrets.VPS_PORT || 22 }}
-          script: |
+      - name: Setup SSH Key
+        run: |
+          mkdir -p ~/.ssh
+          echo "${{ secrets.VPS_SSH_KEY }}" > ~/.ssh/id_ed25519
+          chmod 600 ~/.ssh/id_ed25519
+          ssh-keyscan -p 22 -H ${{ secrets.VPS_HOST }} >> ~/.ssh/known_hosts
+
+      - name: Sync files from GitHub to VPS
+        run: |
+          echo "Syncing code directly to VPS..."
+          rsync -avz -e "ssh -i ~/.ssh/id_ed25519 -o StrictHostKeyChecking=no" \
+            --exclude 'node_modules' \
+            --exclude '.env' \
+            --exclude 'dist' \
+            --exclude '*.db' \
+            "Follow instructions from file/" root@${{ secrets.VPS_HOST }}:/var/www/bcdsiomai/
+
+      - name: Build & Restart Services on VPS
+        run: |
+          ssh -i ~/.ssh/id_ed25519 -o StrictHostKeyChecking=no root@${{ secrets.VPS_HOST }} << 'EOF'
             set -e
-            echo "🚀 Deployment started on Hostinger VPS..."
+            echo "🚀 Running post-deploy build on VPS..."
 
-            # Ensure git repo clone exists in /root/siomai-repo
-            if [ ! -d "/root/siomai-repo/.git" ]; then
-              echo "Cloning repository..."
-              rm -rf /root/siomai-repo
-              git clone https://github.com/Yannie-crz/siomai-capstone.git /root/siomai-repo
-            else
-              echo "Pulling latest changes..."
-              cd /root/siomai-repo
-              git fetch origin main
-              git reset --hard origin/main
-            fi
-
-            # Sync app files to production directory without overwriting server .env
-            echo "Syncing application files to /var/www/bcdsiomai..."
-            mkdir -p /var/www/bcdsiomai
-            rsync -av --exclude 'node_modules' --exclude '.env' --exclude 'dist' "/root/siomai-repo/Follow instructions from file/" /var/www/bcdsiomai/
-
-            # Ensure production frontend API base URL
+            # Ensure production frontend base URL
             echo "VITE_API_BASE=https://bcdsiomai.tech" > /var/www/bcdsiomai/.env
 
             # Build frontend
-            echo "Building frontend..."
             cd /var/www/bcdsiomai
             npm install
             npm run build
 
             # Install backend dependencies & restart PM2
-            echo "Restarting backend..."
             cd /var/www/bcdsiomai/server
             npm install --production
             pm2 restart siomai-backend || pm2 start index.js --name "siomai-backend"
@@ -61,4 +54,5 @@ jobs:
             # Reload Nginx
             systemctl reload nginx
 
-            echo "✅ Successfully deployed to https://bcdsiomai.tech!"
+            echo "✅ Deployment completed successfully to https://bcdsiomai.tech!"
+          EOF
