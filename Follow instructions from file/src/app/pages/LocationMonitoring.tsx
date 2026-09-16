@@ -1209,8 +1209,8 @@ export function LocationMonitoring() {
                     : (relTime ? `Offline / ${relTime}` : "Offline");
                 const locName = getDisplayLocationName(cartLoc);
                 return (
-                  <div key={cart.vendorId} className="px-4 py-3 flex flex-col sm:flex-row sm:items-start sm:justify-between gap-2">
-                    <div>
+                  <div key={cart.vendorId} className="px-4 py-3 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+                    <div className="min-w-0 flex-1">
                       <p className="text-sm font-semibold text-gray-800 dark:text-white">
                         {cartLabel} · {cart.vendorName || "Unknown vendor"}
                       </p>
@@ -1232,7 +1232,7 @@ export function LocationMonitoring() {
                         </span>
                       </div>
                     </div>
-                    <div className="flex items-center gap-2 self-start sm:self-auto mt-1 sm:mt-0">
+                    <div className="flex items-center justify-end gap-2.5 shrink-0 self-start sm:self-center mt-1 sm:mt-0">
                       <button
                         type="button"
                         onClick={() => {
@@ -1240,14 +1240,15 @@ export function LocationMonitoring() {
                           setSelectedCartForRoute(cart);
                           setShowRouteModal(true);
                         }}
-                        className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-semibold bg-orange-50 hover:bg-orange-100 text-orange-700 dark:bg-orange-950/60 dark:hover:bg-orange-900/80 dark:text-orange-300 border border-orange-200 dark:border-orange-800 transition-colors"
+                        className="inline-flex items-center justify-center gap-1 w-[100px] px-2.5 py-1 rounded-full text-xs font-semibold bg-orange-50 hover:bg-orange-100 text-orange-700 dark:bg-orange-950/60 dark:hover:bg-orange-900/80 dark:text-orange-300 border border-orange-200 dark:border-orange-800 transition-colors shrink-0"
                         title="Open Route History & Distance Metrics (TC-0068)"
                       >
-                        <Navigation className="w-3 h-3 text-orange-500" />
-                        View Route
+                        <Navigation className="w-3 h-3 text-orange-500 shrink-0" />
+                        <span>View Route</span>
                       </button>
                       <span
-                        className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-medium ${
+                        title={statusLabel}
+                        className={`inline-flex items-center justify-center gap-1.5 w-[140px] px-2.5 py-1 rounded-full text-xs font-medium shrink-0 text-center ${
                           online
                             ? isDark ? "bg-slate-800 text-green-400" : "bg-green-50 text-green-700"
                             : !hasAssignedCart
@@ -1255,8 +1256,8 @@ export function LocationMonitoring() {
                               : "bg-gray-100 dark:bg-slate-800 text-gray-500 dark:text-gray-400"
                         }`}
                       >
-                        <div className={`w-1.5 h-1.5 rounded-full ${online ? "bg-green-500 animate-pulse" : !hasAssignedCart ? "bg-blue-400" : "bg-gray-400"}`} />
-                        {statusLabel}
+                        <div className={`w-1.5 h-1.5 rounded-full shrink-0 ${online ? "bg-green-500 animate-pulse" : !hasAssignedCart ? "bg-blue-400" : "bg-gray-400"}`} />
+                        <span className="truncate">{statusLabel}</span>
                       </span>
                     </div>
                   </div>
