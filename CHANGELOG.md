@@ -4,6 +4,17 @@ All modifications, document builds, and system updates are tracked chronological
 
 ---
 
+### [2026-09-16 23:45:00] [INFRASTRUCTURE] Migrated to Hostinger KVM VPS with automated GitHub Actions CI/CD pipeline
+Migrated production deployment from Render to dedicated Hostinger KVM VPS (`187.53.141.179`) with custom domain `https://bcdsiomai.tech` and Let's Encrypt SSL. Configured automated GitHub Actions deployment workflow (`.github/workflows/deploy.yml`) utilizing `webfactory/ssh-agent` and direct `rsync` for zero-touch updates on `git push origin main`. Resolved CORS policy origin reflection and frontend `VITE_API_BASE` production domain configuration for seamless authentication.
+
+**Files Touched:**
+- `.github/workflows/deploy.yml` (Staged: A)
+- `Follow instructions from file/server/index.js` (Staged: M)
+- `HOSTINGER_VPS_DEPLOYMENT_GUIDE.md` (Staged: A)
+- `deploy.sh` (Staged: A)
+
+---
+
 ### [2026-09-06 20:17:00] [FEATURE] Implemented automatic landmark and district location name resolution for GPS coordinates
 Replaced generic placeholder labels ("Live GPS" / "Offline") in the Deployment History table, mobile cards, active deployment banner, and map hover popups with automatic reverse-resolution to real Bacolod City districts and landmarks (e.g., Bacolod Public Plaza, Bacolod City Government Center, Lacson St., Capitol Park & Lagoon, Singcang, Mandalagan) based on GPS coordinates and spatial quadrant centroids while preserving custom user-entered location names.
 
