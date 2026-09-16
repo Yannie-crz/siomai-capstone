@@ -386,14 +386,15 @@ const MultiCartMap = ({
           </div>
           <p style="margin: 2px 0 0 0; color: #475569;">${loc.lat.toFixed(4)}° N, ${loc.lng.toFixed(4)}° E</p>
           ${loc.quadrantLabel ? `<p style="margin: 2px 0 0 0; color: #ea580c; font-weight: 600;">Area: ${loc.quadrantLabel}</p>` : ""}
-          ${loc.sales ? `<p style="margin: 2px 0 0 0; color: #10b981; font-weight: 600;">Sales: ₱${Number(loc.sales).toLocaleString()}</p>` : ""}
+          ${loc.id ? `
           <button 
             type="button" 
-            onclick="window.dispatchEvent(new CustomEvent('openCartRoute', { detail: { vendorId: ${loc.id || 1} } }))" 
+            onclick="window.dispatchEvent(new CustomEvent('openCartRoute', { detail: { vendorId: ${loc.id} } }))" 
             style="margin-top: 8px; width: 100%; padding: 5px 8px; font-size: 11px; font-weight: 600; color: #fff; background: #ea580c; border: none; border-radius: 6px; cursor: pointer;"
           >
             View Route History
           </button>
+          ` : ""}
         </div>
       `);
       markers.push(marker);
@@ -514,20 +515,32 @@ export function LocationMonitoring() {
       // Close any background map popups so they don't bleed through
       window.dispatchEvent(new CustomEvent('closeMapPopups'));
       const vendorId = e?.detail?.vendorId;
+      if (!vendorId) return;
+
       const targetCart = (sortedCarts || []).find(
         (c: any) => Number(c.vendorId) === Number(vendorId) || Number(c.assignedCartId) === Number(vendorId)
       );
       if (targetCart) {
         setSelectedCartForRoute(targetCart);
         setShowRouteModal(true);
-      } else if (sortedCarts && sortedCarts.length > 0) {
-        setSelectedCartForRoute(sortedCarts[0]);
+      } else {
+        // Find if this vendor has an active location or history
+        const userLoc = locationHistory.find((l: any) => Number((l as any).userId) === Number(vendorId));
+        setSelectedCartForRoute({
+          vendorId: Number(vendorId),
+          vendorName: userLoc?.vendorName || (Number(vendorId) === Number(currentUser?.id) ? currentUser?.name : `Vendor #${vendorId}`),
+          email: userLoc?.vendorEmail || (Number(vendorId) === Number(currentUser?.id) ? currentUser?.email : ""),
+          assignedCartId: null,
+          assignedCartName: "Cart Unassigned",
+          lastLocation: userLoc || null,
+          path: userLoc ? [{ lat: userLoc.lat, lng: userLoc.lng, location: userLoc.location, createdAt: userLoc.updatedAt || userLoc.date }] : [],
+        });
         setShowRouteModal(true);
       }
     };
     window.addEventListener("openCartRoute", handleOpenRoute);
     return () => window.removeEventListener("openCartRoute", handleOpenRoute);
-  }, [sortedCarts]);
+  }, [sortedCarts, locationHistory, currentUser]);
 
   useEffect(() => {
     const darkMode = localStorage.getItem('darkMode') === 'true';
@@ -920,6 +933,7 @@ export function LocationMonitoring() {
       lat: mapLat,
       lng: mapLng,
       label: mapLabel,
+      id: currentUser?.id,
       cartName: "My Food Cart",
       vendorName: currentUser?.name || "Vendor",
       online: isGpsEnabled,
@@ -934,6 +948,7 @@ export function LocationMonitoring() {
     mapLat,
     mapLng,
     mapLabel,
+    currentUser?.id,
     currentUser?.name,
     isGpsEnabled,
     activeLocation?.updatedAt,

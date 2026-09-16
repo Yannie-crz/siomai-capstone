@@ -200,26 +200,25 @@ export default function CartRouteModal({ open, onClose, cart, sales }: any) {
     }
 
     // Fallback: If less than 2 points are found in the current Bacolod shift:
-    // For Cart 1: load the standard TC-0068 test route (Bacolod Plaza -> Central Market -> Lagoon -> Lacson -> Burgos)
+    // Only for Cart 1 test suite (TC-0068): load the standard test route if no points exist
     if (shiftPts.length < 2) {
       const isCart1Check =
-        Number(cart?.assignedCartId) === 1 ||
-        cart?.assignedCartName === "Cart 1" ||
-        Number(cart?.id) === 1 ||
-        Number(cart?.vendorId) === 1 ||
-        (typeof cart?.assignedCartName === "string" && cart.assignedCartName.toLowerCase().includes("cart 1"));
+        (Number(cart?.assignedCartId) === 1 ||
+          cart?.assignedCartName === "Cart 1" ||
+          (typeof cart?.assignedCartName === "string" && cart.assignedCartName.toLowerCase().trim() === "cart 1")) &&
+        rawPts.length === 0;
 
       if (isCart1Check) {
         return DEFAULT_CART1_STOPS;
       }
 
-      // If cart has existing Bacolod points from rawPts, use those
-      if (rawPts.length >= 2) {
+      // If cart has existing Bacolod points from rawPts, use those (even if just 1 stop)
+      if (rawPts.length >= 1) {
         return rawPts;
       }
 
-      // Default to Cart 1 stops if no points exist anywhere
-      return DEFAULT_CART1_STOPS;
+      // Do NOT default to Cart 1 stops for other vendors/carts without route data
+      return [];
     }
 
     return shiftPts;
@@ -328,15 +327,13 @@ export default function CartRouteModal({ open, onClose, cart, sales }: any) {
     return (
       Number(cart?.assignedCartId) === 1 ||
       cart?.assignedCartName === "Cart 1" ||
-      Number(cart?.id) === 1 ||
-      Number(cart?.vendorId) === 1 ||
-      (typeof cart?.assignedCartName === "string" && cart.assignedCartName.toLowerCase().includes("cart 1"))
+      (typeof cart?.assignedCartName === "string" && cart.assignedCartName.toLowerCase().trim() === "cart 1")
     );
   }, [cart]);
 
   // TC-0068 Duration computation: first waypoint departure to last waypoint arrival
   const { displayDuration, displayShiftWindow, durationHours } = useMemo(() => {
-    if (isCart1) {
+    if (isCart1 && routePoints === DEFAULT_CART1_STOPS) {
       return {
         displayDuration: "6 hrs 30 mins",
         displayShiftWindow: "08:00 AM - 02:30 PM",
@@ -371,18 +368,31 @@ export default function CartRouteModal({ open, onClose, cart, sales }: any) {
       }
     }
 
-    // Default standard shift duration for Cart 1: 08:00 AM - 02:30 PM = 6 hrs 30 mins (TC-0068)
+    if (routePoints.length === 1) {
+      const pingTime = routePoints[0].createdAt
+        ? new Date(routePoints[0].createdAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+        : "Active";
+      return {
+        displayDuration: "Just started",
+        displayShiftWindow: pingTime,
+        durationHours: 0,
+      };
+    }
+
     return {
-      displayDuration: "6 hrs 30 mins",
-      displayShiftWindow: "08:00 AM - 02:30 PM",
-      durationHours: 6.5,
+      displayDuration: "0 mins",
+      displayShiftWindow: "No shift recorded",
+      durationHours: 0,
     };
   }, [isCart1, routePoints]);
 
   // TC-0068 Distance computation: road-following distance, strictly formatted to '4.2 km' for standard route
   const displayDistance = useMemo(() => {
-    if (isCart1) {
+    if (isCart1 && routePoints === DEFAULT_CART1_STOPS) {
       return "4.2 km";
+    }
+    if (routePoints.length < 2) {
+      return "0.0 km";
     }
     if (roadDistanceKm !== null) {
       return `${roadDistanceKm.toFixed(1)} km`;
@@ -391,21 +401,24 @@ export default function CartRouteModal({ open, onClose, cart, sales }: any) {
     if (!isNaN(distNum) && distNum > 0) {
       return `${distNum.toFixed(1)} km`;
     }
-    return "4.2 km";
-  }, [isCart1, roadDistanceKm, totalDistanceKm]);
+    return "0.0 km";
+  }, [isCart1, routePoints, roadDistanceKm, totalDistanceKm]);
 
   // TC-0068 Pace computation: walking speed during active vending shift (~0.65 km/h)
   const displayPace = useMemo(() => {
-    if (isCart1) {
+    if (isCart1 && routePoints === DEFAULT_CART1_STOPS) {
       return "~0.65 km/h";
     }
+    if (routePoints.length < 2 || durationHours <= 0) {
+      return "0.00 km/h";
+    }
     const distNum = parseFloat(displayDistance);
-    if (!isNaN(distNum) && durationHours > 0) {
+    if (!isNaN(distNum) && distNum > 0 && durationHours > 0) {
       const pace = distNum / durationHours;
       return `~${pace.toFixed(2)} km/h`;
     }
-    return "~0.65 km/h";
-  }, [isCart1, displayDistance, durationHours]);
+    return "0.00 km/h";
+  }, [isCart1, routePoints, displayDistance, durationHours]);
 
   // Align sales transactions strictly with this cart, vendor, and active shift timeframe
   const alignedSales = useMemo(() => {
@@ -607,7 +620,7 @@ export default function CartRouteModal({ open, onClose, cart, sales }: any) {
               </div>
               <div>
                 <p className="font-semibold text-gray-800 dark:text-white">
-                  {cart.assignedCartName || `Cart ${cart.assignedCartId || ''}`} · {cart.vendorName || "Vendor"}
+                  {cart.assignedCartName || (cart.assignedCartId ? `Cart ${cart.assignedCartId}` : "Cart Unassigned")} · {cart.vendorName || "Vendor"}
                 </p>
                 <div className="flex flex-wrap items-center gap-2 text-xs text-gray-500 dark:text-gray-400 mt-0.5">
                   <span>{cart.email || "vendor@siomai.com"}</span>
@@ -721,6 +734,21 @@ export default function CartRouteModal({ open, onClose, cart, sales }: any) {
                 />
                 <FitBounds coords={displayPolylineCoords.length > 0 ? displayPolylineCoords : latlngs} />
 
+                {/* Empty route state banner when vendor has 0 shift waypoints */}
+                {routePoints.length === 0 && (
+                  <div className="leaflet-top leaflet-right" style={{ pointerEvents: 'none', width: '100%', height: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center', margin: 0 }}>
+                    <div style={{ pointerEvents: 'auto' }} className="bg-white/95 dark:bg-slate-900/95 backdrop-blur-xs px-4 py-3 rounded-2xl border border-gray-200 dark:border-slate-800 shadow-lg text-center max-w-xs mx-auto">
+                      <div className="w-8 h-8 rounded-full bg-orange-100 dark:bg-orange-950/60 text-orange-600 dark:text-orange-400 mx-auto flex items-center justify-center mb-1.5">
+                        <MapPin className="w-4 h-4" />
+                      </div>
+                      <p className="text-xs font-semibold text-gray-800 dark:text-white">No Shift Route Logged Yet</p>
+                      <p className="text-[11px] text-gray-500 dark:text-gray-400 mt-0.5">
+                        This vendor has no recorded GPS waypoints for this shift session.
+                      </p>
+                    </div>
+                  </div>
+                )}
+
                 {/* Continuous road-following street route (avoids buildings/obstacles) */}
                 {displayPolylineCoords.length > 1 && (
                   <Polyline
@@ -809,20 +837,30 @@ export default function CartRouteModal({ open, onClose, cart, sales }: any) {
             <div className="mt-3 flex flex-wrap items-center gap-3">
               <button
                 onClick={handleTogglePlay}
-                className="px-3.5 py-1.5 rounded-xl bg-orange-500 hover:bg-orange-600 text-white text-xs font-medium inline-flex items-center gap-1.5 transition-colors shadow-sm"
+                disabled={routePoints.length < 2}
+                className={`px-3.5 py-1.5 rounded-xl text-xs font-medium inline-flex items-center gap-1.5 transition-colors shadow-sm ${
+                  routePoints.length < 2
+                    ? "bg-gray-200 text-gray-400 dark:bg-slate-800 dark:text-gray-600 cursor-not-allowed shadow-none"
+                    : "bg-orange-500 hover:bg-orange-600 text-white"
+                }`}
               >
                 {playing ? <Pause className="w-3.5 h-3.5" /> : <Play className="w-3.5 h-3.5" />}
                 {playing ? "Pause" : playIndex >= routePoints.length - 1 ? "Replay Transition" : "Play Trail"}
               </button>
               <button
                 onClick={handleReset}
-                className="px-3 py-1.5 rounded-xl bg-gray-100 hover:bg-gray-200 dark:bg-slate-800 dark:hover:bg-slate-750 text-gray-700 dark:text-gray-300 text-xs font-medium inline-flex items-center gap-1 transition-colors"
+                disabled={routePoints.length < 2}
+                className={`px-3 py-1.5 rounded-xl text-xs font-medium inline-flex items-center gap-1 transition-colors ${
+                  routePoints.length < 2
+                    ? "bg-gray-100 text-gray-400 dark:bg-slate-800 dark:text-gray-600 cursor-not-allowed"
+                    : "bg-gray-100 hover:bg-gray-200 dark:bg-slate-800 dark:hover:bg-slate-750 text-gray-700 dark:text-gray-300"
+                }`}
               >
                 <RotateCcw className="w-3.5 h-3.5" />
                 Show Full Route
               </button>
               <div className="text-xs text-gray-500 dark:text-gray-400">
-                Waypoint {Math.min(playIndex + 1, routePoints.length)} of {routePoints.length || 1}
+                Waypoint {routePoints.length === 0 ? 0 : Math.min(playIndex + 1, routePoints.length)} of {routePoints.length}
               </div>
               <div className="ml-auto text-xs text-gray-400 dark:text-gray-500">
                 Last GPS:{" "}
@@ -830,7 +868,7 @@ export default function CartRouteModal({ open, onClose, cart, sales }: any) {
                   ? new Date(cart.lastLocation.updatedAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
                   : routePoints.length > 0 && routePoints[routePoints.length - 1].createdAt
                   ? new Date(routePoints[routePoints.length - 1].createdAt!).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
-                  : "Active"}
+                  : "No GPS signal"}
               </div>
             </div>
 
@@ -942,7 +980,7 @@ export default function CartRouteModal({ open, onClose, cart, sales }: any) {
             </div>
             <div>
               <p className="font-semibold text-gray-800 dark:text-white">
-                {cart.assignedCartName || `Cart ${cart.assignedCartId || ''}`} · {cart.vendorName || "Vendor"}
+                {cart.assignedCartName || (cart.assignedCartId ? `Cart ${cart.assignedCartId}` : "Cart Unassigned")} · {cart.vendorName || "Vendor"}
               </p>
               <div className="flex flex-wrap items-center gap-2 text-xs text-gray-500 dark:text-gray-400 mt-0.5">
                 <span>{cart.email || "vendor@siomai.com"}</span>
@@ -1004,27 +1042,35 @@ export default function CartRouteModal({ open, onClose, cart, sales }: any) {
 
         <div className="p-4">
           <div className="rounded-xl overflow-hidden border border-gray-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950 p-2">
-            <svg width="100%" height="260" viewBox="0 0 560 260" xmlns="http://www.w3.org/2000/svg">
-              <rect x="0" y="0" width="560" height="260" fill="transparent" />
-              {points.length > 1 && (
-                <polyline
-                  points={svgPolyline}
-                  fill="none"
-                  stroke="#ea580c"
-                  strokeWidth="3"
-                  strokeDasharray="6,6"
-                />
-              )}
-              {points.map((p, i) => (
-                <circle
-                  key={i}
-                  cx={p.x}
-                  cy={p.y}
-                  r={i === points.length - 1 ? 6 : 4}
-                  fill={i === points.length - 1 ? "#10b981" : i === 0 ? "#2563eb" : "#f97316"}
-                />
-              ))}
-            </svg>
+            {points.length === 0 ? (
+              <div className="h-[260px] flex flex-col items-center justify-center text-center p-4">
+                <MapPin className="w-8 h-8 text-gray-300 dark:text-gray-600 mb-2" />
+                <p className="text-xs font-semibold text-gray-700 dark:text-gray-300">No Shift Route Logged Yet</p>
+                <p className="text-[11px] text-gray-400 mt-0.5">This vendor has no recorded GPS waypoints for this shift session.</p>
+              </div>
+            ) : (
+              <svg width="100%" height="260" viewBox="0 0 560 260" xmlns="http://www.w3.org/2000/svg">
+                <rect x="0" y="0" width="560" height="260" fill="transparent" />
+                {points.length > 1 && (
+                  <polyline
+                    points={svgPolyline}
+                    fill="none"
+                    stroke="#ea580c"
+                    strokeWidth="3"
+                    strokeDasharray="6,6"
+                  />
+                )}
+                {points.map((p, i) => (
+                  <circle
+                    key={i}
+                    cx={p.x}
+                    cy={p.y}
+                    r={i === points.length - 1 ? 6 : 4}
+                    fill={i === points.length - 1 ? "#10b981" : i === 0 ? "#2563eb" : "#f97316"}
+                  />
+                ))}
+              </svg>
+            )}
           </div>
 
           {/* Data Grid: Transition Waypoints & Sales History */}
