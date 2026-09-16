@@ -66,6 +66,12 @@
   display: none !important;
 }
 
+/* Ensure Leaflet map container never overlaps top nav, dropdowns, or modals */
+.leaflet-container {
+  z-index: 1 !important;
+  isolation: isolate;
+}
+
 .cart-map-hover-card {
   background: rgba(255, 255, 255, 0.96);
   backdrop-filter: blur(8px);

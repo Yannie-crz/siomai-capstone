@@ -258,7 +258,7 @@ export function Layout() {
               )}
             </button>
             {notifOpen && (
-              <div className="fixed left-2 right-2 top-16 w-[calc(100vw-1rem)] sm:left-auto sm:right-4 sm:w-80 sm:max-w-[24rem] bg-white dark:bg-slate-900 rounded-2xl shadow-xl dark:shadow-2xl dark:shadow-slate-950 border border-gray-100 dark:border-slate-800 z-[50] overflow-hidden box-border">
+              <div className="fixed left-2 right-2 top-16 w-[calc(100vw-1rem)] sm:left-auto sm:right-4 sm:w-80 sm:max-w-[24rem] bg-white dark:bg-slate-900 rounded-2xl shadow-xl dark:shadow-2xl dark:shadow-slate-950 border border-gray-100 dark:border-slate-800 z-[9999] overflow-hidden box-border">
                 <div className="px-4 py-3 border-b border-gray-100 dark:border-slate-800 flex items-center justify-between">
                   <p className="font-semibold text-gray-800 dark:text-white text-sm">Notifications</p>
                   <span className="text-xs text-orange-500 dark:text-orange-400 font-medium">{unreadCount} unread</span>
@@ -312,7 +312,7 @@ export function Layout() {
               <ChevronDown className="w-4 h-4 text-gray-400 dark:text-gray-400 hidden sm:block" />
             </button>
             {profileOpen && (
-              <div className="fixed top-16 right-4 w-56 bg-white dark:bg-slate-900 rounded-2xl shadow-xl dark:shadow-2xl dark:shadow-slate-950 border border-gray-100 dark:border-slate-800 z-[50] overflow-hidden">
+              <div className="fixed top-16 right-4 w-56 bg-white dark:bg-slate-900 rounded-2xl shadow-xl dark:shadow-2xl dark:shadow-slate-950 border border-gray-100 dark:border-slate-800 z-[9999] overflow-hidden">
                 <div className="px-4 py-3 border-b border-gray-100 dark:border-slate-800">
                   <div className="flex items-center gap-2 mb-1">
                     <p className="text-sm font-semibold text-gray-800 dark:text-white">{currentUser.name}</p>
@@ -338,10 +338,9 @@ export function Layout() {
                     <span className="text-sm text-gray-700 dark:text-gray-300">System Settings</span>
                   </button>
                 )}
-                <div className="border-t border-gray-100 dark:border-slate-800" />
                 <button
                   onClick={handleLogout}
-                  className="w-full flex items-center gap-3 px-4 py-3 hover:bg-red-50 dark:hover:bg-red-900 text-left"
+                  className="w-full flex items-center gap-3 px-4 py-3 hover:bg-red-50 dark:hover:bg-red-950 text-left border-t border-gray-100 dark:border-slate-800"
                 >
                   <LogOut className="w-4 h-4 text-red-400" />
                   <span className="text-sm text-red-500 dark:text-red-400">Logout</span>
@@ -349,11 +348,10 @@ export function Layout() {
               </div>
             )}
           </div>
-          {/* Backdrop: inside header stacking context so z-[45] is below dropdown z-[50],
-              but top-16 means it only covers content below the header (not the nav buttons) */}
+          {/* Backdrop: covers content below the header (not the nav buttons) */}
           {(notifOpen || profileOpen) && (
             <div
-              className="fixed top-16 inset-x-0 bottom-0 z-[45]"
+              className="fixed top-16 inset-x-0 bottom-0 z-[9998]"
               onClick={() => { setNotifOpen(false); setProfileOpen(false); }}
             />
           )}
