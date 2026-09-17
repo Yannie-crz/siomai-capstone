@@ -4,6 +4,17 @@ All modifications, document builds, and system updates are tracked chronological
 
 ---
 
+### [2026-09-17 09:06:00] [BUGFIX] Strictly restricted Expense Amount input to valid numeric and decimal values
+Enforced input sanitization on the "Amount (₱)" field in the Record Expense modal (`Expenses.tsx`):
+- Added `onKeyDown` prevention to reject letters, symbols, and invalid keystrokes before they reach the input.
+- Added automatic regex sanitization (`replace(/[^0-9.]/g, '')`) and single decimal point enforcement on change and paste.
+- Configured `inputMode="decimal"` to automatically invoke the numeric/decimal keypad on mobile devices.
+
+**Files Touched:**
+- `Follow instructions from file/src/app/pages/Expenses.tsx` (Staged: M)
+
+---
+
 ### [2026-09-17 09:02:00] [UI/UX] Standardized Dashboard KPI card heights and Cart Tracker layout
 Aligned all top-section components on the Admin Dashboard for visual uniformity:
 - Enforced uniform height (`h-full min-h-[148px] flex flex-col justify-between`) and top-row baseline (`min-h-[36px]`) across all 4 KPI StatCards, ensuring amounts, titles, and subtitles sit at identical pixel baselines.
