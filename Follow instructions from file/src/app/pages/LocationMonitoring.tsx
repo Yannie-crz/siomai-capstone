@@ -220,7 +220,9 @@ const MultiCartMap = ({
       ? [validLocs[0].lat, validLocs[0].lng]
       : [10.6676, 122.9456];
 
-    const map = L.map(mapRef.current).setView(initialCenter, 13);
+    const map = L.map(mapRef.current, {
+      zoomControl: false,
+    }).setView(initialCenter, 13);
     mapInstanceRef.current = map;
 
     L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
@@ -228,6 +230,7 @@ const MultiCartMap = ({
       attribution: "© OpenStreetMap contributors",
     }).addTo(map);
 
+    L.control.zoom({ position: "bottomright" }).addTo(map);
     L.control.scale({ metric: true, imperial: false, position: "bottomleft" }).addTo(map);
 
     gridLayerRef.current = L.layerGroup().addTo(map);
@@ -353,26 +356,32 @@ const MultiCartMap = ({
 
       const popupLastSeen = formatCartLastSeen(loc.lastSeen);
       marker.bindPopup(`
-        <div style="font-size: 12px; min-width: 170px; padding: 2px;">
-          <p style="font-weight: bold; margin: 0; color: #0f172a;">${loc.cartName || loc.label}</p>
-          <p style="margin: 2px 0 6px 0; color: #64748b; font-size: 11px;">Vendor: ${loc.vendorName || "Assigned Vendor"}</p>
+        <div style="font-size: 12px; min-width: 170px; max-width: 250px; padding: 2px;">
+          <p style="font-weight: bold; margin: 0; color: #0f172a; word-break: break-word;">${loc.cartName || loc.label}</p>
+          <p style="margin: 2px 0 6px 0; color: #64748b; font-size: 11px; word-break: break-word;">Vendor: ${loc.vendorName || "Assigned Vendor"}</p>
           <div style="display: inline-block; font-size: 10px; font-weight: 600; padding: 2px 8px; border-radius: 999px; background: ${isOnline ? "#ecfdf5" : "#f1f5f9"}; color: ${isOnline ? "#059669" : "#64748b"}; border: 1px solid ${isOnline ? "#a7f3d0" : "#cbd5e1"}; margin-bottom: 6px;">
             ${isOnline ? "● ACTIVE / ONLINE" : "○ INACTIVE / OFFLINE"}
           </div>
-          <p style="margin: 2px 0 0 0; color: #475569;">${loc.lat.toFixed(4)}° N, ${loc.lng.toFixed(4)}° E</p>
-          ${loc.quadrantLabel ? `<p style="margin: 2px 0 0 0; color: #ea580c; font-weight: 600;">Area: ${loc.quadrantLabel}</p>` : ""}
-          ${popupLastSeen ? `<p style="margin: 2px 0 0 0; color: #64748b; font-size: 11px;">Last Seen: <strong>${popupLastSeen}</strong></p>` : ""}
+          <p style="margin: 2px 0 0 0; color: #475569; font-size: 11px;">${loc.lat.toFixed(4)}° N, ${loc.lng.toFixed(4)}° E</p>
+          ${loc.quadrantLabel ? `<p style="margin: 2px 0 0 0; color: #ea580c; font-weight: 600; font-size: 11px; word-break: break-word;">Area: ${loc.quadrantLabel}</p>` : ""}
+          ${popupLastSeen ? `<p style="margin: 2px 0 0 0; color: #64748b; font-size: 11px; word-break: break-word;">Last Seen: <strong>${popupLastSeen}</strong></p>` : ""}
           ${loc.id ? `
           <button 
             type="button" 
             onclick="window.dispatchEvent(new CustomEvent('openCartRoute', { detail: { vendorId: ${loc.id} } }))" 
-            style="margin-top: 8px; width: 100%; padding: 5px 8px; font-size: 11px; font-weight: 600; color: #fff; background: #ea580c; border: none; border-radius: 6px; cursor: pointer;"
+            style="margin-top: 8px; width: 100%; padding: 6px 8px; font-size: 11px; font-weight: 600; color: #fff; background: #ea580c; border: none; border-radius: 6px; cursor: pointer;"
           >
             View Route History
           </button>
           ` : ""}
         </div>
-      `);
+      `, {
+        maxWidth: 280,
+        minWidth: 190,
+        autoPan: true,
+        autoPanPadding: [20, 20],
+        autoPanPaddingTopLeft: [20, 20],
+      });
       markers.push(marker);
     });
 
@@ -1333,91 +1342,93 @@ export function LocationMonitoring() {
       <div className="grid grid-cols-1 gap-5">
         {/* Real OSM Map */}
         <div className="bg-white dark:bg-slate-900 rounded-2xl p-5 shadow-sm dark:shadow-slate-950 border border-gray-100 dark:border-slate-800">
-          <div className="flex items-center justify-between mb-3">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-3">
             <div>
               <h3 className="font-semibold text-gray-800 dark:text-white">Live Map</h3>
               <p className="text-xs text-gray-400 dark:text-gray-500">{isAdmin ? "All active carts with GPS" : "Powered by OpenStreetMap"}</p>
             </div>
-            {isGpsEnabled && !isAdmin && (
-              <div className={`flex items-center gap-1.5 ${isDark ? 'bg-slate-800' : 'bg-green-50'} px-2.5 py-1 rounded-full`}>
-                <div className="w-1.5 h-1.5 bg-green-500 rounded-full animate-pulse" />
-                <span className={`text-xs ${isDark ? 'text-green-400' : 'text-green-700'} font-medium`}>Live GPS</span>
-              </div>
-            )}
-            {isAdmin && (
-              <div className="flex items-center gap-1 bg-gray-100 dark:bg-slate-800 p-1 rounded-xl" data-testid="status-filters-map" title="Filters: [All] [Online] [Offline]">
+            <div className="flex flex-wrap items-center gap-2">
+              {isGpsEnabled && !isAdmin && (
+                <div className={`flex items-center gap-1.5 ${isDark ? 'bg-slate-800' : 'bg-green-50'} px-2.5 py-1 rounded-full`}>
+                  <div className="w-1.5 h-1.5 bg-green-500 rounded-full animate-pulse" />
+                  <span className={`text-xs ${isDark ? 'text-green-400' : 'text-green-700'} font-medium`}>Live GPS</span>
+                </div>
+              )}
+              {isAdmin && (
+                <div className="flex items-center gap-1 bg-gray-100 dark:bg-slate-800 p-1 rounded-xl shrink-0" data-testid="status-filters-map" title="Filters: [All] [Online] [Offline]">
+                  <button
+                    type="button"
+                    data-testid="filter-status-all-map"
+                    onClick={() => setCartStatusFilter("all")}
+                    className={`px-2.5 py-1 text-xs font-semibold rounded-lg transition-colors ${
+                      cartStatusFilter === "all"
+                        ? "bg-white dark:bg-slate-900 text-gray-800 dark:text-white shadow-xs"
+                        : "text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-200"
+                    }`}
+                    title="All Carts"
+                  >
+                    All
+                  </button>
+                  <button
+                    type="button"
+                    data-testid="filter-status-online-map"
+                    onClick={() => setCartStatusFilter("online")}
+                    className={`inline-flex items-center gap-1.5 px-2.5 py-1 text-xs font-semibold rounded-lg transition-colors ${
+                      cartStatusFilter === "online"
+                        ? "bg-white dark:bg-slate-900 text-green-700 dark:text-green-400 shadow-xs"
+                        : "text-gray-500 dark:text-gray-400 hover:text-green-600 dark:hover:text-green-400"
+                    }`}
+                    title="Online Only"
+                  >
+                    <span className="w-1.5 h-1.5 rounded-full bg-green-500 animate-pulse" />
+                    Online Only
+                  </button>
+                  <button
+                    type="button"
+                    data-testid="filter-status-offline-map"
+                    onClick={() => setCartStatusFilter("offline")}
+                    className={`inline-flex items-center gap-1.5 px-2.5 py-1 text-xs font-semibold rounded-lg transition-colors ${
+                      cartStatusFilter === "offline"
+                        ? "bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-200 shadow-xs"
+                        : "text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-200"
+                    }`}
+                    title="Offline Only"
+                  >
+                    <span className="w-1.5 h-1.5 rounded-full bg-gray-400" />
+                    Offline Only
+                  </button>
+                </div>
+              )}
+              {isAdmin && activeCartLocations.length > 0 && (
+                <div className={`flex items-center gap-1.5 ${isDark ? 'bg-slate-800' : 'bg-blue-50'} px-2.5 py-1 rounded-full shrink-0`}>
+                  <div className="w-1.5 h-1.5 bg-blue-500 rounded-full animate-pulse" />
+                  <span className={`text-xs ${isDark ? 'text-blue-400' : 'text-blue-700'} font-medium`}>
+                    {filteredCartLocations.length} / {activeCartLocations.length} carts
+                  </span>
+                </div>
+              )}
+              {isAdmin && recentTransactionPoints.length > 0 && (
                 <button
                   type="button"
-                  data-testid="filter-status-all-map"
-                  onClick={() => setCartStatusFilter("all")}
-                  className={`px-2.5 py-1 text-xs font-semibold rounded-lg transition-colors ${
-                    cartStatusFilter === "all"
-                      ? "bg-white dark:bg-slate-900 text-gray-800 dark:text-white shadow-xs"
-                      : "text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-200"
+                  onClick={() => {
+                    if (isReplayingTransactions) {
+                      setIsReplayingTransactions(false);
+                      setTransactionReplayStep(recentTransactionPoints.length);
+                      return;
+                    }
+                    setIsReplayingTransactions(true);
+                  }}
+                  className={`flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium border shrink-0 ${
+                    isReplayingTransactions
+                      ? isDark ? "bg-slate-800 border-slate-700 text-orange-400" : "bg-orange-50 border-orange-200 text-orange-700"
+                      : isDark ? "bg-slate-800 border-slate-700 text-blue-400" : "bg-blue-50 border-blue-200 text-blue-700"
                   }`}
-                  title="All Carts"
                 >
-                  All
+                  <Navigation className={`w-3 h-3 ${isReplayingTransactions ? "animate-pulse" : ""}`} />
+                  {isReplayingTransactions ? "Stop Animation" : "Animate Sales Points"}
                 </button>
-                <button
-                  type="button"
-                  data-testid="filter-status-online-map"
-                  onClick={() => setCartStatusFilter("online")}
-                  className={`inline-flex items-center gap-1.5 px-2.5 py-1 text-xs font-semibold rounded-lg transition-colors ${
-                    cartStatusFilter === "online"
-                      ? "bg-white dark:bg-slate-900 text-green-700 dark:text-green-400 shadow-xs"
-                      : "text-gray-500 dark:text-gray-400 hover:text-green-600 dark:hover:text-green-400"
-                  }`}
-                  title="Online Only"
-                >
-                  <span className="w-1.5 h-1.5 rounded-full bg-green-500 animate-pulse" />
-                  Online Only
-                </button>
-                <button
-                  type="button"
-                  data-testid="filter-status-offline-map"
-                  onClick={() => setCartStatusFilter("offline")}
-                  className={`inline-flex items-center gap-1.5 px-2.5 py-1 text-xs font-semibold rounded-lg transition-colors ${
-                    cartStatusFilter === "offline"
-                      ? "bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-200 shadow-xs"
-                      : "text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-200"
-                  }`}
-                  title="Offline Only"
-                >
-                  <span className="w-1.5 h-1.5 rounded-full bg-gray-400" />
-                  Offline Only
-                </button>
-              </div>
-            )}
-            {isAdmin && activeCartLocations.length > 0 && (
-              <div className={`flex items-center gap-1.5 ${isDark ? 'bg-slate-800' : 'bg-blue-50'} px-2.5 py-1 rounded-full`}>
-                <div className="w-1.5 h-1.5 bg-blue-500 rounded-full animate-pulse" />
-                <span className={`text-xs ${isDark ? 'text-blue-400' : 'text-blue-700'} font-medium`}>
-                  {filteredCartLocations.length} / {activeCartLocations.length} carts
-                </span>
-              </div>
-            )}
-            {isAdmin && recentTransactionPoints.length > 0 && (
-              <button
-                type="button"
-                onClick={() => {
-                  if (isReplayingTransactions) {
-                    setIsReplayingTransactions(false);
-                    setTransactionReplayStep(recentTransactionPoints.length);
-                    return;
-                  }
-                  setIsReplayingTransactions(true);
-                }}
-                className={`flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium border ${
-                  isReplayingTransactions
-                    ? isDark ? "bg-slate-800 border-slate-700 text-orange-400" : "bg-orange-50 border-orange-200 text-orange-700"
-                    : isDark ? "bg-slate-800 border-slate-700 text-blue-400" : "bg-blue-50 border-blue-200 text-blue-700"
-                }`}
-              >
-                <Navigation className={`w-3 h-3 ${isReplayingTransactions ? "animate-pulse" : ""}`} />
-                {isReplayingTransactions ? "Stop Animation" : "Animate Sales Points"}
-              </button>
-            )}
+              )}
+            </div>
           </div>
 
           {isAdmin ? (

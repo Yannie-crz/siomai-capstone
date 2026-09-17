@@ -61,6 +61,14 @@ export function Forecasting() {
     });
   };
 
+  const [isMobile, setIsMobile] = useState(() => typeof window !== "undefined" && window.innerWidth < 640);
+
+  useEffect(() => {
+    const handleResize = () => setIsMobile(window.innerWidth < 640);
+    window.addEventListener("resize", handleResize);
+    return () => window.removeEventListener("resize", handleResize);
+  }, []);
+
   useEffect(() => {
     const darkMode = localStorage.getItem('darkMode') === 'true';
     setIsDark(darkMode);
@@ -859,7 +867,7 @@ export function Forecasting() {
                 <h3 className="font-bold text-gray-900 dark:text-white text-base">Revenue by Geographic Area</h3>
               </div>
               <p className="text-xs text-gray-400 dark:text-gray-500 mt-0.5">
-                Top performing sales territories across fleet spatial quadrants · Based on {cleanSales.length} transactions
+                Top performing sales territories across fleet spatial grids · Based on {cleanSales.length} transactions
               </p>
             </div>
             <div className="flex items-center gap-2 flex-wrap">
@@ -886,20 +894,20 @@ export function Forecasting() {
                 <BarChart
                   data={quadrantRevenue}
                   layout="vertical"
-                  margin={{ top: 5, right: 30, left: 10, bottom: 5 }}
+                  margin={{ top: 5, right: isMobile ? 12 : 30, left: isMobile ? -6 : 10, bottom: 5 }}
                 >
                   <CartesianGrid strokeDasharray="3 3" horizontal={false} stroke={isDark ? "#334155" : "#e2e8f0"} />
                   <XAxis
                     type="number"
-                    tick={{ fontSize: 10, fill: isDark ? "#94a3b8" : "#64748b" }}
+                    tick={{ fontSize: isMobile ? 9 : 10, fill: isDark ? "#94a3b8" : "#64748b" }}
                     tickFormatter={(v) => `₱${(v / 1000).toFixed(0)}k`}
                   />
                   <YAxis
                     type="category"
                     dataKey="quadrant"
-                    width={155}
-                    tick={{ fontSize: 11, fill: isDark ? "#cbd5e1" : "#334155" }}
-                    tickFormatter={(v) => v.length > 20 ? `${v.slice(0, 18)}...` : v}
+                    width={isMobile ? 110 : 155}
+                    tick={{ fontSize: isMobile ? 10 : 11, fill: isDark ? "#cbd5e1" : "#334155" }}
+                    tickFormatter={(v) => v.length > (isMobile ? 14 : 20) ? `${v.slice(0, isMobile ? 12 : 18)}...` : v}
                   />
                   <Tooltip
                     contentStyle={{

@@ -391,7 +391,7 @@ export function Layout() {
         </header>
 
         {/* Page Content */}
-        <main ref={mainRef} className="flex-1 overflow-y-auto bg-gray-50 dark:bg-slate-950">
+        <main ref={mainRef} className="flex-1 overflow-y-auto overflow-x-hidden min-w-0 bg-gray-50 dark:bg-slate-950">
           <Outlet />
         </main>
       </div>

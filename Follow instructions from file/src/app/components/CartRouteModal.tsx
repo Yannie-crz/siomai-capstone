@@ -611,7 +611,7 @@ export default function CartRouteModal({ open, onClose, cart, sales }: any) {
     return (
       <div className="fixed inset-0 z-[9999] flex items-center justify-center p-3 sm:p-4">
         <div className="fixed inset-0 bg-black/60 backdrop-blur-xs" onClick={onClose} />
-        <div className="bg-white dark:bg-slate-900 rounded-2xl shadow-2xl w-full max-w-4xl z-[10000] max-h-[92vh] overflow-y-auto border border-gray-100 dark:border-slate-800 relative">
+        <div className="bg-white dark:bg-slate-900 rounded-2xl shadow-2xl w-full max-w-4xl z-[10000] max-h-[92vh] overflow-y-auto overflow-x-hidden min-w-0 border border-gray-100 dark:border-slate-800 relative">
           {/* Header */}
           <div className="flex items-center justify-between px-5 py-3.5 border-b border-gray-100 dark:border-slate-800">
             <div className="flex items-center gap-3">
@@ -973,7 +973,7 @@ export default function CartRouteModal({ open, onClose, cart, sales }: any) {
   return (
     <div className="fixed inset-0 z-[9999] flex items-center justify-center p-3 sm:p-4">
       <div className="fixed inset-0 bg-black/60 backdrop-blur-xs" onClick={onClose} />
-      <div className="bg-white dark:bg-slate-900 rounded-2xl shadow-2xl w-full max-w-4xl z-[10000] max-h-[92vh] overflow-y-auto border border-gray-100 dark:border-slate-800 relative">
+      <div className="bg-white dark:bg-slate-900 rounded-2xl shadow-2xl w-full max-w-4xl z-[10000] max-h-[92vh] overflow-y-auto overflow-x-hidden min-w-0 border border-gray-100 dark:border-slate-800 relative">
         {/* Header */}
         <div className="flex items-center justify-between px-5 py-3.5 border-b border-gray-100 dark:border-slate-800">
           <div className="flex items-center gap-3">

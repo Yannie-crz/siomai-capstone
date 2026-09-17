@@ -72,6 +72,28 @@
   isolation: isolate;
 }
 
+/* Leaflet Marker Popups - Mobile Friendly & Dark Mode Support */
+.leaflet-popup {
+  z-index: 1000 !important;
+}
+.leaflet-popup-content-wrapper {
+  border-radius: 14px !important;
+  box-shadow: 0 14px 28px -4px rgba(0, 0, 0, 0.22), 0 4px 10px -2px rgba(0, 0, 0, 0.08) !important;
+  padding: 4px !important;
+}
+.leaflet-popup-content {
+  margin: 10px 12px !important;
+  line-height: 1.4 !important;
+}
+.dark .leaflet-popup-content-wrapper {
+  background: #0f172a !important;
+  color: #f8fafc !important;
+  border: 1px solid rgba(51, 65, 85, 0.8) !important;
+}
+.dark .leaflet-popup-tip {
+  background: #0f172a !important;
+}
+
 .cart-map-hover-card {
   background: rgba(255, 255, 255, 0.96);
   backdrop-filter: blur(8px);

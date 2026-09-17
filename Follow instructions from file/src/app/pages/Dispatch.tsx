@@ -1506,17 +1506,19 @@ export function Dispatch() {
       </div>
 
       {/* Dispatch List */}
-      <Card>
-        <CardHeader className="p-4 sm:p-6 pb-2 sm:pb-3">
-          <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
-            <TabsList className="w-full justify-start overflow-x-auto flex h-auto p-1 gap-1">
-              <TabsTrigger value="today" className="text-xs shrink-0 py-1.5 px-2.5">Today</TabsTrigger>
-              <TabsTrigger value="active" className="text-xs shrink-0 py-1.5 px-2.5">Active</TabsTrigger>
-              <TabsTrigger value="returned" className="text-xs shrink-0 py-1.5 px-2.5">Pending Reconciliation</TabsTrigger>
-              <TabsTrigger value="reconciled" className="text-xs shrink-0 py-1.5 px-2.5">Reconciled</TabsTrigger>
-              <TabsTrigger value="archived" className="text-xs shrink-0 py-1.5 px-2.5">Archived</TabsTrigger>
-              <TabsTrigger value="all" className="text-xs shrink-0 py-1.5 px-2.5">All Dispatches</TabsTrigger>
-            </TabsList>
+      <Card className="overflow-hidden">
+        <CardHeader className="p-3 sm:p-6 pb-2 sm:pb-3 overflow-hidden">
+          <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full min-w-0">
+            <div className="w-full overflow-x-auto pb-1 scrollbar-none -mx-1 px-1">
+              <TabsList className="inline-flex w-max min-w-full justify-start h-auto p-1 gap-1 bg-muted">
+                <TabsTrigger value="today" className="text-xs shrink-0 py-1.5 px-3 whitespace-nowrap">Today</TabsTrigger>
+                <TabsTrigger value="active" className="text-xs shrink-0 py-1.5 px-3 whitespace-nowrap">Active</TabsTrigger>
+                <TabsTrigger value="returned" className="text-xs shrink-0 py-1.5 px-3 whitespace-nowrap">Pending Reconciliation</TabsTrigger>
+                <TabsTrigger value="reconciled" className="text-xs shrink-0 py-1.5 px-3 whitespace-nowrap">Reconciled</TabsTrigger>
+                <TabsTrigger value="archived" className="text-xs shrink-0 py-1.5 px-3 whitespace-nowrap">Archived</TabsTrigger>
+                <TabsTrigger value="all" className="text-xs shrink-0 py-1.5 px-3 whitespace-nowrap">All Dispatches</TabsTrigger>
+              </TabsList>
+            </div>
           </Tabs>
         </CardHeader>
         <CardContent>
@@ -2181,7 +2183,7 @@ export function Dispatch() {
       {/* Shift Closing Review & Financial Reconciliation Modal (TC-0036, TC-0037, TC-0038) */}
       <Dialog open={showReviewModal} onOpenChange={setShowReviewModal}>
         <DialogContent
-          className="w-[96vw] sm:w-[92vw] md:w-[90vw] lg:w-[85vw] xl:w-[80vw] max-w-[96vw] sm:max-w-4xl md:max-w-5xl lg:max-w-6xl max-h-[92vh] overflow-y-auto overflow-x-hidden p-3 sm:p-6"
+          className="w-[95vw] max-w-[95vw] sm:max-w-4xl md:max-w-5xl lg:max-w-6xl max-h-[92vh] overflow-y-auto overflow-x-hidden p-3.5 sm:p-6 min-w-0"
           data-testid="shift-closing-review-modal"
         >
           <DialogHeader className="space-y-1.5 text-left pr-8 sm:pr-10">
@@ -2299,8 +2301,8 @@ export function Dispatch() {
                 </div>
 
                 {/* Formula Breakdown Banner */}
-                <div className="mt-2 rounded-lg bg-gray-100 dark:bg-slate-800 px-3 py-2 text-xs text-gray-700 dark:text-gray-300 flex flex-col sm:flex-row sm:items-center justify-between gap-1.5 break-words">
-                  <span className="font-mono text-[11px] sm:text-xs leading-relaxed">
+                <div className="mt-2 rounded-lg bg-gray-100 dark:bg-slate-800 px-3 py-2 text-xs text-gray-700 dark:text-gray-300 flex flex-col sm:flex-row sm:items-center justify-between gap-1.5 overflow-hidden">
+                  <span className="font-mono text-[11px] sm:text-xs leading-relaxed break-all">
                     ₱{reviewMetrics.grossSales.toLocaleString()} (Sales) − ₱{reviewMetrics.shiftExpenses.toLocaleString()} (Expenses) − ₱{reviewMetrics.foodCosts.toLocaleString()} (COGS) = <span className="font-bold text-emerald-600 dark:text-emerald-400">₱{reviewMetrics.netProfit.toLocaleString()}</span>
                   </span>
                   <span className="text-[11px] sm:text-xs text-muted-foreground shrink-0 font-medium">
@@ -2486,7 +2488,7 @@ export function Dispatch() {
                 <span>Approval will lock shift, reconcile counts, and credit unsold stock back to warehouse inventory.</span>
               )}
             </div>
-            <div className="flex items-center gap-2 w-full sm:w-auto">
+            <div className="flex flex-wrap items-center gap-2 w-full sm:w-auto">
               <Button variant="outline" onClick={() => setShowReviewModal(false)} className="flex-1 sm:flex-none h-10">
                 {selectedReviewDispatch?.status === 'reconciled' ? 'Close' : 'Cancel'}
               </Button>
@@ -2497,7 +2499,7 @@ export function Dispatch() {
                   onClick={() => handleArchiveDispatch(selectedReviewDispatch.id)}
                   title="Archive Dispatch"
                   data-testid="btn-modal-archive-dispatch"
-                  className="h-10"
+                  className="flex-1 sm:flex-none h-10"
                 >
                   <Archive className="h-4 w-4 mr-1.5 shrink-0" />
                   Archive
