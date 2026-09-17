@@ -2,6 +2,34 @@
 
 All modifications, document builds, and system updates are tracked chronologically below.
 
+### [2026-09-18 06:05:00] [UX/INVENTORY] Unify food safety status, contextualize holding vs shelf expiry, and clean table layout
+Resolved user complaint regarding contradictory freshness vs expiration statuses and cramped, disorganized inventory table rows:
+- **Disambiguated Freshness vs Expiration Domain Context**:
+  - Differentiated **Shift Cooked Holding (12-Hour Safe Window)** from **Commissary Storage Shelf Life (Frozen Expiry)**.
+  - The 12-hour holding rule now strictly applies only to dimsum prepped for today's vending shift (`hours < 24`), displaying `Fresh (<8h)`, `Holding (8-12h)`, or `Past 12h`.
+  - Previous days' commissary production batches (`days >= 1`) are clearly contextualized as `Frozen Storage (${days}d)` in neutral slate, eliminating false-alarm red danger triangles on safe frozen stock.
+  - Non-dimsum products (sauces, supplies, packaging) are classified under standard stock aging without inappropriate 12-hour cooked holding rules.
+- **Harmonized & Unified StatusBadge Logic**:
+  - Integrated food safety and shelf expiration directly into the operational `StatusBadge`:
+    1. If shelf life is expired: `Expired` (red alert, never `Good`).
+    2. If shelf life ends today: `Expiring Today` (orange alert, never `Good`).
+    3. If zero stock: `Out of Stock` (red).
+    4. If stock <= reorder: `Low Stock` (orange/red).
+    5. If shift holding exceeded 12h: `Holding Alert` (amber).
+    6. If stock approaching reorder: `Monitor` (yellow).
+    7. If stock is healthy & safe: `Good` (emerald).
+  - Completely eliminates conflicting states where items showed expiration/holding alarms while simultaneously reading `Good`.
+- **Eliminated Visual Clutter & Row Wrapping in Desktop and Card Views**:
+  - Fixed returned inventory badge (`↩ X pcs ret.`) with `whitespace-nowrap shrink-0` and single-line inline pill styling, permanently preventing it from wrapping into an awkward 3-line tall square block.
+  - Styled reorder suggestions as a clean, inline badge (`⚡ Suggest reorder: +...`) with explicit spacing, preventing text clipping.
+  - Re-labeled headers from ambiguous `MFG. DATE` and `EXPIRATION` to clear, descriptive headers: `Batch / Prep` (with tooltip for commissary batch or 12h shift prep) and `Shelf Expiry` (with tooltip for safe commissary storage).
+  - Aligned table columns with dedicated minimum widths, character-aligned monospaced stock figures, and right-aligned action buttons.
+
+**Files Touched:**
+- `Follow instructions from file/src/app/pages/Inventory.tsx`
+
+---
+
 ### [2026-09-17 10:25:00] [REFACTOR/GIS] Transition terminology from quadrant to spatial grid
 Updated system terminology across all UI, filters, maps, and reports:
 - **Intuitive "Grid" & "Grid Zone" Terminology**:
