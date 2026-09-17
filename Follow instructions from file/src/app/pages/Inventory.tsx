@@ -985,21 +985,21 @@ export function Inventory() {
         )}
 
         {/* Desktop table */}
-        <div className={`${mobileView === "table" ? "block" : "hidden"} md:block overflow-x-auto`}>
-          <table className="w-full min-w-[1100px] border-collapse">
+        <div className={`${mobileView === "table" ? "block" : "hidden"} md:block overflow-x-auto relative`}>
+          <table className="w-full border-collapse">
             <thead>
-              <tr className="border-b border-gray-100 dark:border-slate-800 bg-gray-50/80 dark:bg-slate-950">
-                <th className="text-left px-4 py-3.5 text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wide whitespace-nowrap min-w-[230px]">Item Name</th>
-                <th className="text-left px-4 py-3.5 text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wide whitespace-nowrap min-w-[125px]">Category</th>
-                <th className="text-center px-4 py-3.5 text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wide whitespace-nowrap min-w-[85px]">Beg. Stock</th>
-                <th className="text-left px-4 py-3.5 text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wide whitespace-nowrap min-w-[110px]">Current Stock</th>
-                <th className="text-center px-4 py-3.5 text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wide whitespace-nowrap min-w-[80px]">Reorder</th>
-                <th className="text-left px-4 py-3.5 text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wide whitespace-nowrap min-w-[90px]">Unit Price</th>
-                <th className="text-center px-4 py-3.5 text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wide whitespace-nowrap min-w-[130px]" title="Commissary batch production date or 12-hour cart shift holding status">Batch / Prep</th>
-                <th className="text-center px-4 py-3.5 text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wide whitespace-nowrap min-w-[130px]" title="Safe commissary storage shelf life expiration">Shelf Expiry</th>
-                <th className="text-center px-4 py-3.5 text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wide whitespace-nowrap min-w-[95px]">Released</th>
-                <th className="text-center px-4 py-3.5 text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wide whitespace-nowrap min-w-[110px]">Status</th>
-                <th className="text-right px-4 py-3.5 text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wide whitespace-nowrap min-w-[110px]">Actions</th>
+              <tr className="border-b border-gray-100 dark:border-slate-800 bg-gray-50/90 dark:bg-slate-950">
+                <th className="text-left px-3 py-3 text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wide whitespace-nowrap min-w-[180px]">Item Name</th>
+                <th className="text-left px-2.5 py-3 text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wide whitespace-nowrap min-w-[105px]">Category</th>
+                <th className="text-center px-2 py-3 text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wide whitespace-nowrap min-w-[65px]">Beg.</th>
+                <th className="text-left px-2.5 py-3 text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wide whitespace-nowrap min-w-[85px]">Stock</th>
+                <th className="text-center px-2 py-3 text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wide whitespace-nowrap min-w-[65px]">Reorder</th>
+                <th className="text-left px-2.5 py-3 text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wide whitespace-nowrap min-w-[75px]">Price</th>
+                <th className="text-center px-2.5 py-3 text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wide whitespace-nowrap min-w-[105px]" title="Commissary batch production date or 12-hour cart shift holding status">Batch / Prep</th>
+                <th className="text-center px-2.5 py-3 text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wide whitespace-nowrap min-w-[105px]" title="Safe commissary storage shelf life expiration">Shelf Expiry</th>
+                <th className="text-center px-2 py-3 text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wide whitespace-nowrap min-w-[80px]">Released</th>
+                <th className="text-center px-2.5 py-3 text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wide whitespace-nowrap min-w-[95px]">Status</th>
+                <th className="text-right px-3 py-3 text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wide whitespace-nowrap sticky right-0 z-20 bg-gray-50 dark:bg-slate-950 border-l border-gray-200 dark:border-slate-800 shadow-[-6px_0_8px_-3px_rgba(0,0,0,0.06)] dark:shadow-[-6px_0_8px_-3px_rgba(0,0,0,0.3)] min-w-[115px]">Actions</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-gray-100 dark:divide-slate-800/60">
@@ -1012,11 +1012,11 @@ export function Inventory() {
                 const returnedMeta = returnedStockMap.get(item.name.trim().toLowerCase());
 
                 return (
-                  <tr key={item.id} className={`hover:bg-gray-50/80 dark:hover:bg-slate-800/60 transition-colors ${isInactive ? 'opacity-50 dark:bg-slate-950' : isLowStockItem(item) ? isDark ? "bg-slate-800/30 dark:bg-slate-800/30" : "bg-red-50/20" : "dark:bg-slate-950"}`}>
-                    <td className="px-4 py-3 align-middle">
-                      <div className="flex items-start gap-2.5">
-                        <div className="w-8 h-8 rounded-lg bg-orange-50 dark:bg-orange-950/50 text-orange-600 dark:text-orange-400 flex items-center justify-center shrink-0 mt-0.5 border border-orange-200/60 dark:border-orange-900/50">
-                          <Package className="w-4 h-4" />
+                  <tr key={item.id} className={`group hover:bg-gray-50/80 dark:hover:bg-slate-800/60 transition-colors ${isInactive ? 'opacity-50 dark:bg-slate-950' : isLowStockItem(item) ? isDark ? "bg-slate-800/30 dark:bg-slate-800/30" : "bg-red-50/20" : "dark:bg-slate-950"}`}>
+                    <td className="px-3 py-2.5 align-middle">
+                      <div className="flex items-start gap-2">
+                        <div className="w-7 h-7 rounded-lg bg-orange-50 dark:bg-orange-950/50 text-orange-600 dark:text-orange-400 flex items-center justify-center shrink-0 mt-0.5 border border-orange-200/60 dark:border-orange-900/50">
+                          <Package className="w-3.5 h-3.5" />
                         </div>
                         <div className="min-w-0">
                           {isEditing ? (
@@ -1024,16 +1024,16 @@ export function Inventory() {
                               type="text"
                               value={editValues.name ?? item.name}
                               onChange={(e) => setEditValues({ ...editValues, name: e.target.value })}
-                              className="px-2.5 py-1 rounded-lg border border-orange-400 bg-white dark:bg-slate-900 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-orange-400 min-w-[160px]"
+                              className="px-2 py-1 rounded-lg border border-orange-400 bg-white dark:bg-slate-900 text-xs font-medium focus:outline-none focus:ring-2 focus:ring-orange-400 min-w-[130px]"
                             />
                           ) : (
                             <>
-                              <div className="flex items-center gap-2 flex-wrap">
-                                <span className="text-sm font-semibold text-gray-900 dark:text-white whitespace-nowrap">{item.name}</span>
+                              <div className="flex items-center gap-1.5 flex-wrap">
+                                <span className="text-xs font-semibold text-gray-900 dark:text-white whitespace-nowrap">{item.name}</span>
                                 {isInactive && <span className={`px-1.5 py-0.5 rounded text-[10px] font-medium ${isDark ? 'bg-slate-700 text-gray-400' : 'bg-gray-200 text-gray-500'}`}>Inactive</span>}
                                 {returnedMeta && returnedMeta.totalReturned > 0 && (
                                   <span
-                                    className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold bg-indigo-50 dark:bg-indigo-950/60 text-indigo-700 dark:text-indigo-300 border border-indigo-200 dark:border-indigo-800/60 whitespace-nowrap shrink-0"
+                                    className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full text-[10px] font-semibold bg-indigo-50 dark:bg-indigo-950/60 text-indigo-700 dark:text-indigo-300 border border-indigo-200 dark:border-indigo-800/60 whitespace-nowrap shrink-0"
                                     title={`Returned from cart shift: ${returnedMeta.totalReturned} ${item.unit}${returnedMeta.lastCart ? ` from ${returnedMeta.lastCart}` : ''}${returnedMeta.lastDate ? ` on ${returnedMeta.lastDate}` : ''}. Prioritize FIFO dispatch or test freshness.`}
                                   >
                                     <RotateCcw className="w-2.5 h-2.5 text-indigo-500 shrink-0" />
@@ -1042,7 +1042,7 @@ export function Inventory() {
                                 )}
                               </div>
                               {suggestion && (
-                                <p className="text-[11px] font-medium text-amber-600 dark:text-amber-400 mt-0.5 whitespace-nowrap">
+                                <p className="text-[10px] font-medium text-amber-600 dark:text-amber-400 mt-0.5 whitespace-nowrap">
                                   ⚡ {suggestion}
                                 </p>
                               )}
@@ -1051,7 +1051,7 @@ export function Inventory() {
                         </div>
                       </div>
                     </td>
-                    <td className="px-4 py-3 align-middle whitespace-nowrap">
+                    <td className="px-2.5 py-2.5 align-middle whitespace-nowrap">
                       {isEditing ? (
                         <select
                           value={editValues.category ?? item.category}
@@ -1063,18 +1063,18 @@ export function Inventory() {
                           ))}
                         </select>
                       ) : (
-                        <div className="inline-flex items-center gap-1.5 whitespace-nowrap">
-                          <span className={`px-2.5 py-1 rounded-full text-xs font-medium capitalize ${getCategoryColors(item.category, isDark)}`}>{item.category}</span>
+                        <div className="inline-flex items-center gap-1 whitespace-nowrap">
+                          <span className={`px-2 py-0.5 rounded-full text-[11px] font-medium capitalize ${getCategoryColors(item.category, isDark)}`}>{item.category}</span>
                           {item.category === "siomai" && (
-                            <span className="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-orange-100 dark:bg-orange-950/60 text-orange-700 dark:text-orange-300 border border-orange-200 dark:border-orange-900/50">
+                            <span className="px-1.5 py-0.5 rounded-full text-[10px] font-semibold bg-orange-100 dark:bg-orange-950/60 text-orange-700 dark:text-orange-300 border border-orange-200 dark:border-orange-900/50">
                               3-for-₱20
                             </span>
                           )}
                         </div>
                       )}
                     </td>
-                    <td className="px-4 py-3 align-middle text-sm text-gray-600 dark:text-gray-400 font-mono text-center">{item.beginningStock}</td>
-                    <td className="px-4 py-3 align-middle">
+                    <td className="px-2 py-2.5 align-middle text-xs text-gray-600 dark:text-gray-400 font-mono text-center">{item.beginningStock}</td>
+                    <td className="px-2.5 py-2.5 align-middle">
                       {isEditing ? (
                         <input
                           type="text"
@@ -1082,18 +1082,18 @@ export function Inventory() {
                           value={editValues.currentStock === undefined || editValues.currentStock === 0 ? "" : editValues.currentStock}
                           placeholder="0"
                           onChange={(e) => setEditValues({ ...editValues, currentStock: Number(e.target.value.replace(/[^0-9]/g, '')) || 0 })}
-                          className="w-20 px-2 py-1 rounded-lg border border-orange-300 text-sm focus:outline-none focus:ring-2 focus:ring-orange-400 font-medium"
+                          className="w-16 px-1.5 py-1 rounded-lg border border-orange-300 text-xs focus:outline-none focus:ring-2 focus:ring-orange-400 font-medium"
                         />
                       ) : (
-                        <div className="flex flex-col items-start min-w-[70px]">
-                          <span className={`text-sm font-semibold font-mono ${isLowStockItem(item) ? "text-red-600 dark:text-red-400" : "text-gray-800 dark:text-white"}`}>{item.currentStock}</span>
-                          <div className="mt-1 w-14 h-1.5 bg-gray-100 dark:bg-slate-800 rounded-full overflow-hidden">
+                        <div className="flex flex-col items-start min-w-[65px]">
+                          <span className={`text-xs font-semibold font-mono ${isLowStockItem(item) ? "text-red-600 dark:text-red-400" : "text-gray-800 dark:text-white"}`}>{item.currentStock}</span>
+                          <div className="mt-1 w-12 h-1.5 bg-gray-100 dark:bg-slate-800 rounded-full overflow-hidden">
                             <div className={`h-full rounded-full ${stockBar.color}`} style={{ width: `${stockBar.width}%` }} />
                           </div>
                         </div>
                       )}
                     </td>
-                    <td className="px-4 py-3 align-middle text-center">
+                    <td className="px-2 py-2.5 align-middle text-center">
                       {isEditing ? (
                         <input
                           type="text"
@@ -1101,13 +1101,13 @@ export function Inventory() {
                           value={editValues.reorderLevel === undefined || editValues.reorderLevel === 0 ? "" : editValues.reorderLevel}
                           placeholder="0"
                           onChange={(e) => setEditValues({ ...editValues, reorderLevel: Number(e.target.value.replace(/[^0-9]/g, '')) || 0 })}
-                          className="w-16 px-2 py-1 rounded-lg border border-orange-300 text-sm focus:outline-none focus:ring-2 focus:ring-orange-400 font-medium text-center"
+                          className="w-14 px-1.5 py-1 rounded-lg border border-orange-300 text-xs focus:outline-none focus:ring-2 focus:ring-orange-400 font-medium text-center"
                         />
                       ) : (
-                        <span className="text-sm text-gray-600 dark:text-gray-400 font-mono">{item.reorderLevel}</span>
+                        <span className="text-xs text-gray-600 dark:text-gray-400 font-mono">{item.reorderLevel}</span>
                       )}
                     </td>
-                    <td className="px-4 py-3 align-middle whitespace-nowrap">
+                    <td className="px-2.5 py-2.5 align-middle whitespace-nowrap">
                       {isEditing ? (
                         <input
                           type="text"
@@ -1115,65 +1115,71 @@ export function Inventory() {
                           value={editValues.price === undefined || editValues.price === 0 ? "" : editValues.price}
                           placeholder="0"
                           onChange={(e) => setEditValues({ ...editValues, price: Number(e.target.value.replace(/[^0-9.]/g, '')) || 0 })}
-                          className="w-20 px-2 py-1 rounded-lg border border-orange-300 text-sm focus:outline-none focus:ring-2 focus:ring-orange-400 font-medium"
+                          className="w-16 px-1.5 py-1 rounded-lg border border-orange-300 text-xs focus:outline-none focus:ring-2 focus:ring-orange-400 font-medium"
                         />
                       ) : (
-                        <span className="text-sm text-gray-700 dark:text-gray-300 font-medium">₱{item.price}/{item.unit}</span>
+                        <span className="text-xs text-gray-700 dark:text-gray-300 font-medium">₱{item.price}/{item.unit}</span>
                       )}
                     </td>
-                    <td className="px-4 py-3 align-middle whitespace-nowrap">
+                    <td className="px-2.5 py-2.5 align-middle whitespace-nowrap">
                       {isEditing ? (
-                        <input type="date" value={(editValues as any).manufacturingDate || ""} max={today} onChange={(e) => setEditValues({ ...editValues, manufacturingDate: e.target.value || null } as any)} className="w-36 px-2 py-1 rounded-lg border border-orange-300 text-sm focus:outline-none focus:ring-2 focus:ring-orange-400" />
+                        <input type="date" value={(editValues as any).manufacturingDate || ""} max={today} onChange={(e) => setEditValues({ ...editValues, manufacturingDate: e.target.value || null } as any)} className="w-32 px-1.5 py-1 rounded-lg border border-orange-300 text-xs focus:outline-none focus:ring-2 focus:ring-orange-400" />
                       ) : (
-                        <div className="flex flex-col items-center min-w-[115px]">
+                        <div className="flex flex-col items-center min-w-[100px]">
                           {item.manufacturingDate ? (
                             <FreshnessBadge mfgDate={item.manufacturingDate} category={item.category} currentStock={item.currentStock} isDark={isDark} />
                           ) : (
                             <span className={`text-xs ${isDark ? 'text-gray-600' : 'text-gray-300'}`}>—</span>
                           )}
-                          {item.manufacturingDate && <p className="text-[11px] text-gray-400 dark:text-gray-500 mt-1 w-full text-center font-mono tracking-tight">{item.manufacturingDate}</p>}
+                          {item.manufacturingDate && <p className="text-[10px] text-gray-400 dark:text-gray-500 mt-0.5 w-full text-center font-mono tracking-tight">{item.manufacturingDate}</p>}
                         </div>
                       )}
                     </td>
-                    <td className="px-4 py-3 align-middle whitespace-nowrap">
+                    <td className="px-2.5 py-2.5 align-middle whitespace-nowrap">
                       {isEditing ? (
-                        <input type="date" value={(editValues as any).expirationDate || ""} onChange={(e) => setEditValues({ ...editValues, expirationDate: e.target.value || null } as any)} className="w-36 px-2 py-1 rounded-lg border border-orange-300 text-sm focus:outline-none focus:ring-2 focus:ring-orange-400" />
+                        <input type="date" value={(editValues as any).expirationDate || ""} onChange={(e) => setEditValues({ ...editValues, expirationDate: e.target.value || null } as any)} className="w-32 px-1.5 py-1 rounded-lg border border-orange-300 text-xs focus:outline-none focus:ring-2 focus:ring-orange-400" />
                       ) : (
-                        <div className="flex flex-col items-center min-w-[115px]">
+                        <div className="flex flex-col items-center min-w-[100px]">
                           {item.expirationDate ? (
                             <ExpiryBadge expDate={item.expirationDate} currentStock={item.currentStock} isDark={isDark} />
                           ) : (
                             <span className={`text-xs ${isDark ? 'text-gray-600' : 'text-gray-300'}`}>—</span>
                           )}
-                          {item.expirationDate && <p className="text-[11px] text-gray-400 dark:text-gray-500 mt-1 w-full text-center font-mono tracking-tight">{item.expirationDate}</p>}
+                          {item.expirationDate && <p className="text-[10px] text-gray-400 dark:text-gray-500 mt-0.5 w-full text-center font-mono tracking-tight">{item.expirationDate}</p>}
                         </div>
                       )}
                     </td>
-                    <td className="px-4 py-3 align-middle text-center whitespace-nowrap">
+                    <td className="px-2 py-2.5 align-middle text-center whitespace-nowrap">
                       {isEditing ? (
-                        <input type="date" value={(editValues as any).releasedDate || ""} max={today} onChange={(e) => setEditValues({ ...editValues, releasedDate: e.target.value || null } as any)} className="w-36 px-2 py-1 rounded-lg border border-orange-300 text-sm focus:outline-none focus:ring-2 focus:ring-orange-400" />
+                        <input type="date" value={(editValues as any).releasedDate || ""} max={today} onChange={(e) => setEditValues({ ...editValues, releasedDate: e.target.value || null } as any)} className="w-32 px-1.5 py-1 rounded-lg border border-orange-300 text-xs focus:outline-none focus:ring-2 focus:ring-orange-400" />
                       ) : (
-                        <span className={`text-xs font-mono ${item.releasedDate ? 'text-gray-600 dark:text-gray-400' : isDark ? 'text-gray-600' : 'text-gray-400'}`}>{item.releasedDate || '—'}</span>
+                        <span className={`text-[11px] font-mono ${item.releasedDate ? 'text-gray-600 dark:text-gray-400' : isDark ? 'text-gray-600' : 'text-gray-400'}`}>{item.releasedDate || '—'}</span>
                       )}
                     </td>
-                    <td className="px-4 py-3 align-middle text-center whitespace-nowrap">
+                    <td className="px-2.5 py-2.5 align-middle text-center whitespace-nowrap">
                       <StatusBadge item={currentItem} isDark={isDark} />
                     </td>
-                    <td className="px-4 py-3 align-middle text-right whitespace-nowrap">
+                    <td className={`px-3 py-2.5 align-middle text-right whitespace-nowrap sticky right-0 z-10 border-l border-gray-200/80 dark:border-slate-800 shadow-[-6px_0_8px_-3px_rgba(0,0,0,0.06)] dark:shadow-[-6px_0_8px_-3px_rgba(0,0,0,0.3)] transition-colors ${
+                      isInactive
+                        ? (isDark ? "bg-slate-950" : "bg-gray-50")
+                        : isLowStockItem(item)
+                        ? (isDark ? "bg-slate-900 group-hover:bg-slate-800" : "bg-red-50/60 group-hover:bg-red-50")
+                        : (isDark ? "bg-slate-900 group-hover:bg-slate-800" : "bg-white group-hover:bg-gray-50")
+                    }`}>
                       <div className="flex items-center justify-end gap-1">
                         {isAdmin ? (
                           isEditing ? (
                             <>
-                              <button onClick={() => saveEdit(item.id)} className={`p-1.5 rounded-lg ${isDark ? "bg-slate-700 text-green-400 hover:bg-slate-600" : "bg-green-100 text-green-600 hover:bg-green-200"} transition-colors`} title="Save"><Check className="w-4 h-4" /></button>
-                              <button onClick={() => setEditId(null)} className={`p-1.5 rounded-lg ${isDark ? "bg-slate-700 text-gray-300 hover:bg-slate-600" : "bg-gray-100 text-gray-600 hover:bg-gray-200"} transition-colors`} title="Cancel"><X className="w-4 h-4" /></button>
+                              <button onClick={() => saveEdit(item.id)} className={`p-1.5 rounded-lg ${isDark ? "bg-slate-700 text-green-400 hover:bg-slate-600" : "bg-green-100 text-green-600 hover:bg-green-200"} transition-colors`} title="Save"><Check className="w-3.5 h-3.5" /></button>
+                              <button onClick={() => setEditId(null)} className={`p-1.5 rounded-lg ${isDark ? "bg-slate-700 text-gray-300 hover:bg-slate-600" : "bg-gray-100 text-gray-600 hover:bg-gray-200"} transition-colors`} title="Cancel"><X className="w-3.5 h-3.5" /></button>
                             </>
                           ) : (
                             <>
                               {!isInactive && (
                                 <>
-                                  <button onClick={() => startEdit(item)} className={`p-1.5 rounded-lg ${isDark ? "bg-slate-700 text-orange-400 hover:bg-slate-600" : "bg-orange-50 text-orange-500 hover:bg-orange-100"} transition-colors`} title="Edit"><Edit2 className="w-4 h-4" /></button>
+                                  <button onClick={() => startEdit(item)} className={`p-1.5 rounded-lg ${isDark ? "bg-slate-700 text-orange-400 hover:bg-slate-600" : "bg-orange-50 text-orange-500 hover:bg-orange-100"} transition-colors`} title="Edit"><Edit2 className="w-3.5 h-3.5" /></button>
                                   {isLowStockItem(item) && (
-                                    <button onClick={() => restock(item)} className={`p-1.5 rounded-lg ${isDark ? "bg-slate-700 text-blue-400 hover:bg-slate-600" : "bg-blue-50 text-blue-500 hover:bg-blue-100"} transition-colors`} title="Quick Restock"><RefreshCw className="w-4 h-4" /></button>
+                                    <button onClick={() => restock(item)} className={`p-1.5 rounded-lg ${isDark ? "bg-slate-700 text-blue-400 hover:bg-slate-600" : "bg-blue-50 text-blue-500 hover:bg-blue-100"} transition-colors`} title="Quick Restock"><RefreshCw className="w-3.5 h-3.5" /></button>
                                   )}
                                 </>
                               )}
@@ -1182,14 +1188,14 @@ export function Inventory() {
                                 className={`p-1.5 rounded-lg transition-colors ${isInactive ? isDark ? "bg-slate-700 text-green-400 hover:bg-slate-600" : "bg-green-50 text-green-500 hover:bg-green-100" : isDark ? "bg-slate-700 text-gray-400 hover:bg-slate-600" : "bg-gray-100 text-gray-500 hover:bg-gray-200"}`}
                                 title={isInactive ? "Activate" : "Deactivate"}
                               >
-                                {isInactive ? <Eye className="w-4 h-4" /> : <EyeOff className="w-4 h-4" />}
+                                {isInactive ? <Eye className="w-3.5 h-3.5" /> : <EyeOff className="w-3.5 h-3.5" />}
                               </button>
                               <button
                                 onClick={() => setItemToDelete(item as InventoryItem)}
                                 className="p-1.5 rounded-lg bg-red-50 dark:bg-red-950/40 text-red-500 dark:text-red-400 hover:bg-red-100 dark:hover:bg-red-900/50 transition-colors"
                                 title="Delete Item"
                               >
-                                <Trash2 className="w-4 h-4" />
+                                <Trash2 className="w-3.5 h-3.5" />
                               </button>
                             </>
                           )

@@ -2,6 +2,22 @@
 
 All modifications, document builds, and system updates are tracked chronologically below.
 
+### [2026-09-18 06:55:00] [UX/INVENTORY] Pin Actions column (sticky right-0) and compact table widths for instant accessibility
+Resolved issue where users could not see the `Edit` (pencil) and `Quick Restock` (refresh) action buttons without having to vertically scroll down 19+ inventory rows just to reach and slide the horizontal scrollbar:
+- **Permanently Pinned Actions Column (`sticky right-0`)**:
+  - Pinned both the `Actions` table header (`<th>`) and every row's action cell (`<td>`) to `sticky right-0`.
+  - Configured z-indices (`z-20` on `th`, `z-10` on `td`) and explicit, solid background colors matching dynamic row states (standard rows, hover highlights, low stock alerts, inactive rows, and dark mode variants).
+  - Added a soft negative x-offset shadow (`shadow-[-6px_0_8px_-3px_rgba(0,0,0,0.06)]`) and crisp vertical left border divider so the action buttons remain cleanly distinct and visible regardless of horizontal table scroll position.
+- **Compact Column Footprint & Zero-Overflow Sizing**:
+  - Streamlined cell padding across all columns from `px-4 py-3.5` to `px-2.5 py-2.5` / `px-3 py-2.5`.
+  - Optimized column minimum widths across all 11 columns (`Item Name` 180px, `Category` 105px, `Beg.` 65px, `Stock` 85px, `Reorder` 65px, `Price` 75px, `Batch / Prep` 105px, `Shelf Expiry` 105px, `Released` 80px, `Status` 95px, `Actions` 115px).
+  - Total table footprint reduced to ~975px, fitting standard 1366×768 laptop viewports naturally without overflow while keeping the action buttons immediately clickable.
+
+**Files Touched:**
+- `Follow instructions from file/src/app/pages/Inventory.tsx`
+
+---
+
 ### [2026-09-18 06:18:00] [BUGFIX/MAP] Suppress grid tooltips during mouse drag/pan and switch to click-only popups
 Resolved issue where dragging or panning the geospatial map using the left mouse button triggered multiple overlapping grid tooltips that remained permanently stuck on screen:
 - **Root Cause**: Every 0.01° spatial grid rectangle had a Leaflet `.bindTooltip(..., { sticky: true })` listener. When holding down the left mouse button and dragging to pan across the map, the cursor traversed multiple adjacent grid polygons; Leaflet's pan handler did not dispatch standard `mouseout` events, causing sticky tooltips across all traversed cells to open simultaneously and accumulate across the viewport.
