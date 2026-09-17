@@ -11,7 +11,7 @@ import {
   Bar,
   Cell,
 } from "recharts";
-import { TrendingUp, Package, AlertTriangle, Zap, Brain, MapPin, Eye, EyeOff, Compass, Award, BookOpen, Calculator, ArrowRight } from "lucide-react";
+import { TrendingUp, Package, AlertTriangle, Zap, Brain, MapPin, Eye, EyeOff, Compass, Award, BookOpen, Calculator, ArrowRight, HelpCircle, CheckCircle2, Layers } from "lucide-react";
 import { Link } from "react-router";
 import { useMemo, useState, useEffect } from "react";
 import { useApp } from "../context/AppContext";
@@ -746,6 +746,54 @@ export function Forecasting() {
 
         {showAlgorithmGuide && (
           <div className="mt-5 space-y-4">
+            {/* Operational How-To Walkthrough Banner */}
+            <div className="p-4 rounded-xl border border-orange-200 dark:border-orange-900/50 bg-orange-50/60 dark:bg-orange-950/20">
+              <div className="flex items-center gap-2 mb-2">
+                <Compass className="w-4 h-4 text-orange-600 dark:text-orange-400" />
+                <h4 className="font-bold text-xs uppercase tracking-wider text-orange-950 dark:text-orange-300">
+                  Operational Workflow: How to Use Forecasting for Daily Fleet Decisions
+                </h4>
+              </div>
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5 mt-2">
+                <div className="p-2.5 rounded-lg bg-white/90 dark:bg-slate-900/90 border border-orange-100 dark:border-slate-800 text-xs">
+                  <div className="flex items-center gap-1.5 font-semibold text-orange-700 dark:text-orange-400 mb-1">
+                    <span className="w-4 h-4 rounded-full bg-orange-100 dark:bg-orange-900/60 flex items-center justify-center text-[10px]">1</span>
+                    <span>Executive Signal</span>
+                  </div>
+                  <p className="text-[11px] text-gray-600 dark:text-gray-400 leading-relaxed">
+                    Check the 3-outcome card (Maintain, +10%, or Decrease) to set central commissary batch cooking quantities.
+                  </p>
+                </div>
+                <div className="p-2.5 rounded-lg bg-white/90 dark:bg-slate-900/90 border border-orange-100 dark:border-slate-800 text-xs">
+                  <div className="flex items-center gap-1.5 font-semibold text-blue-700 dark:text-blue-400 mb-1">
+                    <span className="w-4 h-4 rounded-full bg-blue-100 dark:bg-blue-900/60 flex items-center justify-center text-[10px]">2</span>
+                    <span>Compare Trajectories</span>
+                  </div>
+                  <p className="text-[11px] text-gray-600 dark:text-gray-400 leading-relaxed">
+                    Compare ARIMA (immediate momentum) vs SARIMA (7-day weekly cycles) to see if weekend surges are expected.
+                  </p>
+                </div>
+                <div className="p-2.5 rounded-lg bg-white/90 dark:bg-slate-900/90 border border-orange-100 dark:border-slate-800 text-xs">
+                  <div className="flex items-center gap-1.5 font-semibold text-amber-700 dark:text-amber-400 mb-1">
+                    <span className="w-4 h-4 rounded-full bg-amber-100 dark:bg-amber-900/60 flex items-center justify-center text-[10px]">3</span>
+                    <span>Urgent Restock Audit</span>
+                  </div>
+                  <p className="text-[11px] text-gray-600 dark:text-gray-400 leading-relaxed">
+                    Prioritize items flagged &lt; 1.5 days remaining. Pack suggested reorders before morning dispatch departure.
+                  </p>
+                </div>
+                <div className="p-2.5 rounded-lg bg-white/90 dark:bg-slate-900/90 border border-orange-100 dark:border-slate-800 text-xs">
+                  <div className="flex items-center gap-1.5 font-semibold text-emerald-700 dark:text-emerald-400 mb-1">
+                    <span className="w-4 h-4 rounded-full bg-emerald-100 dark:bg-emerald-900/60 flex items-center justify-center text-[10px]">4</span>
+                    <span>Territory Routing</span>
+                  </div>
+                  <p className="text-[11px] text-gray-600 dark:text-gray-400 leading-relaxed">
+                    Deploy mobile carts to the highest-revenue geographic grids identified in the territory sales breakdown.
+                  </p>
+                </div>
+              </div>
+            </div>
+
             {/* 2 Algorithm Cards (ARIMA vs SARIMA) */}
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
               {/* ARIMA(1,1,0) Detail Card */}
@@ -753,30 +801,30 @@ export function Forecasting() {
                 <div className="flex items-center justify-between mb-2">
                   <div className="flex items-center gap-2">
                     <span className="w-2.5 h-2.5 rounded-full bg-blue-500" />
-                    <h4 className="font-bold text-sm text-blue-950 dark:text-blue-200">ARIMA(1,1,0) - Autoregressive Integrated Moving Average</h4>
+                    <h4 className="font-bold text-sm text-blue-950 dark:text-blue-200">ARIMA(1,1,0) — Autoregressive Integrated Moving Average</h4>
                   </div>
                   <span className="text-[11px] font-semibold px-2 py-0.5 rounded bg-blue-100 dark:bg-blue-900/60 text-blue-700 dark:text-blue-300">
                     Trend Momentum
                   </span>
                 </div>
                 <p className="text-xs text-gray-600 dark:text-gray-300 leading-relaxed mb-3">
-                  Models short-term velocity by analyzing day-to-day changes in revenue. It identifies whether daily revenue is accelerating or tapering off.
+                  Models short-term velocity by analyzing consecutive day-to-day changes in revenue. It projects whether the current sales velocity is accelerating or tapering off.
                 </p>
                 <div className="space-y-2 text-xs">
                   <div className="p-2.5 rounded-lg bg-white/80 dark:bg-slate-900/80 border border-blue-100/60 dark:border-slate-800 font-mono text-[11px] text-gray-700 dark:text-gray-300">
                     <p className="font-semibold text-blue-600 dark:text-blue-400 mb-1">Step 1: 1st-Order Differencing (d=1)</p>
-                    <p>Delta Y(t) = Y(t) - Y(t-1)</p>
-                    <p className="text-gray-400 dark:text-gray-500 text-[10px] mt-0.5">Removes baseline sales scale so the series is stationary.</p>
+                    <p>ΔY(t) = Y(t) - Y(t-1)</p>
+                    <p className="text-gray-400 dark:text-gray-500 text-[10px] mt-0.5">Removes baseline sales scale to stabilize mean and achieve stationary variance.</p>
                   </div>
                   <div className="p-2.5 rounded-lg bg-white/80 dark:bg-slate-900/80 border border-blue-100/60 dark:border-slate-800 font-mono text-[11px] text-gray-700 dark:text-gray-300">
                     <p className="font-semibold text-blue-600 dark:text-blue-400 mb-1">Step 2: Autoregression (p=1)</p>
-                    <p>Delta Y(t) = phi1 * Delta Y(t-1) + epsilon(t)</p>
-                    <p className="text-gray-400 dark:text-gray-500 text-[10px] mt-0.5">Estimates coefficient phi1 using Ordinary Least Squares on consecutive changes.</p>
+                    <p>ΔY(t) = φ₁ · ΔY(t-1) + ε(t), where φ₁ = Σ(ΔY_t · ΔY_{t-1}) / Σ(ΔY_{t-1}²)</p>
+                    <p className="text-gray-400 dark:text-gray-500 text-[10px] mt-0.5">Estimates AR parameter φ₁ via sample autocorrelation, clamped to [-0.99, +0.99] for stability.</p>
                   </div>
                   <div className="p-2.5 rounded-lg bg-white/80 dark:bg-slate-900/80 border border-blue-100/60 dark:border-slate-800 font-mono text-[11px] text-gray-700 dark:text-gray-300">
-                    <p className="font-semibold text-blue-600 dark:text-blue-400 mb-1">Step 3: Forecast Projection</p>
-                    <p>Y_hat(t+1) = Y(t) + phi1 * Delta Y(t)</p>
-                    <p className="text-gray-400 dark:text-gray-500 text-[10px] mt-0.5">Adds modeled daily change onto the latest actual revenue level.</p>
+                    <p className="font-semibold text-blue-600 dark:text-blue-400 mb-1">Step 3: Forecast Horizon Projection</p>
+                    <p>ΔŶ(t+1) = φ₁ · ΔY(t)  →  Ŷ(t+1) = Y(t) + ΔŶ(t+1)</p>
+                    <p className="text-gray-400 dark:text-gray-500 text-[10px] mt-0.5">Projects modeled change onto the latest actual revenue level, propagated iteratively over 7 days.</p>
                   </div>
                 </div>
               </div>
@@ -786,30 +834,30 @@ export function Forecasting() {
                 <div className="flex items-center justify-between mb-2">
                   <div className="flex items-center gap-2">
                     <span className="w-2.5 h-2.5 rounded-full bg-emerald-500" />
-                    <h4 className="font-bold text-sm text-emerald-950 dark:text-emerald-200">SARIMA(1,1,0)(1,0,0,7) - Seasonal ARIMA</h4>
+                    <h4 className="font-bold text-sm text-emerald-950 dark:text-emerald-200">SARIMA(1,1,0)(1,0,0,7) — Seasonal ARIMA</h4>
                   </div>
                   <span className="text-[11px] font-semibold px-2 py-0.5 rounded bg-emerald-100 dark:bg-emerald-900/60 text-emerald-700 dark:text-emerald-300">
                     7-Day Weekly Cycle
                   </span>
                 </div>
                 <p className="text-xs text-gray-600 dark:text-gray-300 leading-relaxed mb-3">
-                  Combines short-term daily momentum with a 7-day cyclical seasonality lag (s=7). It recognizes day-of-week patterns like weekend kiosk foot traffic surges.
+                  Combines short-term daily momentum with a 7-day cyclical seasonality lag (s=7). It isolates day-of-week patterns like weekend street foot traffic surges.
                 </p>
                 <div className="space-y-2 text-xs">
                   <div className="p-2.5 rounded-lg bg-white/80 dark:bg-slate-900/80 border border-emerald-100/60 dark:border-slate-800 font-mono text-[11px] text-gray-700 dark:text-gray-300">
-                    <p className="font-semibold text-emerald-600 dark:text-emerald-400 mb-1">Step 1: Seasonal Differencing & Lag System</p>
-                    <p>Delta Y(t) = phi1 * Delta Y(t-1) + Phi1 * Delta Y(t-7) + epsilon(t)</p>
-                    <p className="text-gray-400 dark:text-gray-500 text-[10px] mt-0.5">Evaluates both yesterday's velocity and the same day from the previous week.</p>
+                    <p className="font-semibold text-emerald-600 dark:text-emerald-400 mb-1">Step 1: Seasonal Lag System</p>
+                    <p>ΔY(t) = φ₁ · ΔY(t-1) + Φ₁ · ΔY(t-7) + ε(t)</p>
+                    <p className="text-gray-400 dark:text-gray-500 text-[10px] mt-0.5">X₁ = yesterday's velocity (lag 1), X₂ = same day last week (lag 7), Y = current day change.</p>
                   </div>
                   <div className="p-2.5 rounded-lg bg-white/80 dark:bg-slate-900/80 border border-emerald-100/60 dark:border-slate-800 font-mono text-[11px] text-gray-700 dark:text-gray-300">
-                    <p className="font-semibold text-emerald-600 dark:text-emerald-400 mb-1">Step 2: 2x2 Determinant Matrix Solver</p>
-                    <p>det = sum(X1^2) * sum(X2^2) - (sum(X1*X2))^2</p>
-                    <p className="text-gray-400 dark:text-gray-500 text-[10px] mt-0.5">Solves the bivariate normal equation to balance immediate drift and weekly recurrence.</p>
+                    <p className="font-semibold text-emerald-600 dark:text-emerald-400 mb-1">Step 2: 2×2 Determinant Matrix Solver</p>
+                    <p>det = Σ(X₁²)·Σ(X₂²) - [Σ(X₁·X₂)]²</p>
+                    <p className="text-gray-400 dark:text-gray-500 text-[10px] mt-0.5">Solves bivariate normal equations for OLS weights φ₁ and Φ₁, clamped to [-0.99, +0.99].</p>
                   </div>
                   <div className="p-2.5 rounded-lg bg-white/80 dark:bg-slate-900/80 border border-emerald-100/60 dark:border-slate-800 font-mono text-[11px] text-gray-700 dark:text-gray-300">
                     <p className="font-semibold text-emerald-600 dark:text-emerald-400 mb-1">Step 3: Seasonal Projection</p>
-                    <p>Y_hat(t+1) = Y(t) + phi1 * lag1 + Phi1 * lag7</p>
-                    <p className="text-gray-400 dark:text-gray-500 text-[10px] mt-0.5">Prevents overreacting to Sunday spikes when predicting quiet Tuesday sales.</p>
+                    <p>Ŷ(t+1) = Y(t) + φ₁ · ΔY(t) + Φ₁ · ΔY(t-6)</p>
+                    <p className="text-gray-400 dark:text-gray-500 text-[10px] mt-0.5">Prevents false inflation: a high Sunday won't overestimate slow Tuesday sales.</p>
                   </div>
                 </div>
               </div>
@@ -1079,36 +1127,136 @@ export function Forecasting() {
 
       <div className="bg-white dark:bg-slate-900 rounded-2xl p-5 shadow-sm dark:shadow-slate-950 border border-gray-100 dark:border-slate-800">
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
-          <div>
-            <h3 className="font-semibold text-gray-800 dark:text-white">Forecasting Formula Reference</h3>
-            <p className="text-xs text-gray-400 dark:text-gray-500 mt-0.5">Forecasting and restock formulas</p>
+          <div className="flex items-center gap-2.5">
+            <div className="p-2 rounded-xl bg-indigo-50 dark:bg-indigo-950/40 text-indigo-600 dark:text-indigo-400">
+              <Calculator className="w-5 h-5" />
+            </div>
+            <div>
+              <div className="flex items-center gap-2">
+                <h3 className="font-semibold text-gray-800 dark:text-white">Forecasting Formula Reference & Mathematical Specifications</h3>
+                <span className="text-[10px] px-2 py-0.5 rounded-full font-bold uppercase bg-indigo-100 dark:bg-indigo-950/80 text-indigo-700 dark:text-indigo-300 border border-indigo-200 dark:border-indigo-800/40">
+                  10 Core Formulations
+                </span>
+              </div>
+              <p className="text-xs text-gray-400 dark:text-gray-500 mt-0.5">
+                Mathematical formulations, parameter constraints, and operational business logic used across the forecasting engine
+              </p>
+            </div>
           </div>
           <button
             type="button"
             onClick={() => setShowFormulaReference((prev) => !prev)}
-            className="inline-flex items-center justify-center gap-2 px-3 py-2 rounded-xl bg-gray-100 dark:bg-slate-800 text-xs font-medium text-gray-600 dark:text-gray-300 hover:bg-gray-200 dark:hover:bg-slate-700 transition-colors"
+            className="inline-flex items-center justify-center gap-2 px-3.5 py-2 rounded-xl bg-gray-100 dark:bg-slate-800 text-xs font-medium text-gray-700 dark:text-gray-300 hover:bg-gray-200 dark:hover:bg-slate-700 transition-colors"
           >
-            <Eye className="w-3.5 h-3.5" />
-            {showFormulaReference ? "Hide" : "Show"}
+            {showFormulaReference ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
+            <span>{showFormulaReference ? "Hide Reference" : "Show Reference"}</span>
           </button>
         </div>
+
         {showFormulaReference && (
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-3 mt-4">
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5 mt-5">
             {[
-              { title: "Avg Daily Revenue", formula: "avgDailyRevenue = sum(last 10 calendar-day revenue) / analysisWindowDays" },
-              { title: "Weekly Projection", formula: "weeklyProjection = sum(next7DayForecast[demand])" },
-              { title: "Monthly Projection", formula: "monthlyProjection = avgDailyRevenue * 30" },
-              { title: "Best Selling Day", formula: "argmax(dayOfWeek, avgRevenue) where avgRevenue = sum(dayRevenue) / count(day)" },
-              { title: "Restock Avg Daily Units", formula: "avgDailyUnits[item] = sum(s.quantity for item in last 30 calendar days) / calendarDays" },
-              { title: "Days Remaining", formula: "daysLeft = currentStock / avgDailyUnits[item]" },
-              { title: "Suggested Reorder", formula: "max(0, targetStock - currentStock), targetStock = max(beginningStock, lowThreshold * 3)" },
-              { title: "Base Forecast", formula: "dailyForecast = avgDailyRevenue * variation(day), weekend=1.35" },
-              { title: "ARIMA(1,1,0)", formula: "difference sales history, estimate phi, project next level" },
-              { title: "SARIMA(1,1,0)(1,0,0,7)", formula: "ARIMA with a 7-day seasonal term estimated from sales history" },
+              {
+                title: "Average Daily Revenue",
+                category: "Baseline Trend",
+                catColor: "bg-blue-100 dark:bg-blue-950/60 text-blue-700 dark:text-blue-300 border-blue-200 dark:border-blue-900/40",
+                formula: "Ȳ = (1 / N) * Σ_{t=1..N} Y_t  (where N = 10 calendar days)",
+                desc: "Calculates the baseline mean sales across recent operating days, avoiding single-day distortion.",
+                usage: "Serves as the foundation anchor for forward trend projections and seasonal multipliers.",
+              },
+              {
+                title: "Day-of-Week Seasonal Multiplier",
+                category: "Seasonal Baseline",
+                catColor: "bg-amber-100 dark:bg-amber-950/60 text-amber-700 dark:text-amber-300 border-amber-200 dark:border-amber-900/40",
+                formula: "Ŷ_d = round(Ȳ * M_d), where M_d = 1.35 (Sat/Sun) or [0.90..1.10] (Mon-Fri)",
+                desc: "Weights daily expectations based on historical street foot traffic patterns (e.g. +35% weekend surge).",
+                usage: "Generates the live 7-day expected demand curve for cart managers.",
+              },
+              {
+                title: "Weekly & Monthly Projections",
+                category: "Horizon Projection",
+                catColor: "bg-purple-100 dark:bg-purple-950/60 text-purple-700 dark:text-purple-300 border-purple-200 dark:border-purple-900/40",
+                formula: "Weekly = Σ_{d=1..7} Ŷ_d  |  Monthly = Ȳ * 30 days",
+                desc: "Aggregates the 7-day expected demand curve and scales daily volume across a 30-day operating cycle.",
+                usage: "Used by central management for monthly cash-flow forecasting and ingredient procurement budgets.",
+              },
+              {
+                title: "ARIMA(1,1,0) Momentum Projection",
+                category: "Time Series",
+                catColor: "bg-blue-100 dark:bg-blue-950/60 text-blue-700 dark:text-blue-300 border-blue-200 dark:border-blue-900/40",
+                formula: "ΔY_t = Y_t - Y_{t-1};  φ₁ = Σ(ΔY_t · ΔY_{t-1}) / Σ(ΔY_{t-1}²);  Ŷ_{t+1} = Y_t + φ₁ · ΔY_t",
+                desc: "Autoregressive model on first-order differenced sales. Measures immediate upward or downward momentum.",
+                usage: "Answers whether sales are accelerating or tapering off over the upcoming 7 days.",
+              },
+              {
+                title: "SARIMA(1,1,0)(1,0,0,7) Weekly Model",
+                category: "Time Series",
+                catColor: "bg-emerald-100 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 border-emerald-200 dark:border-emerald-900/40",
+                formula: "ΔY_t = φ₁·ΔY_{t-1} + Φ₁·ΔY_{t-7} + ε_t;  det = Σ(X₁²)·Σ(X₂²) - [Σ(X₁·X₂)]²",
+                desc: "Bivariate regression that balances yesterday's velocity (lag 1) against the same day last week (lag 7).",
+                usage: "Prevents false inflation: a busy Sunday will not cause an artificially high forecast for a slow Tuesday.",
+              },
+              {
+                title: "Executive Demand Decision",
+                category: "Operations",
+                catColor: "bg-orange-100 dark:bg-orange-950/60 text-orange-700 dark:text-orange-300 border-orange-200 dark:border-orange-900/40",
+                formula: "Growth % = [(Sales_{last 7d} - Sales_{prior 7d}) / Sales_{prior 7d}] * 100",
+                desc: "Compares consecutive 7-day velocity. >+5% triggers Increase (+10%), <-5% triggers Decrease (-10%), else Maintain.",
+                usage: "Direct actionable signal for commissary kitchen staff to scale daily siomai batch prep.",
+              },
+              {
+                title: "Average Daily Unit Consumption",
+                category: "Inventory Demand",
+                catColor: "bg-teal-100 dark:bg-teal-950/60 text-teal-700 dark:text-teal-300 border-teal-200 dark:border-teal-900/40",
+                formula: "U_i = (Σ QuantitySold_{i, 30d}) / 30 calendar days",
+                desc: "Calculates the exact average daily quantity sold for each individual menu product over 30 days.",
+                usage: "Determines item-by-item burn rates (Pork Siomai, Beef Siomai, Gulaman, etc.).",
+              },
+              {
+                title: "Depletion Horizon (Days Remaining)",
+                category: "Inventory Alert",
+                catColor: "bg-red-100 dark:bg-red-950/60 text-red-700 dark:text-red-300 border-red-200 dark:border-red-900/40",
+                formula: "DaysLeft_i = CurrentStock_i / U_i  (Flagged URGENT if DaysLeft < 1.5 days)",
+                desc: "Divides on-hand warehouse stock by daily burn rate to estimate how many days until stockout.",
+                usage: "Triggers red alert warnings to restock items before carts run dry during service.",
+              },
+              {
+                title: "Suggested Reorder Quantity",
+                category: "Replenishment",
+                catColor: "bg-cyan-100 dark:bg-cyan-950/60 text-cyan-700 dark:text-cyan-300 border-cyan-200 dark:border-cyan-900/40",
+                formula: "Reorder_i = max(0, TargetStock_i - CurrentStock_i);  TargetStock = max(BeginningStock, LowThreshold * 3)",
+                desc: "Calculates exact replenishment units to return inventory to a safe 3x buffer above minimum threshold.",
+                usage: "Generates automated restock numbers for cart loading sheets and supplier purchase orders.",
+              },
+              {
+                title: "Spatial Grid Revenue Attribution",
+                category: "Geospatial",
+                catColor: "bg-emerald-100 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 border-emerald-200 dark:border-emerald-900/40",
+                formula: "GridKey = Q(⌊lat * 100⌋, ⌊lng * 100⌋)  |  Revenue(Q_k) = Σ_{s ∈ Grid(s)=Q_k} Total_s",
+                desc: "Indexes vendor GPS coordinates into ~1.1km² grid cells and joins them with sales timestamps.",
+                usage: "Identifies top revenue territories to guide optimal cart dispatching and street positioning.",
+              },
             ].map((row) => (
-              <div key={row.title} className="rounded-xl border border-gray-100 dark:border-slate-800 bg-gray-50 dark:bg-slate-950 p-3">
-                <p className="text-sm font-semibold text-gray-800 dark:text-white">{row.title}</p>
-                <p className="text-xs text-gray-500 dark:text-gray-400 mt-1 font-mono">{row.formula}</p>
+              <div key={row.title} className="rounded-xl border border-gray-200/80 dark:border-slate-800 bg-gray-50/70 dark:bg-slate-950 p-3.5 flex flex-col justify-between space-y-2.5">
+                <div>
+                  <div className="flex items-center justify-between gap-2 mb-1.5">
+                    <h4 className="text-xs font-bold text-gray-900 dark:text-white">{row.title}</h4>
+                    <span className={`text-[10px] font-semibold px-2 py-0.5 rounded-full border ${row.catColor}`}>
+                      {row.category}
+                    </span>
+                  </div>
+                  <div className="p-2 rounded-lg bg-white dark:bg-slate-900 border border-gray-200 dark:border-slate-800 font-mono text-[11px] text-indigo-700 dark:text-indigo-300 overflow-x-auto">
+                    {row.formula}
+                  </div>
+                  <p className="text-[11px] text-gray-600 dark:text-gray-400 mt-2 leading-relaxed">
+                    {row.desc}
+                  </p>
+                </div>
+                <div className="pt-2 border-t border-dashed border-gray-200 dark:border-slate-800/80">
+                  <p className="text-[10px] text-gray-500 dark:text-gray-400">
+                    <strong className="text-gray-700 dark:text-gray-300">Application:</strong> {row.usage}
+                  </p>
+                </div>
               </div>
             ))}
           </div>
