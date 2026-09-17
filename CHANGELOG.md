@@ -4,6 +4,18 @@ All modifications, document builds, and system updates are tracked chronological
 
 ---
 
+### [2026-09-17 08:55:00] [UI/UX] Standardized inventory freshness and expiration badges into uniform fixed-width pills
+Resolved text wrapping and irregular pill distortions in the Inventory management table:
+- Enforced single-line `whitespace-nowrap` and fixed uniform dimensions (`w-[108px]`) on both `FreshnessBadge` and `ExpiryBadge` pills.
+- Replaced the multi-line `Best before YYYY-MM-DD` string in `getExpiryMeta` with concise `Expires in {N}d`, avoiding circular/egg bubble distortions.
+- Centered the date timestamps (`font-mono tracking-tight text-center`) directly beneath their corresponding pill badges.
+- Standardized `StatusBadge` to a uniform `w-[96px]` centered pill layout.
+
+**Files Touched:**
+- `Follow instructions from file/src/app/pages/Inventory.tsx` (Staged: M)
+
+---
+
 ### [2026-09-17 08:48:00] [UI/UX] Converted mobile sidebar into an overlay drawer to prevent content squishing
 Refactored the responsive navigation layout in `Layout.tsx`. On mobile screens (< 768px), the sidebar is now an overlay drawer (`fixed inset-y-0 left-0 z-50`) paired with a dimmed backdrop (`bg-black/40 backdrop-blur-xs`) and dedicated close button (`X`). This prevents the sidebar from occupying inline flex space on mobile, eliminating the issue where dashboard cards and page content were squished into a narrow ~100px column. Auto-dismisses upon route transitions or outside taps. Desktop collapsed/expanded behavior remains preserved (`md:static`).
 
