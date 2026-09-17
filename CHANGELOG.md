@@ -2,6 +2,28 @@
 
 All modifications, document builds, and system updates are tracked chronologically below.
 
+### [2026-09-17 10:00:00] [AUDIT/CLEANUP] System check for static functions and hardcoded elements
+Completed full codebase audit across frontend (`src/app`) and backend (`server`) for static functions, mock fallbacks, and hardcoded values:
+- **Greeting Logic Dynamic Time-of-Day (`Dashboard.tsx`)**:
+  - Replaced hardcoded `Good morning` greeting with dynamic hour-based evaluation (`hour < 12 ? 'Good morning' : hour < 18 ? 'Good afternoon' : 'Good evening'`) and fallback user name handling.
+- **Dynamic Owner & Vendor Identification (`Reports.tsx`)**:
+  - Replaced hardcoded `"Alexander De Asis"` fallbacks across CSV generation, HTML print template, PDF generation, and vendor statistics with `currentUser?.name || "Business Owner"` and `"Direct Store Sales"`.
+- **System Administrator Dispatch Notice (`Login.tsx`)**:
+  - Replaced hardcoded `"Alexander De Asis"` with `"your system administrator"` in the vendor password reset success notification.
+  - Replaced personal placeholder email (`edrei@bcdsiomai.com`) with standard placeholder (`vendor@example.com`).
+- **Vendor Email Fallbacks (`CartRouteModal.tsx`)**:
+  - Replaced fallback dummy email `"vendor@siomai.com"` with `"No email registered"`.
+- **Mock Data Verification**:
+  - Verified `mockData.ts` is unreferenced in runtime components; all views load live data via `AppContext.tsx` and Supabase/REST endpoints.
+- **Production Build Verification**:
+  - Verified complete Vite compilation and TypeScript checking with 0 errors (`built in 11.67s`).
+
+**Files Touched:**
+- `Follow instructions from file/src/app/pages/Dashboard.tsx`
+- `Follow instructions from file/src/app/pages/Reports.tsx`
+- `Follow instructions from file/src/app/pages/Login.tsx`
+- `Follow instructions from file/src/app/components/CartRouteModal.tsx`
+
 ---
 
 ### [2026-09-17 09:53:00] [FEAT/GIS] Comprehensive quadrant dropdown places and dynamic active cart coverage
