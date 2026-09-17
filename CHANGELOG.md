@@ -4,6 +4,26 @@ All modifications, document builds, and system updates are tracked chronological
 
 ---
 
+### [2026-09-17 09:38:00] [UI/UX] UI uniformity and minimalism overhaul across Expenses, Settings, Dashboard, and Reports
+Implemented a clean, minimalistic, uniform design system across all primary views:
+- **`Expenses.tsx`**:
+  - Replaced the mismatched candy-colored pastel cards (`bg-red-50`, `bg-orange-50`, `bg-green-50`, `bg-blue-50`) with clean, uniform white/slate cards with rounded icon badges, bold values, and structured subtext, matching Dashboard's `StatCard`.
+  - Replaced the solid bright orange-red gradient block (`Today's P&L Summary`) with a refined white/slate card matching `By Category` with subtle borders, clean dark/light text, and a neat status badge (`Profitable` / `Deficit`).
+- **`Settings.tsx`**:
+  - Transformed the chaotic, ragged 31-cart pill cloud (`rounded-full` flex-wrap with varying widths and bright red trash cans) into a structured, uniform responsive grid (`grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 xl:grid-cols-8`) with consistent heights, bold cart labels, and subtle trash icon buttons that highlight on hover.
+- **`Dashboard.tsx`**:
+  - Fixed header truncation on the `Product SKU Share` card (`Product SKU Sh...` and `Volume share (% per S...`) by compacting toggle button text to `SKU` / `Expenses` and switching the header container to `flex-wrap` so headers never truncate on tight columns.
+- **`Reports.tsx`**:
+  - Aligned summary KPI cards with the minimalistic white/slate card design system and icon badges, eliminating pastel fills.
+
+**Files Touched:**
+- `Follow instructions from file/src/app/pages/Expenses.tsx` (Staged: M)
+- `Follow instructions from file/src/app/pages/Settings.tsx` (Staged: M)
+- `Follow instructions from file/src/app/pages/Dashboard.tsx` (Staged: M)
+- `Follow instructions from file/src/app/pages/Reports.tsx` (Staged: M)
+
+---
+
 ### [2026-09-17 09:29:00] [UI/UX] Standardized Delete button dimensions, icon sizes, and column alignment in Sales table
 Resolved jagged, alternating button heights and alignment discrepancies in the Transaction Records table (`Sales.tsx`):
 - Standardized both group header and individual line-item `Delete` buttons to identical fixed dimensions (`h-7 w-[88px] inline-flex items-center justify-center gap-1.5`).

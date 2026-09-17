@@ -1084,37 +1084,37 @@ export function Reports() {
       {/* Summary Cards */}
       <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-4">
         {[
-          { label: "Total Sales", value: `₱${totalSales.toLocaleString()}`, sub: `${reportType} period`, icon: TrendingUp, lightBg: "bg-orange-50", darkBg: "dark:bg-slate-800", color: "text-orange-600 dark:text-orange-400" },
-          { label: "Total Expenses", value: `₱${totalExpenses.toLocaleString()}`, sub: `${reportType} period`, icon: TrendingDown, lightBg: "bg-red-50", darkBg: "dark:bg-slate-800", color: "text-red-600 dark:text-red-400" },
-          { label: "Net Profit", value: `${netProfit >= 0 ? "+" : ""}₱${netProfit.toLocaleString()}`, sub: "Sales - Expenses", icon: DollarSign, lightBg: netProfit >= 0 ? "bg-green-50" : "bg-red-50", darkBg: "dark:bg-slate-800", color: netProfit >= 0 ? "text-green-600 dark:text-green-400" : "text-red-600 dark:text-red-400" },
+          { label: "Total Sales", value: `₱${totalSales.toLocaleString()}`, sub: `${reportType} period`, icon: TrendingUp, badgeBg: "bg-orange-50 dark:bg-orange-950/60 text-orange-600 dark:text-orange-400" },
+          { label: "Total Expenses", value: `₱${totalExpenses.toLocaleString()}`, sub: `${reportType} period`, icon: TrendingDown, badgeBg: "bg-red-50 dark:bg-red-950/60 text-red-600 dark:text-red-400" },
+          { label: "Net Profit", value: `${netProfit >= 0 ? "+" : ""}₱${netProfit.toLocaleString()}`, sub: "Sales - Expenses", icon: DollarSign, badgeBg: netProfit >= 0 ? "bg-emerald-50 dark:bg-emerald-950/60 text-emerald-600 dark:text-emerald-400" : "bg-rose-50 dark:bg-rose-950/60 text-rose-600 dark:text-rose-400", valColor: netProfit >= 0 ? "text-emerald-600 dark:text-emerald-400" : "text-rose-600 dark:text-rose-400" },
           {
             label: "Net Margin",
             value: `${netMargin}%`,
             sub: "Net / Sales",
             icon: FileText,
-            lightBg: marginMeta.lightBg,
-            darkBg: marginMeta.darkBg,
-            color: marginMeta.color,
+            badgeBg: "bg-blue-50 dark:bg-blue-950/60 text-blue-600 dark:text-blue-400",
             badge: marginMeta.badgeText,
             badgeClass: marginMeta.badgeClass,
           },
         ].map((c: any) => (
-          <div key={c.label} className={`${c.lightBg} ${c.darkBg} rounded-2xl p-4 border border-gray-100 dark:border-slate-700 flex flex-col justify-between`}>
-            <div>
-              <div className="flex items-center justify-between gap-2 mb-2">
-                <div className="flex items-center gap-2">
-                  <c.icon className={`w-4 h-4 ${c.color}`} />
-                  <p className="text-xs text-gray-500 dark:text-gray-400">{c.label}</p>
-                </div>
-                {c.badge && (
-                  <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full border ${c.badgeClass}`}>
-                    {c.badge}
-                  </span>
-                )}
+          <div key={c.label} className="bg-white dark:bg-slate-900 rounded-2xl p-4 sm:p-5 border border-gray-100 dark:border-slate-800 shadow-sm dark:shadow-slate-950 flex flex-col justify-between">
+            <div className="flex items-center justify-between mb-2.5 min-h-[36px]">
+              <div className={`w-9 h-9 rounded-xl flex items-center justify-center ${c.badgeBg}`}>
+                <c.icon className="w-4 h-4" />
               </div>
-              <p className={`text-2xl font-bold ${c.color}`}>{c.value}</p>
+              {c.badge ? (
+                <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full border ${c.badgeClass}`}>
+                  {c.badge}
+                </span>
+              ) : (
+                <span className="text-xs text-gray-400 dark:text-gray-500">{c.sub}</span>
+              )}
             </div>
-            <p className="text-xs text-gray-400 dark:text-gray-500 mt-1">{c.sub}</p>
+            <div>
+              <p className={`text-xl sm:text-2xl font-bold mt-1 leading-tight tracking-tight ${c.valColor || "text-gray-800 dark:text-white"}`}>{c.value}</p>
+              <p className="text-sm font-semibold text-gray-600 dark:text-gray-400 mt-0.5">{c.label}</p>
+              <p className="text-xs text-gray-400 dark:text-gray-500 mt-0.5">{c.sub}</p>
+            </div>
           </div>
         ))}
       </div>

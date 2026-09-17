@@ -644,16 +644,16 @@ export function Dashboard() {
 
             {/* Product Popularity & Expense Breakdown Pie Chart (TC-0070) */}
             <div className="bg-white dark:bg-slate-900 rounded-2xl p-5 shadow-sm border border-gray-100 dark:border-slate-800">
-              <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5 mb-3">
+              <div className="flex flex-wrap items-center justify-between gap-2.5 mb-3">
                 <div className="min-w-0">
-                  <h3 className="font-semibold text-gray-800 dark:text-white text-sm sm:text-base truncate">
+                  <h3 className="font-semibold text-gray-800 dark:text-white text-sm sm:text-base">
                     {pieView === "sku" ? "Product SKU Share" : "Expense Breakdown"}
                   </h3>
-                  <p className="text-xs text-gray-400 truncate">
+                  <p className="text-xs text-gray-400">
                     {pieView === "sku" ? "Volume share (% per SKU)" : "Current month costs"}
                   </p>
                 </div>
-                <div className="flex items-center gap-1.5 shrink-0 self-start sm:self-auto">
+                <div className="flex items-center gap-1.5 shrink-0">
                   <div className="flex items-center bg-gray-100 dark:bg-slate-800 p-0.5 rounded-lg text-xs">
                     <button
                       type="button"
@@ -664,7 +664,7 @@ export function Dashboard() {
                           : "text-gray-500 hover:text-gray-700 dark:text-gray-400"
                       }`}
                     >
-                      SKU Share
+                      SKU
                     </button>
                     <button
                       type="button"

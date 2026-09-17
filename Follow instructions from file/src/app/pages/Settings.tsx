@@ -913,16 +913,16 @@ export function Settings() {
                 </div>
 
                 {cartUnits.length > 0 && (
-                  <div className="flex flex-wrap gap-2 pt-2">
+                  <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 xl:grid-cols-8 gap-2 pt-2">
                     {cartUnits.map((c) => (
                       <div
                         key={c.id}
                         data-testid={`cart-chip-${c.id}`}
-                        className={`group flex items-center gap-2 pl-3 pr-2 py-1.5 ${
-                          isDark ? 'bg-slate-800 border-slate-700 text-gray-200' : 'bg-gray-50 border-gray-200 text-gray-700'
-                        } border rounded-full text-xs font-medium shadow-sm transition-all hover:border-orange-300 dark:hover:border-orange-500`}
+                        className={`group flex items-center justify-between gap-1.5 px-3 py-2 ${
+                          isDark ? 'bg-slate-850 border-slate-700/80 text-gray-200' : 'bg-gray-50 border-gray-200 text-gray-700'
+                        } border rounded-xl text-xs font-semibold shadow-xs transition-all hover:border-orange-300 dark:hover:border-orange-500 hover:bg-white dark:hover:bg-slate-800`}
                       >
-                        <span className="select-none">{c.name}</span>
+                        <span className="select-none truncate" title={c.name}>{c.name}</span>
                         <button
                           type="button"
                           onClick={() => handleDeleteCart(c)}
@@ -930,7 +930,7 @@ export function Settings() {
                           title={`Delete ${c.name}`}
                           aria-label={`Delete ${c.name}`}
                           data-testid={`btn-delete-cart-${c.id}`}
-                          className="p-1 rounded-full bg-red-50 hover:bg-red-100 dark:bg-red-950/40 dark:hover:bg-red-900/60 text-red-500 hover:text-red-700 dark:text-red-400 transition-colors disabled:opacity-50"
+                          className="p-1 rounded-lg hover:bg-red-50 dark:hover:bg-red-950/60 text-gray-400 hover:text-red-600 dark:hover:text-red-400 transition-colors disabled:opacity-50 shrink-0"
                         >
                           <Trash2 className="w-3.5 h-3.5" />
                         </button>
