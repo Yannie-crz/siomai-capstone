@@ -109,7 +109,7 @@ export function Suppliers() {
           </div>
           <button
             onClick={() => setShowModal(true)}
-            className="flex items-center gap-2 bg-orange-600 hover:bg-orange-700 text-white px-4 py-2 rounded-lg text-sm font-semibold transition-colors"
+            className="flex items-center gap-2 bg-orange-500 hover:bg-orange-600 text-white px-4 py-2.5 rounded-xl text-sm font-medium transition-colors shadow-sm dark:shadow-slate-950 shadow-orange-200"
           >
             <Plus className="w-4 h-4" />
             Add Supplier
@@ -139,14 +139,14 @@ export function Suppliers() {
       {/* Stats */}
       <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-4">
         {[
-          { label: "Total Suppliers", value: suppliers.length, color: isDark ? "text-orange-400" : "text-orange-600", bg: isDark ? "bg-slate-900" : "bg-white" },
-          { label: "Active Partners", value: suppliers.length, color: isDark ? "text-emerald-400" : "text-emerald-600", bg: isDark ? "bg-slate-900" : "bg-white" },
-          { label: "Avg Rating", value: suppliers.length > 0 ? (suppliers.reduce((s, sup) => s + sup.rating, 0) / suppliers.length).toFixed(1) : "0.0", color: isDark ? "text-amber-400" : "text-amber-600", bg: isDark ? "bg-slate-900" : "bg-white" },
-          { label: "Products Sourced", value: [...new Set(suppliers.flatMap((s) => s.products))].length, color: isDark ? "text-blue-400" : "text-blue-600", bg: isDark ? "bg-slate-900" : "bg-white" },
+          { label: "Total Suppliers", value: suppliers.length, color: isDark ? "text-orange-400" : "text-orange-600", bg: isDark ? "bg-slate-800" : "bg-orange-50" },
+          { label: "Active Partners", value: suppliers.length, color: isDark ? "text-green-400" : "text-green-600", bg: isDark ? "bg-slate-800" : "bg-green-50" },
+          { label: "Avg Rating", value: suppliers.length > 0 ? (suppliers.reduce((s, sup) => s + sup.rating, 0) / suppliers.length).toFixed(1) : "0.0", color: isDark ? "text-yellow-400" : "text-yellow-600", bg: isDark ? "bg-slate-800" : "bg-yellow-50" },
+          { label: "Products Sourced", value: [...new Set(suppliers.flatMap((s) => s.products))].length, color: isDark ? "text-blue-400" : "text-blue-600", bg: isDark ? "bg-slate-800" : "bg-blue-50" },
         ].map((s) => (
-          <div key={s.label} className={`${s.bg} rounded-xl p-4 border border-gray-200 dark:border-slate-800`}>
+          <div key={s.label} className={`${s.bg} rounded-2xl p-4 border ${isDark ? 'border-slate-700' : 'border-gray-100'}`}>
             <p className={`text-2xl font-bold ${s.color}`}>{s.value}</p>
-            <p className="text-xs text-gray-500 dark:text-gray-400 mt-0.5">{s.label}</p>
+            <p className="text-sm text-gray-500 dark:text-gray-400 mt-0.5">{s.label}</p>
           </div>
         ))}
       </div>
@@ -154,11 +154,11 @@ export function Suppliers() {
       {/* Supplier Cards */}
       <div className="space-y-3">
         {suppliers.map((supplier) => (
-          <div key={supplier.id} className="bg-white dark:bg-slate-900 rounded-xl border border-gray-200 dark:border-slate-800 overflow-hidden">
+          <div key={supplier.id} className="bg-white dark:bg-slate-900 rounded-2xl shadow-sm dark:shadow-slate-950 border border-gray-100 dark:border-slate-800 overflow-hidden">
             <div className="p-5">
               <div className="flex items-start justify-between gap-4">
                 <div className="flex items-center gap-3">
-                  <div className={`w-10 h-10 ${isDark ? 'bg-slate-800' : 'bg-orange-50'} rounded-lg border border-orange-200 dark:border-slate-700 flex items-center justify-center flex-shrink-0`}>
+                  <div className={`w-12 h-12 ${isDark ? 'bg-slate-800' : 'bg-orange-50'} rounded-xl flex items-center justify-center flex-shrink-0`}>
                     <Truck className={`w-6 h-6 ${isDark ? 'text-orange-400' : 'text-orange-500'}`} />
                   </div>
                   <div>
@@ -243,7 +243,7 @@ export function Suppliers() {
       </div>
 
       {/* Price Comparison */}
-      <div className="bg-white dark:bg-slate-900 rounded-xl p-5 border border-gray-200 dark:border-slate-800">
+      <div className="bg-white dark:bg-slate-900 rounded-2xl p-5 shadow-sm dark:shadow-slate-950 border border-gray-100 dark:border-slate-800">
         <h3 className="font-semibold text-gray-800 dark:text-white mb-4">Price Comparison</h3>
         {Object.keys(allProducts).length === 0 && mobileView === "cards" && (
           <div className="md:hidden px-4 py-8 text-center text-sm text-gray-400 dark:text-gray-500">
@@ -322,12 +322,12 @@ export function Suppliers() {
 
       {/* Add Supplier Modal */}
       {showModal && (
-        <div className="fixed inset-0 bg-black/50 backdrop-blur-sm flex items-center justify-center z-50 p-4">
-          <div className="bg-white dark:bg-slate-900 rounded-xl p-6 w-full max-w-md border border-gray-200 dark:border-slate-800 shadow-lg">
+        <div className="fixed inset-0 bg-black/40 flex items-center justify-center z-50 p-4">
+          <div className="bg-white dark:bg-slate-900 rounded-3xl p-6 w-full max-w-md shadow-2xl">
             <div className="flex items-center justify-between mb-5">
-              <h3 className="font-bold text-gray-900 dark:text-white">Add Supplier</h3>
-              <button onClick={() => setShowModal(false)} className="p-1.5 rounded-lg text-gray-400 hover:text-gray-600 dark:hover:text-gray-200">
-                <X className="w-4 h-4" />
+              <h3 className="font-bold text-gray-800 dark:text-white">Add Supplier</h3>
+              <button onClick={() => setShowModal(false)} className="p-2 rounded-xl hover:bg-gray-100 dark:hover:bg-slate-800 dark:bg-slate-800">
+                <X className="w-4 h-4 text-gray-500 dark:text-gray-400" />
               </button>
             </div>
             <div className="space-y-3">
@@ -340,19 +340,19 @@ export function Suppliers() {
                 { label: "Last Order Date", key: "lastOrderDate", type: "date" },
               ].map((f) => (
                 <div key={f.key}>
-                  <label className="text-xs font-semibold text-gray-700 dark:text-gray-300 block mb-1">{f.label}</label>
+                  <label className="text-sm font-medium text-gray-600 dark:text-gray-400 block mb-1">{f.label}</label>
                   <input
                     type={f.type}
                     value={(form as Record<string, string | number>)[f.key] as string}
                     onChange={(e) => setForm({ ...form, [f.key]: e.target.value })}
-                    className="w-full px-3 py-2 rounded-lg border border-gray-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm text-gray-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-orange-500"
+                    className="w-full px-3 py-2.5 rounded-xl border border-gray-200 dark:border-slate-800 bg-gray-50 dark:bg-slate-950 text-sm focus:outline-none focus:ring-2 focus:ring-orange-400"
                   />
                 </div>
               ))}
             </div>
             <div className="flex gap-3 mt-5">
-              <button onClick={() => setShowModal(false)} className="flex-1 py-2 rounded-lg border border-gray-200 dark:border-slate-700 text-sm font-medium text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-slate-800 transition-colors">Cancel</button>
-              <button onClick={addSupplier} className="flex-1 py-2 rounded-lg bg-orange-600 hover:bg-orange-700 text-white text-sm font-medium transition-colors">Add Supplier</button>
+              <button onClick={() => setShowModal(false)} className="flex-1 py-2.5 rounded-xl border border-gray-200 dark:border-slate-800 text-sm font-medium text-gray-600 dark:text-gray-400 hover:bg-gray-50 dark:hover:bg-slate-800 dark:bg-slate-950">Cancel</button>
+              <button onClick={addSupplier} className="flex-1 py-2.5 rounded-xl bg-orange-500 hover:bg-orange-600 text-white text-sm font-medium">Add Supplier</button>
             </div>
           </div>
         </div>
@@ -360,17 +360,17 @@ export function Suppliers() {
 
       {/* Purchase Order Modal */}
       {showPO && (
-        <div className="fixed inset-0 bg-black/50 backdrop-blur-sm flex items-center justify-center z-50 p-4">
-          <div className="bg-white dark:bg-slate-900 rounded-xl p-6 w-full max-w-md border border-gray-200 dark:border-slate-800 shadow-lg max-h-[90vh] overflow-y-auto">
+        <div className="fixed inset-0 bg-black/40 flex items-center justify-center z-50 p-4">
+          <div className="bg-white dark:bg-slate-900 rounded-3xl p-6 w-full max-w-md shadow-2xl max-h-[90vh] overflow-y-auto">
             <div className="flex items-center justify-between mb-5">
-              <h3 className="font-bold text-gray-900 dark:text-white">Purchase Order — {showPO.name}</h3>
-              <button onClick={() => setShowPO(null)} className="p-1.5 rounded-lg text-gray-400 hover:text-gray-600 dark:hover:text-gray-200">
-                <X className="w-4 h-4" />
+              <h3 className="font-bold text-gray-800 dark:text-white">Purchase Order — {showPO.name}</h3>
+              <button onClick={() => setShowPO(null)} className="p-2 rounded-xl hover:bg-gray-100 dark:hover:bg-slate-800 dark:bg-slate-800">
+                <X className="w-4 h-4 text-gray-500 dark:text-gray-400" />
               </button>
             </div>
-            <div className="rounded-lg p-3 mb-4 text-sm bg-orange-50 dark:bg-orange-950/60 border border-orange-200 dark:border-orange-800/60 text-orange-900 dark:text-orange-300">
-              <p className="font-semibold text-xs">{showPO.name}</p>
-              <p className="text-xs text-orange-700 dark:text-orange-400 mt-0.5">{showPO.address} · {showPO.contact}</p>
+            <div className={`rounded-xl p-3 mb-4 text-sm ${isDark ? 'bg-slate-800 text-orange-400' : 'bg-orange-50 text-orange-700'}`}>
+              <p className="font-medium">Supplier: {showPO.name}</p>
+              <p className="text-xs mt-0.5">{showPO.address} · {showPO.contact}</p>
             </div>
             <div className="space-y-2 mb-4">
               {poItems.map((item, idx) => (
@@ -378,7 +378,7 @@ export function Suppliers() {
                   <select
                     value={item.item}
                     onChange={(e) => { const n = [...poItems]; n[idx].item = e.target.value; setPoItems(n); }}
-                    className="flex-1 px-3 py-2 rounded-lg border border-gray-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm text-gray-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-orange-500"
+                    className="flex-1 px-3 py-2 rounded-xl border border-gray-200 dark:border-slate-800 bg-gray-50 dark:bg-slate-950 text-sm focus:outline-none focus:ring-2 focus:ring-orange-400"
                   >
                     <option value="">Select product</option>
                     {showPO.products.map((p) => <option key={p} value={p}>{p}</option>)}
@@ -389,7 +389,7 @@ export function Suppliers() {
                     placeholder="Qty"
                     value={item.qty || ""}
                     onChange={(e) => { const n = [...poItems]; n[idx].qty = Number(e.target.value.replace(/[^0-9]/g, '')) || 0; setPoItems(n); }}
-                    className="w-20 px-3 py-2 rounded-lg border border-gray-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm font-medium text-gray-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-orange-500"
+                    className="w-20 px-3 py-2 rounded-xl border border-gray-200 dark:border-slate-800 bg-gray-50 dark:bg-slate-950 text-sm font-medium text-gray-800 dark:text-white focus:outline-none focus:ring-2 focus:ring-orange-400"
                   />
                   {poItems.length > 1 && (
                     <button onClick={() => setPoItems(poItems.filter((_, i) => i !== idx))} className="p-2 text-gray-400 dark:text-gray-500 hover:text-red-500">
@@ -399,12 +399,12 @@ export function Suppliers() {
                 </div>
               ))}
             </div>
-            <button onClick={() => setPoItems([...poItems, { item: "", qty: 0 }])} className="w-full py-2 rounded-lg border border-dashed border-gray-300 dark:border-slate-700 text-xs font-semibold text-gray-600 dark:text-gray-400 hover:border-orange-500 hover:text-orange-600 mb-4 transition-colors">
+            <button onClick={() => setPoItems([...poItems, { item: "", qty: 0 }])} className="w-full py-2 rounded-xl border-2 border-dashed border-gray-200 dark:border-slate-800 text-sm text-gray-500 dark:text-gray-400 hover:border-orange-300 hover:text-orange-500 mb-4">
               + Add Item
             </button>
             <div className="flex gap-3">
-              <button onClick={() => setShowPO(null)} className="flex-1 py-2 rounded-lg border border-gray-200 dark:border-slate-700 text-sm font-medium text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-slate-800 transition-colors">Cancel</button>
-              <button onClick={() => { alert("Purchase Order submitted!"); setShowPO(null); }} className="flex-1 py-2 rounded-lg bg-orange-600 hover:bg-orange-700 text-white text-sm font-medium transition-colors">
+              <button onClick={() => setShowPO(null)} className="flex-1 py-2.5 rounded-xl border border-gray-200 dark:border-slate-800 text-sm font-medium text-gray-600 dark:text-gray-400">Cancel</button>
+              <button onClick={() => { alert("Purchase Order submitted!"); setShowPO(null); }} className="flex-1 py-2.5 rounded-xl bg-orange-500 hover:bg-orange-600 text-white text-sm font-medium">
                 Submit PO
               </button>
             </div>

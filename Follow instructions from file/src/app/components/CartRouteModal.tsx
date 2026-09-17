@@ -611,15 +611,15 @@ export default function CartRouteModal({ open, onClose, cart, sales }: any) {
     return (
       <div className="fixed inset-0 z-[9999] flex items-center justify-center p-3 sm:p-4">
         <div className="fixed inset-0 bg-black/60 backdrop-blur-xs" onClick={onClose} />
-        <div className="bg-white dark:bg-slate-900 rounded-xl shadow-lg w-full max-w-4xl z-[10000] max-h-[92vh] overflow-y-auto border border-gray-200 dark:border-slate-800 relative">
+        <div className="bg-white dark:bg-slate-900 rounded-2xl shadow-2xl w-full max-w-4xl z-[10000] max-h-[92vh] overflow-y-auto border border-gray-100 dark:border-slate-800 relative">
           {/* Header */}
-          <div className="flex items-center justify-between px-5 py-3.5 border-b border-gray-200 dark:border-slate-800">
+          <div className="flex items-center justify-between px-5 py-3.5 border-b border-gray-100 dark:border-slate-800">
             <div className="flex items-center gap-3">
-              <div className="w-8 h-8 rounded-lg bg-orange-50 dark:bg-orange-950/60 border border-orange-200 dark:border-orange-800/60 flex items-center justify-center text-orange-600 dark:text-orange-400">
-                <Navigation className="w-4 h-4" />
+              <div className="w-9 h-9 rounded-xl bg-orange-50 dark:bg-slate-800 flex items-center justify-center text-orange-500">
+                <Navigation className="w-5 h-5" />
               </div>
               <div>
-                <p className="font-semibold text-gray-900 dark:text-white text-sm">
+                <p className="font-semibold text-gray-800 dark:text-white">
                   {cart.assignedCartName || (cart.assignedCartId ? `Cart ${cart.assignedCartId}` : "Cart Unassigned")} · {cart.vendorName || "Vendor"}
                 </p>
                 <div className="flex flex-wrap items-center gap-2 text-xs text-gray-500 dark:text-gray-400 mt-0.5">
@@ -971,15 +971,15 @@ export default function CartRouteModal({ open, onClose, cart, sales }: any) {
   return (
     <div className="fixed inset-0 z-[9999] flex items-center justify-center p-3 sm:p-4">
       <div className="fixed inset-0 bg-black/60 backdrop-blur-xs" onClick={onClose} />
-      <div className="bg-white dark:bg-slate-900 rounded-xl shadow-lg w-full max-w-4xl z-[10000] max-h-[92vh] overflow-y-auto border border-gray-200 dark:border-slate-800 relative">
+      <div className="bg-white dark:bg-slate-900 rounded-2xl shadow-2xl w-full max-w-4xl z-[10000] max-h-[92vh] overflow-y-auto border border-gray-100 dark:border-slate-800 relative">
         {/* Header */}
-        <div className="flex items-center justify-between px-5 py-3.5 border-b border-gray-200 dark:border-slate-800">
+        <div className="flex items-center justify-between px-5 py-3.5 border-b border-gray-100 dark:border-slate-800">
           <div className="flex items-center gap-3">
-            <div className="w-8 h-8 rounded-lg bg-orange-50 dark:bg-orange-950/60 border border-orange-200 dark:border-orange-800/60 flex items-center justify-center text-orange-600 dark:text-orange-400">
-              <Navigation className="w-4 h-4" />
+            <div className="w-9 h-9 rounded-xl bg-orange-50 dark:bg-slate-800 flex items-center justify-center text-orange-500">
+              <Navigation className="w-5 h-5" />
             </div>
             <div>
-              <p className="font-semibold text-gray-900 dark:text-white text-sm">
+              <p className="font-semibold text-gray-800 dark:text-white">
                 {cart.assignedCartName || (cart.assignedCartId ? `Cart ${cart.assignedCartId}` : "Cart Unassigned")} · {cart.vendorName || "Vendor"}
               </p>
               <div className="flex flex-wrap items-center gap-2 text-xs text-gray-500 dark:text-gray-400 mt-0.5">

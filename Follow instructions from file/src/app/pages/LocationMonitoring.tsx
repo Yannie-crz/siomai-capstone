@@ -1044,12 +1044,12 @@ export function LocationMonitoring() {
               <button
                 onClick={isGpsEnabled ? disableTracking : enableTracking}
                 disabled={isToggling}
-                className={`flex w-full sm:w-auto items-center justify-center gap-2 px-4 py-2 rounded-lg text-sm font-medium transition-colors ${
+                className={`flex w-full sm:w-auto items-center justify-center gap-2 px-4 py-2.5 rounded-xl text-sm font-medium transition-all ${
                   isToggling
-                    ? "bg-gray-200 text-gray-500 dark:bg-slate-800 dark:text-gray-400 cursor-not-allowed"
+                    ? "bg-gray-300 text-gray-500 dark:text-gray-400 cursor-not-allowed"
                     : isGpsEnabled
-                      ? "bg-rose-600 hover:bg-rose-700 text-white"
-                      : "bg-emerald-600 hover:bg-emerald-700 text-white"
+                      ? "bg-red-500 hover:bg-red-600 text-white shadow-sm dark:shadow-slate-950 shadow-red-200"
+                      : "bg-green-500 hover:bg-green-600 text-white shadow-sm dark:shadow-slate-950 shadow-green-200"
                 }`}
               >
                 <Navigation className={`w-4 h-4 ${isToggling ? "animate-spin" : isGpsEnabled ? "animate-pulse" : ""}`} />
@@ -1061,7 +1061,7 @@ export function LocationMonitoring() {
                   setSelectedLandmark("");
                   setGpsDetectionMsg(null);
                 }}
-                className="flex w-full sm:w-auto items-center justify-center gap-2 px-3.5 py-2 rounded-lg border border-gray-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-gray-700 dark:text-gray-200 hover:bg-gray-50 dark:hover:bg-slate-700 text-sm font-medium transition-colors"
+                className="flex w-full sm:w-auto items-center justify-center gap-2 px-3 py-2.5 rounded-xl border border-gray-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-gray-700 dark:text-gray-200 hover:bg-gray-50 dark:hover:bg-slate-800 text-sm font-medium transition-colors"
                 title="Manually log or choose your station location"
               >
                 <MapPin className="w-4 h-4 text-orange-500" />
@@ -1080,7 +1080,7 @@ export function LocationMonitoring() {
                 setSelectedLandmark("");
                 setGpsDetectionMsg(null);
               }}
-              className="flex items-center justify-center gap-2 bg-orange-600 hover:bg-orange-700 text-white px-4 py-2 rounded-lg text-sm font-semibold transition-colors shrink-0"
+              className="flex items-center justify-center gap-2 bg-orange-500 hover:bg-orange-600 text-white px-4 py-2.5 rounded-xl text-sm font-semibold transition-colors shadow-sm dark:shadow-slate-950 shadow-orange-200 shrink-0"
             >
               <Plus className="w-4 h-4" />
               Log Location
@@ -1091,11 +1091,11 @@ export function LocationMonitoring() {
 
       {/* Admin Dedicated Filter & View Toolbar */}
       {isAdmin && (
-        <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-3 bg-white dark:bg-slate-900 p-3 rounded-xl border border-gray-200 dark:border-slate-800">
+        <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-3 bg-white dark:bg-slate-900 p-3 rounded-2xl border border-gray-100 dark:border-slate-800 shadow-xs">
           {/* Left Controls: View Mode & Status Filter */}
           <div className="flex flex-wrap items-center gap-2">
             {/* View Mode Toggle */}
-            <div className="flex items-center gap-1 bg-gray-100 dark:bg-slate-800/80 p-0.5 rounded-lg border border-gray-200 dark:border-slate-800">
+            <div className="flex items-center gap-1 bg-gray-100 dark:bg-slate-800 p-1 rounded-xl">
               <button
                 type="button"
                 onClick={() => setMobileView("cards")}
@@ -1117,7 +1117,7 @@ export function LocationMonitoring() {
             </div>
 
             {/* Cart Status Filters */}
-            <div className="flex items-center gap-1 bg-gray-100 dark:bg-slate-800/80 p-0.5 rounded-lg border border-gray-200 dark:border-slate-800" data-testid="status-filters-header" title="Filters: [All] [Online] [Offline]">
+            <div className="flex items-center gap-1 bg-gray-100 dark:bg-slate-800 p-1 rounded-xl" data-testid="status-filters-header" title="Filters: [All] [Online] [Offline]">
               <button
                 type="button"
                 data-testid="filter-status-all-header"
@@ -1212,8 +1212,8 @@ export function LocationMonitoring() {
 
       {/* Admin Cart Locator Indicators */}
       {isAdmin && (
-        <div className="bg-white dark:bg-slate-900 rounded-xl border border-gray-200 dark:border-slate-800 overflow-hidden">
-          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 p-4 border-b border-gray-200 dark:border-slate-800">
+        <div className="bg-white dark:bg-slate-900 rounded-2xl shadow-sm dark:shadow-slate-950 border border-gray-100 dark:border-slate-800 overflow-hidden">
+          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 p-4 border-b border-gray-100 dark:border-slate-800">
             <h3 className="font-semibold text-gray-800 dark:text-white">Cart Locator Indicators</h3>
             <span className="text-xs text-gray-400 dark:text-gray-500">{assignedCartCount} assigned carts · online if active in last {CART_ONLINE_THRESHOLD_MINUTES} min</span>
           </div>
@@ -1299,39 +1299,37 @@ export function LocationMonitoring() {
 
       {/* Active Location Banner */}
       {activeLocation && !isAdmin && (
-        <div className="bg-white dark:bg-slate-900 rounded-xl p-4 border border-gray-200 dark:border-slate-800 flex flex-col sm:flex-row items-start sm:items-center gap-4">
-          <div className="w-10 h-10 bg-orange-50 dark:bg-orange-950/50 border border-orange-200 dark:border-orange-900/60 rounded-lg flex items-center justify-center flex-shrink-0 text-orange-600 dark:text-orange-400">
-            <MapPin className="w-5 h-5" />
+        <div className="bg-gradient-to-r from-orange-500 to-red-500 rounded-2xl p-4 text-white flex flex-col sm:flex-row items-start sm:items-center gap-4">
+          <div className="w-12 h-12 bg-white dark:bg-slate-900/20 rounded-xl flex items-center justify-center flex-shrink-0">
+            <MapPin className="w-6 h-6" />
           </div>
           <div className="flex-1 min-w-0">
-            <div className="flex items-center gap-2">
-              <p className="font-semibold text-gray-900 dark:text-white">
-                Currently Deployed: {getDisplayLocationName(activeLocation)}
-              </p>
-              <span className="inline-flex items-center gap-1 text-[11px] font-semibold px-2 py-0.5 rounded-full bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-400 border border-emerald-200 dark:border-emerald-800/60">
-                <span className="w-1.5 h-1.5 bg-emerald-500 rounded-full animate-pulse" /> Active
-              </span>
-            </div>
-            <p className="text-xs text-gray-500 dark:text-gray-400 font-mono mt-0.5">{activeLocation.coordinates}</p>
+            <p className="font-semibold">
+              Currently Deployed: {getDisplayLocationName(activeLocation)}
+            </p>
+            <p className="text-sm text-orange-100">{activeLocation.coordinates}</p>
             {/* Grid Zone Indicator */}
             <div className="flex items-center gap-1.5 mt-1">
-              <Grid3X3 className="w-3.5 h-3.5 text-gray-400 dark:text-gray-500" />
-              <span className="text-xs text-gray-600 dark:text-gray-300">
-                Grid Area: <span className="font-medium text-orange-600 dark:text-orange-400">{getQuadrantLabelWithCoords(activeLocation.quadrantKey, activeLocation.lat, activeLocation.lng)}</span>
+              <Grid3X3 className="w-3.5 h-3.5 text-orange-200" />
+                <span className="text-xs text-orange-200">
+                Grid Area: {getQuadrantLabelWithCoords(activeLocation.quadrantKey, activeLocation.lat, activeLocation.lng)}
               </span>
             </div>
           </div>
-          <div className="text-left sm:text-right flex-shrink-0 border-t sm:border-t-0 pt-2 sm:pt-0 border-gray-100 dark:border-slate-800 w-full sm:w-auto">
-            <p className="text-xs text-gray-500 dark:text-gray-400">Sales</p>
-            <p className="text-base font-bold text-gray-900 dark:text-white">₱{activeLocation.sales.toLocaleString()}</p>
-            <p className="text-[11px] text-gray-400 dark:text-gray-500 mt-0.5">Updated: {new Date(activeLocation.updatedAt || activeLocation.date || Date.now()).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</p>
+          <div className="text-right flex-shrink-0">
+            <div className="flex items-center gap-1.5 mb-1">
+              <div className="w-2 h-2 bg-green-400 rounded-full animate-pulse" />
+              <span className="text-sm font-medium">Active</span>
+            </div>
+                <p className="text-xs text-orange-100">Sales: ₱{activeLocation.sales.toLocaleString()}</p>
+                <p className="text-xs text-orange-100 mt-1">Last updated: {new Date(activeLocation.updatedAt || activeLocation.date || Date.now()).toLocaleString()}</p>
           </div>
         </div>
       )}
 
       <div className="grid grid-cols-1 gap-5">
         {/* Real OSM Map */}
-        <div className="bg-white dark:bg-slate-900 rounded-xl p-5 border border-gray-200 dark:border-slate-800">
+        <div className="bg-white dark:bg-slate-900 rounded-2xl p-5 shadow-sm dark:shadow-slate-950 border border-gray-100 dark:border-slate-800">
           <div className="flex items-center justify-between mb-3">
             <div>
               <h3 className="font-semibold text-gray-800 dark:text-white">Live Map</h3>
@@ -1475,8 +1473,8 @@ export function LocationMonitoring() {
       </div>
 
       {/* Location History Table */}
-      <div className="bg-white dark:bg-slate-900 rounded-xl border border-gray-200 dark:border-slate-800 overflow-hidden">
-        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 p-4 border-b border-gray-200 dark:border-slate-800">
+      <div className="bg-white dark:bg-slate-900 rounded-2xl shadow-sm dark:shadow-slate-950 border border-gray-100 dark:border-slate-800 overflow-hidden">
+        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 p-4 border-b border-gray-100 dark:border-slate-800">
           <h3 className="font-semibold text-gray-800 dark:text-white">Deployment History</h3>
           <span className="text-xs text-gray-400 dark:text-gray-500">{displayLocationHistory.length} records</span>
         </div>
@@ -1635,7 +1633,7 @@ export function LocationMonitoring() {
 
       {/* Selected Location Map Preview */}
       {selectedLoc && (
-        <div className="bg-white dark:bg-slate-900 rounded-xl p-5 border border-gray-200 dark:border-slate-800">
+        <div className="bg-white dark:bg-slate-900 rounded-2xl p-5 shadow-sm dark:shadow-slate-950 border border-gray-100 dark:border-slate-800">
           <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 mb-3">
             <div>
               <h3 className="font-semibold text-gray-800 dark:text-white">{selectedLoc.location}</h3>
@@ -1663,11 +1661,11 @@ export function LocationMonitoring() {
 
       {/* Log Location Modal */}
       {(isAdmin || isVendor) && showModal && (
-        <div className="fixed inset-0 bg-black/50 backdrop-blur-sm flex items-center justify-center z-50 p-4">
-          <div className="bg-white dark:bg-slate-900 rounded-xl p-6 w-full max-w-lg border border-gray-200 dark:border-slate-800 shadow-lg max-h-[90vh] overflow-y-auto">
+        <div className="fixed inset-0 bg-black/40 flex items-center justify-center z-50 p-4">
+          <div className="bg-white dark:bg-slate-900 rounded-3xl p-6 w-full max-w-lg shadow-2xl max-h-[90vh] overflow-y-auto">
             <div className="flex items-center justify-between mb-4">
               <div>
-                <h3 className="font-bold text-gray-900 dark:text-white text-base">
+                <h3 className="font-bold text-gray-800 dark:text-white text-base">
                   {isAdmin ? "Log Deployment Location" : "Set Cart Station Location"}
                 </h3>
                 <p className="text-xs text-gray-500 dark:text-gray-400 mt-0.5">
@@ -1679,9 +1677,9 @@ export function LocationMonitoring() {
                   setShowModal(false);
                   setGpsDetectionMsg(null);
                 }}
-                className="p-1.5 rounded-lg text-gray-400 hover:text-gray-600 dark:hover:text-gray-200"
+                className="p-2 rounded-xl hover:bg-gray-100 dark:hover:bg-slate-800"
               >
-                <X className="w-4 h-4" />
+                <X className="w-4 h-4 text-gray-500 dark:text-gray-400" />
               </button>
             </div>
 
@@ -1691,7 +1689,7 @@ export function LocationMonitoring() {
                 type="button"
                 onClick={handleDetectGps}
                 disabled={isDetectingGps}
-                className="w-full py-2.5 px-4 rounded-lg bg-orange-50 dark:bg-orange-950/40 border border-orange-200 dark:border-orange-800/60 text-orange-700 dark:text-orange-300 hover:bg-orange-100 dark:hover:bg-orange-900/40 font-medium text-sm flex items-center justify-center gap-2 transition-colors disabled:opacity-60"
+                className="w-full py-2.5 px-4 rounded-xl bg-orange-50 dark:bg-orange-950/40 border border-orange-200 dark:border-orange-800/60 text-orange-700 dark:text-orange-300 hover:bg-orange-100 dark:hover:bg-orange-900/40 font-medium text-sm flex items-center justify-center gap-2 transition-colors disabled:opacity-60"
               >
                 <Navigation className={`w-4 h-4 ${isDetectingGps ? "animate-spin" : ""}`} />
                 {isDetectingGps ? "Acquiring GPS Position..." : "Auto-Detect My Current GPS Location"}
@@ -1704,69 +1702,94 @@ export function LocationMonitoring() {
             </div>
 
             {/* Mini map preview */}
-            <div className="mb-4 rounded-lg overflow-hidden h-36 border border-gray-200 dark:border-slate-800 relative">
+            <div className="mb-4 rounded-xl overflow-hidden h-36 border border-gray-200 dark:border-slate-800 relative">
               <iframe
                 src={`https://www.openstreetmap.org/export/embed.html?bbox=${Number(form.lng) - 0.01}%2C${Number(form.lat) - 0.008}%2C${Number(form.lng) + 0.01}%2C${Number(form.lat) + 0.008}&layer=mapnik&marker=${form.lat}%2C${form.lng}`}
                 className="w-full h-full border-0"
-                title="Location Map"
+                title="Location preview"
+                loading="lazy"
               />
-              <div className="absolute bottom-1 right-2 bg-white/90 dark:bg-slate-900/90 text-[10px] text-gray-500 dark:text-gray-400 px-1.5 py-0.5 rounded border border-gray-200 dark:border-slate-800">
-                {form.lat}, {form.lng}
+              <div className="absolute bottom-2 left-2 bg-white/95 dark:bg-slate-900/95 backdrop-blur-sm px-2.5 py-1 rounded-lg shadow text-[11px] font-semibold text-gray-700 dark:text-gray-200">
+                {getNearestAreaLabel({ lat: Number(form.lat) || 10.6676, lng: Number(form.lng) || 122.9456 })}
               </div>
             </div>
 
-            <div className="space-y-3">
-              {/* Landmark Presets Dropdown */}
+            <div className="space-y-3.5">
+              {/* Admin: Cart / Vendor Selector */}
+              {isAdmin && (carts || []).length > 0 && (
+                <div>
+                  <label className="text-xs font-semibold text-gray-600 dark:text-gray-400 block mb-1">
+                    Assign to Cart / Vendor
+                  </label>
+                  <select
+                    value={selectedVendorId}
+                    onChange={(e) => setSelectedVendorId(e.target.value)}
+                    className="w-full px-3 py-2 rounded-xl border border-gray-200 dark:border-slate-800 bg-gray-50 dark:bg-slate-950 text-sm text-gray-800 dark:text-white focus:outline-none focus:ring-2 focus:ring-orange-400"
+                  >
+                    <option value="">Current Account ({currentUser?.name || "Admin"})</option>
+                    {carts.map((cart: any) => (
+                      <option key={cart.vendorId} value={cart.vendorId}>
+                        {cart.assignedCartName || `Cart #${cart.assignedCartId || cart.vendorId}`} · {cart.vendorName || `Vendor #${cart.vendorId}`}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              )}
+
+              {/* Landmark Quick-Picker Dropdown */}
               <div>
-                <label className="text-xs font-semibold text-gray-700 dark:text-gray-300 block mb-1">
-                  Preset Location / Landmark
+                <label className="text-xs font-semibold text-gray-600 dark:text-gray-400 block mb-1">
+                  Bacolod Landmark / Hub (Auto-Fills Position)
                 </label>
                 <select
-                  value={selectedPreset}
-                  onChange={(e) => handlePresetChange(e.target.value)}
-                  className="w-full px-3 py-2 rounded-lg border border-gray-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm text-gray-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-orange-500"
+                  value={selectedLandmark}
+                  onChange={(e) => handleSelectLandmark(e.target.value)}
+                  className="w-full px-3 py-2 rounded-xl border border-gray-200 dark:border-slate-800 bg-gray-50 dark:bg-slate-950 text-sm text-gray-800 dark:text-white focus:outline-none focus:ring-2 focus:ring-orange-400"
                 >
+                  <option value="">-- Choose a Bacolod Hub / Landmark --</option>
                   {BACOLOD_LANDMARKS.map((lm) => (
-                    <option key={lm.name} value={lm.name}>
-                      {lm.name} ({lm.area})
+                    <option key={lm.label} value={lm.label}>
+                      {lm.label}
                     </option>
                   ))}
-                  <option value="custom">Custom Location / Enter Manually</option>
+                  <option value="custom">Custom Location / Enter Below</option>
                 </select>
               </div>
 
-              {/* Location Name */}
+              {/* Location Name / Description Input */}
               <div>
-                <label className="text-xs font-semibold text-gray-700 dark:text-gray-300 block mb-1">Location Name</label>
+                <label className="text-xs font-semibold text-gray-600 dark:text-gray-400 block mb-1">
+                  Location / Stall Description
+                </label>
                 <input
                   type="text"
-                  placeholder="e.g. Bacolod Public Plaza, Cart #1"
+                  placeholder="e.g. Bacolod Public Plaza, Lacson St., Burgos Market"
                   value={form.location}
                   onChange={(e) => setForm({ ...form, location: e.target.value })}
-                  className="w-full px-3 py-2 rounded-lg border border-gray-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm text-gray-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-orange-500"
+                  className="w-full px-3 py-2.5 rounded-xl border border-gray-200 dark:border-slate-800 bg-gray-50 dark:bg-slate-950 text-sm text-gray-800 dark:text-white focus:outline-none focus:ring-2 focus:ring-orange-400"
                 />
               </div>
 
               {/* Date & Daily Sales Grid */}
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="text-xs font-semibold text-gray-700 dark:text-gray-300 block mb-1">Deployment Date</label>
+                  <label className="text-xs font-semibold text-gray-600 dark:text-gray-400 block mb-1">Deployment Date</label>
                   <input
                     type="date"
                     value={form.date}
                     onChange={(e) => setForm({ ...form, date: e.target.value })}
-                    className="w-full px-3 py-2 rounded-lg border border-gray-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm text-gray-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-orange-500"
+                    className="w-full px-3 py-2 rounded-xl border border-gray-200 dark:border-slate-800 bg-gray-50 dark:bg-slate-950 text-sm text-gray-800 dark:text-white focus:outline-none focus:ring-2 focus:ring-orange-400"
                   />
                 </div>
                 <div>
-                  <label className="text-xs font-semibold text-gray-700 dark:text-gray-300 block mb-1">Initial Daily Sales (₱)</label>
+                  <label className="text-xs font-semibold text-gray-600 dark:text-gray-400 block mb-1">Initial Daily Sales (₱)</label>
                   <input
                     type="text"
                     inputMode="numeric"
                     placeholder="0"
                     value={form.sales}
                     onChange={(e) => setForm({ ...form, sales: e.target.value.replace(/[^0-9.]/g, '') })}
-                    className="w-full px-3 py-2 rounded-lg border border-gray-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm font-medium text-gray-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-orange-500"
+                    className="w-full px-3 py-2 rounded-xl border border-gray-200 dark:border-slate-800 bg-gray-50 dark:bg-slate-950 text-sm font-medium text-gray-800 dark:text-white focus:outline-none focus:ring-2 focus:ring-orange-400"
                   />
                 </div>
               </div>
@@ -1776,17 +1799,17 @@ export function LocationMonitoring() {
                 <button
                   type="button"
                   onClick={() => setShowAdvancedCoords(!showAdvancedCoords)}
-                  className="w-full flex items-center justify-between px-3 py-2 rounded-lg bg-gray-50 dark:bg-slate-800/60 border border-gray-200 dark:border-slate-700 text-xs font-medium text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-slate-800 transition-colors"
+                  className="w-full flex items-center justify-between px-3 py-2 rounded-xl bg-gray-50 dark:bg-slate-800/60 border border-gray-200/80 dark:border-slate-800 text-xs font-medium text-gray-600 dark:text-gray-400 hover:bg-gray-100 dark:hover:bg-slate-800 transition-colors"
                 >
                   <span className="flex items-center gap-1.5">
-                    <MapPin className="w-3.5 h-3.5 text-orange-600 dark:text-orange-400" />
+                    <MapPin className="w-3.5 h-3.5 text-orange-500" />
                     Advanced GPS Coordinates (Optional)
                   </span>
                   {showAdvancedCoords ? <ChevronUp className="w-3.5 h-3.5" /> : <ChevronDown className="w-3.5 h-3.5" />}
                 </button>
 
                 {showAdvancedCoords && (
-                  <div className="grid grid-cols-2 gap-3 mt-2.5 p-3 rounded-lg bg-gray-50/70 dark:bg-slate-950/50 border border-gray-200 dark:border-slate-800">
+                  <div className="grid grid-cols-2 gap-3 mt-2.5 p-3 rounded-xl bg-gray-50/70 dark:bg-slate-950/50 border border-gray-100 dark:border-slate-800">
                     <div>
                       <label className="text-[11px] font-semibold text-gray-500 dark:text-gray-400 block mb-1">Latitude</label>
                       <input
@@ -1795,7 +1818,7 @@ export function LocationMonitoring() {
                         placeholder="10.6676"
                         value={form.lat}
                         onChange={(e) => setForm({ ...form, lat: e.target.value.replace(/[^0-9.-]/g, '') })}
-                        className="w-full px-2.5 py-1.5 rounded-md border border-gray-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs font-mono text-gray-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-orange-500"
+                        className="w-full px-2.5 py-1.5 rounded-lg border border-gray-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-xs font-mono text-gray-800 dark:text-white focus:outline-none focus:ring-2 focus:ring-orange-400"
                       />
                     </div>
                     <div>
@@ -1806,7 +1829,7 @@ export function LocationMonitoring() {
                         placeholder="122.9456"
                         value={form.lng}
                         onChange={(e) => setForm({ ...form, lng: e.target.value.replace(/[^0-9.-]/g, '') })}
-                        className="w-full px-2.5 py-1.5 rounded-md border border-gray-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs font-mono text-gray-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-orange-500"
+                        className="w-full px-2.5 py-1.5 rounded-lg border border-gray-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-xs font-mono text-gray-800 dark:text-white focus:outline-none focus:ring-2 focus:ring-orange-400"
                       />
                     </div>
                   </div>
@@ -1821,7 +1844,7 @@ export function LocationMonitoring() {
                   setShowModal(false);
                   setGpsDetectionMsg(null);
                 }}
-                className="flex-1 py-2 rounded-lg border border-gray-200 dark:border-slate-700 text-sm font-medium text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-slate-800 transition-colors"
+                className="flex-1 py-2.5 rounded-xl border border-gray-200 dark:border-slate-800 text-sm font-medium text-gray-600 dark:text-gray-400 hover:bg-gray-50 dark:hover:bg-slate-800"
               >
                 Cancel
               </button>
@@ -1829,7 +1852,7 @@ export function LocationMonitoring() {
                 type="button"
                 onClick={handleAddLocation}
                 disabled={!form.location.trim()}
-                className="flex-1 py-2 rounded-lg bg-orange-600 hover:bg-orange-700 disabled:opacity-50 text-white text-sm font-semibold transition-colors"
+                className="flex-1 py-2.5 rounded-xl bg-orange-500 hover:bg-orange-600 disabled:opacity-50 text-white text-sm font-semibold transition-colors shadow-sm shadow-orange-200 dark:shadow-none"
               >
                 Save Location
               </button>

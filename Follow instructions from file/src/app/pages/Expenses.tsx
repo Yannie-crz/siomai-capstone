@@ -108,7 +108,7 @@ export function Expenses() {
           </div>
           <button
             onClick={() => setShowModal(true)}
-            className="flex items-center gap-2 bg-orange-600 hover:bg-orange-700 text-white px-4 py-2 rounded-lg text-sm font-semibold transition-colors"
+            className="flex items-center gap-2 bg-orange-500 hover:bg-orange-600 text-white px-4 py-2.5 rounded-xl text-sm font-medium transition-colors shadow-sm dark:shadow-slate-950 shadow-orange-200"
           >
             <Plus className="w-4 h-4" />
             Record Expense
@@ -118,43 +118,43 @@ export function Expenses() {
 
       {/* Summary Cards */}
       <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-4">
-        <div className="bg-white dark:bg-slate-900 rounded-xl p-4 sm:p-5 border border-gray-200 dark:border-slate-800 flex flex-col justify-between">
+        <div className="bg-white dark:bg-slate-900 rounded-2xl p-4 sm:p-5 border border-gray-100 dark:border-slate-800 shadow-sm dark:shadow-slate-950 flex flex-col justify-between">
           <div className="flex items-center justify-between mb-2.5 min-h-[36px]">
-            <div className="w-9 h-9 rounded-lg flex items-center justify-center bg-rose-50 dark:bg-rose-950/60 text-rose-600 dark:text-rose-400 border border-rose-200 dark:border-rose-900/50">
+            <div className="w-9 h-9 rounded-xl flex items-center justify-center bg-red-50 dark:bg-red-950/60 text-red-600 dark:text-red-400">
               <TrendingDown className="w-4 h-4" />
             </div>
             <span className="text-xs text-gray-400 dark:text-gray-500">Today</span>
           </div>
           <div>
-            <p className="text-xl sm:text-2xl font-bold text-gray-900 dark:text-white mt-1 leading-tight tracking-tight">₱{todayExpenses.toLocaleString()}</p>
-            <p className="text-sm font-semibold text-gray-700 dark:text-gray-300 mt-0.5">Today's Expenses</p>
+            <p className="text-xl sm:text-2xl font-bold text-gray-800 dark:text-white mt-1 leading-tight tracking-tight">₱{todayExpenses.toLocaleString()}</p>
+            <p className="text-sm font-semibold text-gray-600 dark:text-gray-400 mt-0.5">Today's Expenses</p>
             <p className="text-xs text-gray-400 dark:text-gray-500 mt-0.5">Operational costs today</p>
           </div>
         </div>
         {isAdmin && (
           <>
-            <div className="bg-white dark:bg-slate-900 rounded-xl p-4 sm:p-5 border border-gray-200 dark:border-slate-800 flex flex-col justify-between">
+            <div className="bg-white dark:bg-slate-900 rounded-2xl p-4 sm:p-5 border border-gray-100 dark:border-slate-800 shadow-sm dark:shadow-slate-950 flex flex-col justify-between">
               <div className="flex items-center justify-between mb-2.5 min-h-[36px]">
-                <div className="w-9 h-9 rounded-lg flex items-center justify-center bg-orange-50 dark:bg-orange-950/60 text-orange-600 dark:text-orange-400 border border-orange-200 dark:border-orange-900/50">
+                <div className="w-9 h-9 rounded-xl flex items-center justify-center bg-orange-50 dark:bg-orange-950/60 text-orange-600 dark:text-orange-400">
                   <DollarSign className="w-4 h-4" />
                 </div>
                 <span className="text-xs text-gray-400 dark:text-gray-500">All-time</span>
               </div>
               <div>
-                <p className="text-xl sm:text-2xl font-bold text-gray-900 dark:text-white mt-1 leading-tight tracking-tight">₱{totalExpenses.toLocaleString()}</p>
-                <p className="text-sm font-semibold text-gray-700 dark:text-gray-300 mt-0.5">Total (All Records)</p>
+                <p className="text-xl sm:text-2xl font-bold text-gray-800 dark:text-white mt-1 leading-tight tracking-tight">₱{totalExpenses.toLocaleString()}</p>
+                <p className="text-sm font-semibold text-gray-600 dark:text-gray-400 mt-0.5">Total (All Records)</p>
                 <p className="text-xs text-gray-400 dark:text-gray-500 mt-0.5">Across all categories</p>
               </div>
             </div>
-            <div className="bg-white dark:bg-slate-900 rounded-xl p-4 sm:p-5 border border-gray-200 dark:border-slate-800 flex flex-col justify-between">
+            <div className="bg-white dark:bg-slate-900 rounded-2xl p-4 sm:p-5 border border-gray-100 dark:border-slate-800 shadow-sm dark:shadow-slate-950 flex flex-col justify-between">
               <div className="flex items-center justify-between mb-2.5 min-h-[36px]">
-                <div className={`w-9 h-9 rounded-lg flex items-center justify-center ${netProfit >= 0 ? "bg-emerald-50 dark:bg-emerald-950/60 text-emerald-600 dark:text-emerald-400 border border-emerald-200 dark:border-emerald-900/50" : "bg-rose-50 dark:bg-rose-950/60 text-rose-600 dark:text-rose-400 border border-rose-200 dark:border-rose-900/50"}`}>
+                <div className={`w-9 h-9 rounded-xl flex items-center justify-center ${netProfit >= 0 ? "bg-emerald-50 dark:bg-emerald-950/60 text-emerald-600 dark:text-emerald-400" : "bg-rose-50 dark:bg-rose-950/60 text-rose-600 dark:text-rose-400"}`}>
                   <TrendingUp className="w-4 h-4" />
                 </div>
-                <span className={`inline-flex items-center text-[11px] font-semibold px-2 py-0.5 rounded border ${
+                <span className={`inline-flex items-center text-xs font-semibold px-2 py-0.5 rounded-full ${
                   netProfit >= 0 
-                    ? "bg-emerald-50 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-400 border-emerald-200 dark:border-emerald-800/60" 
-                    : "bg-rose-50 text-rose-700 dark:bg-rose-950/60 dark:text-rose-400 border-rose-200 dark:border-rose-800/60"
+                    ? "bg-emerald-50 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-400 border border-emerald-200 dark:border-emerald-800/60" 
+                    : "bg-rose-50 text-rose-700 dark:bg-rose-950/60 dark:text-rose-400 border border-rose-200 dark:border-rose-800/60"
                 }`}>
                   {netProfit >= 0 ? "Profit" : "Loss"}
                 </span>
@@ -163,20 +163,20 @@ export function Expenses() {
                 <p className={`text-xl sm:text-2xl font-bold mt-1 leading-tight tracking-tight ${netProfit >= 0 ? "text-emerald-600 dark:text-emerald-400" : "text-rose-600 dark:text-rose-400"}`}>
                   {netProfit >= 0 ? "+" : ""}₱{netProfit.toLocaleString()}
                 </p>
-                <p className="text-sm font-semibold text-gray-700 dark:text-gray-300 mt-0.5">Net Profit (Today)</p>
+                <p className="text-sm font-semibold text-gray-600 dark:text-gray-400 mt-0.5">Net Profit (Today)</p>
                 <p className="text-xs text-gray-400 dark:text-gray-500 mt-0.5">Sales − Expenses</p>
               </div>
             </div>
-            <div className="bg-white dark:bg-slate-900 rounded-xl p-4 sm:p-5 border border-gray-200 dark:border-slate-800 flex flex-col justify-between">
+            <div className="bg-white dark:bg-slate-900 rounded-2xl p-4 sm:p-5 border border-gray-100 dark:border-slate-800 shadow-sm dark:shadow-slate-950 flex flex-col justify-between">
               <div className="flex items-center justify-between mb-2.5 min-h-[36px]">
-                <div className="w-9 h-9 rounded-lg flex items-center justify-center bg-blue-50 dark:bg-blue-950/60 text-blue-600 dark:text-blue-400 border border-blue-200 dark:border-blue-900/50">
+                <div className="w-9 h-9 rounded-xl flex items-center justify-center bg-blue-50 dark:bg-blue-950/60 text-blue-600 dark:text-blue-400">
                   <CalendarDays className="w-4 h-4" />
                 </div>
                 <span className="text-xs text-gray-400 dark:text-gray-500">Today</span>
               </div>
               <div>
-                <p className="text-xl sm:text-2xl font-bold text-gray-900 dark:text-white mt-1 leading-tight tracking-tight">₱{todaySales.toLocaleString()}</p>
-                <p className="text-sm font-semibold text-gray-700 dark:text-gray-300 mt-0.5">Today's Sales</p>
+                <p className="text-xl sm:text-2xl font-bold text-gray-800 dark:text-white mt-1 leading-tight tracking-tight">₱{todaySales.toLocaleString()}</p>
+                <p className="text-sm font-semibold text-gray-600 dark:text-gray-400 mt-0.5">Today's Sales</p>
                 <p className="text-xs text-gray-400 dark:text-gray-500 mt-0.5">Revenue recorded today</p>
               </div>
             </div>
@@ -186,7 +186,7 @@ export function Expenses() {
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-5">
         {/* Expense Records Table */}
-        <div className="lg:col-span-2 bg-white dark:bg-slate-900 rounded-xl border border-gray-200 dark:border-slate-800 overflow-hidden">
+        <div className="lg:col-span-2 bg-white dark:bg-slate-900 rounded-2xl shadow-sm dark:shadow-slate-950 border border-gray-100 dark:border-slate-800 overflow-hidden">
           <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 p-4 border-b border-gray-100 dark:border-slate-800">
             <div>
               <h3 className="font-semibold text-gray-800 dark:text-white">Expense Records</h3>
@@ -312,7 +312,7 @@ export function Expenses() {
         {/* Right Column — P&L Summary only for admin */}
         <div className="space-y-4">
           {/* Category Breakdown */}
-          <div className="bg-white dark:bg-slate-900 rounded-xl p-5 border border-gray-200 dark:border-slate-800">
+          <div className="bg-white dark:bg-slate-900 rounded-2xl p-5 shadow-sm dark:shadow-slate-950 border border-gray-100 dark:border-slate-800">
             <h3 className="font-semibold text-gray-800 dark:text-white mb-4">By Category</h3>
             {byCategory.length === 0 ? (
               <p className="text-sm text-gray-400 dark:text-gray-500 text-center py-4">No data yet</p>
@@ -328,7 +328,7 @@ export function Expenses() {
                       </div>
                       <div className="h-2 bg-gray-100 dark:bg-slate-800 rounded-full overflow-hidden">
                         <div
-                          className="h-full bg-orange-500 dark:bg-orange-400 rounded-full transition-all duration-500"
+                          className="h-full bg-gradient-to-r from-orange-400 to-red-400 rounded-full transition-all duration-500"
                           style={{ width: `${pct}%` }}
                         />
                       </div>
@@ -342,13 +342,13 @@ export function Expenses() {
 
           {/* Net Summary — admin only */}
           {isAdmin && (
-            <div className="bg-white dark:bg-slate-900 rounded-xl p-5 border border-gray-200 dark:border-slate-800">
-              <div className="flex items-center justify-between mb-4 pb-3 border-b border-gray-200 dark:border-slate-800">
+            <div className="bg-white dark:bg-slate-900 rounded-2xl p-5 shadow-sm dark:shadow-slate-950 border border-gray-100 dark:border-slate-800">
+              <div className="flex items-center justify-between mb-4 pb-3 border-b border-gray-100 dark:border-slate-800">
                 <h4 className="font-semibold text-gray-800 dark:text-white text-sm sm:text-base">Today's P&L Summary</h4>
-                <span className={`px-2 py-0.5 rounded text-[11px] font-semibold border ${
+                <span className={`px-2.5 py-0.5 rounded-full text-xs font-semibold ${
                   netProfit >= 0 
-                    ? "bg-emerald-50 text-emerald-700 dark:bg-emerald-950/50 dark:text-emerald-400 border-emerald-200 dark:border-emerald-800/60" 
-                    : "bg-rose-50 text-rose-700 dark:bg-rose-950/50 dark:text-rose-400 border-rose-200 dark:border-rose-800/60"
+                    ? "bg-emerald-50 text-emerald-700 dark:bg-emerald-950/50 dark:text-emerald-400 border border-emerald-200 dark:border-emerald-800/60" 
+                    : "bg-rose-50 text-rose-700 dark:bg-rose-950/50 dark:text-rose-400 border border-rose-200 dark:border-rose-800/60"
                 }`}>
                   {netProfit >= 0 ? "Profitable" : "Deficit"}
                 </span>
@@ -383,32 +383,30 @@ export function Expenses() {
 
       {/* Add Expense Modal */}
       {showModal && (
-        <div className="fixed inset-0 bg-black/50 backdrop-blur-sm flex items-center justify-center z-50 p-4">
-          <div className="bg-white dark:bg-slate-900 rounded-xl p-6 w-full max-w-md border border-gray-200 dark:border-slate-800 shadow-lg">
+        <div className="fixed inset-0 bg-black/40 flex items-center justify-center z-50 p-4">
+          <div className="bg-white dark:bg-slate-900 rounded-3xl p-6 w-full max-w-md shadow-2xl">
             <div className="flex items-center justify-between mb-5">
-              <h3 className="font-bold text-gray-900 dark:text-white">Record Expense</h3>
-              <button onClick={() => setShowModal(false)} className="p-1.5 rounded-lg text-gray-400 hover:text-gray-600 dark:hover:text-gray-200">
-                <X className="w-4 h-4" />
+              <h3 className="font-bold text-gray-800 dark:text-white">Record Expense</h3>
+              <button onClick={() => setShowModal(false)} className="p-2 rounded-xl hover:bg-gray-100 dark:hover:bg-slate-800 dark:bg-slate-800">
+                <X className="w-4 h-4 text-gray-500 dark:text-gray-400" />
               </button>
             </div>
             <div className="space-y-3">
               <div>
-                <label className="text-xs font-semibold text-gray-700 dark:text-gray-300 block mb-1">Date</label>
+                <label className="text-sm font-medium text-gray-600 dark:text-gray-400 block mb-1">Date</label>
                 <input type="date" value={form.date} onChange={(e) => setForm({ ...form, date: e.target.value })}
-                  className="w-full px-3 py-2 rounded-lg border border-gray-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm text-gray-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-orange-500" />
+                  className="w-full px-3 py-2.5 rounded-xl border border-gray-200 dark:border-slate-800 bg-gray-50 dark:bg-slate-950 text-sm focus:outline-none focus:ring-2 focus:ring-orange-400" />
               </div>
               <div>
-                <label className="text-xs font-semibold text-gray-700 dark:text-gray-300 block mb-2">Category</label>
-                <div className="flex flex-wrap gap-1.5">
+                <label className="text-sm font-medium text-gray-600 dark:text-gray-400 block mb-2">Category</label>
+                <div className="flex flex-wrap gap-2">
                   {categories.map((c) => (
                     <button
                       key={c}
                       type="button"
                       onClick={() => setForm({ ...form, category: c })}
-                      className={`px-2.5 py-1 rounded-md text-xs font-medium transition-colors ${
-                        form.category === c 
-                          ? "bg-orange-600 text-white" 
-                          : "bg-gray-100 dark:bg-slate-800 text-gray-700 dark:text-gray-300 hover:bg-gray-200 dark:hover:bg-slate-700"
+                      className={`px-3 py-1.5 rounded-xl text-xs font-medium transition-colors ${
+                        form.category === c ? "bg-orange-500 text-white" : "bg-gray-100 dark:bg-slate-800 text-gray-600 dark:text-gray-400 hover:bg-gray-200"
                       }`}
                     >
                       {c}
@@ -417,13 +415,13 @@ export function Expenses() {
                 </div>
               </div>
               <div>
-                <label className="text-xs font-semibold text-gray-700 dark:text-gray-300 block mb-1">Description</label>
+                <label className="text-sm font-medium text-gray-600 dark:text-gray-400 block mb-1">Description</label>
                 <input type="text" placeholder="e.g. Pork ingredients from market" value={form.description}
                   onChange={(e) => setForm({ ...form, description: e.target.value })}
-                  className="w-full px-3 py-2 rounded-lg border border-gray-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm text-gray-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-orange-500" />
+                  className="w-full px-3 py-2.5 rounded-xl border border-gray-200 dark:border-slate-800 bg-gray-50 dark:bg-slate-950 text-sm focus:outline-none focus:ring-2 focus:ring-orange-400" />
               </div>
               <div>
-                <label className="text-xs font-semibold text-gray-700 dark:text-gray-300 block mb-1">Amount (₱)</label>
+                <label className="text-sm font-medium text-gray-600 dark:text-gray-400 block mb-1">Amount (₱)</label>
                 <input
                   type="text"
                   inputMode="decimal"
@@ -464,10 +462,10 @@ export function Expenses() {
                       setAmountError(null);
                     }
                   }}
-                  className={`w-full px-3 py-2 rounded-lg border bg-white dark:bg-slate-800 text-sm font-medium text-gray-900 dark:text-white focus:outline-none focus:ring-2 ${
+                  className={`w-full px-3 py-2.5 rounded-xl border bg-gray-50 dark:bg-slate-950 text-sm font-medium text-gray-800 dark:text-white focus:outline-none focus:ring-2 ${
                     amountError || (form.amount !== "" && Number(form.amount) <= 0)
                       ? "border-red-500 focus:ring-red-400"
-                      : "border-gray-200 dark:border-slate-700 focus:ring-orange-500"
+                      : "border-gray-200 dark:border-slate-800 focus:ring-orange-400"
                   }`}
                 />
                 {(amountError || (form.amount !== "" && Number(form.amount) <= 0)) && (
@@ -478,13 +476,13 @@ export function Expenses() {
               </div>
             </div>
             <div className="flex gap-3 mt-5">
-              <button onClick={() => { setShowModal(false); setAmountError(null); }} className="flex-1 py-2 rounded-lg border border-gray-200 dark:border-slate-700 text-sm font-medium text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-slate-800 transition-colors">
+              <button onClick={() => { setShowModal(false); setAmountError(null); }} className="flex-1 py-2.5 rounded-xl border border-gray-200 dark:border-slate-800 text-sm font-medium text-gray-600 dark:text-gray-400 hover:bg-gray-50 dark:hover:bg-slate-800 dark:bg-slate-950">
                 Cancel
               </button>
               <button
                 onClick={handleAdd}
                 disabled={!form.description.trim() || !form.amount || Number(form.amount) <= 0 || isNaN(Number(form.amount))}
-                className="flex-1 py-2 rounded-lg bg-orange-600 hover:bg-orange-700 disabled:opacity-50 disabled:cursor-not-allowed text-white text-sm font-medium transition-colors"
+                className="flex-1 py-2.5 rounded-xl bg-orange-500 hover:bg-orange-600 disabled:opacity-50 disabled:cursor-not-allowed text-white text-sm font-medium transition-colors"
               >
                 Save Expense
               </button>

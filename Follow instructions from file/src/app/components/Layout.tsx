@@ -113,16 +113,16 @@ export function Layout() {
       <aside
         className={`fixed inset-y-0 left-0 z-50 md:static md:z-20 ${
           sidebarOpen ? "w-64 translate-x-0" : "-translate-x-full md:translate-x-0 md:w-16"
-        } transition-all duration-300 bg-white dark:bg-slate-900 border-r border-gray-200 dark:border-slate-800 flex flex-col overflow-hidden flex-shrink-0`}
+        } transition-all duration-300 bg-white dark:bg-slate-900 border-r border-gray-200 dark:border-slate-800 flex flex-col shadow-xl md:shadow-sm dark:shadow-slate-950 overflow-hidden flex-shrink-0`}
       >
         {/* Logo */}
-        <div className="h-16 flex items-center justify-between px-4 border-b border-gray-200 dark:border-slate-800 gap-3 flex-shrink-0">
+        <div className="h-16 flex items-center justify-between px-4 border-b border-gray-100 dark:border-slate-800 gap-3 flex-shrink-0">
           <div className="flex items-center gap-3 overflow-hidden">
-            <img src="/siomai-logo.png" alt="BCD Siomai" className="w-8 h-8 flex-shrink-0" />
+            <img src="/siomai-logo.png" alt="BCD Siomai" className="w-9 h-9 flex-shrink-0" />
             {sidebarOpen && (
               <div className="overflow-hidden">
-                <p className="text-sm font-bold text-gray-900 dark:text-white whitespace-nowrap tracking-tight">BCD Siomai</p>
-                <p className="text-[11px] text-gray-400 dark:text-gray-500 whitespace-nowrap">Management System</p>
+                <p className="text-sm font-semibold text-gray-800 dark:text-white whitespace-nowrap">BCD Siomai</p>
+                <p className="text-xs text-gray-400 dark:text-gray-400 whitespace-nowrap">Management System</p>
               </div>
             )}
           </div>
@@ -130,41 +130,36 @@ export function Layout() {
             <button
               type="button"
               onClick={() => setSidebarOpen(false)}
-              className="p-1.5 rounded-md text-gray-400 hover:text-gray-600 dark:hover:text-gray-200 hover:bg-gray-100 dark:hover:bg-slate-800 md:hidden flex-shrink-0 transition-colors"
+              className="p-1.5 rounded-lg text-gray-400 hover:text-gray-600 dark:hover:text-gray-200 hover:bg-gray-100 dark:hover:bg-slate-800 md:hidden flex-shrink-0 transition-colors"
               aria-label="Close sidebar"
             >
-              <X className="w-4 h-4" />
+              <X className="w-5 h-5" />
             </button>
           )}
         </div>
 
         {/* Role Badge */}
         {sidebarOpen && (
-          <div className="mx-3 mt-3 px-3 py-2 rounded-lg flex items-center gap-2.5 bg-gray-50 dark:bg-slate-800/50 border border-gray-200 dark:border-slate-800">
+          <div className={`mx-3 mt-3 px-3 py-2 rounded-xl flex items-center gap-2 ${
+            isAdmin ? "bg-orange-50 dark:bg-orange-950 border border-orange-100 dark:border-orange-800" : "bg-blue-50 dark:bg-blue-950 border border-blue-100 dark:border-blue-800"
+          }`}>
             {isAdmin
-              ? <Shield className="w-3.5 h-3.5 text-orange-600 dark:text-orange-400 flex-shrink-0" />
-              : <ShoppingBag className="w-3.5 h-3.5 text-blue-600 dark:text-blue-400 flex-shrink-0" />
+              ? <Shield className="w-3.5 h-3.5 text-orange-500 dark:text-orange-400 flex-shrink-0" />
+              : <ShoppingBag className="w-3.5 h-3.5 text-blue-500 dark:text-blue-400 flex-shrink-0" />
             }
-            <div className="overflow-hidden flex-1 min-w-0">
-              <p className="text-xs font-semibold text-gray-800 dark:text-gray-200 truncate">
+            <div className="overflow-hidden">
+              <p className={`text-xs font-semibold truncate ${isAdmin ? "text-orange-700 dark:text-orange-200" : "text-blue-700 dark:text-blue-200"}`}>
                 {currentUser.name}
               </p>
-              <p className="text-[11px] text-gray-500 dark:text-gray-400 truncate">
+              <p className={`text-xs truncate ${isAdmin ? "text-orange-500 dark:text-orange-300" : "text-blue-500 dark:text-blue-300"}`}>
                 {currentUser.title}
               </p>
             </div>
-            <span className={`text-[10px] font-semibold uppercase px-1.5 py-0.5 rounded border ${
-              isAdmin
-                ? "bg-orange-50 dark:bg-orange-950/40 text-orange-600 dark:text-orange-400 border-orange-200 dark:border-orange-800/50"
-                : "bg-blue-50 dark:bg-blue-950/40 text-blue-600 dark:text-blue-400 border-blue-200 dark:border-blue-800/50"
-            }`}>
-              {role}
-            </span>
           </div>
         )}
 
         {/* Navigation */}
-        <nav className="flex-1 overflow-y-auto py-3 px-2 space-y-0.5">
+        <nav className="flex-1 overflow-y-auto py-3 px-2">
           {/* Accessible nav items */}
           {navItems.map((item) => (
             <NavLink
@@ -173,49 +168,49 @@ export function Layout() {
               onClick={handleNavClick}
               title={!sidebarOpen ? item.label : undefined}
               className={({ isActive }) =>
-                `flex items-center gap-3 px-3 py-2 rounded-lg text-sm transition-colors group relative ${
+                `flex items-center gap-3 px-3 py-2.5 rounded-xl mb-1 transition-all group ${
                   isActive
-                    ? "bg-gray-100 dark:bg-slate-800 text-gray-900 dark:text-white font-semibold"
-                    : "text-gray-600 dark:text-gray-400 hover:bg-gray-50 dark:hover:bg-slate-800/60 hover:text-gray-900 dark:hover:text-white font-medium"
+                    ? "bg-orange-50 dark:bg-orange-900 text-orange-600 dark:text-orange-200"
+                    : "text-gray-500 dark:text-gray-400 hover:bg-gray-50 dark:hover:bg-slate-800 hover:text-gray-700 dark:text-gray-300 dark:hover:text-gray-300"
                 }`
               }
             >
               {({ isActive }) => (
                 <>
-                  <item.icon className={`w-4 h-4 flex-shrink-0 transition-colors ${
-                    isActive ? "text-orange-600 dark:text-orange-400" : "text-gray-400 dark:text-gray-500 group-hover:text-gray-700 dark:group-hover:text-gray-300"
-                  }`} />
-                  {sidebarOpen && <span className="whitespace-nowrap flex-1">{item.label}</span>}
+                  <item.icon className={`w-5 h-5 flex-shrink-0 ${isActive ? "text-orange-500 dark:text-orange-400" : "text-gray-400 dark:text-gray-400 group-hover:text-gray-600 dark:text-gray-400 dark:group-hover:text-gray-400 dark:text-gray-500"}`} />
+                  {sidebarOpen && <span className="text-sm font-medium whitespace-nowrap flex-1">{item.label}</span>}
                   {item.path === "/inventory" && lowStockItems.length > 0 && sidebarOpen && (
-                    <span className="bg-red-500 text-white text-[11px] rounded-full px-1.5 py-0.2 min-w-[18px] text-center font-bold flex-shrink-0">
+                    <span className="bg-red-500 dark:bg-red-600 text-white text-xs rounded-full w-5 h-5 flex items-center justify-center font-medium flex-shrink-0">
                       {lowStockItems.length}
                     </span>
                   )}
-                  {isActive && (
-                    <div className="absolute left-0 top-1/2 -translate-y-1/2 w-1 h-5 rounded-r bg-orange-500 dark:bg-orange-400" />
+                  {isActive && sidebarOpen && item.path !== "/inventory" && (
+                    <div className="ml-auto w-1.5 h-1.5 rounded-full bg-orange-500 dark:bg-orange-400 flex-shrink-0" />
                   )}
                 </>
               )}
             </NavLink>
           ))}
+
+          {/* Admin-only items hidden for vendors */}
         </nav>
 
         {/* Live stats (admin only in sidebar) */}
         {sidebarOpen && isAdmin && (
-          <div className="mx-2 mb-2 p-3 rounded-lg border border-gray-200 dark:border-slate-800 bg-gray-50/50 dark:bg-slate-900/50">
-            <p className="text-[11px] font-bold uppercase tracking-wider text-gray-500 dark:text-gray-400 mb-2">Today's Overview</p>
-            <div className="space-y-1.5">
+          <div className={`mx-2 mb-2 p-3 rounded-xl border ${darkMode ? "bg-slate-800 border-slate-700" : "bg-orange-50 border-orange-100"}`}>
+            <p className={`text-xs font-semibold mb-2 ${darkMode ? "text-orange-400" : "text-orange-700"}`}>Today's Overview</p>
+            <div className="space-y-1">
               <div className="flex justify-between text-xs">
-                <span className="text-gray-500 dark:text-gray-400">Sales</span>
-                <span className="font-semibold text-gray-900 dark:text-white">₱{todaySales.toLocaleString()}</span>
+                <span className={darkMode ? "text-gray-400" : "text-gray-500"}>Sales</span>
+                <span className={`font-semibold ${darkMode ? "text-orange-400" : "text-orange-600"}`}>₱{todaySales.toLocaleString()}</span>
               </div>
               <div className="flex justify-between text-xs">
-                <span className="text-gray-500 dark:text-gray-400">Expenses</span>
-                <span className="font-semibold text-gray-900 dark:text-white">₱{todayExpenses.toLocaleString()}</span>
+                <span className={darkMode ? "text-gray-400" : "text-gray-500"}>Expenses</span>
+                <span className={`font-semibold ${darkMode ? "text-red-400" : "text-red-500"}`}>₱{todayExpenses.toLocaleString()}</span>
               </div>
-              <div className="border-t border-gray-200 dark:border-slate-800 pt-1.5 flex justify-between text-xs">
-                <span className="font-medium text-gray-600 dark:text-gray-300">Net Profit</span>
-                <span className={`font-bold ${todayNetProfit >= 0 ? "text-emerald-600 dark:text-emerald-400" : "text-rose-600 dark:text-rose-400"}`}>
+              <div className={`border-t pt-1 flex justify-between text-xs ${darkMode ? "border-slate-700" : "border-orange-200"}`}>
+                <span className={`font-medium ${darkMode ? "text-gray-400" : "text-gray-600"}`}>Net Profit</span>
+                <span className={`font-bold ${todayNetProfit >= 0 ? darkMode ? "text-green-400" : "text-green-600" : darkMode ? "text-red-400" : "text-red-600"}`}>
                   {todayNetProfit >= 0 ? "+" : ""}₱{todayNetProfit.toLocaleString()}
                 </span>
               </div>
@@ -225,10 +220,10 @@ export function Layout() {
 
         {/* Vendor task strip */}
         {sidebarOpen && isVendor && (
-          <div className="mx-2 mb-2 p-3 rounded-lg border border-gray-200 dark:border-slate-800 bg-gray-50/50 dark:bg-slate-900/50">
-            <p className="text-[11px] font-bold uppercase tracking-wider text-gray-500 dark:text-gray-400 mb-1">Today's Sales</p>
-            <p className="text-lg font-bold text-gray-900 dark:text-white">₱{todaySales.toLocaleString()}</p>
-            <p className="text-[11px] text-gray-400 dark:text-gray-500">Active session</p>
+          <div className={`mx-2 mb-2 p-3 rounded-xl border ${darkMode ? "bg-slate-800 border-slate-700" : "bg-blue-50 border-blue-100"}`}>
+            <p className={`text-xs font-semibold mb-1.5 ${darkMode ? "text-blue-400" : "text-blue-700"}`}>Today's Sales</p>
+            <p className={`text-lg font-bold ${darkMode ? "text-blue-400" : "text-blue-600"}`}>₱{todaySales.toLocaleString()}</p>
+            <p className={`text-xs mt-0.5 ${darkMode ? "text-gray-400" : "text-blue-400"}`}>Keep it up!</p>
           </div>
         )}
       </aside>
@@ -261,10 +256,10 @@ export function Layout() {
           {isAdmin && lowStockItems.length > 0 && (
             <button
               onClick={() => navigate("/inventory")}
-              className="hidden md:flex items-center gap-1.5 px-2.5 py-1 bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-900/50 rounded-lg hover:bg-rose-100 dark:hover:bg-rose-900/30 transition-colors"
+              className="hidden md:flex items-center gap-1.5 px-3 py-1.5 bg-red-50 dark:bg-red-900 border border-red-100 dark:border-red-800 rounded-xl hover:bg-red-100 dark:hover:bg-red-800 transition-colors"
             >
-              <AlertTriangle className="w-3.5 h-3.5 text-rose-600 dark:text-rose-400" />
-              <span className="text-xs text-rose-700 dark:text-rose-300 font-semibold whitespace-nowrap">{lowStockItems.length} low stock</span>
+              <AlertTriangle className="w-3.5 h-3.5 text-red-500 dark:text-red-400" />
+              <span className="text-xs text-red-600 dark:text-red-300 font-medium whitespace-nowrap">{lowStockItems.length} low stock</span>
             </button>
           )}
 
@@ -277,22 +272,22 @@ export function Layout() {
                 setProfileOpen(false);
                 if (nextOpen) markAllNotificationsRead();
               }}
-              className="p-2 rounded-lg border border-transparent hover:border-gray-200 dark:hover:border-slate-800 hover:bg-gray-100 dark:hover:bg-slate-800 text-gray-500 dark:text-gray-400 transition-colors relative"
+              className="p-2 rounded-lg hover:bg-gray-100 dark:hover:bg-slate-800 dark:hover:bg-slate-800 text-gray-500 dark:text-gray-400 transition-colors relative"
             >
-              <Bell className="w-4 h-4" />
+              <Bell className="w-5 h-5" />
               {unreadCount > 0 && (
-                <span className="absolute -top-0.5 -right-0.5 min-w-[16px] h-[16px] bg-rose-600 text-white rounded-full flex items-center justify-center text-[10px] font-bold px-0.5">
+                <span className="absolute -top-0.5 -right-0.5 min-w-[18px] h-[18px] bg-red-500 dark:bg-red-600 rounded-full flex items-center justify-center text-white text-[10px] font-bold px-1">
                   {unreadCount}
                 </span>
               )}
             </button>
             {notifOpen && (
-              <div className="fixed left-2 right-2 top-16 w-[calc(100vw-1rem)] sm:left-auto sm:right-4 sm:w-80 sm:max-w-[24rem] bg-white dark:bg-slate-900 rounded-xl shadow-lg border border-gray-200 dark:border-slate-800 z-[9999] overflow-hidden box-border">
-                <div className="px-4 py-3 border-b border-gray-200 dark:border-slate-800 flex items-center justify-between">
-                  <p className="font-semibold text-gray-900 dark:text-white text-sm">Notifications</p>
-                  <span className="text-xs text-orange-600 dark:text-orange-400 font-medium">{unreadCount} unread</span>
+              <div className="fixed left-2 right-2 top-16 w-[calc(100vw-1rem)] sm:left-auto sm:right-4 sm:w-80 sm:max-w-[24rem] bg-white dark:bg-slate-900 rounded-2xl shadow-xl dark:shadow-2xl dark:shadow-slate-950 border border-gray-100 dark:border-slate-800 z-[9999] overflow-hidden box-border">
+                <div className="px-4 py-3 border-b border-gray-100 dark:border-slate-800 flex items-center justify-between">
+                  <p className="font-semibold text-gray-800 dark:text-white text-sm">Notifications</p>
+                  <span className="text-xs text-orange-500 dark:text-orange-400 font-medium">{unreadCount} unread</span>
                 </div>
-                <div className="max-h-72 overflow-y-auto divide-y divide-gray-100 dark:divide-slate-800">
+                <div className="max-h-72 overflow-y-auto">
                   {notifications.map((n) => (
                     <div
                       key={n.id}
@@ -302,26 +297,26 @@ export function Layout() {
                           navigate("/settings");
                         }
                       }}
-                      className="px-4 py-3 hover:bg-gray-50 dark:hover:bg-slate-800/60 cursor-pointer transition-colors"
+                      className="px-4 py-3 hover:bg-gray-50 dark:hover:bg-slate-800 border-b border-gray-50 dark:border-slate-800 last:border-0 cursor-pointer"
                     >
-                      <div className="flex gap-2.5 items-start">
-                        <div className={`mt-1.5 w-2 h-2 rounded-full flex-shrink-0 ${
-                          n.type === "danger" ? "bg-rose-500" :
-                          n.type === "warning" ? "bg-amber-500" :
-                          n.type === "success" ? "bg-emerald-500" : "bg-blue-500"
+                      <div className="flex gap-3 items-start">
+                        <div className={`mt-1 w-2 h-2 rounded-full flex-shrink-0 ${
+                          n.type === "danger" ? "bg-red-500 dark:bg-red-600" :
+                          n.type === "warning" ? "bg-yellow-500 dark:bg-yellow-600" :
+                          n.type === "success" ? "bg-green-500 dark:bg-green-600" : "bg-blue-500 dark:bg-blue-600"
                         }`} />
                         <div className="flex-1 min-w-0">
-                          <p className="text-xs text-gray-700 dark:text-gray-300 break-words leading-relaxed">{n.text}</p>
-                          <p className="text-[11px] text-gray-400 dark:text-gray-500 mt-0.5">{n.time ? new Date(n.time).toLocaleString() : "Just now"}</p>
+                          <p className="text-sm text-gray-700 dark:text-gray-300 break-words whitespace-normal">{n.text}</p>
+                          <p className="text-xs text-gray-400 dark:text-gray-400 mt-0.5">{n.time ? new Date(n.time).toLocaleString() : "Just now"}</p>
                         </div>
                       </div>
                     </div>
                   ))}
                 </div>
                 {isAdmin && (
-                  <div className="px-4 py-2 border-t border-gray-200 dark:border-slate-800 bg-gray-50/50 dark:bg-slate-900/50">
+                  <div className="px-4 py-2 border-t border-gray-100 dark:border-slate-800">
                     <button onClick={() => { setNotifOpen(false); navigate("/inventory"); }}
-                      className="text-xs text-orange-600 dark:text-orange-400 hover:text-orange-700 dark:hover:text-orange-300 font-semibold">
+                      className="text-xs text-orange-500 dark:text-orange-400 hover:text-orange-600 dark:hover:text-orange-300 font-medium">
                       View inventory alerts →
                     </button>
                   </div>
@@ -334,52 +329,54 @@ export function Layout() {
           <div className="relative flex-shrink-0" ref={profileRef}>
             <button
               onClick={() => { setProfileOpen(!profileOpen); setNotifOpen(false); }}
-              className="flex items-center gap-2 px-2 py-1 rounded-lg border border-transparent hover:border-gray-200 dark:hover:border-slate-800 hover:bg-gray-100 dark:hover:bg-slate-800 transition-colors"
+              className="flex items-center gap-2 px-2.5 py-1.5 rounded-xl hover:bg-gray-100 dark:hover:bg-slate-800 dark:hover:bg-slate-800 transition-colors"
             >
-              <div className={`w-7 h-7 rounded-md flex items-center justify-center font-bold text-xs ${isAdmin ? "bg-orange-50 dark:bg-orange-950 text-orange-600 dark:text-orange-400 border border-orange-200 dark:border-orange-900/50" : "bg-blue-50 dark:bg-blue-950 text-blue-600 dark:text-blue-400 border border-blue-200 dark:border-blue-900/50"}`}>
-                {currentUser.initials}
+              <div className={`w-8 h-8 rounded-full flex items-center justify-center ${isAdmin ? "bg-orange-100 dark:bg-orange-900" : "bg-blue-100 dark:bg-blue-900"}`}>
+                <span className={`text-sm font-semibold ${isAdmin ? "text-orange-600 dark:text-orange-300" : "text-blue-600 dark:text-blue-300"}`}>
+                  {currentUser.initials}
+                </span>
               </div>
               <div className="hidden sm:block text-left">
-                <p className="text-xs font-semibold text-gray-800 dark:text-gray-200 leading-tight">{currentUser.name}</p>
-                <p className="text-[10px] text-gray-400 dark:text-gray-500 leading-tight capitalize">
-                  {currentUser.role}
+                <p className="text-sm font-medium text-gray-700 dark:text-gray-300 leading-tight">{currentUser.name}</p>
+                <p className={`text-xs leading-tight ${isAdmin ? "text-orange-500 dark:text-orange-400" : "text-blue-500 dark:text-blue-400"}`}>
+                  {currentUser.title}
                 </p>
               </div>
-              <ChevronDown className="w-3.5 h-3.5 text-gray-400 hidden sm:block" />
+              <ChevronDown className="w-4 h-4 text-gray-400 dark:text-gray-400 hidden sm:block" />
             </button>
             {profileOpen && (
-              <div className="fixed top-16 right-4 w-56 bg-white dark:bg-slate-900 rounded-xl shadow-lg border border-gray-200 dark:border-slate-800 z-[9999] overflow-hidden">
-                <div className="px-4 py-3 border-b border-gray-200 dark:border-slate-800">
-                  <div className="flex items-center justify-between gap-2 mb-0.5">
-                    <p className="text-sm font-semibold text-gray-900 dark:text-white truncate">{currentUser.name}</p>
-                    <span className={`text-[10px] uppercase font-bold px-1.5 py-0.2 rounded border ${isAdmin ? "bg-orange-50 dark:bg-orange-950/40 text-orange-600 dark:text-orange-400 border-orange-200 dark:border-orange-800/60" : "bg-blue-50 dark:bg-blue-950/40 text-blue-600 dark:text-blue-400 border-blue-200 dark:border-blue-800/60"}`}>
+              <div className="fixed top-16 right-4 w-56 bg-white dark:bg-slate-900 rounded-2xl shadow-xl dark:shadow-2xl dark:shadow-slate-950 border border-gray-100 dark:border-slate-800 z-[9999] overflow-hidden">
+                <div className="px-4 py-3 border-b border-gray-100 dark:border-slate-800">
+                  <div className="flex items-center gap-2 mb-1">
+                    <p className="text-sm font-semibold text-gray-800 dark:text-white">{currentUser.name}</p>
+                    <span className={`text-xs px-2 py-0.5 rounded-full font-medium ${isAdmin ? "bg-orange-100 dark:bg-orange-900 text-orange-700 dark:text-orange-200" : "bg-blue-100 dark:bg-blue-900 text-blue-700 dark:text-blue-200"}`}>
                       {currentUser.role}
                     </span>
                   </div>
-                  <p className="text-xs text-gray-400 truncate">{currentUser.email}</p>
+                  <p className="text-xs text-gray-400 dark:text-gray-400">{currentUser.email}</p>
                 </div>
                 <button
                   onClick={() => { setProfileOpen(false); navigate("/settings"); }}
-                  className="w-full flex items-center gap-2.5 px-4 py-2.5 hover:bg-gray-50 dark:hover:bg-slate-800 text-left text-xs font-medium text-gray-700 dark:text-gray-300 transition-colors"
+                  className="w-full flex items-center gap-3 px-4 py-3 hover:bg-gray-50 dark:hover:bg-slate-800 text-left"
                 >
-                  <User className="w-4 h-4 text-gray-400" />
-                  <span>My Profile</span>
+                  <User className="w-4 h-4 text-gray-400 dark:text-gray-400" />
+                  <span className="text-sm text-gray-700 dark:text-gray-300">My Profile</span>
                 </button>
                 {isAdmin && (
                   <button
                     onClick={() => { setProfileOpen(false); navigate("/settings"); }}
-                    className="w-full flex items-center gap-2.5 px-4 py-2.5 hover:bg-gray-50 dark:hover:bg-slate-800 text-left text-xs font-medium text-gray-700 dark:text-gray-300 transition-colors"
+                    className="w-full flex items-center gap-3 px-4 py-3 hover:bg-gray-50 dark:hover:bg-slate-800 text-left"
                   >
-                    <Settings className="w-4 h-4 text-gray-400" />
-                    <span>System Settings</span>
+                    <Settings className="w-4 h-4 text-gray-400 dark:text-gray-400" />
+                    <span className="text-sm text-gray-700 dark:text-gray-300">System Settings</span>
                   </button>
                 )}
                 <button
                   onClick={handleLogout}
-                  className="w-full flex items-center gap-2.5 px-4 py-2.5 hover:bg-rose-50 dark:hover:bg-rose-950/30 text-left text-xs font-semibold text-rose-600 dark:text-rose-400 border-t border-gray-200 dark:border-slate-800 transition-colors"
+                  className="w-full flex items-center gap-3 px-4 py-3 hover:bg-red-50 dark:hover:bg-red-950 text-left border-t border-gray-100 dark:border-slate-800"
                 >
-                  <LogOut className="w-4 h-4 text-rose-500" />
-                  <span>Logout</span>
+                  <LogOut className="w-4 h-4 text-red-400" />
+                  <span className="text-sm text-red-500 dark:text-red-400">Logout</span>
                 </button>
               </div>
             )}

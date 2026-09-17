@@ -399,7 +399,7 @@ export function Inventory() {
               setAddError(null);
               setShowAddModal(true);
             }}
-            className="flex w-full sm:w-auto items-center justify-center gap-2 bg-orange-600 hover:bg-orange-700 text-white px-4 py-2 rounded-lg text-sm font-semibold transition-colors"
+            className="flex w-full sm:w-auto items-center justify-center gap-2 bg-orange-500 hover:bg-orange-600 text-white px-4 py-2.5 rounded-xl text-sm font-medium transition-colors shadow-sm dark:shadow-slate-950 shadow-orange-200"
           >
             <Plus className="w-4 h-4" />
             Add New Item
@@ -410,27 +410,27 @@ export function Inventory() {
       {/* Stats Row */}
       <div className="grid grid-cols-2 sm:grid-cols-2 md:grid-cols-4 gap-4">
         {[
-          { id: "all" as const, label: "Total Items", value: displayInventory.filter(i => (i as InventoryItem).isActive !== false).length, lightBg: "bg-white", darkBg: "bg-slate-900", color: isDark ? "text-orange-400" : "text-orange-600", activeBorder: "border-orange-500 ring-1 ring-orange-500" },
-          { id: "low_stock" as const, label: "Low Stock", value: isVendor ? 0 : lowStockItems.length, lightBg: "bg-white", darkBg: "bg-slate-900", color: isDark ? "text-rose-400" : "text-rose-600", activeBorder: "border-rose-500 ring-1 ring-rose-500" },
-          { id: "out_of_stock" as const, label: "Out of Stock", value: displayInventory.filter((i) => Number(i.currentStock) === 0 && (i as InventoryItem).isActive !== false).length, lightBg: "bg-white", darkBg: "bg-slate-900", color: isDark ? "text-gray-400" : "text-gray-600", activeBorder: "border-gray-500 ring-1 ring-gray-500" },
-          { id: "expiring" as const, label: "Expiring Soon", value: expiringSoonCount, lightBg: "bg-white", darkBg: "bg-slate-900", color: isDark ? "text-amber-400" : "text-amber-600", activeBorder: "border-amber-500 ring-1 ring-amber-500" },
+          { id: "all" as const, label: "Total Items", value: displayInventory.filter(i => (i as InventoryItem).isActive !== false).length, lightBg: "bg-orange-50", darkBg: isDark ? "bg-slate-800" : "", color: isDark ? "text-orange-400" : "text-orange-600", activeBorder: "ring-2 ring-orange-500" },
+          { id: "low_stock" as const, label: "Low Stock", value: isVendor ? 0 : lowStockItems.length, lightBg: "bg-red-50", darkBg: isDark ? "bg-slate-800" : "", color: isDark ? "text-red-400" : "text-red-600", activeBorder: "ring-2 ring-red-500" },
+          { id: "out_of_stock" as const, label: "Out of Stock", value: displayInventory.filter((i) => Number(i.currentStock) === 0 && (i as InventoryItem).isActive !== false).length, lightBg: "bg-gray-100", darkBg: isDark ? "bg-slate-800" : "", color: isDark ? "text-gray-400" : "text-gray-600", activeBorder: "ring-2 ring-gray-500" },
+          { id: "expiring" as const, label: "Expiring Soon", value: expiringSoonCount, lightBg: "bg-yellow-50", darkBg: isDark ? "bg-slate-800" : "", color: isDark ? "text-yellow-400" : "text-yellow-600", activeBorder: "ring-2 ring-yellow-500" },
         ].map((s) => (
           <button
             key={s.label}
             type="button"
             onClick={() => setFilterStatus(filterStatus === s.id && s.id !== "all" ? "all" : s.id)}
-            className={`text-left ${isDark ? s.darkBg : s.lightBg} rounded-xl p-4 border transition-colors cursor-pointer ${
-              filterStatus === s.id ? s.activeBorder : 'border-gray-200 dark:border-slate-800 hover:border-gray-300 dark:hover:border-slate-700'
+            className={`text-left ${isDark ? s.darkBg : s.lightBg} rounded-2xl p-4 border transition-all cursor-pointer ${
+              filterStatus === s.id ? s.activeBorder : isDark ? 'border-slate-700 hover:border-slate-600' : 'border-gray-100 hover:border-gray-200'
             }`}
           >
             <p className={`text-2xl font-bold ${s.color}`}>{s.value}</p>
-            <p className={`text-xs ${isDark ? 'text-gray-400' : 'text-gray-500'} mt-0.5`}>{s.label}</p>
+            <p className={`text-sm ${isDark ? 'text-gray-400' : 'text-gray-500'} mt-0.5`}>{s.label}</p>
           </button>
         ))}
       </div>
 
       {/* Filters */}
-      <div className="bg-white dark:bg-slate-900 rounded-xl p-4 border border-gray-200 dark:border-slate-800 space-y-3">
+      <div className="bg-white dark:bg-slate-900 rounded-2xl p-4 shadow-sm dark:shadow-slate-950 border border-gray-100 dark:border-slate-800 space-y-3">
         <div className="flex flex-col sm:flex-row gap-3">
           <div className="relative flex-1">
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400 dark:text-gray-500" />
@@ -511,7 +511,7 @@ export function Inventory() {
       </div>
 
       {/* Table */}
-      <div className="bg-white dark:bg-slate-900 rounded-xl border border-gray-200 dark:border-slate-800 overflow-hidden">
+      <div className="bg-white dark:bg-slate-900 rounded-2xl shadow-sm dark:shadow-slate-950 border border-gray-100 dark:border-slate-800 overflow-hidden">
         {filtered.length === 0 && mobileView === "cards" && (
           <div className="md:hidden px-4 py-8 text-center text-sm text-gray-400 dark:text-gray-500">No items match your filters.</div>
         )}
@@ -524,7 +524,7 @@ export function Inventory() {
               const stockBar = getStockBarMeta(currentItem);
               const isInactive = (item as InventoryItem).isActive === false;
               return (
-                <div key={item.id} className={`rounded-xl border p-4 ${isInactive ? 'border-gray-200 dark:border-slate-800 opacity-60' : isLowStockItem(item) ? isDark ? "border-slate-800 bg-slate-800/50" : "border-gray-100 bg-red-50/30" : isDark ? "border-slate-800 bg-slate-950" : "border-gray-100 bg-gray-50"}`}>
+                <div key={item.id} className={`rounded-2xl border p-4 ${isInactive ? 'border-gray-200 dark:border-slate-800 opacity-60' : isLowStockItem(item) ? isDark ? "border-slate-800 bg-slate-800/50" : "border-gray-100 bg-red-50/30" : isDark ? "border-slate-800 bg-slate-950" : "border-gray-100 bg-gray-50"}`}>
                   <div className="flex items-start justify-between gap-3">
                     <div className="min-w-0 flex-1">
                       {isEditing ? (
@@ -894,15 +894,15 @@ export function Inventory() {
 
       {/* Add Item Modal */}
       {showAddModal && (
-        <div className="fixed inset-0 bg-black/50 backdrop-blur-sm flex items-center justify-center z-50 p-4">
-          <div className="bg-white dark:bg-slate-900 rounded-xl p-6 w-full max-w-md border border-gray-200 dark:border-slate-800 shadow-lg max-h-[90vh] overflow-y-auto">
+        <div className="fixed inset-0 bg-black/40 flex items-center justify-center z-50 p-4">
+          <div className="bg-white dark:bg-slate-900 rounded-3xl p-6 w-full max-w-md shadow-2xl max-h-[90vh] overflow-y-auto">
             <div className="flex items-center justify-between mb-4">
-              <h3 className="font-bold text-gray-900 dark:text-white">Add New Item</h3>
-              <button onClick={() => setShowAddModal(false)} className="p-1.5 rounded-lg text-gray-400 hover:text-gray-600 dark:hover:text-gray-200"><X className="w-4 h-4" /></button>
+              <h3 className="font-bold text-gray-800 dark:text-white">Add New Item</h3>
+              <button onClick={() => setShowAddModal(false)} className="p-2 rounded-xl hover:bg-gray-100 dark:hover:bg-slate-800 dark:bg-slate-800"><X className="w-4 h-4 text-gray-500 dark:text-gray-400" /></button>
             </div>
 
             {addError && (
-              <div className="mb-4 p-3 rounded-lg bg-red-50 dark:bg-red-950/60 border border-red-200 dark:border-red-800 text-red-800 dark:text-red-200 text-xs flex items-start gap-2.5">
+              <div className="mb-4 p-3.5 rounded-2xl bg-red-50 dark:bg-red-950/60 border border-red-200 dark:border-red-800 text-red-800 dark:text-red-200 text-xs flex items-start gap-2.5 shadow-sm animate-in fade-in slide-in-from-top-1">
                 <AlertTriangle className="w-4 h-4 flex-shrink-0 text-red-500 mt-0.5" />
                 <div className="flex-1">
                   <p className="font-bold text-[13px]">Item Already Existing</p>
@@ -925,7 +925,7 @@ export function Inventory() {
 
                 return (
                   <div key={field.key}>
-                    <label className="text-xs font-semibold text-gray-700 dark:text-gray-300 block mb-1">{field.label}</label>
+                    <label className="text-sm font-medium text-gray-600 dark:text-gray-400 block mb-1">{field.label}</label>
                     <input
                       type="text"
                       inputMode={field.type === "numeric" ? "numeric" : undefined}
@@ -941,38 +941,44 @@ export function Inventory() {
                           setNewItem({ ...newItem, [field.key]: val });
                         }
                       }}
-                      className={`w-full px-3 py-2 rounded-lg border text-sm focus:outline-none focus:ring-2 bg-white dark:bg-slate-800 text-gray-900 dark:text-white transition-colors ${
-                        isDuplicate 
-                          ? "border-amber-400 bg-amber-50/50 dark:bg-amber-950/20 text-amber-900 dark:text-amber-200 focus:ring-amber-400" 
-                          : "border-gray-200 dark:border-slate-700 focus:ring-orange-500"
-                      }`}
+                      className={`w-full px-3 py-2.5 rounded-xl border ${
+                        isDuplicate
+                          ? "border-red-400 dark:border-red-500 bg-red-50/50 dark:bg-red-950/20 text-red-900 dark:text-red-100"
+                          : "border-gray-200 dark:border-slate-800 bg-gray-50 dark:bg-slate-950 text-gray-800 dark:text-white"
+                      } text-sm font-medium focus:outline-none focus:ring-2 ${isDuplicate ? "focus:ring-red-400" : "focus:ring-orange-400"}`}
                     />
                     {isDuplicate && (
-                      <p className="text-[11px] text-amber-600 dark:text-amber-400 mt-1 font-medium flex items-center gap-1">
-                        <AlertTriangle className="w-3 h-3" />
-                        Notice: An item with this name already exists in the catalog.
+                      <p className="text-xs text-red-500 dark:text-red-400 mt-1 flex items-center gap-1 font-medium animate-in fade-in">
+                        <AlertTriangle className="w-3 h-3 flex-shrink-0" />
+                        An item named &quot;{String(newItem.name).trim()}&quot; is already existing in inventory.
                       </p>
                     )}
                   </div>
                 );
               })}
-
               <div>
-                <label className="text-xs font-semibold text-gray-700 dark:text-gray-300 block mb-1">Category</label>
-                <select
-                  value={newItem.category || "siomai"}
-                  onChange={(e) => setNewItem({ ...newItem, category: e.target.value })}
-                  className="w-full px-3 py-2 rounded-lg border border-gray-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm text-gray-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-orange-500"
-                >
-                  <option value="siomai">Siomai (Food Item)</option>
-                  <option value="sauces">Sauces & Condiments</option>
-                  <option value="packaging">Packaging & Disposables</option>
-                  <option value="beverages">Beverages</option>
-                </select>
+                <label className="text-sm font-medium text-gray-600 dark:text-gray-400 block mb-1 flex items-center gap-1.5"><Calendar className="w-3.5 h-3.5" />Manufacturing Date</label>
+                <input type="date" value={newItem.manufacturingDate} max={today} onChange={(e) => setNewItem({ ...newItem, manufacturingDate: e.target.value })} className="w-full px-3 py-2.5 rounded-xl border border-gray-200 dark:border-slate-800 bg-gray-50 dark:bg-slate-950 text-sm focus:outline-none focus:ring-2 focus:ring-orange-400" />
+              </div>
+              <div>
+                <label className="text-sm font-medium text-gray-600 dark:text-gray-400 block mb-1 flex items-center gap-1.5"><Calendar className="w-3.5 h-3.5" />Expiration / Best Before</label>
+                <input type="date" value={newItem.expirationDate} onChange={(e) => setNewItem({ ...newItem, expirationDate: e.target.value })} className="w-full px-3 py-2.5 rounded-xl border border-gray-200 dark:border-slate-800 bg-gray-50 dark:bg-slate-950 text-sm focus:outline-none focus:ring-2 focus:ring-orange-400" />
+              </div>
+              <div>
+                <label className="text-sm font-medium text-gray-600 dark:text-gray-400 block mb-1 flex items-center gap-1.5"><Calendar className="w-3.5 h-3.5" />Released Date</label>
+                <input type="date" value={newItem.releasedDate} max={today} onChange={(e) => setNewItem({ ...newItem, releasedDate: e.target.value })} className="w-full px-3 py-2.5 rounded-xl border border-gray-200 dark:border-slate-800 bg-gray-50 dark:bg-slate-950 text-sm focus:outline-none focus:ring-2 focus:ring-orange-400" />
+              </div>
+              <div>
+                <label className="text-sm font-medium text-gray-600 dark:text-gray-400 block mb-2">Category</label>
+                <div className="flex flex-wrap gap-2">
+                  {["siomai", "sauce", "add-ons", "supplies"].map((c) => (
+                    <button key={c} type="button" onClick={() => setNewItem({ ...newItem, category: c })} className={`px-3 py-1.5 rounded-xl text-sm font-medium capitalize transition-colors ${newItem.category === c ? "bg-orange-500 text-white" : "bg-gray-100 dark:bg-slate-800 text-gray-600 dark:text-gray-400 hover:bg-gray-200"}`}>{c}</button>
+                  ))}
+                </div>
               </div>
 
               {/* Promo Rule Applicability (TC-0050) */}
-              <div className={`p-3 rounded-lg border ${newItem.category === "siomai" ? "bg-orange-50 dark:bg-orange-950/30 border-orange-200 dark:border-orange-900/50" : "bg-gray-50 dark:bg-slate-900 border-gray-200 dark:border-slate-800"}`}>
+              <div className={`p-3 rounded-2xl border ${newItem.category === "siomai" ? "bg-orange-50 dark:bg-orange-950/30 border-orange-200 dark:border-orange-900/50" : "bg-gray-50 dark:bg-slate-950 border-gray-200 dark:border-slate-800"}`}>
                 <div className="flex items-center justify-between">
                   <div className="flex items-center gap-2">
                     <input
@@ -981,13 +987,13 @@ export function Inventory() {
                       checked={newItem.category === "siomai"}
                       readOnly
                       disabled
-                      className="w-4 h-4 text-orange-600 rounded border-gray-300 focus:ring-orange-500 cursor-not-allowed"
+                      className="w-4 h-4 text-orange-500 rounded border-gray-300 focus:ring-orange-400 cursor-not-allowed"
                     />
-                    <label htmlFor="promoEligibleCheckbox" className="text-xs font-semibold text-gray-900 dark:text-white">
+                    <label htmlFor="promoEligibleCheckbox" className="text-sm font-medium text-gray-800 dark:text-white">
                       3-for-₱20 Bundle Promo
                     </label>
                   </div>
-                  <span className={`text-[11px] px-2 py-0.5 rounded font-semibold border ${newItem.category === "siomai" ? "bg-orange-100 dark:bg-orange-950 text-orange-700 dark:text-orange-400 border-orange-200 dark:border-orange-800" : "bg-gray-100 dark:bg-slate-800 text-gray-600 dark:text-gray-400 border-gray-200 dark:border-slate-700"}`}>
+                  <span className={`text-xs px-2 py-0.5 rounded-full font-semibold ${newItem.category === "siomai" ? "bg-orange-200 dark:bg-orange-900 text-orange-800 dark:text-orange-200" : "bg-gray-200 dark:bg-slate-800 text-gray-600 dark:text-gray-400"}`}>
                     {newItem.category === "siomai" ? "Eligible" : "Not Applicable"}
                   </span>
                 </div>
@@ -999,11 +1005,11 @@ export function Inventory() {
               </div>
             </div>
             <div className="flex gap-3 mt-5">
-              <button onClick={() => setShowAddModal(false)} className="flex-1 py-2 rounded-lg border border-gray-200 dark:border-slate-700 text-sm font-medium text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-slate-800 transition-colors">Cancel</button>
+              <button onClick={() => setShowAddModal(false)} className="flex-1 py-2.5 rounded-xl border border-gray-200 dark:border-slate-800 text-sm font-medium text-gray-600 dark:text-gray-400 hover:bg-gray-50 dark:hover:bg-slate-800 dark:bg-slate-950">Cancel</button>
               <button
                 onClick={addItem}
                 disabled={!String(newItem.name || '').trim() || isSubmitting}
-                className="flex-1 py-2 rounded-lg bg-orange-600 hover:bg-orange-700 disabled:opacity-50 text-white text-sm font-medium transition-colors"
+                className="flex-1 py-2.5 rounded-xl bg-orange-500 hover:bg-orange-600 disabled:opacity-50 text-white text-sm font-medium transition-all"
               >
                 {isSubmitting ? "Adding..." : "Add Item"}
               </button>
@@ -1013,15 +1019,15 @@ export function Inventory() {
       )}
       {/* Delete Item Confirmation Modal with Consequence Warnings */}
       {itemToDelete && (
-        <div className="fixed inset-0 bg-black/50 backdrop-blur-sm flex items-center justify-center z-50 p-4 animate-in fade-in">
-          <div className="bg-white dark:bg-slate-900 rounded-xl p-6 w-full max-w-md border border-gray-200 dark:border-slate-800 shadow-lg">
-            <div className="w-10 h-10 rounded-lg bg-red-50 dark:bg-red-950/60 border border-red-200 dark:border-red-900/60 text-red-600 dark:text-red-400 flex items-center justify-center mx-auto mb-3">
-              <AlertTriangle className="w-5 h-5" />
+        <div className="fixed inset-0 bg-black/60 backdrop-blur-sm flex items-center justify-center z-50 p-4 animate-in fade-in">
+          <div className="bg-white dark:bg-slate-900 rounded-3xl p-6 w-full max-w-md shadow-2xl border border-gray-100 dark:border-slate-800">
+            <div className="w-12 h-12 rounded-2xl bg-red-100 dark:bg-red-950/60 text-red-600 dark:text-red-400 flex items-center justify-center mx-auto mb-3">
+              <AlertTriangle className="w-6 h-6" />
             </div>
-            <h3 className="text-base font-bold text-gray-900 dark:text-white text-center">Delete &quot;{itemToDelete.name}&quot;?</h3>
+            <h3 className="text-lg font-bold text-gray-800 dark:text-white text-center">Delete &quot;{itemToDelete.name}&quot;?</h3>
             
             {/* Consequence Box */}
-            <div className="my-4 p-3 rounded-lg bg-red-50 dark:bg-red-950/40 border border-red-200 dark:border-red-900/60 text-xs text-red-700 dark:text-red-300 space-y-2">
+            <div className="my-4 p-3.5 rounded-2xl bg-red-50/70 dark:bg-red-950/30 border border-red-200 dark:border-red-900/40 text-xs text-red-700 dark:text-red-300 space-y-2">
               <p className="font-bold flex items-center gap-1.5 text-red-800 dark:text-red-200">
                 <AlertTriangle className="w-4 h-4 shrink-0 text-red-600 dark:text-red-400" />
                 Potential Consequences of Deletion:
@@ -1033,7 +1039,7 @@ export function Inventory() {
               </ul>
             </div>
 
-            <div className="p-3 rounded-lg bg-blue-50 dark:bg-blue-950/30 border border-blue-200 dark:border-blue-900/40 text-xs text-blue-700 dark:text-blue-300 mb-5">
+            <div className="p-3 rounded-xl bg-blue-50 dark:bg-blue-950/30 border border-blue-200 dark:border-blue-900/40 text-xs text-blue-700 dark:text-blue-300 mb-5">
               <span className="font-semibold">Recommended alternative:</span> You can <strong>Deactivate</strong> this item instead. Deactivating hides it from vendors without destroying catalog records.
             </div>
 
@@ -1041,7 +1047,7 @@ export function Inventory() {
               <button
                 onClick={() => setItemToDelete(null)}
                 disabled={isDeleting}
-                className="py-2 px-3 rounded-lg border border-gray-200 dark:border-slate-700 text-sm font-medium text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-slate-800 order-3 sm:order-1 transition-colors"
+                className="py-2.5 px-4 rounded-xl border border-gray-200 dark:border-slate-800 text-sm font-medium text-gray-600 dark:text-gray-400 hover:bg-gray-50 dark:hover:bg-slate-800 order-3 sm:order-1"
               >
                 Cancel
               </button>
@@ -1052,7 +1058,7 @@ export function Inventory() {
                   toggleActive(target);
                 }}
                 disabled={isDeleting}
-                className="py-2 px-3 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-sm font-medium transition-colors flex items-center justify-center gap-1.5 order-2"
+                className="py-2.5 px-4 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold transition-all flex items-center justify-center gap-1.5 order-2"
               >
                 <EyeOff className="w-4 h-4" />
                 Deactivate Instead
@@ -1060,7 +1066,7 @@ export function Inventory() {
               <button
                 onClick={handleDelete}
                 disabled={isDeleting}
-                className="py-2 px-3 rounded-lg bg-rose-600 hover:bg-rose-700 disabled:opacity-50 text-white text-sm font-medium transition-colors flex items-center justify-center gap-1.5 order-1 sm:order-3"
+                className="py-2.5 px-4 rounded-xl bg-red-600 hover:bg-red-700 disabled:opacity-50 text-white text-sm font-semibold transition-all shadow-sm shadow-red-200 dark:shadow-none flex items-center justify-center gap-1.5 order-1 sm:order-3"
               >
                 <Trash2 className="w-4 h-4" />
                 {isDeleting ? "Deleting..." : "Delete Permanently"}
@@ -1072,32 +1078,32 @@ export function Inventory() {
 
       {/* Quick Restock Modal (TC-0049) */}
       {itemToRestock && (
-        <div className="fixed inset-0 bg-black/50 backdrop-blur-sm flex items-center justify-center z-50 p-4 animate-in fade-in">
-          <div className="bg-white dark:bg-slate-900 rounded-xl p-6 w-full max-w-md border border-gray-200 dark:border-slate-800 shadow-lg">
-            <div className="flex items-center justify-between pb-3 border-b border-gray-200 dark:border-slate-800">
+        <div className="fixed inset-0 bg-black/50 backdrop-blur-xs flex items-center justify-center z-50 p-4 animate-in fade-in">
+          <div className="bg-white dark:bg-slate-900 rounded-3xl p-6 w-full max-w-md shadow-2xl border border-gray-100 dark:border-slate-800">
+            <div className="flex items-center justify-between pb-3 border-b border-gray-100 dark:border-slate-800">
               <div className="flex items-center gap-2">
-                <div className="w-8 h-8 rounded-lg bg-blue-50 dark:bg-blue-950/60 border border-blue-200 dark:border-blue-800/60 text-blue-600 dark:text-blue-400 flex items-center justify-center">
+                <div className="w-9 h-9 rounded-xl bg-blue-50 dark:bg-blue-950/60 text-blue-600 dark:text-blue-400 flex items-center justify-center">
                   <RefreshCw className="w-4 h-4" />
                 </div>
                 <div>
-                  <h3 className="font-bold text-sm text-gray-900 dark:text-white">Quick Restock</h3>
+                  <h3 className="font-bold text-gray-800 dark:text-white">Quick Restock</h3>
                   <p className="text-xs text-gray-500 dark:text-gray-400">{itemToRestock.name}</p>
                 </div>
               </div>
-              <button onClick={() => setItemToRestock(null)} className="p-1.5 rounded-lg text-gray-400 hover:text-gray-600 dark:hover:text-gray-200">
+              <button onClick={() => setItemToRestock(null)} className="p-1.5 rounded-lg text-gray-400 hover:bg-gray-100 dark:hover:bg-slate-800">
                 <X className="w-4 h-4" />
               </button>
             </div>
 
             <div className="my-4 space-y-3">
-              <div className="grid grid-cols-2 gap-2 p-3 bg-gray-50 dark:bg-slate-800/50 rounded-lg border border-gray-200 dark:border-slate-700 text-xs">
+              <div className="grid grid-cols-2 gap-2 p-3 bg-gray-50 dark:bg-slate-950 rounded-xl border border-gray-100 dark:border-slate-800 text-xs">
                 <div>
-                  <span className="text-gray-500 dark:text-gray-400 text-xs">Current Stock</span>
-                  <p className="text-sm font-bold text-gray-900 dark:text-white">{itemToRestock.currentStock} {itemToRestock.unit}</p>
+                  <span className="text-gray-400">Current Stock</span>
+                  <p className="text-sm font-bold text-gray-800 dark:text-white">{itemToRestock.currentStock} {itemToRestock.unit}</p>
                 </div>
                 <div>
-                  <span className="text-gray-500 dark:text-gray-400 text-xs">Reorder Threshold</span>
-                  <p className="text-sm font-bold text-gray-900 dark:text-white">{itemToRestock.reorderLevel} {itemToRestock.unit}</p>
+                  <span className="text-gray-400">Reorder Threshold</span>
+                  <p className="text-sm font-bold text-gray-800 dark:text-white">{itemToRestock.reorderLevel} {itemToRestock.unit}</p>
                 </div>
               </div>
 
@@ -1111,11 +1117,11 @@ export function Inventory() {
                   value={restockQty}
                   onFocus={(e) => e.target.select()}
                   onChange={(e) => setRestockQty(Math.max(1, parseInt(e.target.value) || 0))}
-                  className="w-full px-3 py-2 rounded-lg border border-gray-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-gray-900 dark:text-white text-sm font-bold focus:ring-2 focus:ring-blue-500"
+                  className="w-full px-3 py-2.5 rounded-xl border border-gray-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-gray-800 dark:text-white text-sm font-bold focus:ring-2 focus:ring-blue-500"
                 />
               </div>
 
-              <div className="p-3 rounded-lg bg-blue-50 dark:bg-blue-950/30 border border-blue-200 dark:border-blue-900/40 text-xs flex items-center justify-between">
+              <div className="p-3 rounded-xl bg-blue-50 dark:bg-blue-950/30 border border-blue-200 dark:border-blue-900/40 text-xs flex items-center justify-between">
                 <span className="text-blue-700 dark:text-blue-300 font-medium">New Stock Balance:</span>
                 <span className="text-sm font-bold text-blue-700 dark:text-blue-300">
                   {Number(itemToRestock.currentStock || 0) + Number(restockQty || 0)} {itemToRestock.unit}
@@ -1127,14 +1133,14 @@ export function Inventory() {
               <button
                 onClick={() => setItemToRestock(null)}
                 disabled={isRestocking}
-                className="flex-1 py-2 rounded-lg border border-gray-200 dark:border-slate-700 text-sm font-medium text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-slate-800 transition-colors"
+                className="flex-1 py-2.5 rounded-xl border border-gray-200 dark:border-slate-800 text-sm font-medium text-gray-600 dark:text-gray-400 hover:bg-gray-50 dark:hover:bg-slate-800"
               >
                 Cancel
               </button>
               <button
                 onClick={handleConfirmRestock}
                 disabled={isRestocking}
-                className="flex-1 py-2 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-sm font-medium transition-colors"
+                className="flex-1 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold transition-all shadow-sm"
               >
                 {isRestocking ? "Updating..." : "Confirm Restock"}
               </button>
