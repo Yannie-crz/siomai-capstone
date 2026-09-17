@@ -2,6 +2,17 @@
 
 All modifications, document builds, and system updates are tracked chronologically below.
 
+### [2026-09-17 10:08:00] [BUGFIX/REPORTS] Restore missing printRef ref hook in Reports.tsx
+Resolved `ReferenceError: printRef is not defined` when loading the Reports page:
+- **Root Cause**: During the previous dynamic owner refactoring in `Reports.tsx`, `const printRef = useRef<HTMLDivElement>(null);` was accidentally displaced while destructuring `currentUser` from `useApp()`.
+- **Fix**: Re-instated `const printRef = useRef<HTMLDivElement>(null);` at the top of the component so the printable table wrapper `<div ref={printRef}>` mounts without runtime reference errors.
+- **Verification**: Built and verified clean production build in 11.65s, pushed to `main` (`6f9e99f`).
+
+**Files Touched:**
+- `Follow instructions from file/src/app/pages/Reports.tsx`
+
+---
+
 ### [2026-09-17 10:00:00] [AUDIT/CLEANUP] System check for static functions and hardcoded elements
 Completed full codebase audit across frontend (`src/app`) and backend (`server`) for static functions, mock fallbacks, and hardcoded values:
 - **Greeting Logic Dynamic Time-of-Day (`Dashboard.tsx`)**:
