@@ -1059,12 +1059,15 @@ export function Dispatch() {
                               −
                             </button>
                             <input
-                              type="number"
-                              min={0}
-                              max={item.quantityOut}
-                              value={returnQty}
+                              type="text"
+                              inputMode="numeric"
+                              pattern="[0-9]*"
+                              placeholder="0"
+                              value={returnQty === 0 ? '' : returnQty}
+                              onFocus={(e) => e.target.select()}
                               onChange={(e) => {
-                                const val = Math.min(parseInt(e.target.value) || 0, item.quantityOut);
+                                const clean = e.target.value.replace(/[^0-9]/g, '').replace(/^0+(?=\d)/, '');
+                                const val = clean === '' ? 0 : Math.min(parseInt(clean, 10) || 0, item.quantityOut);
                                 setReturnItems(prev => prev.map(r => r.itemId === item.id ? { ...r, quantityReturned: val } : r));
                               }}
                               className="w-14 h-8 rounded-lg border border-gray-200 dark:border-slate-700 bg-white dark:bg-slate-950 font-semibold text-center text-xs text-gray-800 dark:text-gray-100 focus:outline-none focus:ring-1 focus:ring-orange-400"
@@ -1110,12 +1113,15 @@ export function Dispatch() {
                           <TableCell className="text-center font-medium text-gray-500 dark:text-gray-400">{recordedSold}</TableCell>
                           <TableCell className="text-center">
                             <Input
-                              type="number"
-                              min={0}
-                              max={item.quantityOut}
-                              value={returnQty}
+                              type="text"
+                              inputMode="numeric"
+                              pattern="[0-9]*"
+                              placeholder="0"
+                              value={returnQty === 0 ? '' : returnQty}
+                              onFocus={(e) => e.target.select()}
                               onChange={(e) => {
-                                const val = Math.min(parseInt(e.target.value) || 0, item.quantityOut);
+                                const clean = e.target.value.replace(/[^0-9]/g, '').replace(/^0+(?=\d)/, '');
+                                const val = clean === '' ? 0 : Math.min(parseInt(clean, 10) || 0, item.quantityOut);
                                 setReturnItems(prev => 
                                   prev.map(r => r.itemId === item.id ? { ...r, quantityReturned: val } : r)
                                 );
@@ -1337,7 +1343,7 @@ export function Dispatch() {
                               variant="outline"
                               size="icon"
                               className="h-10 w-10 shrink-0"
-                              disabled={!itemChecks[item.itemName] || isUnavailable || (isRequired && item.quantityOut <= minQty)}
+                              disabled={!itemChecks[item.itemName] || isUnavailable || item.quantityOut <= (isRequired ? minQty : 0)}
                               onClick={() => {
                                 setDispatchItems(prev => prev.map(i => 
                                   i.itemName === item.itemName 
@@ -1349,13 +1355,16 @@ export function Dispatch() {
                               <Minus className="h-4 w-4" />
                             </Button>
                             <Input
-                              type="number"
-                              min={minQty}
-                              value={item.quantityOut}
+                              type="text"
+                              inputMode="numeric"
+                              pattern="[0-9]*"
+                              placeholder="0"
+                              value={item.quantityOut === 0 ? '' : item.quantityOut}
                               disabled={!itemChecks[item.itemName] || isUnavailable}
+                              onFocus={(e) => e.target.select()}
                               onChange={(e) => {
-                                const val = parseInt(e.target.value) || 0;
-                                const next = Math.max(minQty, val);
+                                const clean = e.target.value.replace(/[^0-9]/g, '').replace(/^0+(?=\d)/, '');
+                                const next = clean === '' ? 0 : parseInt(clean, 10);
                                 setDispatchItems(prev => prev.map(i =>
                                   i.itemName === item.itemName ? { ...i, quantityOut: next } : i
                                 ));
@@ -1363,6 +1372,13 @@ export function Dispatch() {
                                   setDispatchError(`Cannot exceed warehouse stock for ${item.itemName}. Current warehouse balance: ${maxQty} ${item.unit} max.`);
                                 } else {
                                   setDispatchError(null);
+                                }
+                              }}
+                              onBlur={() => {
+                                if (isRequired && item.quantityOut < minQty) {
+                                  setDispatchItems(prev => prev.map(i =>
+                                    i.itemName === item.itemName ? { ...i, quantityOut: minQty } : i
+                                  ));
                                 }
                               }}
                               className={`h-10 min-w-0 text-center sm:w-20 ${item.quantityOut > maxQty ? 'border-red-500 ring-1 ring-red-500 bg-red-50/50 dark:bg-red-950/30 text-red-700 dark:text-red-300 font-bold' : ''}`}
@@ -1373,7 +1389,7 @@ export function Dispatch() {
                               className="h-10 w-10 shrink-0"
                               disabled={!itemChecks[item.itemName] || isUnavailable || item.quantityOut >= maxQty}
                               onClick={() => {
-                                setDispatchItems(prev => prev.map(i =>
+                                setDispatchItems(prev => prev.map(i => 
                                   i.itemName === item.itemName 
                                     ? { ...i, quantityOut: Math.min(maxQty, i.quantityOut + 10) }
                                     : i
@@ -1896,12 +1912,15 @@ export function Dispatch() {
                             −
                           </button>
                           <input
-                            type="number"
-                            min={0}
-                            max={item.quantityOut}
-                            value={returnQty}
+                            type="text"
+                            inputMode="numeric"
+                            pattern="[0-9]*"
+                            placeholder="0"
+                            value={returnQty === 0 ? '' : returnQty}
+                            onFocus={(e) => e.target.select()}
                             onChange={(e) => {
-                              const val = Math.min(parseInt(e.target.value) || 0, item.quantityOut);
+                              const clean = e.target.value.replace(/[^0-9]/g, '').replace(/^0+(?=\d)/, '');
+                              const val = clean === '' ? 0 : Math.min(parseInt(clean, 10) || 0, item.quantityOut);
                               setReturnItems(prev => prev.map(r => r.itemId === item.id ? { ...r, quantityReturned: val } : r));
                             }}
                             className="w-14 h-8 rounded-lg border border-gray-200 dark:border-slate-700 bg-white dark:bg-slate-950 font-semibold text-center text-xs text-gray-800 dark:text-gray-100 focus:outline-none focus:ring-1 focus:ring-orange-400"
@@ -1947,12 +1966,15 @@ export function Dispatch() {
                         <TableCell className="text-center font-medium text-gray-500 dark:text-gray-400">{recordedSold}</TableCell>
                         <TableCell className="text-center">
                           <Input
-                            type="number"
-                            min={0}
-                            max={item.quantityOut}
-                            value={returnQty}
+                            type="text"
+                            inputMode="numeric"
+                            pattern="[0-9]*"
+                            placeholder="0"
+                            value={returnQty === 0 ? '' : returnQty}
+                            onFocus={(e) => e.target.select()}
                             onChange={(e) => {
-                              const val = Math.min(parseInt(e.target.value) || 0, item.quantityOut);
+                              const clean = e.target.value.replace(/[^0-9]/g, '').replace(/^0+(?=\d)/, '');
+                              const val = clean === '' ? 0 : Math.min(parseInt(clean, 10) || 0, item.quantityOut);
                               setReturnItems(prev => 
                                 prev.map(r => r.itemId === item.id ? { ...r, quantityReturned: val } : r)
                               );
@@ -2118,6 +2140,7 @@ export function Dispatch() {
                   min={7}
                   max={365}
                   value={lpgForm.intervalDays}
+                  onFocus={(e) => e.target.select()}
                   onChange={(e) => setLpgForm(prev => ({ ...prev, intervalDays: Number(e.target.value) || 105 }))}
                   className="w-28"
                 />
