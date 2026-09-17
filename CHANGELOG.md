@@ -2,6 +2,21 @@
 
 All modifications, document builds, and system updates are tracked chronologically below.
 
+### [2026-09-17 10:15:00] [STYLE/PRINT] Minimalist black & white print paper format with fixed font
+Redesigned the printable financial report (`Reports.tsx` `handlePrint()`):
+- **Minimalist Monochrome Palette**: Removed all pastel fills, color borders, and color badges. Replaced with pure high-contrast black & white styling optimized for crisp physical paper and laser/inkjet printing.
+- **Fixed-Width (Monospace) Typography**: Enforced a fixed font family (`'Courier New', Courier, 'Liberation Mono', Menlo, Monaco, Consolas, monospace`) with fixed sizes and line-heights, ensuring character-perfect tabular alignment for numbers, dates, and currency totals.
+- **Accounting-Standard Borders & Rules**:
+  - Crisp solid black borders on summary KPI cards and header metadata.
+  - Accounting-standard double underline (`border-bottom: 3px double #000000;`) on grand total rows.
+  - Subtle dotted row separators for itemized rows.
+- **Print Utility & Controls**: Black-and-white print preview action bar that automatically hides during physical print (`@media print`).
+
+**Files Touched:**
+- `Follow instructions from file/src/app/pages/Reports.tsx`
+
+---
+
 ### [2026-09-17 10:08:00] [BUGFIX/REPORTS] Restore missing printRef ref hook in Reports.tsx
 Resolved `ReferenceError: printRef is not defined` when loading the Reports page:
 - **Root Cause**: During the previous dynamic owner refactoring in `Reports.tsx`, `const printRef = useRef<HTMLDivElement>(null);` was accidentally displaced while destructuring `currentUser` from `useApp()`.
