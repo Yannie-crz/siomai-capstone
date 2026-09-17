@@ -236,11 +236,33 @@ const MultiCartMap = ({
 
     const updateLabelVisibility = () => {
       const zoom = map.getZoom();
-      const showLabels = zoom >= 14;
-      labelMarkersRef.current.forEach((marker) => {
-        const el = marker.getElement();
-        if (el) {
-          el.style.opacity = showLabels ? "1" : "0";
+      labelMarkersRef.current.forEach((item: any) => {
+        const marker = item?.marker || item;
+        const el = marker?.getElement ? marker.getElement() : null;
+        if (!el) return;
+        const isFocused = Boolean(item.isFocused);
+        const isActive = Boolean(item.isActive);
+        const quadrantCode = item.quadrantCode || "";
+        const areaLabel = item.areaLabel || "";
+
+        if (isFocused || isActive) {
+          el.style.display = "block";
+          el.style.opacity = "1";
+          el.style.zIndex = "400";
+          el.innerHTML = `<div style="font-size:10px;font-weight:700;color:${isFocused ? '#ea580c' : '#059669'};background:${isFocused ? '#fff7ed' : '#ecfdf5'};padding:2px 8px;border-radius:999px;border:1.5px solid ${isFocused ? '#f97316' : '#10b981'};transform:translate(-50%,-50%);white-space:nowrap;box-shadow:0 2px 4px rgba(0,0,0,0.15);pointer-events:none;">${quadrantCode} · ${areaLabel}</div>`;
+        } else if (zoom >= 16) {
+          el.style.display = "block";
+          el.style.opacity = "0.9";
+          el.style.zIndex = "100";
+          el.innerHTML = `<div style="font-size:9px;font-weight:600;color:#64748b;background:rgba(255,255,255,0.92);padding:1px 6px;border-radius:4px;border:1px solid #cbd5e1;transform:translate(-50%,-50%);white-space:nowrap;max-width:130px;overflow:hidden;text-overflow:ellipsis;box-shadow:0 1px 2px rgba(0,0,0,0.06);pointer-events:none;">${quadrantCode} · ${areaLabel}</div>`;
+        } else if (zoom >= 14) {
+          el.style.display = "block";
+          el.style.opacity = "0.75";
+          el.style.zIndex = "100";
+          el.innerHTML = `<div style="font-size:9px;font-weight:600;color:#64748b;background:rgba(255,255,255,0.85);padding:1px 4px;border-radius:4px;border:1px solid #cbd5e1;transform:translate(-50%,-50%);white-space:nowrap;box-shadow:0 1px 2px rgba(0,0,0,0.05);pointer-events:none;">${quadrantCode}</div>`;
+        } else {
+          el.style.display = "none";
+          el.style.opacity = "0";
         }
       });
     };
@@ -341,26 +363,35 @@ const MultiCartMap = ({
             )
             .addTo(gridLayerRef.current);
 
+          const initialZoom = map.getZoom();
+          const initialHtml = (isFocused || isActive)
+            ? `<div style="font-size:10px;font-weight:700;color:${isFocused ? '#ea580c' : '#059669'};background:${isFocused ? '#fff7ed' : '#ecfdf5'};padding:2px 8px;border-radius:999px;border:1.5px solid ${isFocused ? '#f97316' : '#10b981'};transform:translate(-50%,-50%);white-space:nowrap;box-shadow:0 2px 4px rgba(0,0,0,0.15);pointer-events:none;">${quadrantCode} · ${areaLabel}</div>`
+            : initialZoom >= 16
+            ? `<div style="font-size:9px;font-weight:600;color:#64748b;background:rgba(255,255,255,0.92);padding:1px 6px;border-radius:4px;border:1px solid #cbd5e1;transform:translate(-50%,-50%);white-space:nowrap;max-width:130px;overflow:hidden;text-overflow:ellipsis;box-shadow:0 1px 2px rgba(0,0,0,0.06);pointer-events:none;">${quadrantCode} · ${areaLabel}</div>`
+            : `<div style="font-size:9px;font-weight:600;color:#64748b;background:rgba(255,255,255,0.85);padding:1px 4px;border-radius:4px;border:1px solid #cbd5e1;transform:translate(-50%,-50%);white-space:nowrap;box-shadow:0 1px 2px rgba(0,0,0,0.05);pointer-events:none;">${quadrantCode}</div>`;
+
           const labelMarker = L.marker([centerLat, centerLng], {
             icon: L.divIcon({
               className: "quadrant-label",
-              html: `<div style="font-size:10px;font-weight:700;color:${isFocused ? "#ea580c" : strokeColor};background:${isFocused ? "#fff7ed" : "#ffffffdd"};padding:2px 6px;border-radius:999px;border:${isFocused ? "1.5px solid #f97316" : `1px solid ${strokeColor}`};white-space:nowrap;box-shadow:0 1px 3px rgba(0,0,0,0.15);">${quadrantCode} · ${areaLabel}</div>`,
+              html: initialHtml,
               iconSize: [0, 0],
             }),
             interactive: false,
           }).addTo(gridLayerRef.current);
-          labelMarkersRef.current.push(labelMarker);
+
+          labelMarkersRef.current.push({
+            marker: labelMarker,
+            isFocused,
+            isActive,
+            quadrantCode,
+            areaLabel,
+          });
         }
       }
     }
 
     // Refresh quadrant label zoom visibility
-    const currentZoom = map.getZoom();
-    const showLabels = currentZoom >= 14;
-    labelMarkersRef.current.forEach((marker) => {
-      const el = marker.getElement();
-      if (el) el.style.opacity = showLabels ? "1" : "0";
-    });
+    updateLabelVisibility();
 
     // Update Cart Markers
     cartMarkersLayerRef.current.clearLayers();
