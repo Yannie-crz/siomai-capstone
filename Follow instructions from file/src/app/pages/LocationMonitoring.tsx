@@ -242,6 +242,16 @@ const MultiCartMap = ({
     };
     window.addEventListener("closeMapPopups", handleClosePopups);
 
+    // Dismiss open popups and tooltips immediately when user drags/pans the map with mouse
+    map.on("dragstart", () => {
+      map.closePopup();
+      map.eachLayer((layer: any) => {
+        if (typeof layer.closeTooltip === "function") {
+          layer.closeTooltip();
+        }
+      });
+    });
+
     const resizeTimer = setTimeout(() => {
       if (mapInstanceRef.current === map) {
         map.invalidateSize();
@@ -324,15 +334,17 @@ const MultiCartMap = ({
               fillOpacity: isFocused ? 0.15 : 0,
             }
           )
-            .bindTooltip(
-              `<div style="font-size:11px;font-family:sans-serif;line-height:1.4;">
-                <strong>${gridCode}</strong> (${areaLabel})<br/>
-                <span style="color:#64748b;">Grid Cell:</span> Row ${row}, Col ${col}<br/>
-                <span style="color:#64748b;">Grid Dimension:</span> 0.01° × 0.01° (~1.1 km × 1.1 km)<br/>
-                <span style="color:#64748b;">Lat:</span> ${bounds.minLat.toFixed(2)}° to ${bounds.maxLat.toFixed(2)}° N<br/>
-                <span style="color:#64748b;">Lng:</span> ${bounds.minLng.toFixed(2)}° to ${bounds.maxLng.toFixed(2)}° E
+            .bindPopup(
+              `<div style="font-size:12px;font-family:sans-serif;line-height:1.5;min-width:180px;padding:2px;">
+                <div style="font-weight:700;color:#0f172a;font-size:12px;border-bottom:1px solid #e2e8f0;padding-bottom:3px;margin-bottom:5px;">
+                  ${gridCode} <span style="font-weight:500;color:#ea580c;font-size:11px;">(${areaLabel})</span>
+                </div>
+                <div style="color:#475569;margin-bottom:2px;"><strong style="color:#1e293b;">Grid Cell:</strong> Row ${row}, Col ${col}</div>
+                <div style="color:#475569;margin-bottom:2px;"><strong style="color:#1e293b;">Grid Dimension:</strong> 0.01° × 0.01° (~1.1 km × 1.1 km)</div>
+                <div style="color:#475569;margin-bottom:2px;"><strong style="color:#1e293b;">Lat:</strong> ${bounds.minLat.toFixed(2)}° to ${bounds.maxLat.toFixed(2)}° N</div>
+                <div style="color:#475569;"><strong style="color:#1e293b;">Lng:</strong> ${bounds.minLng.toFixed(2)}° to ${bounds.maxLng.toFixed(2)}° E</div>
               </div>`,
-              { sticky: true }
+              { maxWidth: 260, autoPan: false }
             )
             .addTo(gridLayerRef.current);
         }
