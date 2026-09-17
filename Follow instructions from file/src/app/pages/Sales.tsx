@@ -1041,7 +1041,10 @@ export function Sales() {
                   </th>
                 )}
                 {["Date", "Product", "Quantity", "Unit Price", "Total Amount", ...(isAdmin ? ["Actions"] : [])].map((h) => (
-                  <th key={h} className="text-left px-4 py-3 text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wide whitespace-nowrap">
+                  <th
+                    key={h}
+                    className={`${h === "Actions" ? "text-center w-28" : "text-left"} px-4 py-3 text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wide whitespace-nowrap`}
+                  >
                     {h}
                   </th>
                 ))}
@@ -1093,13 +1096,13 @@ export function Sales() {
                           ₱{groupTotal.toLocaleString()}
                         </td>
                         {isAdmin && (
-                          <td className="px-4 py-2">
+                          <td className="px-4 py-2 text-center whitespace-nowrap w-28">
                             <button
                               onClick={() => handleDeleteGroup(group)}
-                              className={`inline-flex items-center gap-1 px-2 py-1 text-xs font-medium rounded-lg border ${isDark ? 'border-slate-600 text-red-400 hover:bg-slate-700' : 'border-red-200 text-red-600 hover:bg-red-50'}`}
+                              className={`h-7 w-[88px] inline-flex items-center justify-center gap-1.5 text-xs font-medium rounded-lg border transition-colors ${isDark ? 'border-slate-600 text-red-400 hover:bg-slate-700' : 'border-red-200 text-red-600 hover:bg-red-50'}`}
                             >
-                              <Trash2 className="w-3 h-3" />
-                              {group.length > 1 ? 'Delete All' : 'Delete'}
+                              <Trash2 className="w-3.5 h-3.5 flex-shrink-0" />
+                              <span>{group.length > 1 ? 'Delete All' : 'Delete'}</span>
                             </button>
                           </td>
                         )}
@@ -1108,7 +1111,7 @@ export function Sales() {
                       {group.map((t) => (
                         <tr key={t.id} className={`hover:bg-gray-50 dark:hover:bg-slate-800/60 dark:bg-slate-950 transition-colors border-b border-gray-50 dark:border-slate-800/50`}>
                           {isAdmin && (
-                            <td className="px-4 py-2.5">
+                            <td className="px-4 py-2">
                               <input
                                 type="checkbox"
                                 checked={selectedTxnIds.has(t.id)}
@@ -1116,24 +1119,24 @@ export function Sales() {
                               />
                             </td>
                           )}
-                          <td className="px-4 py-2.5" />
-                          <td className="px-4 py-2.5">
+                          <td className="px-4 py-2" />
+                          <td className="px-4 py-2">
                             <div className="flex items-center gap-2 pl-3">
                               <ShoppingCart className="w-3.5 h-3.5 text-orange-400 flex-shrink-0" />
                               <span className="text-sm text-gray-700 dark:text-gray-200">{t.product}</span>
                             </div>
                           </td>
-                          <td className="px-4 py-2.5 text-sm text-gray-500 dark:text-gray-400">{t.quantity} pcs</td>
-                          <td className="px-4 py-2.5 text-sm text-gray-500 dark:text-gray-400">₱{t.unitPrice}</td>
-                          <td className="px-4 py-2.5 text-sm text-gray-600 dark:text-gray-300">₱{t.total}</td>
+                          <td className="px-4 py-2 text-sm text-gray-500 dark:text-gray-400">{t.quantity} pcs</td>
+                          <td className="px-4 py-2 text-sm text-gray-500 dark:text-gray-400">₱{t.unitPrice}</td>
+                          <td className="px-4 py-2 text-sm text-gray-600 dark:text-gray-300">₱{t.total}</td>
                           {isAdmin && (
-                            <td className="px-4 py-2.5">
+                            <td className="px-4 py-2 text-center whitespace-nowrap w-28">
                               <button
                                 onClick={() => handleDeleteTransaction(t.id)}
-                                className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-medium rounded-lg border ${isDark ? 'border-slate-700 text-red-400 hover:bg-slate-700' : 'border-red-200 text-red-600 hover:bg-red-50'}`}
+                                className={`h-7 w-[88px] inline-flex items-center justify-center gap-1.5 text-xs font-medium rounded-lg border transition-colors ${isDark ? 'border-slate-700 text-red-400 hover:bg-slate-700' : 'border-red-200 text-red-600 hover:bg-red-50'}`}
                               >
-                                <Trash2 className="w-3.5 h-3.5" />
-                                Delete
+                                <Trash2 className="w-3.5 h-3.5 flex-shrink-0" />
+                                <span>Delete</span>
                               </button>
                             </td>
                           )}
