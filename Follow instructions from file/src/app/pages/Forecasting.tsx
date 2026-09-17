@@ -606,7 +606,7 @@ export function Forecasting() {
       {/* Charts */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
         {/* Historical vs Predicted */}
-        <div className="bg-white dark:bg-slate-900 rounded-2xl p-5 shadow-sm dark:shadow-slate-950 border border-gray-100 dark:border-slate-800">
+        <div className="bg-white dark:bg-slate-900 rounded-xl p-5 border border-gray-200 dark:border-slate-800">
           <div className="flex items-center gap-2 mb-1">
             <TrendingUp className="w-4 h-4 text-orange-500" />
             <h3 className="font-semibold text-gray-800 dark:text-white">Historical vs Predicted Revenue</h3>
@@ -632,7 +632,7 @@ export function Forecasting() {
         </div>
 
         {/* Weekly Forecast Bar */}
-        <div className="bg-white dark:bg-slate-900 rounded-2xl p-5 shadow-sm dark:shadow-slate-950 border border-gray-100 dark:border-slate-800">
+        <div className="bg-white dark:bg-slate-900 rounded-xl p-5 border border-gray-200 dark:border-slate-800">
           <div className="flex items-center gap-2 mb-1">
             <Zap className="w-4 h-4 text-blue-500" />
             <h3 className="font-semibold text-gray-800 dark:text-white">Next 7-Day Revenue Forecast</h3>
@@ -656,7 +656,7 @@ export function Forecasting() {
       </div>
 
       {/* Known Forecasting Algorithms */}
-      <div className="bg-white dark:bg-slate-900 rounded-2xl p-5 shadow-sm dark:shadow-slate-950 border border-gray-100 dark:border-slate-800">
+      <div className="bg-white dark:bg-slate-900 rounded-xl p-5 border border-gray-200 dark:border-slate-800">
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-4">
           <div>
             <div className="flex items-center gap-2">
@@ -710,7 +710,7 @@ export function Forecasting() {
       </div>
 
       {/* How Forecasting Algorithms Work (Interactive Guide) */}
-      <div className="bg-white dark:bg-slate-900 rounded-2xl p-5 shadow-sm dark:shadow-slate-950 border border-gray-100 dark:border-slate-800">
+      <div className="bg-white dark:bg-slate-900 rounded-xl p-5 border border-gray-200 dark:border-slate-800">
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
           <div className="flex items-center gap-2.5">
             <div className="p-2 rounded-xl bg-blue-50 dark:bg-blue-950/50 text-blue-600 dark:text-blue-400">
@@ -848,7 +848,7 @@ export function Forecasting() {
 
       {/* Revenue by Area */}
       {quadrantRevenue.length > 0 && (
-        <div className="bg-white dark:bg-slate-900 rounded-2xl p-6 shadow-sm dark:shadow-slate-950 border border-gray-100 dark:border-slate-800">
+        <div className="bg-white dark:bg-slate-900 rounded-xl p-5 border border-gray-200 dark:border-slate-800">
           {/* Section Header */}
           <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 pb-4 mb-5 border-b border-gray-100 dark:border-slate-800">
             <div>
@@ -1012,7 +1012,7 @@ export function Forecasting() {
       )}
 
       {/* Restock Suggestions */}
-      <div className="bg-white dark:bg-slate-900 rounded-2xl p-5 shadow-sm dark:shadow-slate-950 border border-gray-100 dark:border-slate-800">
+      <div className="bg-white dark:bg-slate-900 rounded-xl p-5 border border-gray-200 dark:border-slate-800">
         <div className="flex items-center gap-2 mb-1">
           <Package className="w-4 h-4 text-orange-500" />
           <h3 className="font-semibold text-gray-800 dark:text-white">Recommended Restock Quantities</h3>
@@ -1030,7 +1030,7 @@ export function Forecasting() {
             {restockSuggestions.map((s) => {
               const urgent = s.daysLeft < 1.5;
               return (
-                <div key={s.item} className={`rounded-2xl p-4 border ${urgent ? "border-red-200 dark:border-red-900 bg-red-50 dark:bg-red-950" : "border-gray-100 dark:border-slate-800 bg-gray-50 dark:bg-slate-950"}`}>
+                <div key={s.item} className={`rounded-xl p-4 border ${urgent ? "border-rose-200 dark:border-rose-900/60 bg-rose-50/70 dark:bg-rose-950/30" : "border-gray-200 dark:border-slate-800 bg-gray-50/50 dark:bg-slate-950/40"}`}>
                   <div className="flex items-center gap-2 mb-2">
                     {urgent && <AlertTriangle className="w-4 h-4 text-red-500 flex-shrink-0" />}
                     <p className="font-medium text-gray-800 dark:text-white text-sm truncate">{s.item}</p>
@@ -1069,7 +1069,7 @@ export function Forecasting() {
         )}
       </div>
 
-      <div className="bg-white dark:bg-slate-900 rounded-2xl p-5 shadow-sm dark:shadow-slate-950 border border-gray-100 dark:border-slate-800">
+      <div className="bg-white dark:bg-slate-900 rounded-xl p-5 border border-gray-200 dark:border-slate-800">
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
           <div>
             <h3 className="font-semibold text-gray-800 dark:text-white">Forecasting Formula Reference</h3>
@@ -1107,30 +1107,32 @@ export function Forecasting() {
         )}
       </div>
 
-      <div className="bg-gradient-to-r from-orange-500 to-red-500 rounded-2xl p-5 text-white">
+      <div className="bg-white dark:bg-slate-900 rounded-xl p-5 border border-gray-200 dark:border-slate-800">
         <div className="flex items-center gap-2 mb-2">
-          <Brain className="w-5 h-5 text-orange-200" />
-          <h3 className="font-semibold">Predictive Trend Insight</h3>
+          <div className="w-8 h-8 rounded-lg bg-orange-50 dark:bg-orange-950/50 border border-orange-200 dark:border-orange-800/60 flex items-center justify-center text-orange-600 dark:text-orange-400">
+            <Brain className="w-4 h-4" />
+          </div>
+          <h3 className="font-semibold text-gray-900 dark:text-white text-sm sm:text-base">Predictive Trend Insight</h3>
         </div>
-        <p className="text-sm text-orange-100 leading-relaxed">
-          Based on <strong className="text-white">{cleanSales.length} total transactions</strong> analyzed,
-          your cart performs best on <strong className="text-white">{bestDay.day}</strong> with an average revenue of{" "}
-          <strong className="text-white">₱{bestDay.avg.toLocaleString()}</strong>. 
+        <p className="text-xs sm:text-sm text-gray-600 dark:text-gray-300 leading-relaxed">
+          Based on <strong className="text-gray-900 dark:text-white font-semibold">{cleanSales.length} total transactions</strong> analyzed,
+          your cart performs best on <strong className="text-gray-900 dark:text-white font-semibold">{bestDay.day}</strong> with an average revenue of{" "}
+          <strong className="text-gray-900 dark:text-white font-semibold">₱{bestDay.avg.toLocaleString()}</strong>. 
           {topRevenueQuadrantLabel && (
             <>
-              Customers respond best around <strong className="text-white">{topRevenueQuadrantLabel}</strong>.
+              {" "}Customers respond best around <strong className="text-gray-900 dark:text-white font-semibold">{topRevenueQuadrantLabel}</strong>.
             </>
           )}
           {restockSuggestions.length > 0 && (
             <>
-              Consider increasing stocks for <strong className="text-white">{restockSuggestions[0].item}</strong> and 
-              <strong className="text-white"> {restockSuggestions.length > 1 ? restockSuggestions.slice(1).map(s => s.item).join(', ') : 'other items'}</strong> by at least{" "}
-              <strong className="text-white">30%</strong> before peak days to avoid stockouts.
+              {" "}Consider increasing stocks for <strong className="text-gray-900 dark:text-white font-semibold">{restockSuggestions[0].item}</strong> and 
+              <strong className="text-gray-900 dark:text-white font-semibold"> {restockSuggestions.length > 1 ? restockSuggestions.slice(1).map(s => s.item).join(', ') : 'other items'}</strong> by at least{" "}
+              <strong className="text-orange-600 dark:text-orange-400 font-bold">30%</strong> before peak days to avoid stockouts.
             </>
           )}
           {weeklyProjection > 0 && (
             <>
-              {" "}Your weekly projection shows <strong className="text-white">₱{weeklyProjection.toLocaleString()}</strong> in expected revenue.
+              {" "}Your weekly projection shows <strong className="text-emerald-600 dark:text-emerald-400 font-bold">₱{weeklyProjection.toLocaleString()}</strong> in expected revenue.
             </>
           )}
         </p>

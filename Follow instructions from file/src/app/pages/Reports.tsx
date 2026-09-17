@@ -1203,13 +1203,13 @@ export function Reports() {
       </div>
 
       {/* Report Type Tabs */}
-      <div className="bg-white dark:bg-slate-900 rounded-2xl p-1.5 shadow-sm dark:shadow-slate-950 border border-gray-100 dark:border-slate-800 flex gap-1 w-fit">
+      <div className="bg-white dark:bg-slate-900 rounded-lg p-0.5 border border-gray-200 dark:border-slate-800 flex gap-1 w-fit">
         {(["daily", "weekly", "monthly"] as ReportType[]).map((type) => (
           <button
             key={type}
             onClick={() => setReportType(type)}
-            className={`flex items-center gap-2 px-5 py-2 rounded-xl text-sm font-medium capitalize transition-all ${
-              reportType === type ? "bg-orange-500 text-white shadow-sm dark:shadow-slate-950" : "text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:text-gray-300"
+            className={`flex items-center gap-1.5 px-4 py-1.5 rounded-md text-xs font-semibold capitalize transition-colors ${
+              reportType === type ? "bg-orange-600 text-white" : "text-gray-500 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white"
             }`}
           >
             <Calendar className="w-3.5 h-3.5" />
@@ -1234,7 +1234,7 @@ export function Reports() {
             badgeClass: marginMeta.badgeClass,
           },
         ].map((c: any) => (
-          <div key={c.label} className="bg-white dark:bg-slate-900 rounded-2xl p-4 sm:p-5 border border-gray-100 dark:border-slate-800 shadow-sm dark:shadow-slate-950 flex flex-col justify-between">
+          <div key={c.label} className="bg-white dark:bg-slate-900 rounded-xl p-4 sm:p-5 border border-gray-200 dark:border-slate-800 flex flex-col justify-between">
             <div className="flex items-center justify-between mb-2.5 min-h-[36px]">
               <div className={`w-9 h-9 rounded-xl flex items-center justify-center ${c.badgeBg}`}>
                 <c.icon className="w-4 h-4" />
@@ -1363,7 +1363,7 @@ export function Reports() {
 
       {showReportCharts ? (
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
-          <div className="bg-white dark:bg-slate-900 rounded-2xl p-5 shadow-sm dark:shadow-slate-950 border border-gray-100 dark:border-slate-800">
+          <div className="bg-white dark:bg-slate-900 rounded-xl p-5 border border-gray-200 dark:border-slate-800">
             <h3 className="font-semibold text-gray-800 dark:text-white mb-1 capitalize">{reportType} Sales vs Expenses</h3>
             <p className="text-xs text-gray-400 dark:text-gray-500 mb-4">Revenue and cost comparison</p>
             <ResponsiveContainer width="100%" height={220}>
@@ -1382,7 +1382,7 @@ export function Reports() {
             </ResponsiveContainer>
           </div>
 
-          <div className="bg-white dark:bg-slate-900 rounded-2xl p-5 shadow-sm dark:shadow-slate-950 border border-gray-100 dark:border-slate-800">
+          <div className="bg-white dark:bg-slate-900 rounded-xl p-5 border border-gray-200 dark:border-slate-800">
             <h3 className="font-semibold text-gray-800 dark:text-white mb-1">Profit Trend</h3>
             <p className="text-xs text-gray-400 dark:text-gray-500 mb-4">Net profit over time</p>
             <ResponsiveContainer width="100%" height={220}>
@@ -1416,7 +1416,7 @@ export function Reports() {
       )}
 
       {/* Product Sales & Performance Breakdown Table (TC-0045, TC-0050) */}
-      <div className="bg-white dark:bg-slate-900 rounded-2xl shadow-sm dark:shadow-slate-950 border border-gray-100 dark:border-slate-800 overflow-hidden">
+      <div className="bg-white dark:bg-slate-900 rounded-xl border border-gray-200 dark:border-slate-800 overflow-hidden">
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 p-4 border-b border-gray-100 dark:border-slate-800">
           <div className="flex items-center gap-2">
             <Package className="w-5 h-5 text-orange-500" />
@@ -1515,7 +1515,7 @@ export function Reports() {
       </div>
 
       {/* Top-Performing Food Cart Vendor Leaderboard (TC-0087) */}
-      <div className="bg-white dark:bg-slate-900 rounded-2xl shadow-sm dark:shadow-slate-950 border border-gray-100 dark:border-slate-800 overflow-hidden">
+      <div className="bg-white dark:bg-slate-900 rounded-xl border border-gray-200 dark:border-slate-800 overflow-hidden">
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 p-4 border-b border-gray-100 dark:border-slate-800">
           <div className="flex items-center gap-2">
             <Trophy className="w-5 h-5 text-amber-500" />
@@ -1640,7 +1640,7 @@ export function Reports() {
       </div>
 
       {/* Revenue by Area & Spatial Grid Section */}
-      <div className="bg-white dark:bg-slate-900 rounded-2xl shadow-sm dark:shadow-slate-950 border border-gray-100 dark:border-slate-800 overflow-hidden">
+      <div className="bg-white dark:bg-slate-900 rounded-xl border border-gray-200 dark:border-slate-800 overflow-hidden">
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 p-4 border-b border-gray-100 dark:border-slate-800">
           <div className="flex items-center gap-2">
             <Compass className="w-5 h-5 text-blue-500" />
@@ -1740,7 +1740,7 @@ export function Reports() {
       </div>
 
       {/* Consumables Report */}
-      <div className="bg-white dark:bg-slate-900 rounded-2xl shadow-sm dark:shadow-slate-950 border border-gray-100 dark:border-slate-800 overflow-hidden">
+      <div className="bg-white dark:bg-slate-900 rounded-xl border border-gray-200 dark:border-slate-800 overflow-hidden">
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 p-4 border-b border-gray-100 dark:border-slate-800">
           <div>
             <h3 className="font-semibold text-gray-800 dark:text-white text-sm">Consumables Report (Returned Dispatches)</h3>
@@ -1958,7 +1958,7 @@ export function Reports() {
       </div>
 
       {/* Detailed Table — this div is referenced for print */}
-      <div ref={printRef} className="bg-white dark:bg-slate-900 rounded-2xl shadow-sm dark:shadow-slate-950 border border-gray-100 dark:border-slate-800 overflow-hidden">
+      <div ref={printRef} className="bg-white dark:bg-slate-900 rounded-xl border border-gray-200 dark:border-slate-800 overflow-hidden">
         {/* Print header (visible on screen inside table section) */}
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 p-4 border-b border-gray-100 dark:border-slate-800">
           <div className="flex items-center gap-3">

@@ -22,14 +22,14 @@ const StatCard = ({
 }) => (
   <div
     onClick={onClick}
-    className={`bg-white dark:bg-slate-900 rounded-2xl p-4 sm:p-5 shadow-sm dark:shadow-slate-950 border border-gray-100 dark:border-slate-800 flex flex-col justify-between h-full min-h-[148px] ${onClick ? "cursor-pointer hover:shadow-md dark:hover:shadow-lg transition-shadow" : ""}`}
+    className={`bg-white dark:bg-slate-900 rounded-xl p-4 sm:p-5 border border-gray-200 dark:border-slate-800 flex flex-col justify-between h-full min-h-[148px] ${onClick ? "cursor-pointer hover:border-gray-300 dark:hover:border-slate-700 transition-colors" : ""}`}
   >
     <div className="flex items-center justify-between mb-2.5 min-h-[36px]">
-      <div className={`w-9 h-9 sm:w-10 sm:h-10 rounded-xl flex items-center justify-center ${color} flex-shrink-0 shadow-xs`}>
+      <div className={`w-9 h-9 sm:w-10 sm:h-10 rounded-lg flex items-center justify-center ${color} flex-shrink-0`}>
         <Icon className="w-4 h-4 sm:w-5 sm:h-5 text-white" />
       </div>
       {trend ? (
-        <span className={`inline-flex items-center gap-1 text-xs font-semibold px-2.5 py-1 rounded-full whitespace-nowrap ${trend.up ? isDark ? "bg-emerald-950/60 text-emerald-400 border border-emerald-800/60" : "bg-emerald-50 text-emerald-700 border border-emerald-200" : isDark ? "bg-rose-950/60 text-rose-400 border border-rose-800/60" : "bg-rose-50 text-rose-700 border border-rose-200"}`}>
+        <span className={`inline-flex items-center gap-1 text-[11px] font-semibold px-2 py-0.5 rounded border whitespace-nowrap ${trend.up ? isDark ? "bg-emerald-950/60 text-emerald-400 border-emerald-800/60" : "bg-emerald-50 text-emerald-700 border-emerald-200" : isDark ? "bg-rose-950/60 text-rose-400 border-rose-800/60" : "bg-rose-50 text-rose-700 border-rose-200"}`}>
           {trend.up ? <ArrowUp className="w-3 h-3 flex-shrink-0" /> : <ArrowDown className="w-3 h-3 flex-shrink-0" />}
           {trend.value}
         </span>
@@ -38,23 +38,23 @@ const StatCard = ({
       )}
     </div>
     <div>
-      <p className="text-xl sm:text-2xl font-bold text-gray-800 dark:text-white mt-1 leading-tight tracking-tight">{value}</p>
-      <p className="text-sm font-semibold text-gray-600 dark:text-gray-400 mt-0.5">{title}</p>
+      <p className="text-xl sm:text-2xl font-bold text-gray-900 dark:text-white mt-1 leading-tight tracking-tight">{value}</p>
+      <p className="text-sm font-semibold text-gray-700 dark:text-gray-300 mt-0.5">{title}</p>
       <p className="text-xs text-gray-400 dark:text-gray-500 mt-0.5">{subtitle}</p>
     </div>
   </div>
 );
 
 const SkeletonCard = () => (
-  <div className="bg-white dark:bg-slate-900 rounded-2xl p-4 sm:p-5 shadow-sm border border-gray-100 dark:border-slate-800 animate-pulse h-full min-h-[148px] flex flex-col justify-between">
+  <div className="bg-white dark:bg-slate-900 rounded-xl p-4 sm:p-5 border border-gray-200 dark:border-slate-800 animate-pulse h-full min-h-[148px] flex flex-col justify-between">
     <div className="flex items-center justify-between mb-2.5 min-h-[36px]">
-      <div className="w-10 h-10 rounded-xl bg-gray-200 dark:bg-slate-700" />
-      <div className="w-14 h-5 rounded-full bg-gray-200 dark:bg-slate-700" />
+      <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-lg bg-gray-200 dark:bg-slate-800" />
+      <div className="w-14 h-5 rounded bg-gray-200 dark:bg-slate-800" />
     </div>
     <div>
-      <div className="h-7 w-24 bg-gray-200 dark:bg-slate-700 rounded-lg mt-1" />
-      <div className="h-4 w-28 bg-gray-100 dark:bg-slate-800 rounded mt-2" />
-      <div className="h-3 w-20 bg-gray-100 dark:bg-slate-800 rounded mt-1.5" />
+      <div className="h-7 w-24 bg-gray-200 dark:bg-slate-800 rounded mt-1" />
+      <div className="h-4 w-28 bg-gray-100 dark:bg-slate-800/60 rounded mt-2" />
+      <div className="h-3 w-20 bg-gray-100 dark:bg-slate-800/60 rounded mt-1.5" />
     </div>
   </div>
 );
@@ -324,13 +324,13 @@ export function Dashboard() {
           {isAdmin && (
             <>
               {/* Date Range Filter Switching (TC-0071) */}
-              <div className={`flex items-center p-1 rounded-xl text-xs font-medium ${isDark ? 'bg-slate-800' : 'bg-gray-100'}`}>
+              <div className="flex items-center p-0.5 rounded-lg border border-gray-200 dark:border-slate-800 bg-gray-100 dark:bg-slate-800/80 text-xs font-medium">
                 <button
                   type="button"
                   onClick={() => setDateRange("today")}
-                  className={`px-3 py-1.5 rounded-lg transition-all ${
+                  className={`px-3 py-1.5 rounded-md transition-colors ${
                     dateRange === "today"
-                      ? isDark ? "bg-slate-900 text-orange-400 font-semibold shadow-sm" : "bg-white text-orange-600 font-semibold shadow-sm"
+                      ? isDark ? "bg-slate-900 text-orange-400 font-semibold" : "bg-white text-orange-600 font-semibold"
                       : isDark ? "text-gray-400 hover:text-gray-200" : "text-gray-500 hover:text-gray-800"
                   }`}
                 >
@@ -339,9 +339,9 @@ export function Dashboard() {
                 <button
                   type="button"
                   onClick={() => setDateRange("7days")}
-                  className={`px-3 py-1.5 rounded-lg transition-all ${
+                  className={`px-3 py-1.5 rounded-md transition-colors ${
                     dateRange === "7days"
-                      ? isDark ? "bg-slate-900 text-orange-400 font-semibold shadow-sm" : "bg-white text-orange-600 font-semibold shadow-sm"
+                      ? isDark ? "bg-slate-900 text-orange-400 font-semibold" : "bg-white text-orange-600 font-semibold"
                       : isDark ? "text-gray-400 hover:text-gray-200" : "text-gray-500 hover:text-gray-800"
                   }`}
                 >
@@ -350,9 +350,9 @@ export function Dashboard() {
                 <button
                   type="button"
                   onClick={() => setDateRange("30days")}
-                  className={`px-3 py-1.5 rounded-lg transition-all ${
+                  className={`px-3 py-1.5 rounded-md transition-colors ${
                     dateRange === "30days"
-                      ? isDark ? "bg-slate-900 text-orange-400 font-semibold shadow-sm" : "bg-white text-orange-600 font-semibold shadow-sm"
+                      ? isDark ? "bg-slate-900 text-orange-400 font-semibold" : "bg-white text-orange-600 font-semibold"
                       : isDark ? "text-gray-400 hover:text-gray-200" : "text-gray-500 hover:text-gray-800"
                   }`}
                 >
@@ -360,14 +360,14 @@ export function Dashboard() {
                 </button>
               </div>
 
-              <div className={`flex items-center gap-2 px-3 py-1.5 ${isDark ? 'bg-slate-800 border-slate-700' : 'bg-green-50 border-green-100'} border rounded-xl`}>
-                <div className="w-2 h-2 bg-green-500 rounded-full animate-pulse" />
-                <span className={`text-xs font-medium ${isDark ? 'text-green-400' : 'text-green-700'}`}>Live Data Active</span>
+              <div className={`flex items-center gap-2 px-3 py-1.5 ${isDark ? 'bg-slate-800 border-slate-700' : 'bg-emerald-50 border-emerald-200'} border rounded-lg`}>
+                <div className="w-1.5 h-1.5 bg-emerald-500 rounded-full animate-pulse" />
+                <span className={`text-xs font-medium ${isDark ? 'text-emerald-400' : 'text-emerald-700'}`}>Live Data Active</span>
               </div>
             </>
           )}
           {isVendor && (
-            <div className={`flex items-center gap-2 px-3 py-1.5 ${isDark ? 'bg-slate-800 border-slate-700' : 'bg-blue-50 border-blue-100'} border rounded-xl`}>
+            <div className={`flex items-center gap-2 px-3 py-1.5 ${isDark ? 'bg-slate-800 border-slate-700' : 'bg-blue-50 border-blue-200'} border rounded-lg`}>
               <ShoppingBag className={`w-3.5 h-3.5 ${isDark ? 'text-blue-400' : 'text-blue-500'}`} />
               <span className={`text-xs font-medium ${isDark ? 'text-blue-400' : 'text-blue-700'}`}>Vendor View</span>
             </div>
@@ -378,24 +378,24 @@ export function Dashboard() {
       {isVendor && (
         <>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <div className={`${isDark ? 'bg-slate-800 border-slate-700' : 'bg-blue-50 border-blue-100'} rounded-2xl p-4 sm:p-5 border`}>
-              <div className={`w-9 h-9 sm:w-10 sm:h-10 ${isDark ? 'bg-blue-600' : 'bg-blue-500'} rounded-xl flex items-center justify-center mb-3`}>
+            <div className={`${isDark ? 'bg-slate-900 border-slate-800' : 'bg-white border-gray-200'} rounded-xl p-4 sm:p-5 border`}>
+              <div className={`w-9 h-9 sm:w-10 sm:h-10 ${isDark ? 'bg-blue-600' : 'bg-blue-500'} rounded-lg flex items-center justify-center mb-3`}>
                 <ShoppingBag className="w-4 h-4 sm:w-5 sm:h-5 text-white" />
               </div>
               <p className={`text-xl sm:text-2xl font-bold ${isDark ? 'text-blue-400' : 'text-blue-700'}`}>₱{todaySales.toLocaleString()}</p>
               <p className={`text-sm font-medium ${isDark ? 'text-gray-300' : 'text-gray-600'} mt-0.5`}>Today's Sales</p>
               <p className={`text-xs ${isDark ? 'text-gray-400' : 'text-gray-400'}`}>{todayTransactions.length} transactions recorded</p>
             </div>
-            <div className={`${isDark ? 'bg-slate-800 border-slate-700' : 'bg-orange-50 border-orange-100'} rounded-2xl p-4 sm:p-5 border`}>
-              <div className={`w-9 h-9 sm:w-10 sm:h-10 ${isDark ? 'bg-orange-600' : 'bg-orange-500'} rounded-xl flex items-center justify-center mb-3`}>
+            <div className={`${isDark ? 'bg-slate-900 border-slate-800' : 'bg-white border-gray-200'} rounded-xl p-4 sm:p-5 border`}>
+              <div className={`w-9 h-9 sm:w-10 sm:h-10 ${isDark ? 'bg-orange-600' : 'bg-orange-500'} rounded-lg flex items-center justify-center mb-3`}>
                 <ShoppingCart className="w-4 h-4 sm:w-5 sm:h-5 text-white" />
               </div>
               <p className={`text-xl sm:text-2xl font-bold ${isDark ? 'text-orange-400' : 'text-orange-700'}`}>{todayTransactions.length}</p>
               <p className={`text-sm font-medium ${isDark ? 'text-gray-300' : 'text-gray-600'} mt-0.5`}>Transactions</p>
               <p className={`text-xs ${isDark ? 'text-gray-400' : 'text-gray-400'}`}>Served today</p>
             </div>
-            <div className={`${isDark ? 'bg-slate-800 border-slate-700' : 'bg-purple-50 border-purple-100'} rounded-2xl p-4 sm:p-5 border`}>
-              <div className={`w-9 h-9 sm:w-10 sm:h-10 ${isDark ? 'bg-purple-600' : 'bg-purple-500'} rounded-xl flex items-center justify-center mb-3`}>
+            <div className={`${isDark ? 'bg-slate-900 border-slate-800' : 'bg-white border-gray-200'} rounded-xl p-4 sm:p-5 border`}>
+              <div className={`w-9 h-9 sm:w-10 sm:h-10 ${isDark ? 'bg-purple-600' : 'bg-purple-500'} rounded-lg flex items-center justify-center mb-3`}>
                 <MapPin className="w-4 h-4 sm:w-5 sm:h-5 text-white" />
               </div>
               <p className={`text-sm font-bold truncate ${isDark ? 'text-purple-400' : 'text-purple-700'} mt-1 leading-tight`} title={activeLocation?.location ?? "Not set"}>{activeLocation?.location ?? "Not set"}</p>
@@ -405,7 +405,7 @@ export function Dashboard() {
           </div>
 
           {/* Vendor Recent Transactions */}
-          <div className="bg-white dark:bg-slate-900 rounded-2xl p-5 shadow-sm border border-gray-100 dark:border-slate-800">
+          <div className="bg-white dark:bg-slate-900 rounded-xl p-5 border border-gray-200 dark:border-slate-800">
             <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 mb-4">
               <h3 className="font-semibold text-gray-800 dark:text-white">Today's Transactions</h3>
               <button onClick={() => navigate("/sales")} className="text-xs text-blue-500 hover:text-blue-600 font-medium">
@@ -416,7 +416,7 @@ export function Dashboard() {
               <div className="text-center py-10">
                 <ShoppingCart className="w-10 h-10 text-gray-200 mx-auto mb-2" />
                 <p className="text-sm text-gray-400">No sales recorded yet today</p>
-                <button onClick={() => navigate("/sales")} className="mt-3 px-4 py-2 bg-blue-500 hover:bg-blue-600 text-white rounded-xl text-sm font-medium transition-colors">
+                <button onClick={() => navigate("/sales")} className="mt-3 px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-lg text-sm font-medium transition-colors">
                   + New Transaction
                 </button>
               </div>
@@ -499,8 +499,8 @@ export function Dashboard() {
             </div>
 
             {/* Cart tracker summary instead of local admin GPS */}
-            <div className="w-full lg:w-[340px] bg-white dark:bg-slate-900 rounded-2xl p-5 shadow-sm border border-gray-100 dark:border-slate-800 flex flex-col justify-between">
-              <div className="flex items-center justify-between mb-3 pb-2 border-b border-gray-100 dark:border-slate-800 flex-shrink-0">
+            <div className="w-full lg:w-[340px] bg-white dark:bg-slate-900 rounded-xl p-5 border border-gray-200 dark:border-slate-800 flex flex-col justify-between">
+              <div className="flex items-center justify-between mb-3 pb-2 border-b border-gray-200 dark:border-slate-800 flex-shrink-0">
                 <div className="flex items-center gap-2">
                   <h3 className="text-sm font-bold text-gray-800 dark:text-white">Cart Tracker</h3>
                   <span className="px-2 py-0.5 text-[11px] font-semibold bg-gray-100 dark:bg-slate-800 text-gray-600 dark:text-gray-400 rounded-full">
@@ -581,7 +581,7 @@ export function Dashboard() {
           {/* Charts Row */}
           <div className="grid grid-cols-1 lg:grid-cols-3 gap-5">
             {/* Daily Sales Trend */}
-            <div className="lg:col-span-2 bg-white dark:bg-slate-900 rounded-2xl p-5 shadow-sm border border-gray-100 dark:border-slate-800">
+            <div className="lg:col-span-2 bg-white dark:bg-slate-900 rounded-xl p-5 border border-gray-200 dark:border-slate-800">
               <div className="flex items-center justify-between mb-4">
                 <div>
                   <h3 className="font-semibold text-gray-800 dark:text-white">Daily Sales Trend</h3>
@@ -645,7 +645,7 @@ export function Dashboard() {
             </div>
 
             {/* Product Popularity & Expense Breakdown Pie Chart (TC-0070) */}
-            <div className="bg-white dark:bg-slate-900 rounded-2xl p-5 shadow-sm border border-gray-100 dark:border-slate-800">
+            <div className="bg-white dark:bg-slate-900 rounded-xl p-5 border border-gray-200 dark:border-slate-800">
               <div className="flex flex-wrap items-center justify-between gap-2.5 mb-3">
                 <div className="min-w-0">
                   <h3 className="font-semibold text-gray-800 dark:text-white text-sm sm:text-base">
@@ -752,7 +752,7 @@ export function Dashboard() {
           {/* Bottom Row */}
           <div className="grid grid-cols-1 lg:grid-cols-3 gap-5">
             {/* Best-selling Products */}
-            <div className="lg:col-span-2 bg-white dark:bg-slate-900 rounded-2xl p-5 shadow-sm border border-gray-100 dark:border-slate-800">
+            <div className="lg:col-span-2 bg-white dark:bg-slate-900 rounded-xl p-5 border border-gray-200 dark:border-slate-800">
               <div className="flex items-center justify-between mb-4">
                 <div>
                   <h3 className="font-semibold text-gray-800 dark:text-white">Best-Selling Products</h3>
@@ -803,7 +803,7 @@ export function Dashboard() {
             </div>
 
             {/* Activity Feed */}
-            <div className="bg-white dark:bg-slate-900 rounded-2xl p-5 shadow-sm border border-gray-100 dark:border-slate-800">
+            <div className="bg-white dark:bg-slate-900 rounded-xl p-5 border border-gray-200 dark:border-slate-800">
               <div className="flex items-center justify-between mb-4">
                 <div>
                   <h3 className="font-semibold text-gray-800 dark:text-white">Recent Activity</h3>
@@ -874,7 +874,7 @@ export function Dashboard() {
 
           {/* Low Stock Alert */}
           {lowStockItems.length > 0 && (
-            <div className={`${isDark ? 'bg-red-950 border-red-900' : 'bg-red-50 border-red-100'} border rounded-2xl p-4`}>
+            <div className={`${isDark ? 'bg-rose-950/40 border-rose-900/60' : 'bg-rose-50/70 border-rose-200'} border rounded-xl p-4`}>
               <div className="flex items-center justify-between mb-3">
                 <div className="flex items-center gap-2">
                   <AlertTriangle className={`w-4 h-4 ${isDark ? 'text-red-400' : 'text-red-500'}`} />
@@ -910,7 +910,7 @@ export function Dashboard() {
             </div>
           )}
 
-          <div className="bg-white dark:bg-slate-900 rounded-2xl p-5 shadow-sm border border-gray-100 dark:border-slate-800">
+          <div className="bg-white dark:bg-slate-900 rounded-xl p-5 border border-gray-200 dark:border-slate-800">
             <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
               <div>
                 <h3 className="font-semibold text-gray-800 dark:text-white">Analytics Calculation Reference</h3>
