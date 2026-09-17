@@ -79,6 +79,7 @@ const EMPTY_CONSUMABLES_REPORT: ConsumablesReportData = {
 
 export function Reports() {
   const [reportType, setReportType] = useState<ReportType>("daily");
+  const printRef = useRef<HTMLDivElement>(null);
   const { sales, expenses, isAdmin, carts, locationHistory, inventory, currentUser } = useApp();
   const ownerDisplayName = currentUser?.name || "Business Owner";
   const directVendorFallback = currentUser?.name || "Direct Store Sales";
