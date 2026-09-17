@@ -4,6 +4,19 @@ All modifications, document builds, and system updates are tracked chronological
 
 ---
 
+### [2026-09-17 09:02:00] [UI/UX] Standardized Dashboard KPI card heights and Cart Tracker layout
+Aligned all top-section components on the Admin Dashboard for visual uniformity:
+- Enforced uniform height (`h-full min-h-[148px] flex flex-col justify-between`) and top-row baseline (`min-h-[36px]`) across all 4 KPI StatCards, ensuring amounts, titles, and subtitles sit at identical pixel baselines.
+- Matched the height of the 2x2 KPI grid with Cart Tracker using `items-stretch`, eliminating the hanging card gap on desktop.
+- Standardized vendor online/offline status pills to a uniform `w-[72px]` centered width.
+- Replaced adjacent raw text links with styled, discrete micro-buttons (`Route` and `Txns`).
+- Resolved redundant location subtitles (e.g. "Offline" next to "Offline" badge) with clean fallback status.
+
+**Files Touched:**
+- `Follow instructions from file/src/app/pages/Dashboard.tsx` (Staged: M)
+
+---
+
 ### [2026-09-17 08:55:00] [UI/UX] Standardized inventory freshness and expiration badges into uniform fixed-width pills
 Resolved text wrapping and irregular pill distortions in the Inventory management table:
 - Enforced single-line `whitespace-nowrap` and fixed uniform dimensions (`w-[108px]`) on both `FreshnessBadge` and `ExpiryBadge` pills.
