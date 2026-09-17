@@ -8,7 +8,7 @@ import { Link } from "react-router";
 import { toast } from "sonner";
 import jsPDF from "jspdf";
 import autoTable from "jspdf-autotable";
-import { getQuadrantKey, getQuadrantLabel } from "../utils/quadrant";
+import { getQuadrantKey, getQuadrantLabel, formatQuadrantCode } from "../utils/quadrant";
 import { useApp } from "../context/AppContext";
 import { AccessDenied } from "../components/AccessDenied";
 
@@ -1639,17 +1639,17 @@ export function Reports() {
         )}
       </div>
 
-      {/* Revenue by Area & Spatial Quadrant Section */}
+      {/* Revenue by Area & Spatial Grid Section */}
       <div className="bg-white dark:bg-slate-900 rounded-2xl shadow-sm dark:shadow-slate-950 border border-gray-100 dark:border-slate-800 overflow-hidden">
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 p-4 border-b border-gray-100 dark:border-slate-800">
           <div className="flex items-center gap-2">
             <Compass className="w-5 h-5 text-blue-500" />
             <div>
               <h3 className="font-semibold text-gray-800 dark:text-white text-sm">
-                Sales Revenue by Geographic Area & Spatial Quadrant
+                Sales Revenue by Geographic Area & Spatial Grid
               </h3>
               <p className="text-xs text-gray-400 dark:text-gray-500">
-                0.01° spatial quadrant sales performance aggregation across fleet territories
+                0.01° spatial grid sales performance aggregation across fleet territories
               </p>
             </div>
           </div>
@@ -1670,7 +1670,7 @@ export function Reports() {
                 <div key={area.areaName} className="rounded-xl border border-gray-100 dark:border-slate-800 bg-gray-50/50 dark:bg-slate-800/40 p-3 flex flex-col justify-between">
                   <div className="flex items-center justify-between">
                     <span className="text-xs font-mono font-bold text-blue-600 dark:text-blue-400 bg-blue-50 dark:bg-blue-950/60 px-2 py-0.5 rounded border border-blue-200 dark:border-blue-900/40">
-                      {area.areaName} ({area.quadrantKey})
+                      {area.areaName} ({formatQuadrantCode(area.quadrantKey)})
                     </span>
                     <span className="text-[11px] text-gray-400 font-medium">#{idx + 1} Territory</span>
                   </div>
@@ -1692,7 +1692,7 @@ export function Reports() {
                 <thead className="bg-gray-50 dark:bg-slate-950 text-gray-500 dark:text-gray-400 uppercase font-semibold border-b border-gray-100 dark:border-slate-800">
                   <tr>
                     <th className="px-4 py-3">Area / Neighborhood</th>
-                    <th className="px-4 py-3">Landmark & Quadrant Code</th>
+                    <th className="px-4 py-3">Landmark & Grid Code</th>
                     <th className="px-4 py-3 text-center">Active Carts</th>
                     <th className="px-4 py-3 text-center">Orders</th>
                     <th className="px-4 py-3 text-center">Units Sold</th>
@@ -1708,7 +1708,7 @@ export function Reports() {
                         <span>{area.areaName}</span>
                       </td>
                       <td className="px-4 py-3 font-mono text-blue-600 dark:text-blue-400 font-medium">
-                        {area.areaName} ({area.quadrantKey})
+                        {area.areaName} ({formatQuadrantCode(area.quadrantKey)})
                       </td>
                       <td className="px-4 py-3 text-center text-gray-600 dark:text-gray-400">
                         {area.cartCount}

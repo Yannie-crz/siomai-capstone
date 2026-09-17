@@ -278,7 +278,7 @@ const MultiCartMap = ({
       Number.isFinite(Number(point.lat)) && Number.isFinite(Number(point.lng))
     );
 
-    // Update Quadrant Grid
+    // Update Spatial Grid
     gridLayerRef.current.clearLayers();
 
     if (showGrid) {
@@ -289,14 +289,16 @@ const MultiCartMap = ({
       for (let row = 0; row < rows; row++) {
         for (let col = 0; col < cols; col++) {
           const key = `Q${String(row).padStart(2, "0")}${String(col).padStart(2, "0")}`;
-          const quadrantCode = `Q-R${row}-C${col}`;
+          const gridCode = `Grid R${row}-C${col}`;
           const bounds = getQuadrantBounds(key);
           if (!bounds) continue;
 
           const isFocused = Boolean(
             focusedQuadrant &&
             focusedQuadrant !== "all" &&
-            (key === focusedQuadrant || quadrantCode.toLowerCase() === focusedQuadrant.toLowerCase())
+            (key === focusedQuadrant ||
+             gridCode.toLowerCase() === focusedQuadrant.toLowerCase() ||
+             `q-r${row}-c${col}` === focusedQuadrant.toLowerCase())
           );
           const isActive = activeQuadrants.has(key);
 
@@ -320,7 +322,8 @@ const MultiCartMap = ({
           )
             .bindTooltip(
               `<div style="font-size:11px;font-family:sans-serif;line-height:1.4;">
-                <strong>${quadrantCode}</strong> (${areaLabel})<br/>
+                <strong>${gridCode}</strong> (${areaLabel})<br/>
+                <span style="color:#64748b;">Grid Cell:</span> Row ${row}, Col ${col}<br/>
                 <span style="color:#64748b;">Grid Dimension:</span> 0.01° × 0.01° (~1.1 km × 1.1 km)<br/>
                 <span style="color:#64748b;">Lat:</span> ${bounds.minLat.toFixed(2)}° to ${bounds.maxLat.toFixed(2)}° N<br/>
                 <span style="color:#64748b;">Lng:</span> ${bounds.minLng.toFixed(2)}° to ${bounds.maxLng.toFixed(2)}° E
@@ -1159,7 +1162,7 @@ export function LocationMonitoring() {
             </div>
           </div>
 
-          {/* Right Controls: Quadrant Selector & Grid Toggle */}
+          {/* Right Controls: Grid Zone Selector & Grid Toggle */}
           <div className="flex flex-wrap items-center gap-2">
             <select
               value={selectedQuadrantFilter}
@@ -1170,9 +1173,9 @@ export function LocationMonitoring() {
                 }
               }}
               className="px-3 py-1.5 rounded-xl text-xs font-semibold border border-gray-200 dark:border-slate-800 bg-gray-50 dark:bg-slate-800 text-gray-700 dark:text-gray-200 focus:outline-none focus:ring-2 focus:ring-orange-400 max-w-[260px] sm:max-w-[340px] truncate"
-              title="Filter carts by quadrant area (TC-0064)"
+              title="Filter carts by grid zone (TC-0064)"
             >
-              <option value="all">All Quadrants ({activeCartLocations.length} active carts)</option>
+              <option value="all">All Grid Zones ({activeCartLocations.length} active carts)</option>
               {availableQuadrants.map((q) => (
                 <option key={q.code} value={q.code}>
                   {q.code} ({q.label}){q.count > 0 ? ` • ${q.count} cart${q.count > 1 ? "s" : ""}` : ""}
@@ -1190,7 +1193,7 @@ export function LocationMonitoring() {
               }`}
             >
               <Grid3X3 className="w-3.5 h-3.5" />
-              {showQuadrantGrid ? "Hide Quadrants" : "Show Quadrants"}
+              {showQuadrantGrid ? "Hide Grid" : "Show Grid"}
             </button>
           </div>
         </div>
@@ -1251,7 +1254,7 @@ export function LocationMonitoring() {
                         <p className="text-xs text-gray-400 dark:text-gray-500">
                           {lastSeen ? new Date(lastSeen).toLocaleString() : "No last seen timestamp"}
                         </p>
-                        {/* Quadrant Badge */}
+                        {/* Grid Zone Badge */}
                         <span className={`inline-flex items-center gap-1 text-xs px-2 py-0.5 rounded-full ${isDark ? 'bg-slate-800 text-orange-400' : 'bg-orange-50 text-orange-600'}`}>
                           <Grid3X3 className="w-3 h-3" />
                           {quadrantLabel}
@@ -1305,11 +1308,11 @@ export function LocationMonitoring() {
               Currently Deployed: {getDisplayLocationName(activeLocation)}
             </p>
             <p className="text-sm text-orange-100">{activeLocation.coordinates}</p>
-            {/* Quadrant Indicator */}
+            {/* Grid Zone Indicator */}
             <div className="flex items-center gap-1.5 mt-1">
               <Grid3X3 className="w-3.5 h-3.5 text-orange-200" />
                 <span className="text-xs text-orange-200">
-                Area: {getQuadrantLabelWithCoords(activeLocation.quadrantKey, activeLocation.lat, activeLocation.lng)}
+                Grid Area: {getQuadrantLabelWithCoords(activeLocation.quadrantKey, activeLocation.lat, activeLocation.lng)}
               </span>
             </div>
           </div>

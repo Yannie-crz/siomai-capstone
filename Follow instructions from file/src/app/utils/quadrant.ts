@@ -39,19 +39,19 @@ export interface LocationPoint {
 export function parseQuadrantKey(key: string): { row: number; col: number } | null {
   if (!key) return null;
 
-  // Hyphenated format: Q-R8-C4 or Q-R08-C04
-  const hyphenated = key.match(/^Q-?R(\d+)-?C(\d+)$/i);
+  // Hyphenated/Named grid format: Grid R8-C4, Grid-R8-C4, G-R8-C4, Q-R8-C4, or Q-R08-C04
+  const hyphenated = key.match(/^(?:Grid[ -]?|G-?|Q-?)R(\d+)-?C(\d+)$/i);
   if (hyphenated) {
     return { row: parseInt(hyphenated[1], 10), col: parseInt(hyphenated[2], 10) };
   }
 
-  const modern = key.match(/^Q(\d{2})(\d{2})$/i);
+  const modern = key.match(/^(?:Q|G)(\d{2})(\d{2})$/i);
   if (modern) {
     return { row: parseInt(modern[1], 10), col: parseInt(modern[2], 10) };
   }
 
   // Backward compatibility for legacy 10x10 keys like Q09, Q34, etc.
-  const legacy = key.match(/^Q(\d)(\d)$/i);
+  const legacy = key.match(/^(?:Q|G)(\d)(\d)$/i);
   if (legacy) {
     return { row: parseInt(legacy[1], 10), col: parseInt(legacy[2], 10) };
   }
@@ -60,16 +60,16 @@ export function parseQuadrantKey(key: string): { row: number; col: number } | nu
 }
 
 /**
- * Format quadrant key to hyphenated standard: "Q-R8-C4"
+ * Format grid key to standard format: "Grid R8-C4"
  */
 export function formatQuadrantCode(key: string): string {
   const parsed = parseQuadrantKey(key);
   if (!parsed) return key;
-  return `Q-R${parsed.row}-C${parsed.col}`;
+  return `Grid R${parsed.row}-C${parsed.col}`;
 }
 
 /**
- * Format quadrant key with descriptive area name: "Q-R8-C4 (Bacolod Public Plaza)"
+ * Format grid key with descriptive area name: "Grid R8-C4 (Bacolod Public Plaza)"
  */
 export function formatQuadrantTag(key: string): string {
   const code = formatQuadrantCode(key);
@@ -78,8 +78,8 @@ export function formatQuadrantTag(key: string): string {
 }
 
 /**
- * Format quadrant key with landmark name alongside for user clarity:
- * e.g., "Bacolod Public Plaza (Q-R8-C4)" or "Bacolod Central (Q1605)"
+ * Format grid key with landmark name alongside for user clarity:
+ * e.g., "Bacolod Public Plaza (Grid R8-C4)"
  */
 export function formatQuadrantWithLandmark(
   key?: string | null,
@@ -92,6 +92,13 @@ export function formatQuadrantWithLandmark(
   const code = key ? formatQuadrantCode(key) : (lat != null && lng != null ? formatQuadrantCode(getQuadrantKey(lat, lng)) : "");
   return code ? `${label} (${code})` : label;
 }
+
+// Aliases for Grid terminology
+export const formatGridCode = formatQuadrantCode;
+export const formatGridTag = formatQuadrantTag;
+export const getGridKey = getQuadrantKey;
+export const getGridBounds = getQuadrantBounds;
+export const getGridLabel = getQuadrantLabel;
 
 /**
  * Calculate quadrant key from coordinates
