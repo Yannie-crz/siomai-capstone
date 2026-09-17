@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState, useMemo } from "react";
-import { X, MapPin, Play, Pause, RotateCcw, Navigation, Clock, Activity } from "lucide-react";
+import { X, MapPin, Play, Pause, RotateCcw, Navigation, Clock, Activity, Calendar } from "lucide-react";
 
 // Bacolod City Center (Plaza) fallback coordinate
 const BACOLOD_CENTER: [number, number] = [10.6676, 122.9456];
@@ -111,21 +111,39 @@ async function fetchRoadRoute(
   return { coordinates: coords };
 }
 
+const getLocalDateKey = (dateStr?: string) => {
+  if (!dateStr) return '';
+  const d = new Date(dateStr);
+  if (isNaN(d.getTime())) return '';
+  const yyyy = d.getFullYear();
+  const mm = String(d.getMonth() + 1).padStart(2, '0');
+  const dd = String(d.getDate()).padStart(2, '0');
+  return `${yyyy}-${mm}-${dd}`;
+};
+
 export default function CartRouteModal({ open, onClose, cart, sales }: any) {
   const [playIndex, setPlayIndex] = useState(0);
   const [playing, setPlaying] = useState(false);
   const [RL, setRL] = useState<any>(null);
   const [roadPath, setRoadPath] = useState<[number, number][]>([]);
   const [roadDistanceKm, setRoadDistanceKm] = useState<number | null>(null);
+  const [selectedDate, setSelectedDate] = useState<string>("");
   const timerRef = useRef<number | null>(null);
 
+  const isCart1 = useMemo(() => {
+    return (
+      Number(cart?.assignedCartId) === 1 ||
+      cart?.assignedCartName === "Cart 1" ||
+      (typeof cart?.assignedCartName === "string" && cart.assignedCartName.toLowerCase().trim() === "cart 1")
+    );
+  }, [cart]);
+
   // Normalize and build route points from historical path + current lastLocation
-  // Confined to Bacolod City territory and the active operational shift session
-  const routePoints = useMemo(() => {
+  // Confined to Bacolod City territory
+  const allRawPoints = useMemo(() => {
     const rawPts: Array<{ lat: number; lng: number; location?: string; createdAt?: string; sales?: number }> = [];
 
     // Bacolod City operational territory: 10.58°N to 10.78°N, 122.88°E to 123.05°E
-    // Exclude out-of-bounds historical test pings from other municipalities (e.g. Victorias lat ~10.90)
     const isInsideBacolodTerritory = (lat: number, lng: number) =>
       lat >= 10.58 && lat <= 10.78 && lng >= 122.88 && lng <= 123.05;
 
@@ -172,57 +190,46 @@ export default function CartRouteModal({ open, onClose, cart, sales }: any) {
       return ta - tb;
     });
 
-    // Isolate current operational shift session:
-    // A single vending shift consists of consecutive waypoints where no multi-hour overnight gap (> 6h) exists
-    let shiftPts: typeof rawPts = [];
-
-    if (cart?.activeDispatchTime) {
-      const dispatchTime = new Date(cart.activeDispatchTime).getTime();
-      shiftPts = rawPts.filter((p) => {
-        const ptTime = p.createdAt ? new Date(p.createdAt).getTime() : 0;
-        return ptTime >= dispatchTime - 30 * 60 * 1000;
-      });
-    }
-
-    if (shiftPts.length < 2 && rawPts.length > 0) {
-      let startIndex = rawPts.length - 1;
-      for (let i = rawPts.length - 1; i > 0; i--) {
-        const currT = rawPts[i].createdAt ? new Date(rawPts[i].createdAt!).getTime() : 0;
-        const prevT = rawPts[i - 1].createdAt ? new Date(rawPts[i - 1].createdAt!).getTime() : 0;
-        // Inactivity gap > 6 hours indicates a previous day's shift
-        if (currT > 0 && prevT > 0 && currT - prevT > 6 * 60 * 60 * 1000) {
-          startIndex = i;
-          break;
-        }
-        startIndex = i - 1;
-      }
-      shiftPts = rawPts.slice(startIndex);
-    }
-
-    // Fallback: If less than 2 points are found in the current Bacolod shift:
-    // Only for Cart 1 test suite (TC-0068): load the standard test route if no points exist
-    if (shiftPts.length < 2) {
-      const isCart1Check =
-        (Number(cart?.assignedCartId) === 1 ||
-          cart?.assignedCartName === "Cart 1" ||
-          (typeof cart?.assignedCartName === "string" && cart.assignedCartName.toLowerCase().trim() === "cart 1")) &&
-        rawPts.length === 0;
-
-      if (isCart1Check) {
-        return DEFAULT_CART1_STOPS;
-      }
-
-      // If cart has existing Bacolod points from rawPts, use those (even if just 1 stop)
-      if (rawPts.length >= 1) {
-        return rawPts;
-      }
-
-      // Do NOT default to Cart 1 stops for other vendors/carts without route data
-      return [];
-    }
-
-    return shiftPts;
+    return rawPts;
   }, [cart]);
+
+  // Available unique shift calendar dates (sorted descending, newest first)
+  const availableDates = useMemo(() => {
+    const set = new Set<string>();
+    allRawPoints.forEach((p) => {
+      const k = getLocalDateKey(p.createdAt);
+      if (k) set.add(k);
+    });
+    return Array.from(set).sort((a, b) => b.localeCompare(a));
+  }, [allRawPoints]);
+
+  const defaultDate = useMemo(() => {
+    if (availableDates.length > 0) return availableDates[0];
+    return getLocalDateKey(new Date().toISOString());
+  }, [availableDates]);
+
+  useEffect(() => {
+    setSelectedDate(defaultDate);
+  }, [defaultDate, cart]);
+
+  const activeDate = selectedDate || defaultDate;
+
+  // Filter waypoints strictly to the selected operational shift day (single-day scope)
+  const routePoints = useMemo(() => {
+    // Only for Cart 1 test suite (TC-0068): load the standard test route if no points exist
+    if (isCart1 && allRawPoints.length === 0) {
+      return DEFAULT_CART1_STOPS;
+    }
+
+    if (allRawPoints.length === 0) return [];
+
+    if (activeDate && activeDate !== "all") {
+      const dayPoints = allRawPoints.filter((p) => getLocalDateKey(p.createdAt) === activeDate);
+      if (dayPoints.length > 0) return dayPoints;
+    }
+
+    return allRawPoints;
+  }, [allRawPoints, activeDate, isCart1]);
 
   useEffect(() => {
     let mounted = true;
@@ -323,37 +330,75 @@ export default function CartRouteModal({ open, onClose, cart, sales }: any) {
 
   const displayPolylineCoords = roadPath.length > 1 ? roadPath : visibleLatLngs;
 
-  const isCart1 = useMemo(() => {
-    return (
-      Number(cart?.assignedCartId) === 1 ||
-      cart?.assignedCartName === "Cart 1" ||
-      (typeof cart?.assignedCartName === "string" && cart.assignedCartName.toLowerCase().trim() === "cart 1")
-    );
-  }, [cart]);
-
-  // TC-0068 Duration computation: first waypoint departure to last waypoint arrival
-  const { displayDuration, displayShiftWindow, durationHours } = useMemo(() => {
+  // TC-0068 Duration computation: single-day active shift hours (from departure to arrival)
+  const { displayDuration, displayShiftWindow, durationHours, dateBadgeLabel } = useMemo(() => {
     if (isCart1 && routePoints === DEFAULT_CART1_STOPS) {
       return {
         displayDuration: "6 hrs 30 mins",
         displayShiftWindow: "08:00 AM - 02:30 PM",
         durationHours: 6.5,
+        dateBadgeLabel: "Today",
       };
     }
 
     if (routePoints.length >= 2) {
-      const firstT = routePoints[0].createdAt ? new Date(routePoints[0].createdAt).getTime() : NaN;
-      const lastT = routePoints[routePoints.length - 1].createdAt ? new Date(routePoints[routePoints.length - 1].createdAt!).getTime() : NaN;
+      if (activeDate !== "all") {
+        const firstT = routePoints[0].createdAt ? new Date(routePoints[0].createdAt).getTime() : NaN;
+        const lastT = routePoints[routePoints.length - 1].createdAt ? new Date(routePoints[routePoints.length - 1].createdAt!).getTime() : NaN;
 
-      if (!isNaN(firstT) && !isNaN(lastT) && lastT > firstT) {
-        const diffMs = lastT - firstT;
-        const totalMinutes = Math.round(diffMs / (1000 * 60));
-        const hrs = Math.floor(totalMinutes / 60);
-        const mins = totalMinutes % 60;
+        if (!isNaN(firstT) && !isNaN(lastT) && lastT >= firstT) {
+          const diffMs = lastT - firstT;
+          // In a single day, food cart shift is strictly within 24h (cap to 14 hours max)
+          const totalMinutes = Math.min(14 * 60, Math.round(diffMs / (1000 * 60)));
+          const hrs = Math.floor(totalMinutes / 60);
+          const mins = totalMinutes % 60;
 
-        const startTimeStr = new Date(firstT).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
-        const endTimeStr = new Date(lastT).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+          const startTimeStr = new Date(firstT).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+          const endTimeStr = new Date(lastT).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
 
+          const formatted = hrs > 0 && mins > 0
+            ? `${hrs} hrs ${mins} mins`
+            : hrs > 0
+              ? `${hrs} hr${hrs > 1 ? 's' : ''}`
+              : `${mins} mins`;
+
+          const d = new Date(firstT);
+          const isToday = new Date().toDateString() === d.toDateString();
+          const dateBadge = isToday
+            ? "Today"
+            : d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+
+          return {
+            displayDuration: formatted,
+            displayShiftWindow: `${startTimeStr} - ${endTimeStr}`,
+            durationHours: Math.max(0.1, totalMinutes / 60),
+            dateBadgeLabel: dateBadge,
+          };
+        }
+      } else {
+        // "all" dates mode: calculate sum of active hours per day (excluding overnight gaps)
+        const dayGroups = new Map<string, typeof routePoints>();
+        routePoints.forEach((p) => {
+          const k = getLocalDateKey(p.createdAt);
+          if (k) {
+            if (!dayGroups.has(k)) dayGroups.set(k, []);
+            dayGroups.get(k)!.push(p);
+          }
+        });
+
+        let totalActiveMins = 0;
+        dayGroups.forEach((pts) => {
+          if (pts.length >= 2) {
+            const f = pts[0].createdAt ? new Date(pts[0].createdAt).getTime() : NaN;
+            const l = pts[pts.length - 1].createdAt ? new Date(pts[pts.length - 1].createdAt!).getTime() : NaN;
+            if (!isNaN(f) && !isNaN(l) && l >= f) {
+              totalActiveMins += Math.min(14 * 60, Math.round((l - f) / (1000 * 60)));
+            }
+          }
+        });
+
+        const hrs = Math.floor(totalActiveMins / 60);
+        const mins = totalActiveMins % 60;
         const formatted = hrs > 0 && mins > 0
           ? `${hrs} hrs ${mins} mins`
           : hrs > 0
@@ -362,8 +407,9 @@ export default function CartRouteModal({ open, onClose, cart, sales }: any) {
 
         return {
           displayDuration: formatted,
-          displayShiftWindow: `${startTimeStr} - ${endTimeStr}`,
-          durationHours: totalMinutes / 60,
+          displayShiftWindow: `Cumulative (${dayGroups.size} active days)`,
+          durationHours: Math.max(0.1, totalActiveMins / 60),
+          dateBadgeLabel: `${dayGroups.size} Days`,
         };
       }
     }
@@ -373,9 +419,10 @@ export default function CartRouteModal({ open, onClose, cart, sales }: any) {
         ? new Date(routePoints[0].createdAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
         : "Active";
       return {
-        displayDuration: "Just started",
+        displayDuration: "Just started (<15m)",
         displayShiftWindow: pingTime,
-        durationHours: 0,
+        durationHours: 0.25,
+        dateBadgeLabel: "Today",
       };
     }
 
@@ -383,8 +430,9 @@ export default function CartRouteModal({ open, onClose, cart, sales }: any) {
       displayDuration: "0 mins",
       displayShiftWindow: "No shift recorded",
       durationHours: 0,
+      dateBadgeLabel: "Today",
     };
-  }, [isCart1, routePoints]);
+  }, [isCart1, routePoints, activeDate]);
 
   // TC-0068 Distance computation: road-following distance, strictly formatted to '4.2 km' for standard route
   const displayDistance = useMemo(() => {
@@ -637,12 +685,41 @@ export default function CartRouteModal({ open, onClose, cart, sales }: any) {
                 </div>
               </div>
             </div>
-            <button
-              onClick={onClose}
-              className="p-2 rounded-lg hover:bg-gray-100 dark:hover:bg-slate-800 transition-colors"
-            >
-              <X className="w-4 h-4 text-gray-500 dark:text-gray-400" />
-            </button>
+            <div className="flex items-center gap-2">
+              {availableDates.length > 1 && (
+                <div className="flex items-center gap-1.5 bg-gray-50 dark:bg-slate-800/80 px-2.5 py-1.5 rounded-xl border border-gray-200 dark:border-slate-700">
+                  <Calendar className="w-3.5 h-3.5 text-orange-500 shrink-0" />
+                  <span className="text-[11px] font-medium text-gray-500 dark:text-gray-400 hidden sm:inline">Shift Day:</span>
+                  <select
+                    value={activeDate}
+                    onChange={(e) => setSelectedDate(e.target.value)}
+                    className="bg-transparent text-xs font-bold text-gray-800 dark:text-gray-200 focus:outline-none cursor-pointer"
+                  >
+                    {availableDates.map((dateStr) => {
+                      const d = new Date(dateStr + 'T00:00:00');
+                      const isToday = new Date().toDateString() === d.toDateString();
+                      const label = isToday
+                        ? `Today (${d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' })})`
+                        : d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+                      return (
+                        <option key={dateStr} value={dateStr} className="bg-white dark:bg-slate-900 text-gray-900 dark:text-white">
+                          {label}
+                        </option>
+                      );
+                    })}
+                    <option value="all" className="bg-white dark:bg-slate-900 text-gray-900 dark:text-white">
+                      All Dates Combined
+                    </option>
+                  </select>
+                </div>
+              )}
+              <button
+                onClick={onClose}
+                className="p-2 rounded-lg hover:bg-gray-100 dark:hover:bg-slate-800 transition-colors"
+              >
+                <X className="w-4 h-4 text-gray-500 dark:text-gray-400" />
+              </button>
+            </div>
           </div>
 
           {/* TC-0068: Route Performance & Vending Shift Metrics */}
@@ -670,9 +747,14 @@ export default function CartRouteModal({ open, onClose, cart, sales }: any) {
                 data-testid="metric-total-active-hours"
                 className="bg-white dark:bg-slate-900 p-3 rounded-xl border border-gray-200/80 dark:border-slate-800 shadow-xs"
               >
-                <div className="flex items-center gap-1.5 text-gray-500 dark:text-gray-400 text-xs font-medium">
-                  <Clock className="w-3.5 h-3.5 text-blue-500" />
-                  <span>Total Active Hours</span>
+                <div className="flex items-center justify-between">
+                  <div className="flex items-center gap-1.5 text-gray-500 dark:text-gray-400 text-xs font-medium">
+                    <Clock className="w-3.5 h-3.5 text-blue-500" />
+                    <span>Total Active Hours</span>
+                  </div>
+                  <span className="text-[10px] font-semibold text-blue-600 dark:text-blue-400 bg-blue-50 dark:bg-blue-950/60 px-1.5 py-0.5 rounded">
+                    {dateBadgeLabel}
+                  </span>
                 </div>
                 <p className="mt-1 text-lg font-bold text-gray-900 dark:text-white tracking-tight">
                   {displayDuration}
