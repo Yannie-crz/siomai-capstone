@@ -10,8 +10,7 @@ import {
 } from "lucide-react";
 import CartRouteModal from "../components/CartRouteModal";
 import { useApp } from "../context/AppContext";
-import { useNavigate } from "react-router";
-import { isCartOnline } from "../data/cartStatus";
+import { isCartOnline, formatCartLastSeen } from "../data/cartStatus";
 import { getStockBarMeta } from "../utils/inventory";
 
 const StatCard = ({
@@ -550,8 +549,8 @@ export function Dashboard() {
                         </div>
 
                         <div className="flex items-center justify-between pt-1 border-t border-gray-100 dark:border-slate-800/80 mt-0.5">
-                          <p className="text-[10px] text-gray-400 truncate max-w-[120px]" title={c.lastLocation?.updatedAt ? new Date(c.lastLocation.updatedAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : '—'}>
-                            {c.lastLocation?.updatedAt ? `At ${new Date(c.lastLocation.updatedAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}` : 'No GPS update'}
+                          <p className="text-[10px] text-gray-400 truncate max-w-[155px]" title={c.lastLocation?.updatedAt ? `Last seen: ${formatCartLastSeen(c.lastLocation.updatedAt)}` : '—'}>
+                            {c.lastLocation?.updatedAt ? `Last seen: ${formatCartLastSeen(c.lastLocation.updatedAt)}` : 'No GPS update'}
                           </p>
                           <div className="flex gap-1.5 items-center whitespace-nowrap">
                             <button 

@@ -26,3 +26,12 @@ export function getCartRelativeTime(ts: string | null | undefined) {
   const days = Math.floor(hours / 24);
   return `${days}d ago`;
 }
+
+export function formatCartLastSeen(lastSeen?: string | null): string | null {
+  if (!lastSeen) return null;
+  const d = new Date(lastSeen);
+  if (isNaN(d.getTime())) return String(lastSeen);
+  const datePart = d.toLocaleDateString([], { month: "short", day: "numeric", year: "numeric" });
+  const timePart = d.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+  return `${datePart}, ${timePart}`;
+}

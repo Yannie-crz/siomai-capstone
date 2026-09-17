@@ -2,7 +2,7 @@ import { useState, useEffect, useRef, useCallback, useMemo } from "react";
 import { MapPin, Navigation, Clock, Plus, X, ExternalLink, Grid3X3, AlertTriangle, ChevronDown, ChevronUp } from "lucide-react";
 import { useApp } from "../context/AppContext";
 import { getQuadrantKey, getQuadrantBounds, GRID_CONFIG, getQuadrantLabel, resolveLocationName, BACOLOD_LANDMARKS, KNOWN_AREA_LABELS, parseQuadrantKey, getNearestAreaLabel, formatQuadrantCode, formatQuadrantTag, formatQuadrantWithLandmark, isLandmassQuadrant } from "../utils/quadrant";
-import { CART_ONLINE_THRESHOLD_MINUTES, getCartLastSeen, isCartOnline, getCartRelativeTime } from "../data/cartStatus";
+import { CART_ONLINE_THRESHOLD_MINUTES, getCartLastSeen, isCartOnline, getCartRelativeTime, formatCartLastSeen } from "../data/cartStatus";
 import CartRouteModal from "../components/CartRouteModal";
 // Using real data from Supabase only - no mock data fallback
 
@@ -110,12 +110,13 @@ function createCartMarkerIcon(L: any, isOnline: boolean) {
   });
 }
 
+
 function buildCartTooltipHtml(loc: CartMapLocation) {
   const isOnline = Boolean(loc.online ?? (loc.status === "active"));
   const cartTitle = loc.cartName || loc.label?.split(" - ")[0] || "Food Cart";
   const vendorName = loc.vendorName || (loc.label?.includes(" - ") ? loc.label.split(" - ")[1] : "Assigned Vendor");
   const locText = loc.locationText || `${loc.lat.toFixed(4)}° N, ${loc.lng.toFixed(4)}° E`;
-  const timeStr = loc.lastSeen ? new Date(loc.lastSeen).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) : null;
+  const timeStr = formatCartLastSeen(loc.lastSeen);
 
   return `
     <div class="cart-map-hover-card">
@@ -350,6 +351,7 @@ const MultiCartMap = ({
         className: "cart-status-leaflet-tooltip",
       });
 
+      const popupLastSeen = formatCartLastSeen(loc.lastSeen);
       marker.bindPopup(`
         <div style="font-size: 12px; min-width: 170px; padding: 2px;">
           <p style="font-weight: bold; margin: 0; color: #0f172a;">${loc.cartName || loc.label}</p>
@@ -359,6 +361,7 @@ const MultiCartMap = ({
           </div>
           <p style="margin: 2px 0 0 0; color: #475569;">${loc.lat.toFixed(4)}° N, ${loc.lng.toFixed(4)}° E</p>
           ${loc.quadrantLabel ? `<p style="margin: 2px 0 0 0; color: #ea580c; font-weight: 600;">Area: ${loc.quadrantLabel}</p>` : ""}
+          ${popupLastSeen ? `<p style="margin: 2px 0 0 0; color: #64748b; font-size: 11px;">Last Seen: <strong>${popupLastSeen}</strong></p>` : ""}
           ${loc.id ? `
           <button 
             type="button" 
@@ -1252,7 +1255,7 @@ export function LocationMonitoring() {
                       </p>
                       <div className="flex items-center gap-3 mt-1">
                         <p className="text-xs text-gray-400 dark:text-gray-500">
-                          {lastSeen ? new Date(lastSeen).toLocaleString() : "No last seen timestamp"}
+                          {lastSeen ? formatCartLastSeen(lastSeen) : "No last seen timestamp"}
                         </p>
                         {/* Grid Zone Badge */}
                         <span className={`inline-flex items-center gap-1 text-xs px-2 py-0.5 rounded-full ${isDark ? 'bg-slate-800 text-orange-400' : 'bg-orange-50 text-orange-600'}`}>

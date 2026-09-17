@@ -864,11 +864,13 @@ export default function CartRouteModal({ open, onClose, cart, sales }: any) {
               </div>
               <div className="ml-auto text-xs text-gray-400 dark:text-gray-500">
                 Last GPS:{" "}
-                {cart.lastLocation?.updatedAt
-                  ? new Date(cart.lastLocation.updatedAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
-                  : routePoints.length > 0 && routePoints[routePoints.length - 1].createdAt
-                  ? new Date(routePoints[routePoints.length - 1].createdAt!).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
-                  : "No GPS signal"}
+                {(() => {
+                  const raw = cart.lastLocation?.updatedAt || (routePoints.length > 0 ? routePoints[routePoints.length - 1].createdAt : null);
+                  if (!raw) return "No GPS signal";
+                  const d = new Date(raw);
+                  if (isNaN(d.getTime())) return "Invalid date";
+                  return `${d.toLocaleDateString([], { month: 'short', day: 'numeric', year: 'numeric' })}, ${d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}`;
+                })()}
               </div>
             </div>
 
