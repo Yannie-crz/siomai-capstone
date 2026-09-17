@@ -665,7 +665,7 @@ export function Sales() {
         <button
           onClick={() => setShowForm(true)}
           disabled={!canVendorRecordSales}
-          className="flex w-full sm:w-auto items-center justify-center gap-2 bg-orange-500 hover:bg-orange-600 text-white px-4 py-2.5 rounded-xl text-sm font-medium transition-colors shadow-sm dark:shadow-slate-950 shadow-orange-200"
+          className="flex w-full sm:w-auto items-center justify-center gap-2 bg-orange-600 hover:bg-orange-700 text-white px-4 py-2 rounded-lg text-sm font-semibold transition-colors"
         >
           <Plus className="w-4 h-4" />
           New Transaction
@@ -756,7 +756,7 @@ export function Sales() {
 
       {/* Admin Sales DTR-like History */}
       {isAdmin && (
-        <div className="bg-white dark:bg-slate-900 rounded-2xl shadow-sm dark:shadow-slate-950 border border-gray-100 dark:border-slate-800 overflow-hidden">
+        <div className="bg-white dark:bg-slate-900 rounded-xl border border-gray-200 dark:border-slate-800 overflow-hidden">
           <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 p-4 border-b border-gray-100 dark:border-slate-800">
             <div>
               <h3 className="font-semibold text-gray-800 dark:text-white text-sm">Sales History Reference (Daily Trend)</h3>
@@ -849,7 +849,7 @@ export function Sales() {
       )}
 
       {/* Filters - Date filters only for Admin */}
-      <div className="bg-white dark:bg-slate-900 rounded-2xl p-4 shadow-sm dark:shadow-slate-950 border border-gray-100 dark:border-slate-800">
+      <div className="bg-white dark:bg-slate-900 rounded-xl p-4 border border-gray-200 dark:border-slate-800">
         <div className="flex flex-col sm:flex-row gap-3 items-start sm:items-center">
           <div className="relative flex-1">
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400 dark:text-gray-500" />
@@ -863,12 +863,12 @@ export function Sales() {
           </div>
           <div className="flex flex-wrap items-center gap-2">
             {isAdmin && (
-              <div className="flex items-center gap-1 bg-gray-100 dark:bg-slate-800 p-1 rounded-xl">
+              <div className="flex items-center gap-1 bg-gray-100 dark:bg-slate-800 p-0.5 rounded-lg border border-gray-200 dark:border-slate-800">
                 <button
                   type="button"
                   onClick={() => setMobileView("cards")}
-                  className={`px-2.5 py-1.5 text-xs font-medium rounded-lg transition-colors ${
-                    mobileView === "cards" ? "bg-white dark:bg-slate-900 text-gray-800 dark:text-white shadow" : "text-gray-500 dark:text-gray-400"
+                  className={`px-2.5 py-1.5 text-xs font-medium rounded-md transition-colors ${
+                    mobileView === "cards" ? "bg-white dark:bg-slate-900 text-gray-800 dark:text-white" : "text-gray-500 dark:text-gray-400"
                   }`}
                 >
                   Cards
@@ -876,8 +876,8 @@ export function Sales() {
                 <button
                   type="button"
                   onClick={() => setMobileView("table")}
-                  className={`px-2.5 py-1.5 text-xs font-medium rounded-lg transition-colors ${
-                    mobileView === "table" ? "bg-white dark:bg-slate-900 text-gray-800 dark:text-white shadow" : "text-gray-500 dark:text-gray-400"
+                  className={`px-2.5 py-1.5 text-xs font-medium rounded-md transition-colors ${
+                    mobileView === "table" ? "bg-white dark:bg-slate-900 text-gray-800 dark:text-white" : "text-gray-500 dark:text-gray-400"
                   }`}
                 >
                   Table
@@ -911,7 +911,7 @@ export function Sales() {
       </div>
 
       {/* Transactions Table */}
-      <div className="bg-white dark:bg-slate-900 rounded-2xl shadow-sm dark:shadow-slate-950 border border-gray-100 dark:border-slate-800 overflow-hidden">
+      <div className="bg-white dark:bg-slate-900 rounded-xl border border-gray-200 dark:border-slate-800 overflow-hidden">
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 p-4 border-b border-gray-100 dark:border-slate-800">
           <div className="flex items-center gap-2">
             <TrendingUp className="w-4 h-4 text-orange-400" />
@@ -1181,12 +1181,12 @@ export function Sales() {
 
       {/* Transaction Form Modal */}
       {showForm && (
-        <div className="fixed inset-0 bg-black/40 flex items-center justify-center z-50 p-4">
-          <div className="bg-white dark:bg-slate-900 rounded-3xl p-6 w-full max-w-lg shadow-2xl max-h-[90vh] overflow-y-auto">
+        <div className="fixed inset-0 bg-black/50 backdrop-blur-sm flex items-center justify-center z-50 p-4">
+          <div className="bg-white dark:bg-slate-900 rounded-xl p-6 w-full max-w-lg border border-gray-200 dark:border-slate-800 shadow-lg max-h-[90vh] overflow-y-auto">
             <div className="flex items-center justify-between mb-5">
-              <h3 className="font-bold text-gray-800 dark:text-white">New Transaction</h3>
-              <button onClick={() => setShowForm(false)} className="p-2 rounded-xl hover:bg-gray-100 dark:hover:bg-slate-800 dark:bg-slate-800">
-                <X className="w-4 h-4 text-gray-500 dark:text-gray-400" />
+              <h3 className="font-bold text-gray-900 dark:text-white">New Transaction</h3>
+              <button onClick={() => setShowForm(false)} className="p-1.5 rounded-lg text-gray-400 hover:text-gray-600 dark:hover:text-gray-200">
+                <X className="w-4 h-4" />
               </button>
             </div>
 
@@ -1546,13 +1546,13 @@ export function Sales() {
             )}
 
             <div className="flex gap-3">
-              <button onClick={() => { setShowForm(false); setCart([]); }} disabled={isSubmitting} className="flex-1 py-2.5 rounded-xl border border-gray-200 dark:border-slate-800 text-sm font-medium text-gray-600 dark:text-gray-400 hover:bg-gray-50 dark:hover:bg-slate-800 dark:bg-slate-950 disabled:opacity-50 disabled:cursor-not-allowed">
+              <button onClick={() => { setShowForm(false); setCart([]); }} disabled={isSubmitting} className="flex-1 py-2 rounded-lg border border-gray-200 dark:border-slate-700 text-sm font-medium text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-slate-800 disabled:opacity-50 disabled:cursor-not-allowed transition-colors">
                 Cancel
               </button>
               <button
                 onClick={submitTransaction}
                 disabled={isSubmitting || cart.length === 0 || (isVendor && !activeCartId)}
-                className="flex-1 py-2.5 rounded-xl bg-orange-500 hover:bg-orange-600 disabled:opacity-50 disabled:cursor-not-allowed text-white text-sm font-medium transition-colors"
+                className="flex-1 py-2 rounded-lg bg-orange-600 hover:bg-orange-700 disabled:opacity-50 disabled:cursor-not-allowed text-white text-sm font-medium transition-colors"
               >
                 {isSubmitting ? (gpsInProgress ? "Getting GPS..." : "Recording...") : `Record Sale ${cart.length > 0 ? `(₱${cartTotal})` : ""}`}
               </button>
@@ -1563,15 +1563,15 @@ export function Sales() {
 
       {/* Edit Add-ons & Sauces Modal */}
       {showEditAddOnsModal && (
-        <div className="fixed inset-0 bg-black/60 backdrop-blur-sm z-50 flex items-center justify-center p-4">
-          <div className="bg-white dark:bg-slate-900 rounded-2xl max-w-lg w-full p-5 sm:p-6 shadow-2xl border border-gray-100 dark:border-slate-800 space-y-4 animate-in fade-in zoom-in-95 max-h-[90vh] flex flex-col">
+        <div className="fixed inset-0 bg-black/50 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+          <div className="bg-white dark:bg-slate-900 rounded-xl max-w-lg w-full p-5 sm:p-6 shadow-lg border border-gray-200 dark:border-slate-800 space-y-4 animate-in fade-in zoom-in-95 max-h-[90vh] flex flex-col">
             <div className="flex items-center justify-between shrink-0">
               <div>
-                <h3 className="text-base font-bold text-gray-800 dark:text-white flex items-center gap-1.5">
-                  <Edit2 className="w-4 h-4 text-orange-500" />
+                <h3 className="text-base font-bold text-gray-900 dark:text-white flex items-center gap-1.5">
+                  <Edit2 className="w-4 h-4 text-orange-600 dark:text-orange-400" />
                   Edit Add-ons & Sauces
                 </h3>
-                <p className="text-xs text-gray-400 dark:text-gray-500 mt-0.5">
+                <p className="text-xs text-gray-500 dark:text-gray-400 mt-0.5">
                   Add, edit, or delete sauces and add-ons for mobile POS orders
                 </p>
               </div>
@@ -1601,8 +1601,8 @@ export function Sales() {
                 );
               if (unadded.length === 0) return null;
               return (
-                <div className="p-2.5 rounded-xl bg-orange-50/60 dark:bg-slate-800/60 border border-orange-100 dark:border-slate-700/60 shrink-0">
-                  <p className="text-[11px] font-semibold text-gray-600 dark:text-gray-300 mb-1.5">
+                <div className="p-2.5 rounded-lg bg-orange-50/60 dark:bg-slate-800/60 border border-orange-100 dark:border-slate-700/60 shrink-0">
+                  <p className="text-[11px] font-semibold text-gray-700 dark:text-gray-300 mb-1.5">
                     Quick-add from warehouse catalog:
                   </p>
                   <div className="flex flex-wrap gap-1.5">
@@ -1611,7 +1611,7 @@ export function Sales() {
                         key={inv.id}
                         type="button"
                         onClick={() => handleAddFromInventory(inv)}
-                        className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-medium bg-white dark:bg-slate-900 border border-orange-200 dark:border-slate-700 text-orange-700 dark:text-orange-400 hover:bg-orange-100 dark:hover:bg-slate-800 transition-colors shadow-xs cursor-pointer"
+                        className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md text-xs font-medium bg-white dark:bg-slate-900 border border-orange-200 dark:border-slate-700 text-orange-700 dark:text-orange-400 hover:bg-orange-100 dark:hover:bg-slate-800 transition-colors cursor-pointer"
                       >
                         <Plus className="w-3 h-3" />
                         <span>{inv.name} (₱{inv.price || 0})</span>
@@ -1623,9 +1623,9 @@ export function Sales() {
             })()}
 
             {/* List of Add-ons / Sauces with Edit and Delete */}
-            <div className="space-y-2.5 overflow-y-auto pr-1 flex-1 min-h-0">
+            <div className="space-y-2 overflow-y-auto pr-1 flex-1 min-h-0">
               {editingAddOns.length === 0 ? (
-                <div className="text-center py-6 border-2 border-dashed border-gray-200 dark:border-slate-800 rounded-xl">
+                <div className="text-center py-6 border border-dashed border-gray-200 dark:border-slate-800 rounded-lg">
                   <p className="text-xs text-gray-500 dark:text-gray-400">No sauces or add-ons configured.</p>
                   <p className="text-[11px] text-gray-400 dark:text-gray-500 mt-1">Click the button below to add your first sauce.</p>
                 </div>
@@ -1633,7 +1633,7 @@ export function Sales() {
                 editingAddOns.map((item, idx) => (
                   <div
                     key={item.id || idx}
-                    className="p-3 rounded-xl border border-gray-200 dark:border-slate-800 bg-gray-50 dark:bg-slate-950 space-y-1.5 transition-all hover:border-orange-200 dark:hover:border-slate-700"
+                    className="p-3 rounded-lg border border-gray-200 dark:border-slate-800 bg-gray-50 dark:bg-slate-950 space-y-1.5 transition-all hover:border-orange-200 dark:hover:border-slate-700"
                   >
                     <div className="flex items-center gap-2">
                       <div className="flex-1 min-w-0">
@@ -1647,7 +1647,7 @@ export function Sales() {
                             const val = e.target.value;
                             setEditingAddOns((prev) => prev.map((a, i) => (i === idx ? { ...a, name: val } : a)));
                           }}
-                          className="w-full px-3 py-1.5 rounded-lg border border-gray-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-sm font-medium text-gray-800 dark:text-white focus:outline-none focus:ring-2 focus:ring-orange-400"
+                          className="w-full px-3 py-1.5 rounded-md border border-gray-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-sm font-medium text-gray-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-orange-500"
                           placeholder="e.g. Chili Sauce, Vinegar, Garlic"
                         />
                       </div>
@@ -1664,7 +1664,7 @@ export function Sales() {
                             const val = Math.max(0, parseFloat(e.target.value) || 0);
                             setEditingAddOns((prev) => prev.map((a, i) => (i === idx ? { ...a, price: val } : a)));
                           }}
-                          className="w-full px-3 py-1.5 rounded-lg border border-gray-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-sm font-bold text-gray-800 dark:text-white text-right focus:outline-none focus:ring-2 focus:ring-orange-400"
+                          className="w-full px-3 py-1.5 rounded-md border border-gray-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-sm font-bold text-gray-900 dark:text-white text-right focus:outline-none focus:ring-2 focus:ring-orange-500"
                           placeholder="5"
                         />
                       </div>
@@ -1674,7 +1674,7 @@ export function Sales() {
                           onClick={() => handleDeleteEditingAddOn(idx)}
                           title={`Delete ${item.name || 'item'}`}
                           aria-label={`Delete ${item.name || 'item'}`}
-                          className="p-2 rounded-lg text-red-500 hover:text-red-700 hover:bg-red-50 dark:hover:bg-red-950/40 border border-transparent hover:border-red-200 dark:hover:border-red-900/40 transition-colors cursor-pointer"
+                          className="p-1.5 rounded-md text-red-500 hover:text-red-700 hover:bg-red-50 dark:hover:bg-red-950/40 border border-transparent hover:border-red-200 dark:hover:border-red-900/40 transition-colors cursor-pointer"
                         >
                           <Trash2 className="w-4 h-4" />
                         </button>
@@ -1690,7 +1690,7 @@ export function Sales() {
               <button
                 type="button"
                 onClick={handleAddCustomAddOn}
-                className="w-full py-2 px-3 rounded-xl border-2 border-dashed border-gray-200 dark:border-slate-700 hover:border-orange-400 dark:hover:border-orange-500 text-xs font-semibold text-gray-600 dark:text-gray-300 hover:text-orange-600 dark:hover:text-orange-400 flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
+                className="w-full py-2 px-3 rounded-lg border border-dashed border-gray-300 dark:border-slate-700 hover:border-orange-500 text-xs font-semibold text-gray-600 dark:text-gray-300 hover:text-orange-600 dark:hover:text-orange-400 flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
               >
                 <Plus className="w-4 h-4" />
                 <span>Add Sauce or Add-on</span>
@@ -1698,11 +1698,11 @@ export function Sales() {
             </div>
 
             {/* Modal Actions */}
-            <div className="flex items-center gap-2 pt-3 border-t border-gray-100 dark:border-slate-800 shrink-0">
+            <div className="flex items-center gap-2 pt-3 border-t border-gray-200 dark:border-slate-800 shrink-0">
               <button
                 type="button"
                 onClick={() => setShowEditAddOnsModal(false)}
-                className="flex-1 py-2.5 rounded-xl border border-gray-200 dark:border-slate-800 text-sm font-medium text-gray-600 dark:text-gray-400 hover:bg-gray-50 dark:hover:bg-slate-800 transition-colors"
+                className="flex-1 py-2 rounded-lg border border-gray-200 dark:border-slate-700 text-sm font-medium text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-slate-800 transition-colors"
               >
                 Cancel
               </button>
@@ -1710,7 +1710,7 @@ export function Sales() {
                 type="button"
                 onClick={handleSaveAddOns}
                 disabled={isSavingAddOns}
-                className="flex-1 py-2.5 rounded-xl bg-orange-500 hover:bg-orange-600 text-white text-sm font-semibold transition-colors disabled:opacity-50 flex items-center justify-center gap-1.5 shadow-sm cursor-pointer"
+                className="flex-1 py-2 rounded-lg bg-orange-600 hover:bg-orange-700 text-white text-sm font-medium transition-colors disabled:opacity-50 flex items-center justify-center gap-1.5 cursor-pointer"
               >
                 {isSavingAddOns ? (
                   <span>Saving...</span>

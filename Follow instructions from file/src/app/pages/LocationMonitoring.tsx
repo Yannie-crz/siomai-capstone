@@ -1184,7 +1184,7 @@ export function LocationMonitoring() {
                   setShowQuadrantGrid(true);
                 }
               }}
-              className="px-3 py-1.5 rounded-xl text-xs font-semibold border border-gray-200 dark:border-slate-800 bg-gray-50 dark:bg-slate-800 text-gray-700 dark:text-gray-200 focus:outline-none focus:ring-2 focus:ring-orange-400 max-w-[260px] sm:max-w-[340px] truncate"
+              className="px-3 py-1.5 rounded-lg text-xs font-semibold border border-gray-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-gray-700 dark:text-gray-200 focus:outline-none focus:ring-2 focus:ring-orange-500 max-w-[260px] sm:max-w-[340px] truncate"
               title="Filter carts by grid zone (TC-0064)"
             >
               <option value="all">All Grid Zones ({activeCartLocations.length} active carts)</option>
@@ -1198,10 +1198,10 @@ export function LocationMonitoring() {
             <button
               type="button"
               onClick={() => setShowQuadrantGrid((prev) => !prev)}
-              className={`flex items-center gap-2 px-3 py-1.5 rounded-xl text-xs font-semibold border transition-colors ${
+              className={`flex items-center gap-2 px-3 py-1.5 rounded-lg text-xs font-semibold border transition-colors ${
                 showQuadrantGrid
                   ? isDark ? "bg-slate-800 border-slate-700 text-orange-400" : "bg-orange-50 border-orange-200 text-orange-700"
-                  : "bg-gray-50 dark:bg-slate-800 border-gray-200 dark:border-slate-700 text-gray-600 dark:text-gray-400"
+                  : "bg-white dark:bg-slate-800 border-gray-200 dark:border-slate-700 text-gray-700 dark:text-gray-300"
               }`}
             >
               <Grid3X3 className="w-3.5 h-3.5" />
@@ -1224,8 +1224,8 @@ export function LocationMonitoring() {
 
       {/* Admin Cart Locator Indicators */}
       {isAdmin && (
-        <div className="bg-white dark:bg-slate-900 rounded-2xl shadow-sm dark:shadow-slate-950 border border-gray-100 dark:border-slate-800 overflow-hidden">
-          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 p-4 border-b border-gray-100 dark:border-slate-800">
+        <div className="bg-white dark:bg-slate-900 rounded-xl border border-gray-200 dark:border-slate-800 overflow-hidden">
+          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 p-4 border-b border-gray-200 dark:border-slate-800">
             <h3 className="font-semibold text-gray-800 dark:text-white">Cart Locator Indicators</h3>
             <span className="text-xs text-gray-400 dark:text-gray-500">{assignedCartCount} assigned carts · online if active in last {CART_ONLINE_THRESHOLD_MINUTES} min</span>
           </div>
@@ -1341,7 +1341,7 @@ export function LocationMonitoring() {
 
       <div className="grid grid-cols-1 gap-5">
         {/* Real OSM Map */}
-        <div className="bg-white dark:bg-slate-900 rounded-2xl p-5 shadow-sm dark:shadow-slate-950 border border-gray-100 dark:border-slate-800">
+        <div className="bg-white dark:bg-slate-900 rounded-xl p-5 border border-gray-200 dark:border-slate-800">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-3">
             <div>
               <h3 className="font-semibold text-gray-800 dark:text-white">Live Map</h3>
@@ -1752,13 +1752,13 @@ export function LocationMonitoring() {
 
               {/* Landmark Quick-Picker Dropdown */}
               <div>
-                <label className="text-xs font-semibold text-gray-600 dark:text-gray-400 block mb-1">
+                <label className="text-xs font-semibold text-gray-700 dark:text-gray-300 block mb-1">
                   Bacolod Landmark / Hub (Auto-Fills Position)
                 </label>
                 <select
                   value={selectedLandmark}
                   onChange={(e) => handleSelectLandmark(e.target.value)}
-                  className="w-full px-3 py-2 rounded-xl border border-gray-200 dark:border-slate-800 bg-gray-50 dark:bg-slate-950 text-sm text-gray-800 dark:text-white focus:outline-none focus:ring-2 focus:ring-orange-400"
+                  className="w-full px-3 py-2 rounded-lg border border-gray-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm text-gray-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-orange-500"
                 >
                   <option value="">-- Choose a Bacolod Hub / Landmark --</option>
                   {BACOLOD_LANDMARKS.map((lm) => (
@@ -1772,7 +1772,7 @@ export function LocationMonitoring() {
 
               {/* Location Name / Description Input */}
               <div>
-                <label className="text-xs font-semibold text-gray-600 dark:text-gray-400 block mb-1">
+                <label className="text-xs font-semibold text-gray-700 dark:text-gray-300 block mb-1">
                   Location / Stall Description
                 </label>
                 <input
@@ -1780,30 +1780,30 @@ export function LocationMonitoring() {
                   placeholder="e.g. Bacolod Public Plaza, Lacson St., Burgos Market"
                   value={form.location}
                   onChange={(e) => setForm({ ...form, location: e.target.value })}
-                  className="w-full px-3 py-2.5 rounded-xl border border-gray-200 dark:border-slate-800 bg-gray-50 dark:bg-slate-950 text-sm text-gray-800 dark:text-white focus:outline-none focus:ring-2 focus:ring-orange-400"
+                  className="w-full px-3 py-2 rounded-lg border border-gray-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm text-gray-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-orange-500"
                 />
               </div>
 
               {/* Date & Daily Sales Grid */}
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="text-xs font-semibold text-gray-600 dark:text-gray-400 block mb-1">Deployment Date</label>
+                  <label className="text-xs font-semibold text-gray-700 dark:text-gray-300 block mb-1">Deployment Date</label>
                   <input
                     type="date"
                     value={form.date}
                     onChange={(e) => setForm({ ...form, date: e.target.value })}
-                    className="w-full px-3 py-2 rounded-xl border border-gray-200 dark:border-slate-800 bg-gray-50 dark:bg-slate-950 text-sm text-gray-800 dark:text-white focus:outline-none focus:ring-2 focus:ring-orange-400"
+                    className="w-full px-3 py-2 rounded-lg border border-gray-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm text-gray-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-orange-500"
                   />
                 </div>
                 <div>
-                  <label className="text-xs font-semibold text-gray-600 dark:text-gray-400 block mb-1">Initial Daily Sales (₱)</label>
+                  <label className="text-xs font-semibold text-gray-700 dark:text-gray-300 block mb-1">Initial Daily Sales (₱)</label>
                   <input
                     type="text"
                     inputMode="numeric"
                     placeholder="0"
                     value={form.sales}
                     onChange={(e) => setForm({ ...form, sales: e.target.value.replace(/[^0-9.]/g, '') })}
-                    className="w-full px-3 py-2 rounded-xl border border-gray-200 dark:border-slate-800 bg-gray-50 dark:bg-slate-950 text-sm font-medium text-gray-800 dark:text-white focus:outline-none focus:ring-2 focus:ring-orange-400"
+                    className="w-full px-3 py-2 rounded-lg border border-gray-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm font-medium text-gray-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-orange-500"
                   />
                 </div>
               </div>

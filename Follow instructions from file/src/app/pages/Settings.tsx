@@ -1024,15 +1024,15 @@ export function Settings() {
       {/* Admin Reset Vendor Password Modal */}
       {resetModalOpen && selectedVendorToReset && (
         <div className="fixed inset-0 z-[10000] flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm animate-in fade-in">
-          <div className={`w-full max-w-md ${isDark ? 'bg-slate-900 border-slate-800 text-white' : 'bg-white border-gray-100 text-gray-800'} rounded-3xl p-6 border shadow-2xl relative`}>
-            <div className="flex items-center justify-between pb-4 border-b border-gray-100 dark:border-slate-800 mb-4">
+          <div className={`w-full max-w-md ${isDark ? 'bg-slate-900 border-slate-800 text-white' : 'bg-white border-gray-200 text-gray-800'} rounded-xl p-6 border shadow-lg relative`}>
+            <div className="flex items-center justify-between pb-4 border-b border-gray-200 dark:border-slate-800 mb-4">
               <div className="flex items-center gap-3">
-                <div className="w-10 h-10 rounded-xl bg-orange-100 dark:bg-orange-950 flex items-center justify-center text-orange-600 dark:text-orange-400">
-                  <KeyRound className="w-5 h-5" />
+                <div className="w-9 h-9 rounded-lg bg-orange-50 dark:bg-orange-950/60 border border-orange-200 dark:border-orange-800/60 flex items-center justify-center text-orange-600 dark:text-orange-400">
+                  <KeyRound className="w-4 h-4" />
                 </div>
                 <div>
-                  <h3 className="font-bold text-base">Reset Vendor Password</h3>
-                  <p className="text-xs text-gray-400">Set a new login password for this vendor</p>
+                  <h3 className="font-bold text-sm text-gray-900 dark:text-white">Reset Vendor Password</h3>
+                  <p className="text-xs text-gray-500 dark:text-gray-400">Set a new login password for this vendor</p>
                 </div>
               </div>
               <button
@@ -1045,35 +1045,35 @@ export function Settings() {
             </div>
 
             {/* Vendor Profile Info Card */}
-            <div className={`p-3.5 rounded-2xl ${isDark ? 'bg-slate-800 border-slate-700' : 'bg-gray-50 border-gray-100'} border mb-4 flex items-center gap-3`}>
-              <div className={`w-10 h-10 ${isDark ? 'bg-orange-900' : 'bg-orange-100'} rounded-xl flex items-center justify-center font-bold ${isDark ? 'text-orange-300' : 'text-orange-600'}`}>
+            <div className={`p-3 rounded-lg ${isDark ? 'bg-slate-800/60 border-slate-700' : 'bg-gray-50 border-gray-200'} border mb-4 flex items-center gap-3`}>
+              <div className={`w-9 h-9 ${isDark ? 'bg-orange-950 text-orange-300' : 'bg-orange-100 text-orange-700'} rounded-lg flex items-center justify-center font-bold text-xs`}>
                 {selectedVendorToReset.initials || "V"}
               </div>
               <div className="min-w-0 flex-1">
-                <p className="text-sm font-semibold truncate">{selectedVendorToReset.name}</p>
-                <p className="text-xs text-gray-400 truncate">{selectedVendorToReset.email}</p>
+                <p className="text-xs font-bold text-gray-900 dark:text-white truncate">{selectedVendorToReset.name}</p>
+                <p className="text-xs text-gray-500 dark:text-gray-400 truncate">{selectedVendorToReset.email}</p>
               </div>
-              <span className="text-xs px-2 py-0.5 bg-orange-100 dark:bg-orange-900 text-orange-700 dark:text-orange-200 rounded-full font-medium">
+              <span className="text-[11px] px-2 py-0.5 bg-orange-50 dark:bg-orange-950/60 border border-orange-200 dark:border-orange-800/60 text-orange-700 dark:text-orange-400 rounded-md font-semibold">
                 Vendor
               </span>
             </div>
 
             {passwordResetRequests?.some((r: any) => Number(r.userId) === Number(selectedVendorToReset.id)) && (
-              <div className="mb-4 p-3 rounded-xl bg-amber-50 dark:bg-amber-950/80 border border-amber-200 dark:border-amber-800 text-amber-800 dark:text-amber-200 text-xs flex items-center gap-2">
+              <div className="mb-4 p-3 rounded-lg bg-amber-50 dark:bg-amber-950/80 border border-amber-200 dark:border-amber-800 text-amber-800 dark:text-amber-200 text-xs flex items-center gap-2">
                 <Lock className="w-4 h-4 text-amber-600 shrink-0" />
                 <span>This vendor requested a forgotten password update. Updating will resolve the pending alert.</span>
               </div>
             )}
 
             {resetSuccess && (
-              <div className="mb-4 p-3.5 rounded-xl bg-green-50 dark:bg-green-950 border border-green-200 dark:border-green-800 text-green-800 dark:text-green-200 text-xs flex items-center gap-2 font-medium">
-                <CheckCircle className="w-4 h-4 text-green-600 shrink-0" />
+              <div className="mb-4 p-3 rounded-lg bg-emerald-50 dark:bg-emerald-950/60 border border-emerald-200 dark:border-emerald-800 text-emerald-800 dark:text-emerald-200 text-xs flex items-center gap-2 font-medium">
+                <CheckCircle className="w-4 h-4 text-emerald-600 shrink-0" />
                 <span>{resetSuccess}</span>
               </div>
             )}
 
             {resetError && (
-              <div className="mb-4 p-3 rounded-xl bg-red-50 dark:bg-red-950 border border-red-200 dark:border-red-900 text-red-600 dark:text-red-300 text-xs flex items-center gap-2">
+              <div className="mb-4 p-3 rounded-lg bg-red-50 dark:bg-red-950/60 border border-red-200 dark:border-red-900 text-red-600 dark:text-red-300 text-xs flex items-center gap-2">
                 <AlertCircle className="w-4 h-4 text-red-500 shrink-0" />
                 <span>{resetError}</span>
               </div>
@@ -1082,13 +1082,13 @@ export function Settings() {
             <form onSubmit={handleAdminResetPassword} className="space-y-4">
               <div>
                 <div className="flex items-center justify-between mb-1">
-                  <label className="text-xs font-semibold text-gray-600 dark:text-gray-300">
+                  <label className="text-xs font-semibold text-gray-700 dark:text-gray-300">
                     New Password
                   </label>
                   <button
                     type="button"
                     onClick={() => setVendorNewPassword("vendor123")}
-                    className="text-[11px] text-orange-500 hover:text-orange-600 font-medium"
+                    className="text-[11px] text-orange-600 dark:text-orange-400 hover:text-orange-700 font-medium"
                   >
                     Use default: vendor123
                   </button>
@@ -1099,7 +1099,7 @@ export function Settings() {
                     value={vendorNewPassword}
                     onChange={(e) => setVendorNewPassword(e.target.value)}
                     placeholder="Enter new password (min 6 chars)"
-                    className="w-full pl-3 pr-10 py-2.5 rounded-xl border border-gray-200 dark:border-slate-700 bg-gray-50 dark:bg-slate-800 text-sm focus:outline-none focus:ring-2 focus:ring-orange-500"
+                    className="w-full pl-3 pr-10 py-2 rounded-lg border border-gray-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm text-gray-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-orange-500"
                     required
                   />
                   <button
@@ -1110,21 +1110,21 @@ export function Settings() {
                     {showVendorNewPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
                   </button>
                 </div>
-                <p className="text-[11px] text-gray-400 mt-1">Minimum 6 characters. Provide this new password to the vendor.</p>
+                <p className="text-[11px] text-gray-500 dark:text-gray-400 mt-1">Minimum 6 characters. Provide this new password to the vendor.</p>
               </div>
 
               <div className="flex gap-2 pt-2">
                 <button
                   type="button"
                   onClick={() => setResetModalOpen(false)}
-                  className="flex-1 py-2.5 border border-gray-200 dark:border-slate-700 rounded-xl text-sm font-medium text-gray-600 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-slate-800"
+                  className="flex-1 py-2 border border-gray-200 dark:border-slate-700 rounded-lg text-sm font-medium text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-slate-800 transition-colors"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
                   disabled={resetLoading || vendorNewPassword.length < 6}
-                  className="flex-1 py-2.5 bg-orange-600 hover:bg-orange-700 disabled:opacity-60 text-white rounded-xl text-sm font-medium shadow-md transition-colors flex items-center justify-center gap-2"
+                  className="flex-1 py-2 bg-orange-600 hover:bg-orange-700 disabled:opacity-60 text-white rounded-lg text-sm font-medium transition-colors flex items-center justify-center gap-2"
                 >
                   {resetLoading ? (
                     <>
