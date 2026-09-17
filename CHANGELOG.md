@@ -2,6 +2,28 @@
 
 All modifications, document builds, and system updates are tracked chronologically below.
 
+### [2026-09-17 10:25:00] [REFACTOR/GIS] Transition terminology from quadrant to spatial grid
+Updated system terminology across all UI, filters, maps, and reports:
+- **Intuitive "Grid" & "Grid Zone" Terminology**:
+  - Replaced legacy "Quadrant" references across the entire user experience with "Grid" / "Grid Zone" / "Grid Cell" to accurately represent the multi-row spatial coordinate indexing system.
+  - Dropdown selector updated from `All Quadrants` to `All Grid Zones`.
+  - Toggle button updated from `Show/Hide Quadrants` to `Show/Hide Grid`.
+  - Map cell popups now clearly display `Grid Cell: Row X, Col Y` and `Grid R{row}-C{col}`.
+  - Formatted labels updated to `Grid R8-C4 (Bacolod Public Plaza)`.
+- **Reports Alignment**:
+  - Renamed `Sales Revenue by Geographic Area & Spatial Quadrant` to `Sales Revenue by Geographic Area & Spatial Grid`.
+  - Updated table headers to `Landmark & Grid Code`.
+- **Backward & Forward Compatibility**:
+  - `parseQuadrantKey()` supports all formats (`Grid R8-C4`, `Grid-R8-C4`, `G-R8-C4`, `Q-R8-C4`, `Q1605`, `G1605`).
+  - Added export aliases (`getGridKey`, `getGridBounds`, `formatGridCode`, `formatGridTag`, `getGridLabel`).
+
+**Files Touched:**
+- `Follow instructions from file/src/app/utils/quadrant.ts`
+- `Follow instructions from file/src/app/pages/LocationMonitoring.tsx`
+- `Follow instructions from file/src/app/pages/Reports.tsx`
+
+---
+
 ### [2026-09-17 10:20:00] [STYLE/PDF] Minimalist black & white PDF export with fixed courier font
 Synchronized the downloadable PDF export (`handleDownloadPDF()` in `Reports.tsx`) with the minimalist paper print format:
 - **Fixed-Width Courier Font**: Switched jsPDF typography from Helvetica to Courier (`doc.setFont("courier")` and autoTable `font: "courier"`).
