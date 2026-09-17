@@ -1,7 +1,7 @@
 import { useState, useEffect, useRef, useCallback, useMemo } from "react";
 import { MapPin, Navigation, Clock, Plus, X, ExternalLink, Grid3X3, AlertTriangle, ChevronDown, ChevronUp } from "lucide-react";
 import { useApp } from "../context/AppContext";
-import { getQuadrantKey, getQuadrantBounds, GRID_CONFIG, getQuadrantLabel, resolveLocationName, BACOLOD_LANDMARKS, getNearestAreaLabel, formatQuadrantCode, formatQuadrantTag, formatQuadrantWithLandmark } from "../utils/quadrant";
+import { getQuadrantKey, getQuadrantBounds, GRID_CONFIG, getQuadrantLabel, resolveLocationName, BACOLOD_LANDMARKS, getNearestAreaLabel, formatQuadrantCode, formatQuadrantTag, formatQuadrantWithLandmark, isLandmassQuadrant } from "../utils/quadrant";
 import { CART_ONLINE_THRESHOLD_MINUTES, getCartLastSeen, isCartOnline, getCartRelativeTime } from "../data/cartStatus";
 import CartRouteModal from "../components/CartRouteModal";
 // Using real data from Supabase only - no mock data fallback
@@ -299,6 +299,12 @@ const MultiCartMap = ({
             (key === focusedQuadrant || quadrantCode.toLowerCase() === focusedQuadrant.toLowerCase())
           );
           const isActive = activeQuadrants.has(key);
+
+          // Only remove boxes that are fully water area (e.g. open sea in Guimaras Strait/Visayan Sea)
+          // Always preserve seaside, coastline, inland boxes, and any box with an active or focused cart
+          if (!isLandmassQuadrant(row, col) && !isActive && !isFocused) {
+            continue;
+          }
           const strokeColor = isFocused ? "#f97316" : isActive ? "#10b981" : "#9ca3af";
           const weight = isFocused ? 3 : isActive ? 2 : 1;
           const areaLabel = getQuadrantLabel(key);

@@ -337,22 +337,68 @@ export function getQuadrantLabel(key: string): string {
 }
 
 /**
- * Check if a quadrant is on landmass (not water/coastal)
+ * Minimum column index (westernmost boundary) that touches land for each row (0-33).
+ * Longitude starts at 122.90° E (col 0) and increases eastward by 0.01° per column (~1.1 km).
+ * Boxes west of this column (col < minLandCol) are 100% open water in Guimaras Strait or Visayan Sea.
+ * Every coastal seaside, port (Bredco, Banago), beach, mangrove park (Balaring, Tomongtong),
+ * and coastal barangay is preserved.
  */
-export function isLandmassQuadrant(key: string): boolean {
-  const match = key.match(/^Q(\d{2})(\d{2})$/);
-  if (!match) return false;
+export const MIN_LAND_COL_BY_ROW: Record<number, number> = {
+  0: 0,  // Bago / Sampinit coast touches Col 0 (122.90° E)
+  1: 0,  // Punta Taytay coast touches Col 0 (122.905° E)
+  2: 1,  // Sum-ag bay (Col 0 is open water in Guimaras Strait)
+  3: 1,  // Sum-ag coast (Col 0 is open water)
+  4: 2,  // Pahanocoy coast at 122.922° E (Cols 0-1 are open water)
+  5: 2,  // Tangub coast at 122.926° E (Cols 0-1 are open water)
+  6: 2,  // Singcang coast at 122.930° E (Cols 0-1 are open water)
+  7: 3,  // South Reclamation / Baywalk at 122.934° E (Cols 0-2 are open water)
+  8: 3,  // SM City Bacolod & Reclamation Area at 122.936° E (Cols 0-2 are open water)
+  9: 3,  // Bredco Port Jetty reaches 122.936° E (Cols 0-2 are open water)
+  10: 3, // Reclamation North / Mandalagan coast at 122.939° E (Cols 0-2 are open water)
+  11: 3, // Banago Port at 122.9405° E (Cols 0-2 are open water)
+  12: 4, // Bata coast at 122.944° E (Cols 0-3 are open water)
+  13: 4, // Bata / Talisay border at 122.947° E (Cols 0-3 are open water)
+  14: 4, // Talisay South at 122.950° E (Cols 0-3 are open water)
+  15: 5, // Talisay coast at 122.953° E (Cols 0-4 are open water)
+  16: 5, // Talisay City at 122.955° E (Cols 0-4 are open water)
+  17: 5, // Talisay / Silay border at 122.957° E (Cols 0-4 are open water)
+  18: 5, // Silay South at 122.958° E (Cols 0-4 are open water)
+  19: 5, // Silay coast at 122.960° E (Cols 0-4 are open water)
+  20: 5, // Silay coast at 122.960° E (Cols 0-4 are open water)
+  21: 5, // Silay coast at 122.958° E (Cols 0-4 are open water)
+  22: 5, // Silay Mambulac coast at 122.953° E (Cols 0-4 are open water)
+  23: 4, // Balaring mangrove shoreline extends west to 122.948° E (Cols 0-3 are open water)
+  24: 4, // Balaring Mangrove Eco-Park at 122.948° E (Cols 0-3 are open water)
+  25: 4, // E.B. Magalona south shoreline at 122.948° E (Cols 0-3 are open water)
+  26: 4, // E.B. Magalona coast at 122.950° E (Cols 0-3 are open water)
+  27: 5, // E.B. Magalona coast at 122.952° E (Cols 0-4 are open water)
+  28: 5, // E.B. Magalona coast at 122.953° E (Cols 0-4 are open water)
+  29: 5, // E.B. Magalona coast at 122.954° E (Cols 0-4 are open water)
+  30: 5, // Tomongtong Mangrove Trail at 122.955° E (Cols 0-4 are open water)
+  31: 6, // Coastline curves eastward towards Victorias at 122.965° E (Cols 0-5 are open water)
+  32: 11,// Victorias Malogo / Daan Banwa delta at 123.01° E (Cols 0-10 are open Visayan Sea)
+  33: 15,// Northern Visayan Sea above Negros; land starts at 123.05° E (Cols 0-14 are open water)
+};
 
-  const row = parseInt(match[1], 10);
-  const col = parseInt(match[2], 10);
+/**
+ * Check if a quadrant contains landmass or seaside area.
+ * Returns false strictly for boxes that are 100% open water bodies.
+ */
+export function isLandmassQuadrant(keyOrRow: string | number, maybeCol?: number): boolean {
+  let row: number;
+  let col: number;
 
-  // Define landmass quadrants (exclude water areas on edges)
-  // Rows 0-3: mostly water/coastal
-  // Cols 0: mostly water (west edge)
-  // Upper rows (27+) and edges: water/coastal areas
+  if (typeof keyOrRow === "number") {
+    row = keyOrRow;
+    col = maybeCol ?? 0;
+  } else {
+    const parsed = parseQuadrantKey(keyOrRow);
+    if (!parsed) return false;
+    row = parsed.row;
+    col = parsed.col;
+  }
 
-  if (row < 4 || row > 30) return false; // Northern and southern water
-  if (col === 0 || col > 23) return false; // Western and eastern water edges
-
-  return true;
+  const minLandCol = MIN_LAND_COL_BY_ROW[row];
+  if (minLandCol === undefined) return false;
+  return col >= minLandCol;
 }
