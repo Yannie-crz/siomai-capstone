@@ -4,6 +4,19 @@ All modifications, document builds, and system updates are tracked chronological
 
 ---
 
+### [2026-09-17 09:12:00] [BUGFIX] Auto-select and leading zero sanitization on quantity stepper inputs
+Resolved numeric stepper input issue where typing numbers into quantity inputs started with `0` or concatenated behind `0` (e.g., `0200` causing stock exceeded errors):
+- Added `onFocus={(e) => e.target.select()}` across Dispatch and Returns modal inputs so clicking or tapping immediately selects the existing number for instant replacement.
+- Set empty string `""` when quantity is `0` alongside `placeholder="0"` so the input is clean when focused or cleared.
+- Added leading zero regex cleanup (`replace(/^0+(?=\d)/, '')`) and non-numeric character blocking (`replace(/[^0-9]/g, '')`) to ensure clean numbers like `200` rather than `0200`.
+- Applied across Dispatch modal loaded quantities, Return Unsold quantities (mobile & desktop), LPG interval days, and Inventory restock quantity.
+
+**Files Touched:**
+- `Follow instructions from file/src/app/pages/Dispatch.tsx` (Staged: M)
+- `Follow instructions from file/src/app/pages/Inventory.tsx` (Staged: M)
+
+---
+
 ### [2026-09-17 09:06:00] [BUGFIX] Strictly restricted Expense Amount input to valid numeric and decimal values
 Enforced input sanitization on the "Amount (₱)" field in the Record Expense modal (`Expenses.tsx`):
 - Added `onKeyDown` prevention to reject letters, symbols, and invalid keystrokes before they reach the input.
