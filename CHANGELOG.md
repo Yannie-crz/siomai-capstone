@@ -4,6 +4,14 @@ All modifications, document builds, and system updates are tracked chronological
 
 ---
 
+### [2026-09-17 08:48:00] [UI/UX] Converted mobile sidebar into an overlay drawer to prevent content squishing
+Refactored the responsive navigation layout in `Layout.tsx`. On mobile screens (< 768px), the sidebar is now an overlay drawer (`fixed inset-y-0 left-0 z-50`) paired with a dimmed backdrop (`bg-black/40 backdrop-blur-xs`) and dedicated close button (`X`). This prevents the sidebar from occupying inline flex space on mobile, eliminating the issue where dashboard cards and page content were squished into a narrow ~100px column. Auto-dismisses upon route transitions or outside taps. Desktop collapsed/expanded behavior remains preserved (`md:static`).
+
+**Files Touched:**
+- `Follow instructions from file/src/app/components/Layout.tsx` (Staged: M)
+
+---
+
 ### [2026-09-17 08:20:00] [UI/UX] Removed permanent floating grid labels to eliminate map clutter and preserve clean cart pins
 Removed permanent floating text badges (`divIcon` markers) previously rendered at the center of every 0.01° grid cell. This eliminated dense text collision and badges obscuring the cart pins (`🛒`) at city and regional zoom levels. Retained interactive 0.01° boundary rectangles with rich hover tooltips (`Quadrant Code`, `Landmark Area`, `1.1 km × 1.1 km dimension`, and lat/lng coordinates) and orange highlight on focused quadrants.
 
