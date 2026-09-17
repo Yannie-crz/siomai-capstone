@@ -4,6 +4,19 @@ All modifications, document builds, and system updates are tracked chronological
 
 ---
 
+### [2026-09-17 09:15:00] [FEAT/GIS] Filtered out fully water grid boxes while preserving all seaside, coastal, and landmass areas
+Refined the 0.01° spatial indexing grid in Leaflet.js interactive fleet monitoring (`LocationMonitoring.tsx` & `quadrant.ts`):
+- Established `MIN_LAND_COL_BY_ROW` mapping the exact western coastline of Negros Occidental from Bago / Punta Taytay up to Victorias / E.B. Magalona.
+- Filtered out grid rectangles that are 100% open water in the Guimaras Strait and northern Visayan Sea.
+- Preserved all coastal seaside boxes, ports (Bredco Port, Banago Port), beaches (Punta Taytay, Baywalk Reclamation), mangrove eco-parks (Balaring, Tomongtong), and all active or focused vendor quadrants.
+- Drastically reduced map visual clutter and unnecessary Leaflet SVG rectangle DOM elements.
+
+**Files Touched:**
+- `Follow instructions from file/src/app/pages/LocationMonitoring.tsx` (Staged: M)
+- `Follow instructions from file/src/app/utils/quadrant.ts` (Staged: M)
+
+---
+
 ### [2026-09-17 09:12:00] [BUGFIX] Auto-select and leading zero sanitization on quantity stepper inputs
 Resolved numeric stepper input issue where typing numbers into quantity inputs started with `0` or concatenated behind `0` (e.g., `0200` causing stock exceeded errors):
 - Added `onFocus={(e) => e.target.select()}` across Dispatch and Returns modal inputs so clicking or tapping immediately selects the existing number for instant replacement.
