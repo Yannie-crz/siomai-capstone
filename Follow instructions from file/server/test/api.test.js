@@ -9,8 +9,11 @@ describe('Server API', function() {
   let adminToken;
 
   before(function(done) {
-    // start server
-    server = require(appPath.join(__dirname, '..', 'index.js'));
+    try {
+      server = require(appPath.join(__dirname, '..', 'index.js'));
+    } catch (e) {
+      if (e.code !== 'EADDRINUSE') return done(e);
+    }
     setTimeout(async () => {
       try {
         const res = await request(BASE_URL)
@@ -26,9 +29,9 @@ describe('Server API', function() {
   });
 
   after(function(done) {
-    // attempt to close server socket if available
+    // attempt to close server socket if locally started
     try {
-      if (server && typeof server.close === 'function') {
+      if (server && server.listening && typeof server.close === 'function') {
         server.close(done);
         return;
       }

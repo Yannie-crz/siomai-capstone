@@ -3005,5 +3005,12 @@ app.get('/api/sales/paginated', requireAuth, async (req, res) => {
 });
 
 const PORT = process.env.PORT || 4000;
+server.on('error', (err) => {
+  if (err.code === 'EADDRINUSE') {
+    console.log(`ℹ️ Port ${PORT} already bound; using active instance`);
+  } else {
+    throw err;
+  }
+});
 server.listen(PORT, () => console.log(`🚀 Server listening on port ${PORT} (Supabase)`));
 module.exports = server;
