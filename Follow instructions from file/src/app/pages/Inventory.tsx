@@ -20,42 +20,42 @@ const getExpiryMeta = (expDate: string | null | undefined) => {
   if (days === 0) return { label: 'Expires today!', days, level: 'today' as const };
   if (days <= 3) return { label: `Expires in ${days}d`, days, level: 'critical' as const };
   if (days <= 7) return { label: `Expires in ${days}d`, days, level: 'soon' as const };
-  return { label: `Best before ${expDate}`, days, level: 'ok' as const };
+  return { label: `Expires in ${days}d`, days, level: 'ok' as const };
 };
 
 const FreshnessBadge = ({ mfgDate, currentStock, isDark }: { mfgDate?: string | null; currentStock?: number; isDark: boolean }) => {
-  if (currentStock === 0) return <span className={`text-xs ${isDark ? 'text-gray-500' : 'text-gray-400'}`}>— (Depleted)</span>;
+  if (currentStock === 0) return <span className={`text-xs whitespace-nowrap ${isDark ? 'text-gray-500' : 'text-gray-400'}`}>— (Depleted)</span>;
   const meta = getFreshnessMeta(mfgDate);
   if (!meta) return <span className={`text-xs ${isDark ? 'text-gray-600' : 'text-gray-300'}`}>—</span>;
   const colors: Record<string, string> = {
-    fresh: isDark ? 'bg-slate-800 text-green-400' : 'bg-green-100 text-green-700',
-    good: isDark ? 'bg-slate-800 text-blue-400' : 'bg-blue-100 text-blue-700',
-    monitor: isDark ? 'bg-slate-800 text-yellow-400' : 'bg-yellow-100 text-yellow-700',
-    old: isDark ? 'bg-slate-800 text-red-400' : 'bg-red-100 text-red-700',
+    fresh: isDark ? 'bg-emerald-950/60 text-emerald-300 border border-emerald-800/60' : 'bg-emerald-50 text-emerald-700 border border-emerald-200',
+    good: isDark ? 'bg-blue-950/60 text-blue-300 border border-blue-800/60' : 'bg-blue-50 text-blue-700 border border-blue-200',
+    monitor: isDark ? 'bg-amber-950/60 text-amber-300 border border-amber-800/60' : 'bg-amber-50 text-amber-700 border border-amber-200',
+    old: isDark ? 'bg-rose-950/60 text-rose-300 border border-rose-800/60' : 'bg-rose-50 text-rose-700 border border-rose-200',
   };
   return (
-    <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-medium ${colors[meta.level]}`}>
-      {meta.level === 'old' && <AlertTriangle className="w-3 h-3" />}
-      {meta.label}
+    <span className={`inline-flex items-center justify-center gap-1 w-[108px] px-2.5 py-1 rounded-full text-xs font-medium whitespace-nowrap text-center ${colors[meta.level]}`}>
+      {meta.level === 'old' && <AlertTriangle className="w-3 h-3 flex-shrink-0" />}
+      <span>{meta.label}</span>
     </span>
   );
 };
 
 const ExpiryBadge = ({ expDate, currentStock, isDark }: { expDate?: string | null; currentStock?: number; isDark: boolean }) => {
-  if (currentStock === 0) return <span className={`text-xs ${isDark ? 'text-gray-500' : 'text-gray-400'}`}>— (Depleted)</span>;
+  if (currentStock === 0) return <span className={`text-xs whitespace-nowrap ${isDark ? 'text-gray-500' : 'text-gray-400'}`}>— (Depleted)</span>;
   const meta = getExpiryMeta(expDate);
   if (!meta) return <span className={`text-xs ${isDark ? 'text-gray-600' : 'text-gray-300'}`}>—</span>;
   const colors: Record<string, string> = {
-    expired: isDark ? 'bg-slate-800 text-red-400' : 'bg-red-100 text-red-700',
-    today: isDark ? 'bg-slate-800 text-orange-400' : 'bg-orange-100 text-orange-700',
-    critical: isDark ? 'bg-slate-800 text-orange-400' : 'bg-orange-100 text-orange-700',
-    soon: isDark ? 'bg-slate-800 text-yellow-400' : 'bg-yellow-100 text-yellow-700',
-    ok: isDark ? 'bg-slate-800 text-green-400' : 'bg-green-100 text-green-700',
+    expired: isDark ? 'bg-rose-950/60 text-rose-300 border border-rose-800/60' : 'bg-rose-50 text-rose-700 border border-rose-200',
+    today: isDark ? 'bg-orange-950/60 text-orange-300 border border-orange-800/60' : 'bg-orange-50 text-orange-700 border border-orange-200',
+    critical: isDark ? 'bg-orange-950/60 text-orange-300 border border-orange-800/60' : 'bg-orange-50 text-orange-700 border border-orange-200',
+    soon: isDark ? 'bg-amber-950/60 text-amber-300 border border-amber-800/60' : 'bg-amber-50 text-amber-700 border border-amber-200',
+    ok: isDark ? 'bg-emerald-950/60 text-emerald-300 border border-emerald-800/60' : 'bg-emerald-50 text-emerald-700 border border-emerald-200',
   };
   return (
-    <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-medium ${colors[meta.level]}`}>
-      {(meta.level === 'expired' || meta.level === 'today' || meta.level === 'critical') && <AlertTriangle className="w-3 h-3" />}
-      {meta.label}
+    <span className={`inline-flex items-center justify-center gap-1 w-[108px] px-2.5 py-1 rounded-full text-xs font-medium whitespace-nowrap text-center ${colors[meta.level]}`}>
+      {(meta.level === 'expired' || meta.level === 'today' || meta.level === 'critical') && <AlertTriangle className="w-3 h-3 flex-shrink-0" />}
+      <span>{meta.label}</span>
     </span>
   );
 };
@@ -73,12 +73,12 @@ const getCategoryColors = (category: string, isDark: boolean): string => {
 const StatusBadge = ({ item, isDark }: { item: InventoryItem, isDark: boolean }) => {
   const status = getStockStatus(item);
   if (status === "out")
-    return <span className={`px-2 py-0.5 rounded-full text-xs font-medium whitespace-nowrap ${isDark ? "bg-slate-800 text-red-400" : "bg-red-100 text-red-700"}`}>Out of Stock</span>;
+    return <span className={`inline-flex items-center justify-center w-[96px] px-2.5 py-1 rounded-full text-xs font-medium whitespace-nowrap text-center ${isDark ? "bg-rose-950/60 text-rose-300 border border-rose-800/60" : "bg-red-50 text-red-700 border border-red-200"}`}>Out of Stock</span>;
   if (status === "low")
-    return <span className={`px-2 py-0.5 rounded-full text-xs font-medium whitespace-nowrap flex items-center gap-1 w-fit ${isDark ? "bg-slate-800 text-red-400" : "bg-red-50 text-red-600"}`}><AlertTriangle className="w-3 h-3" /> Low Stock</span>;
+    return <span className={`inline-flex items-center justify-center gap-1 w-[96px] px-2.5 py-1 rounded-full text-xs font-medium whitespace-nowrap text-center ${isDark ? "bg-rose-950/60 text-rose-300 border border-rose-800/60" : "bg-red-50 text-red-600 border border-red-200"}`}><AlertTriangle className="w-3 h-3 flex-shrink-0" /> Low Stock</span>;
   if (status === "monitor")
-    return <span className={`px-2 py-0.5 rounded-full text-xs font-medium whitespace-nowrap ${isDark ? "bg-slate-800 text-yellow-400" : "bg-yellow-50 text-yellow-600"}`}>Monitor</span>;
-  return <span className={`px-2 py-0.5 rounded-full text-xs font-medium whitespace-nowrap ${isDark ? "bg-slate-800 text-green-400" : "bg-green-50 text-green-600"}`}>Good</span>;
+    return <span className={`inline-flex items-center justify-center w-[96px] px-2.5 py-1 rounded-full text-xs font-medium whitespace-nowrap text-center ${isDark ? "bg-amber-950/60 text-amber-300 border border-amber-800/60" : "bg-yellow-50 text-yellow-700 border border-yellow-200"}`}>Monitor</span>;
+  return <span className={`inline-flex items-center justify-center w-[96px] px-2.5 py-1 rounded-full text-xs font-medium whitespace-nowrap text-center ${isDark ? "bg-emerald-950/60 text-emerald-300 border border-emerald-800/60" : "bg-green-50 text-green-700 border border-green-200"}`}>Good</span>;
 };
 
 export function Inventory() {
@@ -808,23 +808,23 @@ export function Inventory() {
                         <span className="text-sm text-gray-600 dark:text-gray-400">₱{item.price}/{item.unit}</span>
                       )}
                     </td>
-                    <td className="px-4 py-3">
+                    <td className="px-4 py-3 whitespace-nowrap">
                       {isEditing ? (
                         <input type="date" value={(editValues as any).manufacturingDate || ""} max={today} onChange={(e) => setEditValues({ ...editValues, manufacturingDate: e.target.value || null } as any)} className="w-36 px-2 py-1 rounded-lg border border-orange-300 text-sm focus:outline-none focus:ring-2 focus:ring-orange-400" />
                       ) : (
-                        <div>
+                        <div className="flex flex-col items-center w-[108px]">
                           {item.manufacturingDate ? <FreshnessBadge mfgDate={item.manufacturingDate} currentStock={item.currentStock} isDark={isDark} /> : <span className={`text-xs ${isDark ? 'text-gray-600' : 'text-gray-300'}`}>—</span>}
-                          {item.manufacturingDate && <p className="text-[11px] text-gray-400 mt-0.5">{item.manufacturingDate}</p>}
+                          {item.manufacturingDate && <p className="text-[11px] text-gray-400 dark:text-gray-500 mt-1 w-full text-center font-mono tracking-tight">{item.manufacturingDate}</p>}
                         </div>
                       )}
                     </td>
-                    <td className="px-4 py-3">
+                    <td className="px-4 py-3 whitespace-nowrap">
                       {isEditing ? (
                         <input type="date" value={(editValues as any).expirationDate || ""} onChange={(e) => setEditValues({ ...editValues, expirationDate: e.target.value || null } as any)} className="w-36 px-2 py-1 rounded-lg border border-orange-300 text-sm focus:outline-none focus:ring-2 focus:ring-orange-400" />
                       ) : (
-                        <div>
+                        <div className="flex flex-col items-center w-[108px]">
                           {item.expirationDate ? <ExpiryBadge expDate={item.expirationDate} currentStock={item.currentStock} isDark={isDark} /> : <span className={`text-xs ${isDark ? 'text-gray-600' : 'text-gray-300'}`}>—</span>}
-                          {item.expirationDate && <p className="text-[11px] text-gray-400 mt-0.5">{item.expirationDate}</p>}
+                          {item.expirationDate && <p className="text-[11px] text-gray-400 dark:text-gray-500 mt-1 w-full text-center font-mono tracking-tight">{item.expirationDate}</p>}
                         </div>
                       )}
                     </td>
