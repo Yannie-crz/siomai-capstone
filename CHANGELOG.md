@@ -4,6 +4,45 @@ All modifications, document builds, and system updates are tracked chronological
 
 ---
 
+### [2026-09-17 08:20:00] [UI/UX] Removed permanent floating grid labels to eliminate map clutter and preserve clean cart pins
+Removed permanent floating text badges (`divIcon` markers) previously rendered at the center of every 0.01° grid cell. This eliminated dense text collision and badges obscuring the cart pins (`🛒`) at city and regional zoom levels. Retained interactive 0.01° boundary rectangles with rich hover tooltips (`Quadrant Code`, `Landmark Area`, `1.1 km × 1.1 km dimension`, and lat/lng coordinates) and orange highlight on focused quadrants.
+
+**Files Touched:**
+- `Follow instructions from file/src/app/pages/LocationMonitoring.tsx` (Staged: M)
+
+---
+
+### [2026-09-17 06:45:00] [UI/UX] Uniformly aligned View Route buttons and status badges in Location Monitoring
+Enforced fixed width constraints (`w-[100px]` for "View Route" buttons, `w-[140px]` for status badges) in the active deployment and vendor monitoring lists, ensuring clean, straight vertical alignment regardless of text length across desktop and mobile screens.
+
+**Files Touched:**
+- `Follow instructions from file/src/app/pages/LocationMonitoring.tsx` (Staged: M)
+
+---
+
+### [2026-09-17 06:30:00] [BUGFIX] Prevented mock route and Cart 1 fallback data for unassigned vendor accounts
+Fixed bug where new vendor accounts without active cart dispatches were falling back to Cart 1 mock location data and route histories. Unassigned vendors now cleanly report `0.0 km`, `0 stops`, and "Cart Unassigned".
+
+**Files Touched:**
+- `Follow instructions from file/src/app/pages/LocationMonitoring.tsx` (Staged: M)
+
+---
+
+### [2026-09-17 00:36:00] [FEATURE] Added vendor password reset request flow with real-time admin notification and reset modal
+Implemented full lifecycle for forgotten vendor passwords:
+1. Vendor initiates "Forgot Password?" request from the Login screen.
+2. Real-time notification badge and dropdown alert appear in the Admin top navigation bar (`{vendorName} has requested to update forgotten password`).
+3. Dedicated Password Reset Requests management card in Admin Settings allows administrators to view pending requests, enter a new secure password, and resolve the request immediately.
+
+**Files Touched:**
+- `Follow instructions from file/server/index.js` (Staged: M)
+- `Follow instructions from file/src/app/pages/Login.tsx` (Staged: M)
+- `Follow instructions from file/src/app/pages/Settings.tsx` (Staged: M)
+- `Follow instructions from file/src/app/components/Layout.tsx` (Staged: M)
+- `Follow instructions from file/src/app/context/AppContext.tsx` (Staged: M)
+
+---
+
 ### [2026-09-16 23:45:00] [INFRASTRUCTURE] Migrated to Hostinger KVM VPS with automated GitHub Actions CI/CD pipeline
 Migrated production deployment from Render to dedicated Hostinger KVM VPS (`187.53.141.179`) with custom domain `https://bcdsiomai.tech` and Let's Encrypt SSL. Configured automated GitHub Actions deployment workflow (`.github/workflows/deploy.yml`) utilizing `webfactory/ssh-agent` and direct `rsync` for zero-touch updates on `git push origin main`. Resolved CORS policy origin reflection and frontend `VITE_API_BASE` production domain configuration for seamless authentication.
 
