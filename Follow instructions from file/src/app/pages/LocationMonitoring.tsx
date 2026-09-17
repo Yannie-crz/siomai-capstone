@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef, useCallback, useMemo } from "react";
+import { useState, useEffect, useRef, useMemo } from "react";
 import { MapPin, Navigation, Clock, Plus, X, ExternalLink, Grid3X3, AlertTriangle, ChevronDown, ChevronUp } from "lucide-react";
 import { useApp } from "../context/AppContext";
 import { getQuadrantKey, getQuadrantBounds, GRID_CONFIG, getQuadrantLabel, resolveLocationName, BACOLOD_LANDMARKS, getNearestAreaLabel, formatQuadrantCode, formatQuadrantTag, formatQuadrantWithLandmark } from "../utils/quadrant";
@@ -172,44 +172,8 @@ const MultiCartMap = ({
   const gridLayerRef = useRef<any>(null);
   const cartMarkersLayerRef = useRef<any>(null);
   const txnPointsLayerRef = useRef<any>(null);
-  const labelMarkersRef = useRef<any[]>([]);
   const hasFittedBoundsRef = useRef<boolean>(false);
   const [leafletLoaded, setLeafletLoaded] = useState(() => Boolean((window as any).L));
-
-  const updateLabelVisibility = useCallback(() => {
-    const map = mapInstanceRef.current;
-    if (!map) return;
-    const zoom = map.getZoom();
-    labelMarkersRef.current.forEach((item: any) => {
-      const marker = item?.marker || item;
-      const el = marker?.getElement ? marker.getElement() : null;
-      if (!el) return;
-      const isFocused = Boolean(item.isFocused);
-      const isActive = Boolean(item.isActive);
-      const quadrantCode = item.quadrantCode || "";
-      const areaLabel = item.areaLabel || "";
-
-      if (isFocused || isActive) {
-        el.style.display = "block";
-        el.style.opacity = "1";
-        el.style.zIndex = "400";
-        el.innerHTML = `<div style="font-size:10px;font-weight:700;color:${isFocused ? '#ea580c' : '#059669'};background:${isFocused ? '#fff7ed' : '#ecfdf5'};padding:2px 8px;border-radius:999px;border:1.5px solid ${isFocused ? '#f97316' : '#10b981'};transform:translate(-50%,-50%);white-space:nowrap;box-shadow:0 2px 4px rgba(0,0,0,0.15);pointer-events:none;">${quadrantCode} · ${areaLabel}</div>`;
-      } else if (zoom >= 16) {
-        el.style.display = "block";
-        el.style.opacity = "0.9";
-        el.style.zIndex = "100";
-        el.innerHTML = `<div style="font-size:9px;font-weight:600;color:#64748b;background:rgba(255,255,255,0.92);padding:1px 6px;border-radius:4px;border:1px solid #cbd5e1;transform:translate(-50%,-50%);white-space:nowrap;max-width:130px;overflow:hidden;text-overflow:ellipsis;box-shadow:0 1px 2px rgba(0,0,0,0.06);pointer-events:none;">${quadrantCode} · ${areaLabel}</div>`;
-      } else if (zoom >= 14) {
-        el.style.display = "block";
-        el.style.opacity = "0.75";
-        el.style.zIndex = "100";
-        el.innerHTML = `<div style="font-size:9px;font-weight:600;color:#64748b;background:rgba(255,255,255,0.85);padding:1px 4px;border-radius:4px;border:1px solid #cbd5e1;transform:translate(-50%,-50%);white-space:nowrap;box-shadow:0 1px 2px rgba(0,0,0,0.05);pointer-events:none;">${quadrantCode}</div>`;
-      } else {
-        el.style.display = "none";
-        el.style.opacity = "0";
-      }
-    });
-  }, []);
 
   // 1. Ensure Leaflet CSS and JS are loaded into window
   useEffect(() => {
@@ -269,8 +233,6 @@ const MultiCartMap = ({
     cartMarkersLayerRef.current = L.layerGroup().addTo(map);
     txnPointsLayerRef.current = L.layerGroup().addTo(map);
 
-    map.on("zoomend", updateLabelVisibility);
-
     const handleClosePopups = () => {
       map.closePopup();
     };
@@ -284,7 +246,6 @@ const MultiCartMap = ({
 
     return () => {
       clearTimeout(resizeTimer);
-      map.off("zoomend", updateLabelVisibility);
       window.removeEventListener("closeMapPopups", handleClosePopups);
       if (gridLayerRef.current) {
         gridLayerRef.current.clearLayers();
@@ -298,7 +259,6 @@ const MultiCartMap = ({
         txnPointsLayerRef.current.clearLayers();
         txnPointsLayerRef.current = null;
       }
-      labelMarkersRef.current = [];
       map.remove();
       mapInstanceRef.current = null;
       hasFittedBoundsRef.current = false;
@@ -320,7 +280,6 @@ const MultiCartMap = ({
 
     // Update Quadrant Grid
     gridLayerRef.current.clearLayers();
-    labelMarkersRef.current = [];
 
     if (showGrid) {
       const rows = Math.ceil((GRID_CONFIG.maxLat - GRID_CONFIG.minLat) / GRID_CONFIG.cellSize);
@@ -342,8 +301,6 @@ const MultiCartMap = ({
           const isActive = activeQuadrants.has(key);
           const strokeColor = isFocused ? "#f97316" : isActive ? "#10b981" : "#9ca3af";
           const weight = isFocused ? 3 : isActive ? 2 : 1;
-          const centerLat = (bounds.minLat + bounds.maxLat) / 2;
-          const centerLng = (bounds.minLng + bounds.maxLng) / 2;
           const areaLabel = getQuadrantLabel(key);
 
           L.rectangle(
@@ -365,36 +322,9 @@ const MultiCartMap = ({
               { sticky: true }
             )
             .addTo(gridLayerRef.current);
-
-          const initialZoom = map.getZoom();
-          const initialHtml = (isFocused || isActive)
-            ? `<div style="font-size:10px;font-weight:700;color:${isFocused ? '#ea580c' : '#059669'};background:${isFocused ? '#fff7ed' : '#ecfdf5'};padding:2px 8px;border-radius:999px;border:1.5px solid ${isFocused ? '#f97316' : '#10b981'};transform:translate(-50%,-50%);white-space:nowrap;box-shadow:0 2px 4px rgba(0,0,0,0.15);pointer-events:none;">${quadrantCode} · ${areaLabel}</div>`
-            : initialZoom >= 16
-            ? `<div style="font-size:9px;font-weight:600;color:#64748b;background:rgba(255,255,255,0.92);padding:1px 6px;border-radius:4px;border:1px solid #cbd5e1;transform:translate(-50%,-50%);white-space:nowrap;max-width:130px;overflow:hidden;text-overflow:ellipsis;box-shadow:0 1px 2px rgba(0,0,0,0.06);pointer-events:none;">${quadrantCode} · ${areaLabel}</div>`
-            : `<div style="font-size:9px;font-weight:600;color:#64748b;background:rgba(255,255,255,0.85);padding:1px 4px;border-radius:4px;border:1px solid #cbd5e1;transform:translate(-50%,-50%);white-space:nowrap;box-shadow:0 1px 2px rgba(0,0,0,0.05);pointer-events:none;">${quadrantCode}</div>`;
-
-          const labelMarker = L.marker([centerLat, centerLng], {
-            icon: L.divIcon({
-              className: "quadrant-label",
-              html: initialHtml,
-              iconSize: [0, 0],
-            }),
-            interactive: false,
-          }).addTo(gridLayerRef.current);
-
-          labelMarkersRef.current.push({
-            marker: labelMarker,
-            isFocused,
-            isActive,
-            quadrantCode,
-            areaLabel,
-          });
         }
       }
     }
-
-    // Refresh quadrant label zoom visibility
-    updateLabelVisibility();
 
     // Update Cart Markers
     cartMarkersLayerRef.current.clearLayers();
