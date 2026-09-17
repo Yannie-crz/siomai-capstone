@@ -2,6 +2,27 @@
 
 All modifications, document builds, and system updates are tracked chronologically below.
 
+### [2026-09-18 07:42:00] [DATA/INVENTORY] Remove non-goods consumables (Steamer Paper & Plastic Cups) from Goods Inventory
+Cleaned up inventory catalog to strictly differentiate salable merchandise goods from operating supplies and packaging consumables:
+- **Live Database Cleanup**:
+  - Unlinked past dispatch item references to prevent foreign key constraint conflicts.
+  - Permanently removed `Steamer Paper` (id 21) and `Plastic Cups` (id 23) from the live Supabase `inventory` table.
+- **Default Seed & Template Cleanup**:
+  - Removed `Steamer Paper` from default SQL schema seed data in `server/supabase-schema.sql`.
+  - Removed `steamer-paper` and `plastic-cups` from `DISPATCH_TEMPLATES` in `src/app/pages/Dispatch.tsx`.
+  - Removed `Styrofoam Cups` from fallback mock inventory in `src/app/data/mockData.ts`.
+- **System Impact**:
+  - **Clean Sales Demand Forecasting**: Prevents non-food supplies from polluting customer demand forecasting models (ARIMA / Holt-Winters).
+  - **Clear Accounting Separation**: Operational packaging and consumable purchases are properly tracked under **Expenses** (Category: "Supplies/Packaging") to calculate accurate net profit.
+  - **Eliminated Food Safety Mismatches**: Non-edible paper/plastic no longer trigger batch freshness, 12h cart holding limits, or shelf expiration alerts.
+
+**Files Touched:**
+- `Follow instructions from file/server/supabase-schema.sql`
+- `Follow instructions from file/src/app/pages/Dispatch.tsx`
+- `Follow instructions from file/src/app/data/mockData.ts`
+
+---
+
 ### [2026-09-18 06:55:00] [UX/INVENTORY] Pin Actions column (sticky right-0) and compact table widths for instant accessibility
 Resolved issue where users could not see the `Edit` (pencil) and `Quick Restock` (refresh) action buttons without having to vertically scroll down 19+ inventory rows just to reach and slide the horizontal scrollbar:
 - **Permanently Pinned Actions Column (`sticky right-0`)**:

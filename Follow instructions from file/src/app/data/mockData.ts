@@ -21,7 +21,6 @@ export const inventoryItems = [
   { id: 5, name: "Chili Garlic Sauce", category: "sauce", beginningStock: 30, currentStock: 12, reorderLevel: 10, unit: "bottles", price: 25 },
   { id: 6, name: "Soy Sauce", category: "sauce", beginningStock: 20, currentStock: 18, reorderLevel: 5, unit: "bottles", price: 15 },
   { id: 7, name: "Toasted Garlic", category: "add-ons", beginningStock: 50, currentStock: 35, reorderLevel: 15, unit: "packs", price: 5 },
-  { id: 8, name: "Styrofoam Cups", category: "supplies", beginningStock: 500, currentStock: 120, reorderLevel: 100, unit: "pcs", price: 2 },
   { id: 9, name: "Plastic Bags", category: "supplies", beginningStock: 1000, currentStock: 400, reorderLevel: 200, unit: "pcs", price: 0.5 },
   { id: 10, name: "Bamboo Sticks", category: "supplies", beginningStock: 300, currentStock: 25, reorderLevel: 50, unit: "packs", price: 10 },
 ];

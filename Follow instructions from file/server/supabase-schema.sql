@@ -138,8 +138,7 @@ INSERT INTO inventory (name, category, beginning_stock, current_stock, reorder_l
   ('Beef Siomai', 'siomai', 200, 180, 40, 'pcs', 10),
   ('Special Siomai', 'siomai', 150, 120, 30, 'pcs', 12),
   ('Soy Sauce', 'sauce', 50, 45, 10, 'bottles', 25),
-  ('Chili Garlic', 'sauce', 30, 28, 8, 'jars', 35),
-  ('Steamer Paper', 'supplies', 100, 85, 20, 'packs', 15)
+  ('Chili Garlic', 'sauce', 30, 28, 8, 'jars', 35)
 ON CONFLICT DO NOTHING;
 
 -- Enable Row Level Security (optional but recommended)

@@ -90,9 +90,7 @@ const DISPATCH_TEMPLATES: DispatchTemplateCategory[] = [
     { key: 'vinegar', name: 'Vinegar', unit: 'bottles', defaultQty: 1, price: 20 },
   ]},
   { category: 'supplies', items: [
-    { key: 'steamer-paper', name: 'Steamer Paper', unit: 'packs', defaultQty: 5, price: 15 },
     { key: 'bamboo-sticks', name: 'Bamboo Sticks', unit: 'packs', defaultQty: 3, price: 25 },
-    { key: 'plastic-cups', name: 'Plastic Cups', unit: 'packs', defaultQty: 2, price: 45 },
   ]},
 ];
 
