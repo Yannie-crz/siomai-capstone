@@ -4,7 +4,7 @@ import {
   LayoutDashboard, Package, ShoppingCart, Receipt, TrendingUp,
   MapPin, Truck, FileBarChart, Settings, Bell, ChevronDown,
   LogOut, User, Menu, AlertTriangle, Shield, ShoppingBag,
-  Lock, ClipboardList,
+  Lock, ClipboardList, X,
 } from "lucide-react";
 import { useApp, canAccess, ADMIN_ONLY_PAGES } from "../context/AppContext";
 
@@ -61,9 +61,12 @@ export function Layout() {
     if (!currentUser) navigate("/");
   }, [currentUser, navigate]);
 
-  // Reset scroll position on every page navigation
+  // Reset scroll position on every page navigation and close mobile drawer
   useEffect(() => {
     mainRef.current?.scrollTo(0, 0);
+    if (window.innerWidth < 768) {
+      setSidebarOpen(false);
+    }
   }, [location.pathname]);
 
   const role = currentUser?.role ?? "vendor";
@@ -96,21 +99,42 @@ export function Layout() {
   if (!currentUser) return null;
 
   return (
-    <div className="flex h-screen bg-gray-50 dark:bg-slate-950 overflow-hidden">
+    <div className="flex h-screen bg-gray-50 dark:bg-slate-950 overflow-hidden relative">
+      {/* Mobile Drawer Backdrop */}
+      {sidebarOpen && (
+        <div
+          className="fixed inset-0 bg-black/40 backdrop-blur-xs z-40 md:hidden transition-opacity duration-300"
+          onClick={() => setSidebarOpen(false)}
+          aria-hidden="true"
+        />
+      )}
+
       {/* Sidebar */}
       <aside
-        className={`${
-          sidebarOpen ? "w-64" : "w-0 md:w-16"
-        } transition-all duration-300 bg-white dark:bg-slate-900 border-r border-gray-200 dark:border-slate-800 flex flex-col shadow-sm dark:shadow-slate-950 z-40 md:z-20 overflow-hidden flex-shrink-0`}
+        className={`fixed inset-y-0 left-0 z-50 md:static md:z-20 ${
+          sidebarOpen ? "w-64 translate-x-0" : "-translate-x-full md:translate-x-0 md:w-16"
+        } transition-all duration-300 bg-white dark:bg-slate-900 border-r border-gray-200 dark:border-slate-800 flex flex-col shadow-xl md:shadow-sm dark:shadow-slate-950 overflow-hidden flex-shrink-0`}
       >
         {/* Logo */}
-        <div className="h-16 flex items-center px-4 border-b border-gray-100 dark:border-slate-800 gap-3 flex-shrink-0">
-          <img src="/siomai-logo.png" alt="BCD Siomai" className="w-9 h-9 flex-shrink-0" />
+        <div className="h-16 flex items-center justify-between px-4 border-b border-gray-100 dark:border-slate-800 gap-3 flex-shrink-0">
+          <div className="flex items-center gap-3 overflow-hidden">
+            <img src="/siomai-logo.png" alt="BCD Siomai" className="w-9 h-9 flex-shrink-0" />
+            {sidebarOpen && (
+              <div className="overflow-hidden">
+                <p className="text-sm font-semibold text-gray-800 dark:text-white whitespace-nowrap">BCD Siomai</p>
+                <p className="text-xs text-gray-400 dark:text-gray-400 whitespace-nowrap">Management System</p>
+              </div>
+            )}
+          </div>
           {sidebarOpen && (
-            <div className="overflow-hidden">
-              <p className="text-sm font-semibold text-gray-800 dark:text-white whitespace-nowrap">BCD Siomai</p>
-              <p className="text-xs text-gray-400 dark:text-gray-400 whitespace-nowrap">Management System</p>
-            </div>
+            <button
+              type="button"
+              onClick={() => setSidebarOpen(false)}
+              className="p-1.5 rounded-lg text-gray-400 hover:text-gray-600 dark:hover:text-gray-200 hover:bg-gray-100 dark:hover:bg-slate-800 md:hidden flex-shrink-0 transition-colors"
+              aria-label="Close sidebar"
+            >
+              <X className="w-5 h-5" />
+            </button>
           )}
         </div>
 
@@ -205,7 +229,7 @@ export function Layout() {
       </aside>
 
       {/* Main Content */}
-      <div className="flex-1 flex flex-col overflow-hidden min-w-0">
+      <div className="flex-1 flex flex-col overflow-hidden min-w-0 w-full">
         {/* Top Header */}
         <header className="h-16 bg-white dark:bg-slate-900 border-b border-gray-200 dark:border-slate-800 flex items-center px-4 gap-4 flex-shrink-0 z-10">
           <button
