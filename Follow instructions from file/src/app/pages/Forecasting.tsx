@@ -818,7 +818,7 @@ export function Forecasting() {
                   </div>
                   <div className="p-2.5 rounded-lg bg-white/80 dark:bg-slate-900/80 border border-blue-100/60 dark:border-slate-800 font-mono text-[11px] text-gray-700 dark:text-gray-300">
                     <p className="font-semibold text-blue-600 dark:text-blue-400 mb-1">Step 2: Autoregression (p=1)</p>
-                    <p>ΔY(t) = φ₁ · ΔY(t-1) + ε(t), where φ₁ = Σ(ΔY_t · ΔY_{t-1}) / Σ(ΔY_{t-1}²)</p>
+                    <p>{"ΔY(t) = φ₁ · ΔY(t-1) + ε(t), where φ₁ = Σ(ΔY(t) · ΔY(t-1)) / Σ(ΔY(t-1)²)"}</p>
                     <p className="text-gray-400 dark:text-gray-500 text-[10px] mt-0.5">Estimates AR parameter φ₁ via sample autocorrelation, clamped to [-0.99, +0.99] for stability.</p>
                   </div>
                   <div className="p-2.5 rounded-lg bg-white/80 dark:bg-slate-900/80 border border-blue-100/60 dark:border-slate-800 font-mono text-[11px] text-gray-700 dark:text-gray-300">
