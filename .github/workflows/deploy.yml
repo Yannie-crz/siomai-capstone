@@ -5,6 +5,10 @@ on:
     branches:
       - main
 
+concurrency:
+  group: production-deploy
+  cancel-in-progress: true
+
 jobs:
   deploy:
     name: Deploy to VPS
@@ -19,15 +23,26 @@ jobs:
         with:
           ssh-private-key: ${{ secrets.VPS_SSH_KEY }}
 
-      - name: Add VPS to Known Hosts
+      - name: Configure SSH and Known Hosts
         run: |
           mkdir -p ~/.ssh
-          ssh-keyscan -p 22 -H ${{ secrets.VPS_HOST }} >> ~/.ssh/known_hosts
+          chmod 700 ~/.ssh
+          # Scan host key with retry and timeout, but do not block if network is transient
+          for i in 1 2 3; do
+            ssh-keyscan -T 10 -p 22 -H ${{ secrets.VPS_HOST }} >> ~/.ssh/known_hosts 2>/dev/null && break || sleep 2
+          done
+          cat << 'EOF' > ~/.ssh/config
+          Host *
+            StrictHostKeyChecking accept-new
+            ServerAliveInterval 30
+            ServerAliveCountMax 5
+          EOF
+          chmod 600 ~/.ssh/config
 
       - name: Sync files from GitHub to VPS
         run: |
           echo "Syncing code directly to VPS..."
-          rsync -avz \
+          rsync -avz -e "ssh -o StrictHostKeyChecking=accept-new" \
             --exclude 'node_modules' \
             --exclude '.env' \
             --exclude 'dist' \
@@ -36,7 +51,7 @@ jobs:
 
       - name: Build & Restart Services on VPS
         run: |
-          ssh root@${{ secrets.VPS_HOST }} << 'EOF'
+          ssh -o StrictHostKeyChecking=accept-new root@${{ secrets.VPS_HOST }} << 'EOF'
             set -e
             echo "🚀 Running post-deploy build on VPS..."
 
