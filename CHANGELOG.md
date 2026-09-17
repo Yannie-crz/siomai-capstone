@@ -2,6 +2,20 @@
 
 All modifications, document builds, and system updates are tracked chronologically below.
 
+### [2026-09-18 06:18:00] [BUGFIX/MAP] Suppress grid tooltips during mouse drag/pan and switch to click-only popups
+Resolved issue where dragging or panning the geospatial map using the left mouse button triggered multiple overlapping grid tooltips that remained permanently stuck on screen:
+- **Root Cause**: Every 0.01° spatial grid rectangle had a Leaflet `.bindTooltip(..., { sticky: true })` listener. When holding down the left mouse button and dragging to pan across the map, the cursor traversed multiple adjacent grid polygons; Leaflet's pan handler did not dispatch standard `mouseout` events, causing sticky tooltips across all traversed cells to open simultaneously and accumulate across the viewport.
+- **Click-Only Popups for Grid Cells**:
+  - Replaced `.bindTooltip` on `L.rectangle` with `.bindPopup` (`autoPan: false`).
+  - Because Leaflet suppresses click events during drag gestures, panning or scrolling with the left mouse button will **never** trigger popups.
+  - Users can still intentionally inspect any spatial grid zone's dimensions, latitude/longitude bounds, and landmark label with an explicit single click.
+- **Auto-Dismiss on Map Pan**: Added a `map.on("dragstart")` listener that immediately closes any active popups and lingering tooltips the moment the user begins panning the map.
+
+**Files Touched:**
+- `Follow instructions from file/src/app/pages/LocationMonitoring.tsx`
+
+---
+
 ### [2026-09-18 06:05:00] [UX/INVENTORY] Unify food safety status, contextualize holding vs shelf expiry, and clean table layout
 Resolved user complaint regarding contradictory freshness vs expiration statuses and cramped, disorganized inventory table rows:
 - **Disambiguated Freshness vs Expiration Domain Context**:
