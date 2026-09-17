@@ -779,11 +779,11 @@ export function Dispatch() {
     ) || dispatches.find(d => d.vendorId === currentUser?.id && (d.status === 'dispatched' || d.status === 'returned'));
     
     return (
-      <div className="space-y-6 p-4 sm:p-6">
+      <div className="p-4 sm:p-6 space-y-6">
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
           <div>
-            <h1 className="text-2xl font-bold">My Cart Load-Out</h1>
-            <p className="text-muted-foreground">Today's dispatch & shift status</p>
+            <h2 className="text-xl font-bold text-gray-800 dark:text-white">My Cart Load-Out</h2>
+            <p className="text-sm text-gray-400 dark:text-gray-500">Today's dispatch & shift status</p>
           </div>
           {myDispatch && (
             <div className="flex items-center gap-2">
@@ -1153,11 +1153,11 @@ export function Dispatch() {
 
   // Admin view
   return (
-    <div className="space-y-6 p-4 sm:p-6">
+    <div className="p-4 sm:p-6 space-y-6">
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-bold">Cart Dispatch Management</h1>
-          <p className="text-muted-foreground">Manage cart load-outs and returns</p>
+          <h2 className="text-xl font-bold text-gray-800 dark:text-white">Cart Dispatch</h2>
+          <p className="text-sm text-gray-400 dark:text-gray-500">Manage cart load-outs, fleet dispatches, and shift returns</p>
         </div>
         <div className="flex flex-wrap items-center gap-2 w-full sm:w-auto">
           <div className="flex items-center gap-1 bg-gray-100 dark:bg-slate-800 p-1 rounded-xl">
