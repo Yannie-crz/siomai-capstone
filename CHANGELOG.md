@@ -4,6 +4,19 @@ All modifications, document builds, and system updates are tracked chronological
 
 ---
 
+### [2026-09-17 09:45:00] [UI/UX] Standardized Cart Dispatch table action buttons, icon alignments, and variants
+Resolved visual inconsistencies and mismatched action button styles in the Dispatches table (`Dispatch.tsx`):
+- **100% Icon Uniformity**: Added corresponding icons across all action buttons (`<RotateCcw className="h-3.5 w-3.5" />` for Record Return, `<Archive className="h-3.5 w-3.5" />` for Archive across all status types, `<Trash2 className="h-3.5 w-3.5" />` for Delete, `<ClipboardCheck className="h-3.5 w-3.5" />` for Review & Reconcile, `<Eye className="h-3.5 w-3.5" />` for Review, and `<RotateCcw className="h-3.5 w-3.5" />` for Restore).
+- **Subtle Minimalistic Delete**: Replaced the harsh solid red `destructive` block button with a refined outline button (`border-red-200 text-red-600 hover:bg-red-50 dark:border-red-800/60 dark:text-red-400`), matching the platform's design guidelines.
+- **Consistent Dimensions & Typography**: Standardized all table buttons to identical height, padding, and font size (`h-8 px-2.5 text-xs font-medium rounded-lg inline-flex items-center gap-1.5`).
+- **Table Column Alignment**: Replaced the empty `<TableHead></TableHead>` with `<TableHead className="text-right pr-4">Actions</TableHead>` and wrapped actions in `flex items-center justify-end gap-1.5 whitespace-nowrap`.
+- **Card View Parity**: Updated mobile/card view buttons with matching icons and outline styling for complete visual parity.
+
+**Files Touched:**
+- `Follow instructions from file/src/app/pages/Dispatch.tsx` (Staged: M)
+
+---
+
 ### [2026-09-17 09:38:00] [UI/UX] UI uniformity and minimalism overhaul across Expenses, Settings, Dashboard, and Reports
 Implemented a clean, minimalistic, uniform design system across all primary views:
 - **`Expenses.tsx`**:
