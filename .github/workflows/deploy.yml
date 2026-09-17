@@ -23,17 +23,14 @@ jobs:
         with:
           ssh-private-key: ${{ secrets.VPS_SSH_KEY }}
 
-      - name: Configure SSH and Known Hosts
+      - name: Configure SSH
         run: |
           mkdir -p ~/.ssh
           chmod 700 ~/.ssh
-          # Scan host key with retry and timeout, but do not block if network is transient
-          for i in 1 2 3; do
-            ssh-keyscan -T 10 -p 22 -H ${{ secrets.VPS_HOST }} >> ~/.ssh/known_hosts 2>/dev/null && break || sleep 2
-          done
           cat << 'EOF' > ~/.ssh/config
           Host *
-            StrictHostKeyChecking accept-new
+            StrictHostKeyChecking no
+            UserKnownHostsFile /dev/null
             ServerAliveInterval 30
             ServerAliveCountMax 5
           EOF
@@ -42,7 +39,7 @@ jobs:
       - name: Sync files from GitHub to VPS
         run: |
           echo "Syncing code directly to VPS..."
-          rsync -avz -e "ssh -o StrictHostKeyChecking=accept-new" \
+          rsync -avz -e "ssh -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null" \
             --exclude 'node_modules' \
             --exclude '.env' \
             --exclude 'dist' \
@@ -51,7 +48,7 @@ jobs:
 
       - name: Build & Restart Services on VPS
         run: |
-          ssh -o StrictHostKeyChecking=accept-new root@${{ secrets.VPS_HOST }} << 'EOF'
+          ssh -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null root@${{ secrets.VPS_HOST }} << 'EOF'
             set -e
             echo "🚀 Running post-deploy build on VPS..."
 
