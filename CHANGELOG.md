@@ -4,6 +4,17 @@ All modifications, document builds, and system updates are tracked chronological
 
 ---
 
+### [2026-09-17 09:20:00] [CI/CD] Hardened VPS deployment workflow with SSH known_hosts retry and concurrency control
+Resolved GitHub Actions deployment failure (`Error: Process completed with exit code 1` during `Add VPS to Known Hosts`):
+- Added `concurrency: { group: production-deploy, cancel-in-progress: true }` to `.github/workflows/deploy.yml` to prevent parallel deployment runs from clashing over SSH connections.
+- Replaced fragile single `ssh-keyscan` with a 3-attempt retry loop and 10s timeout (`-T 10`).
+- Configured `~/.ssh/config` with `StrictHostKeyChecking accept-new` and keepalive settings (`ServerAliveInterval 30`, `ServerAliveCountMax 5`) across `ssh` and `rsync`, eliminating host key verification blocking.
+
+**Files Touched:**
+- `.github/workflows/deploy.yml` (Staged: M)
+
+---
+
 ### [2026-09-17 09:15:00] [FEAT/GIS] Filtered out fully water grid boxes while preserving all seaside, coastal, and landmass areas
 Refined the 0.01° spatial indexing grid in Leaflet.js interactive fleet monitoring (`LocationMonitoring.tsx` & `quadrant.ts`):
 - Established `MIN_LAND_COL_BY_ROW` mapping the exact western coastline of Negros Occidental from Bago / Punta Taytay up to Victorias / E.B. Magalona.
