@@ -4,6 +4,17 @@ All modifications, document builds, and system updates are tracked chronological
 
 ---
 
+### [2026-09-17 09:29:00] [UI/UX] Standardized Delete button dimensions, icon sizes, and column alignment in Sales table
+Resolved jagged, alternating button heights and alignment discrepancies in the Transaction Records table (`Sales.tsx`):
+- Standardized both group header and individual line-item `Delete` buttons to identical fixed dimensions (`h-7 w-[88px] inline-flex items-center justify-center gap-1.5`).
+- Unified trash icon size to `w-3.5 h-3.5 flex-shrink-0` across all rows.
+- Centered the `ACTIONS` column header (`text-center w-28`) and cell contents (`px-4 py-2 text-center whitespace-nowrap w-28`), achieving straight, consistent vertical alignment across both peach group rows and white item rows.
+
+**Files Touched:**
+- `Follow instructions from file/src/app/pages/Sales.tsx` (Staged: M)
+
+---
+
 ### [2026-09-17 09:20:00] [CI/CD] Hardened VPS deployment workflow with SSH known_hosts retry and concurrency control
 Resolved GitHub Actions deployment failure (`Error: Process completed with exit code 1` during `Add VPS to Known Hosts`):
 - Added `concurrency: { group: production-deploy, cancel-in-progress: true }` to `.github/workflows/deploy.yml` to prevent parallel deployment runs from clashing over SSH connections.
