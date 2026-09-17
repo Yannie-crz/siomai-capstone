@@ -305,7 +305,7 @@ export function Login() {
                       {forgotSuccess}
                     </p>
                     <p className="text-xs mt-2 text-gray-500 dark:text-gray-400">
-                      An alert has been dispatched to Alexander De Asis. Once your administrator sets your new password, you will be able to log in immediately.
+                      An alert has been dispatched to your system administrator. Once your administrator sets your new password, you will be able to log in immediately.
                     </p>
                   </div>
                 </div>
@@ -339,7 +339,7 @@ export function Login() {
                       type="email"
                       value={forgotEmail}
                       onChange={(e) => setForgotEmail(e.target.value)}
-                      placeholder="e.g. edrei@bcdsiomai.com"
+                      placeholder="e.g. vendor@example.com"
                       className="w-full pl-10 pr-4 py-2.5 rounded-xl border border-gray-200 dark:border-slate-700 bg-gray-50 dark:bg-slate-800 text-sm focus:outline-none focus:ring-2 focus:ring-orange-500"
                       required
                     />

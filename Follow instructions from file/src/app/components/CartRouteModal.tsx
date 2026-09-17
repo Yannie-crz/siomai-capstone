@@ -623,7 +623,7 @@ export default function CartRouteModal({ open, onClose, cart, sales }: any) {
                   {cart.assignedCartName || (cart.assignedCartId ? `Cart ${cart.assignedCartId}` : "Cart Unassigned")} · {cart.vendorName || "Vendor"}
                 </p>
                 <div className="flex flex-wrap items-center gap-2 text-xs text-gray-500 dark:text-gray-400 mt-0.5">
-                  <span>{cart.email || "vendor@siomai.com"}</span>
+                  <span>{cart.email || "No email registered"}</span>
                   <span>·</span>
                   <span className="font-semibold text-orange-600 dark:text-orange-400">
                     {displayDistance}
@@ -983,7 +983,7 @@ export default function CartRouteModal({ open, onClose, cart, sales }: any) {
                 {cart.assignedCartName || (cart.assignedCartId ? `Cart ${cart.assignedCartId}` : "Cart Unassigned")} · {cart.vendorName || "Vendor"}
               </p>
               <div className="flex flex-wrap items-center gap-2 text-xs text-gray-500 dark:text-gray-400 mt-0.5">
-                <span>{cart.email || "vendor@siomai.com"}</span>
+                <span>{cart.email || "No email registered"}</span>
                 <span>·</span>
                 <span className="font-semibold text-orange-600 dark:text-orange-400">
                   {displayDistance}

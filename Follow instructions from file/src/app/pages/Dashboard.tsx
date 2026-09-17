@@ -316,7 +316,9 @@ export function Dashboard() {
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
         <div>
           <h2 className="text-xl font-bold text-gray-800 dark:text-white">Dashboard</h2>
-          <p className="text-sm text-gray-400">{new Date().toLocaleDateString('en-US', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' })} · Good morning, {currentUser?.name.split(" ")[0]}!</p>
+          <p className="text-sm text-gray-400">
+            {new Date().toLocaleDateString('en-US', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' })} · {new Date().getHours() < 12 ? 'Good morning' : new Date().getHours() < 18 ? 'Good afternoon' : 'Good evening'}, {currentUser?.name ? currentUser.name.split(" ")[0] : "User"}!
+          </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
           {isAdmin && (
