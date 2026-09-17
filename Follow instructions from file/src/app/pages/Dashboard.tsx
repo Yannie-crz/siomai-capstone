@@ -22,33 +22,40 @@ const StatCard = ({
 }) => (
   <div
     onClick={onClick}
-    className={`bg-white dark:bg-slate-900 rounded-2xl p-4 sm:p-5 shadow-sm dark:shadow-slate-950 border border-gray-100 dark:border-slate-800 h-fit ${onClick ? "cursor-pointer hover:shadow-md dark:hover:shadow-lg transition-shadow" : ""}`}
+    className={`bg-white dark:bg-slate-900 rounded-2xl p-4 sm:p-5 shadow-sm dark:shadow-slate-950 border border-gray-100 dark:border-slate-800 flex flex-col justify-between h-full min-h-[148px] ${onClick ? "cursor-pointer hover:shadow-md dark:hover:shadow-lg transition-shadow" : ""}`}
   >
-    <div className="flex items-start justify-between mb-3">
-      <div className={`w-9 h-9 sm:w-10 sm:h-10 rounded-xl flex items-center justify-center ${color}`}>
+    <div className="flex items-center justify-between mb-2.5 min-h-[36px]">
+      <div className={`w-9 h-9 sm:w-10 sm:h-10 rounded-xl flex items-center justify-center ${color} flex-shrink-0 shadow-xs`}>
         <Icon className="w-4 h-4 sm:w-5 sm:h-5 text-white" />
       </div>
-      {trend && (
-        <span className={`flex items-center gap-1 text-xs font-medium px-2 py-1 rounded-full ${trend.up ? isDark ? "bg-slate-800 text-green-400" : "bg-green-50 text-green-600" : isDark ? "bg-slate-800 text-red-400" : "bg-red-50 text-red-500"}`}>
-          {trend.up ? <ArrowUp className="w-3 h-3" /> : <ArrowDown className="w-3 h-3" />}
+      {trend ? (
+        <span className={`inline-flex items-center gap-1 text-xs font-semibold px-2.5 py-1 rounded-full whitespace-nowrap ${trend.up ? isDark ? "bg-emerald-950/60 text-emerald-400 border border-emerald-800/60" : "bg-emerald-50 text-emerald-700 border border-emerald-200" : isDark ? "bg-rose-950/60 text-rose-400 border border-rose-800/60" : "bg-rose-50 text-rose-700 border border-rose-200"}`}>
+          {trend.up ? <ArrowUp className="w-3 h-3 flex-shrink-0" /> : <ArrowDown className="w-3 h-3 flex-shrink-0" />}
           {trend.value}
         </span>
+      ) : (
+        <span className="h-6" />
       )}
     </div>
-    <p className="text-xl sm:text-2xl font-bold text-gray-800 dark:text-white mt-1 leading-tight">{value}</p>
-    <p className="text-sm font-medium text-gray-600 dark:text-gray-400 mt-0.5">{title}</p>
-    <p className="text-xs text-gray-400 dark:text-gray-500 mt-0.5">{subtitle}</p>
+    <div>
+      <p className="text-xl sm:text-2xl font-bold text-gray-800 dark:text-white mt-1 leading-tight tracking-tight">{value}</p>
+      <p className="text-sm font-semibold text-gray-600 dark:text-gray-400 mt-0.5">{title}</p>
+      <p className="text-xs text-gray-400 dark:text-gray-500 mt-0.5">{subtitle}</p>
+    </div>
   </div>
 );
 
 const SkeletonCard = () => (
-  <div className="bg-white dark:bg-slate-900 rounded-2xl p-4 sm:p-5 shadow-sm border border-gray-100 dark:border-slate-800 animate-pulse">
-    <div className="flex items-start justify-between mb-3">
+  <div className="bg-white dark:bg-slate-900 rounded-2xl p-4 sm:p-5 shadow-sm border border-gray-100 dark:border-slate-800 animate-pulse h-full min-h-[148px] flex flex-col justify-between">
+    <div className="flex items-center justify-between mb-2.5 min-h-[36px]">
       <div className="w-10 h-10 rounded-xl bg-gray-200 dark:bg-slate-700" />
+      <div className="w-14 h-5 rounded-full bg-gray-200 dark:bg-slate-700" />
     </div>
-    <div className="h-7 w-24 bg-gray-200 dark:bg-slate-700 rounded-lg mt-1" />
-    <div className="h-4 w-20 bg-gray-100 dark:bg-slate-800 rounded mt-2" />
-    <div className="h-3 w-16 bg-gray-100 dark:bg-slate-800 rounded mt-1.5" />
+    <div>
+      <div className="h-7 w-24 bg-gray-200 dark:bg-slate-700 rounded-lg mt-1" />
+      <div className="h-4 w-28 bg-gray-100 dark:bg-slate-800 rounded mt-2" />
+      <div className="h-3 w-20 bg-gray-100 dark:bg-slate-800 rounded mt-1.5" />
+    </div>
   </div>
 );
 
@@ -441,7 +448,7 @@ export function Dashboard() {
       {/* ===== ADMIN VIEW ===== */}
       {isAdmin && (
         <>
-          <div className="flex flex-col lg:flex-row gap-5 items-start">
+          <div className="flex flex-col lg:flex-row gap-5 items-stretch">
             {/* Summary Cards */}
             <div className="flex-1 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-2 gap-4">
               {dataReady ? (
@@ -490,41 +497,78 @@ export function Dashboard() {
             </div>
 
             {/* Cart tracker summary instead of local admin GPS */}
-            <div className="w-full lg:w-[320px] bg-white dark:bg-slate-900 rounded-2xl p-5 shadow-sm border border-gray-100 dark:border-slate-800">
-              <div className="flex items-center justify-between mb-3">
-                <h3 className="text-sm font-semibold text-gray-800 dark:text-white">Cart Tracker</h3>
-                <span className="text-xs text-gray-400">{(carts || []).length} carts</span>
+            <div className="w-full lg:w-[340px] bg-white dark:bg-slate-900 rounded-2xl p-5 shadow-sm border border-gray-100 dark:border-slate-800 flex flex-col justify-between">
+              <div className="flex items-center justify-between mb-3 pb-2 border-b border-gray-100 dark:border-slate-800 flex-shrink-0">
+                <div className="flex items-center gap-2">
+                  <h3 className="text-sm font-bold text-gray-800 dark:text-white">Cart Tracker</h3>
+                  <span className="px-2 py-0.5 text-[11px] font-semibold bg-gray-100 dark:bg-slate-800 text-gray-600 dark:text-gray-400 rounded-full">
+                    {(carts || []).length} carts
+                  </span>
+                </div>
+                <button
+                  onClick={() => navigate("/location")}
+                  className="text-xs text-orange-600 dark:text-orange-400 hover:underline font-medium"
+                >
+                  Live Map →
+                </button>
               </div>
-              <div className="space-y-2 h-[420px] overflow-y-auto pr-1">
+              <div className="space-y-2.5 h-[230px] overflow-y-auto pr-1">
                 { (carts && carts.length > 0) ? (
-                  carts.map((c: any) => (
-                    <div key={c.vendorId} className="rounded-xl border border-gray-100 dark:border-slate-800 bg-gray-50 dark:bg-slate-950 p-3 h-[118px] flex flex-col justify-between">
-                      <div className="flex items-start justify-between gap-3">
-                        <div className="min-w-0 flex-1">
-                          <p className="text-sm font-medium text-gray-800 dark:text-white truncate whitespace-nowrap" title={c.vendorName}>{c.vendorName}</p>
-                          <p className="text-xs text-gray-400 truncate" title={c.lastLocation?.location ?? 'No location'}>{c.lastLocation?.location ?? 'No location'}</p>
+                  carts.map((c: any) => {
+                    const isOnline = isCartOnline(c);
+                    const locationLabel = c.lastLocation?.location && c.lastLocation.location !== "Offline" 
+                      ? c.lastLocation.location 
+                      : (isOnline ? "Active on Route" : "Depot / Offline");
+
+                    return (
+                      <div key={c.vendorId} className="rounded-xl border border-gray-100 dark:border-slate-800 bg-gray-50/80 dark:bg-slate-950/60 p-3 flex flex-col justify-between gap-1.5 hover:border-orange-200 dark:hover:border-orange-900/50 transition-colors">
+                        <div className="flex items-center justify-between gap-2">
+                          <p className="text-sm font-semibold text-gray-800 dark:text-white truncate" title={c.vendorName}>
+                            {c.vendorName}
+                          </p>
+                          <span
+                            className={`inline-flex items-center justify-center gap-1.5 w-[72px] px-2 py-0.5 rounded-full text-[10px] font-semibold whitespace-nowrap text-center ${
+                              isOnline 
+                                ? isDark ? "bg-emerald-950/60 text-emerald-400 border border-emerald-800/60" : "bg-emerald-50 text-emerald-700 border border-emerald-200" 
+                                : isDark ? "bg-slate-800 text-gray-400 border border-slate-700" : "bg-gray-100 text-gray-500 border border-gray-200"
+                            }`}
+                          >
+                            <span className={`w-1.5 h-1.5 rounded-full ${isOnline ? "bg-emerald-500 animate-pulse" : "bg-gray-400"}`} />
+                            {isOnline ? "Online" : "Offline"}
+                          </span>
                         </div>
-                        <span
-                          className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-medium ${
-                            isCartOnline(c) ? isDark ? "bg-slate-800 text-green-400" : "bg-green-50 text-green-700" : isDark ? "bg-slate-800 text-gray-400" : "bg-gray-100 text-gray-500"
-                          }`}
-                        >
-                          <div className={`w-1.5 h-1.5 rounded-full ${isCartOnline(c) ? "bg-green-500 animate-pulse" : "bg-gray-400"}`} />
-                          {isCartOnline(c) ? "Online" : "Offline"}
-                        </span>
-                      </div>
-                      <p className="text-xs text-gray-400 truncate" title={c.lastLocation?.updatedAt ? new Date(c.lastLocation.updatedAt).toLocaleString() : (c.path && c.path.length ? new Date(c.path[c.path.length-1].createdAt).toLocaleString() : '—')}>
-                        Last: {c.lastLocation?.updatedAt ? new Date(c.lastLocation.updatedAt).toLocaleString() : (c.path && c.path.length ? new Date(c.path[c.path.length-1].createdAt).toLocaleString() : '—')}
-                      </p>
-                      <div className="flex items-center justify-between">
-                        <p className="text-xs text-gray-500">Points: { (c.path || []).length }</p>
-                        <div className="flex gap-2 items-center text-right whitespace-nowrap">
-                          <button onClick={() => { setSelectedCart(c); setModalOpen(true); }} className="text-xs text-orange-500 hover:text-orange-600">View Route</button>
-                          <button onClick={() => { setSelectedCart(c); setModalOpen(true); }} className="text-xs text-blue-500 hover:text-blue-600">View Txns</button>
+
+                        <div className="flex items-center justify-between text-xs text-gray-400 dark:text-gray-500 gap-2">
+                          <span className="truncate max-w-[170px]" title={locationLabel}>
+                            {locationLabel}
+                          </span>
+                          <span className="font-mono text-[11px] whitespace-nowrap">
+                            { (c.path || []).length } pts
+                          </span>
+                        </div>
+
+                        <div className="flex items-center justify-between pt-1 border-t border-gray-100 dark:border-slate-800/80 mt-0.5">
+                          <p className="text-[10px] text-gray-400 truncate max-w-[120px]" title={c.lastLocation?.updatedAt ? new Date(c.lastLocation.updatedAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : '—'}>
+                            {c.lastLocation?.updatedAt ? `At ${new Date(c.lastLocation.updatedAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}` : 'No GPS update'}
+                          </p>
+                          <div className="flex gap-1.5 items-center whitespace-nowrap">
+                            <button 
+                              onClick={() => { setSelectedCart(c); setModalOpen(true); }} 
+                              className="px-2 py-0.5 text-[11px] font-semibold text-orange-600 dark:text-orange-400 bg-orange-50 dark:bg-orange-950/40 hover:bg-orange-100 dark:hover:bg-orange-900/40 border border-orange-200 dark:border-orange-800/60 rounded-md transition-colors"
+                            >
+                              Route
+                            </button>
+                            <button 
+                              onClick={() => { setSelectedCart(c); setModalOpen(true); }} 
+                              className="px-2 py-0.5 text-[11px] font-semibold text-blue-600 dark:text-blue-400 bg-blue-50 dark:bg-blue-950/40 hover:bg-blue-100 dark:hover:bg-blue-900/40 border border-blue-200 dark:border-blue-800/60 rounded-md transition-colors"
+                            >
+                              Txns
+                            </button>
+                          </div>
                         </div>
                       </div>
-                    </div>
-                  ))
+                    );
+                  })
                 ) : (
                   <p className="text-xs text-gray-400">No carts registered</p>
                 )}
