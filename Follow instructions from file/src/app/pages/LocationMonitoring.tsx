@@ -1,7 +1,7 @@
 import { useState, useEffect, useRef, useCallback, useMemo } from "react";
 import { MapPin, Navigation, Clock, Plus, X, ExternalLink, Grid3X3, AlertTriangle, ChevronDown, ChevronUp } from "lucide-react";
 import { useApp } from "../context/AppContext";
-import { getQuadrantKey, getQuadrantBounds, GRID_CONFIG, getQuadrantLabel, resolveLocationName, BACOLOD_LANDMARKS, getNearestAreaLabel, formatQuadrantCode, formatQuadrantTag, formatQuadrantWithLandmark, isLandmassQuadrant } from "../utils/quadrant";
+import { getQuadrantKey, getQuadrantBounds, GRID_CONFIG, getQuadrantLabel, resolveLocationName, BACOLOD_LANDMARKS, KNOWN_AREA_LABELS, parseQuadrantKey, getNearestAreaLabel, formatQuadrantCode, formatQuadrantTag, formatQuadrantWithLandmark, isLandmassQuadrant } from "../utils/quadrant";
 import { CART_ONLINE_THRESHOLD_MINUTES, getCartLastSeen, isCartOnline, getCartRelativeTime } from "../data/cartStatus";
 import CartRouteModal from "../components/CartRouteModal";
 // Using real data from Supabase only - no mock data fallback
@@ -839,15 +839,75 @@ export function LocationMonitoring() {
     [activeCartLocations, selectedQuadrantFilter, cartStatusFilter]
   );
 
+  const availableQuadrants = useMemo(() => {
+    const quadrantMap = new Map<string, { code: string; label: string; count: number }>();
+
+    // 1. Seed with all primary landmark quadrants from KNOWN_AREA_LABELS
+    KNOWN_AREA_LABELS.forEach((l) => {
+      const key = getQuadrantKey(l.lat, l.lng);
+      const code = formatQuadrantCode(key);
+      if (!quadrantMap.has(code)) {
+        quadrantMap.set(code, {
+          code,
+          label: l.label,
+          count: 0,
+        });
+      } else {
+        const existing = quadrantMap.get(code)!;
+        if (!existing.label.includes(l.label) && existing.label.length < 42) {
+          existing.label = `${existing.label} / ${l.label}`;
+        }
+      }
+    });
+
+    // 2. Count active carts in each quadrant & dynamically add any cart's quadrant
+    activeCartLocations.forEach((loc) => {
+      const key = getQuadrantKey(loc.lat, loc.lng);
+      const code = formatQuadrantCode(key);
+      if (!quadrantMap.has(code)) {
+        const areaName = resolveLocationName(null, loc.lat, loc.lng, key);
+        quadrantMap.set(code, {
+          code,
+          label: areaName,
+          count: 1,
+        });
+      } else {
+        quadrantMap.get(code)!.count += 1;
+      }
+    });
+
+    // 3. Sort chronologically by row & col
+    return Array.from(quadrantMap.values()).sort((a, b) => {
+      const parsedA = parseQuadrantKey(a.code);
+      const parsedB = parseQuadrantKey(b.code);
+      if (!parsedA || !parsedB) return a.code.localeCompare(b.code);
+      if (parsedA.row !== parsedB.row) return parsedA.row - parsedB.row;
+      return parsedA.col - parsedB.col;
+    });
+  }, [activeCartLocations]);
+
   const filteredCarts = useMemo(
     () =>
       sortedCarts.filter((cart: any) => {
         const isOnline = isCartOnline(cart);
         if (cartStatusFilter === "online" && !isOnline) return false;
         if (cartStatusFilter === "offline" && isOnline) return false;
+        if (selectedQuadrantFilter !== "all") {
+          const cartLoc = cart.lastLocation;
+          if (!cartLoc) return false;
+          const coords = parseCoords(cartLoc.coordinates);
+          const lat = coords?.lat ?? cartLoc.lat;
+          const lng = coords?.lng ?? cartLoc.lng;
+          if (lat == null || lng == null) return false;
+          const qKey = getQuadrantKey(lat, lng);
+          const qCode = formatQuadrantCode(qKey);
+          if (qKey !== selectedQuadrantFilter && qCode.toLowerCase() !== selectedQuadrantFilter.toLowerCase()) {
+            return false;
+          }
+        }
         return true;
       }),
-    [sortedCarts, cartStatusFilter]
+    [sortedCarts, cartStatusFilter, selectedQuadrantFilter]
   );
 
   const deploymentLocations = useMemo(
@@ -1109,19 +1169,15 @@ export function LocationMonitoring() {
                   setShowQuadrantGrid(true);
                 }
               }}
-              className="px-3 py-1.5 rounded-xl text-xs font-semibold border border-gray-200 dark:border-slate-800 bg-gray-50 dark:bg-slate-800 text-gray-700 dark:text-gray-200 focus:outline-none focus:ring-2 focus:ring-orange-400"
+              className="px-3 py-1.5 rounded-xl text-xs font-semibold border border-gray-200 dark:border-slate-800 bg-gray-50 dark:bg-slate-800 text-gray-700 dark:text-gray-200 focus:outline-none focus:ring-2 focus:ring-orange-400 max-w-[260px] sm:max-w-[340px] truncate"
               title="Filter carts by quadrant area (TC-0064)"
             >
-              <option value="all">All Quadrants</option>
-              <option value="Q-R8-C4">Q-R8-C4 (Public Plaza / Downtown)</option>
-              <option value="Q-R9-C5">Q-R9-C5 (Lacson St. Commercial Strip)</option>
-              <option value="Q-R7-C7">Q-R7-C7 (Bacolod City Gov Center / BCGC)</option>
-              <option value="Q-R8-C6">Q-R8-C6 (Burgos Public Market)</option>
-              <option value="Q-R7-C4">Q-R7-C4 (Libertad Public Market)</option>
-              <option value="Q-R9-C4">Q-R9-C4 (SM City Bacolod)</option>
-              <option value="Q-R10-C5">Q-R10-C5 (Mandalagan Commercial Area)</option>
-              <option value="Q-R7-C6">Q-R7-C6 (Alijis Commercial Hub)</option>
-              <option value="Q-R3-C2">Q-R3-C2 (Sum-ag District)</option>
+              <option value="all">All Quadrants ({activeCartLocations.length} active carts)</option>
+              {availableQuadrants.map((q) => (
+                <option key={q.code} value={q.code}>
+                  {q.code} ({q.label}){q.count > 0 ? ` • ${q.count} cart${q.count > 1 ? "s" : ""}` : ""}
+                </option>
+              ))}
             </select>
 
             <button
@@ -1359,15 +1415,23 @@ export function LocationMonitoring() {
           </div>
 
           {isAdmin ? (
-            filteredCartLocations.length > 0 ? (
-              <MultiCartMap
-                locations={filteredCartLocations}
-                showGrid={showQuadrantGrid}
-                transactionPoints={recentTransactionPoints}
-                replayStep={isReplayingTransactions ? transactionReplayStep : recentTransactionPoints.length}
-                height="h-[420px] sm:h-[520px]"
-                focusedQuadrant={selectedQuadrantFilter}
-              />
+            activeCartLocations.length > 0 ? (
+              <div className="relative">
+                <MultiCartMap
+                  locations={filteredCartLocations}
+                  showGrid={showQuadrantGrid}
+                  transactionPoints={recentTransactionPoints}
+                  replayStep={isReplayingTransactions ? transactionReplayStep : recentTransactionPoints.length}
+                  height="h-[420px] sm:h-[520px]"
+                  focusedQuadrant={selectedQuadrantFilter}
+                />
+                {selectedQuadrantFilter !== "all" && filteredCartLocations.length === 0 && (
+                  <div className="absolute top-3 left-14 z-[400] bg-white/95 dark:bg-slate-900/95 backdrop-blur-xs px-3.5 py-1.5 rounded-xl border border-gray-200 dark:border-slate-800 shadow-md text-xs font-semibold text-gray-700 dark:text-gray-300 flex items-center gap-2">
+                    <span className="w-2 h-2 rounded-full bg-orange-500 animate-pulse" />
+                    <span>Area focused: {selectedQuadrantFilter} · 0 carts currently in this quadrant</span>
+                  </div>
+                )}
+              </div>
             ) : (
               <div className="h-[420px] sm:h-[520px] rounded-2xl border-2 border-dashed border-gray-200 dark:border-slate-800 bg-gray-50 dark:bg-slate-950 flex flex-col items-center justify-center gap-3">
                 <MapPin className="w-10 h-10 text-gray-300" />
@@ -1376,8 +1440,6 @@ export function LocationMonitoring() {
                     ? "No online carts currently active on the map."
                     : cartStatusFilter === "offline"
                     ? "No offline carts found."
-                    : selectedQuadrantFilter !== "all"
-                    ? `No active carts currently deployed in quadrant ${selectedQuadrantFilter}.`
                     : "No carts with GPS enabled yet."}
                 </p>
               </div>

@@ -4,6 +4,21 @@ All modifications, document builds, and system updates are tracked chronological
 
 ---
 
+### [2026-09-17 09:53:00] [FEAT/GIS] Comprehensive quadrant dropdown places and dynamic active cart coverage
+Resolved missing map areas in the Quadrant Selector dropdown (`LocationMonitoring.tsx` & `quadrant.ts`):
+- **Full Geographic Landmark Coverage**: Expanded `KNOWN_AREA_LABELS` and the quadrant selector to cover all major districts across the entire territory:
+  - Added previously missing core areas: `Bata / North Terminal Area` (Q-R11-C5), `Singcang / Goldenfield` (Q-R6-C4), `Tangub / Pahanocoy Area` (Q-R5-C3), `Mansilingan Area` (Q-R7-C8), `Sum-ag Commercial District` (Q-R3-C1), `Bacolod South` (Q-R6-C3), `Bacolod North` (Q-R14-C5), `Bredco Port / Reclamation Area` (Q-R9-C3), `Banago Port Area` (Q-R11-C4), `Punta Taytay Coastal` (Q-R1-C0), `Estefania Area` (Q-R9-C8), and `Granada Area` (Q-R9-C10).
+  - Included northern metropolitan zones: `Talisay City Plaza Area` (Q-R16-C8), `Silay City Heritage Zone` (Q-R21-C7), `E.B. Magalona Area` (Q-R30-C7), `Victorias City Commercial Area` (Q-R32-C17), and `Bago Area` (Q-R0-C0).
+- **Dynamic Active Cart Quadrants**: Automatically generates and includes any quadrant currently occupied by an active or deployed food cart, appending live cart counts (e.g., `• 1 cart`).
+- **Map Persistence on Focus**: Preserved map rendering when selecting a quadrant with 0 carts so the user can inspect the highlighted area and fly to it without the map collapsing into an empty box.
+- **Table Filter Alignment**: Linked `filteredCarts` to `selectedQuadrantFilter` so the locator indicators table updates consistently with the map.
+
+**Files Touched:**
+- `Follow instructions from file/src/app/pages/LocationMonitoring.tsx` (Staged: M)
+- `Follow instructions from file/src/app/utils/quadrant.ts` (Staged: M)
+
+---
+
 ### [2026-09-17 09:45:00] [UI/UX] Standardized Cart Dispatch table action buttons, icon alignments, and variants
 Resolved visual inconsistencies and mismatched action button styles in the Dispatches table (`Dispatch.tsx`):
 - **100% Icon Uniformity**: Added corresponding icons across all action buttons (`<RotateCcw className="h-3.5 w-3.5" />` for Record Return, `<Archive className="h-3.5 w-3.5" />` for Archive across all status types, `<Trash2 className="h-3.5 w-3.5" />` for Delete, `<ClipboardCheck className="h-3.5 w-3.5" />` for Review & Reconcile, `<Eye className="h-3.5 w-3.5" />` for Review, and `<RotateCcw className="h-3.5 w-3.5" />` for Restore).
