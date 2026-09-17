@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef, useMemo } from "react";
+import { useState, useEffect, useRef, useCallback, useMemo } from "react";
 import { MapPin, Navigation, Clock, Plus, X, ExternalLink, Grid3X3, AlertTriangle, ChevronDown, ChevronUp } from "lucide-react";
 import { useApp } from "../context/AppContext";
 import { getQuadrantKey, getQuadrantBounds, GRID_CONFIG, getQuadrantLabel, resolveLocationName, BACOLOD_LANDMARKS, getNearestAreaLabel, formatQuadrantCode, formatQuadrantTag, formatQuadrantWithLandmark } from "../utils/quadrant";
