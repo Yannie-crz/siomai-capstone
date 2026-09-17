@@ -382,14 +382,40 @@ export function Expenses() {
                 <label className="text-sm font-medium text-gray-600 dark:text-gray-400 block mb-1">Amount (₱)</label>
                 <input
                   type="text"
+                  inputMode="decimal"
                   placeholder="0.00"
                   value={form.amount}
+                  onKeyDown={(e) => {
+                    if (
+                      ["Backspace", "Tab", "Enter", "Delete", "ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown", "Home", "End"].includes(e.key) ||
+                      e.ctrlKey || e.metaKey
+                    ) {
+                      return;
+                    }
+                    if (e.key === "." && !form.amount.includes(".")) {
+                      return;
+                    }
+                    if (!/^[0-9]$/.test(e.key)) {
+                      e.preventDefault();
+                    }
+                  }}
                   onChange={(e) => {
-                    const val = e.target.value;
-                    setForm({ ...form, amount: val });
-                    const num = Number(val);
-                    if (val !== "" && (isNaN(num) || num <= 0)) {
-                      setAmountError("Amount must be greater than ₱0.00");
+                    let clean = e.target.value.replace(/[^0-9.]/g, '');
+                    const parts = clean.split('.');
+                    if (parts.length > 2) {
+                      clean = parts[0] + '.' + parts.slice(1).join('');
+                    }
+                    if (parts.length === 2 && parts[1].length > 2) {
+                      clean = parts[0] + '.' + parts[1].slice(0, 2);
+                    }
+                    setForm({ ...form, amount: clean });
+                    if (clean !== "") {
+                      const num = Number(clean);
+                      if (isNaN(num) || num <= 0) {
+                        setAmountError("Amount must be greater than ₱0.00");
+                      } else {
+                        setAmountError(null);
+                      }
                     } else {
                       setAmountError(null);
                     }
