@@ -2,6 +2,18 @@
 
 All modifications, document builds, and system updates are tracked chronologically below.
 
+### [2026-09-17 10:20:00] [STYLE/PDF] Minimalist black & white PDF export with fixed courier font
+Synchronized the downloadable PDF export (`handleDownloadPDF()` in `Reports.tsx`) with the minimalist paper print format:
+- **Fixed-Width Courier Font**: Switched jsPDF typography from Helvetica to Courier (`doc.setFont("courier")` and autoTable `font: "courier"`).
+- **100% Black & White Monochrome**: Removed colored banner rects, orange titles, and pastel colored KPI boxes. Replaced with clean black outline boxes and crisp high-contrast text.
+- **Minimalist AutoTable Themes**: Switched financial and vendor tables to clean `plain` monochrome themes with solid top/bottom table rules, double bottom underlines for totals, and subtle gray row lines.
+- **Uniform Confidential Header/Footer**: Styled header lines and page footers with Courier font and clean black border dividers.
+
+**Files Touched:**
+- `Follow instructions from file/src/app/pages/Reports.tsx`
+
+---
+
 ### [2026-09-17 10:15:00] [STYLE/PRINT] Minimalist black & white print paper format with fixed font
 Redesigned the printable financial report (`Reports.tsx` `handlePrint()`):
 - **Minimalist Monochrome Palette**: Removed all pastel fills, color borders, and color badges. Replaced with pure high-contrast black & white styling optimized for crisp physical paper and laser/inkjet printing.
