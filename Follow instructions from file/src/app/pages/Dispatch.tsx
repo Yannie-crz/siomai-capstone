@@ -207,6 +207,27 @@ export function Dispatch() {
     return map;
   }, [dispatches, carts]);
 
+  const returnedStockSummary = useMemo(() => {
+    const map = new Map<string, { totalReturned: number; lastDate: string; lastCart: string }>();
+    (dispatches || []).forEach((d) => {
+      if (d.status === 'returned' || d.status === 'reconciled') {
+        (d.items || []).forEach((i) => {
+          const retQty = Number(i.quantityReturned || 0);
+          if (retQty > 0 && i.itemName) {
+            const key = String(i.itemName).trim().toLowerCase();
+            const existing = map.get(key) || { totalReturned: 0, lastDate: d.dispatchDate || '', lastCart: d.cartName || '' };
+            map.set(key, {
+              totalReturned: existing.totalReturned + retQty,
+              lastDate: d.dispatchDate && d.dispatchDate > existing.lastDate ? d.dispatchDate : existing.lastDate,
+              lastCart: d.cartName || existing.lastCart,
+            });
+          }
+        });
+      }
+    });
+    return map;
+  }, [dispatches]);
+
   // Fetch dispatches and vendors
   useEffect(() => {
     const fetchData = async () => {
@@ -1297,6 +1318,7 @@ export function Dispatch() {
                         const minQty = item.required ? requiredMinQty : 0;
                         const isRequired = Boolean(item.required);
                         const isUnavailable = !item.inventoryId || maxQty <= 0;
+                        const returnedInfo = returnedStockSummary.get(item.itemName.trim().toLowerCase());
 
                         return (
                         <div key={item.itemName} className="p-3 border rounded-lg space-y-3">
@@ -1317,7 +1339,7 @@ export function Dispatch() {
                                           : 0,
                                       }
                                     : i
-                                ));
+                                  ));
                               }}
                               className="mt-1 shrink-0"
                             />
@@ -1336,6 +1358,15 @@ export function Dispatch() {
                                   ? `Available: ${maxQty} ${item.unit}`
                                   : 'Not linked to inventory'}
                               </p>
+                              {returnedInfo && returnedInfo.totalReturned > 0 && (
+                                <p
+                                  className="text-[11px] font-medium text-indigo-600 dark:text-indigo-400 flex items-center gap-1 mt-1"
+                                  title={`Warehouse stock includes ${returnedInfo.totalReturned} ${item.unit} returned from previous cart shifts${returnedInfo.lastCart ? ` (${returnedInfo.lastCart})` : ''}. Follow FIFO principles and inspect freshness before re-dispatching.`}
+                                >
+                                  <RotateCcw className="w-3 h-3 shrink-0" />
+                                  <span>Includes {returnedInfo.totalReturned} {item.unit} returned from cart shifts (FIFO)</span>
+                                </p>
+                              )}
                             </div>
                           </div>
                           <div className="grid grid-cols-[2.5rem_minmax(4rem,6rem)_2.5rem] items-center gap-2 sm:flex sm:justify-end">

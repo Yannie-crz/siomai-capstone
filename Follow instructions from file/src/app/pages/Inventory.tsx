@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, useMemo } from "react";
 import { Package, Plus, Edit2, AlertTriangle, Search, X, Check, RefreshCw, Calendar, Eye, EyeOff, Trash2, RotateCcw } from "lucide-react";
 import { useApp } from "../context/AppContext";
 import type { InventoryItem } from "../context/AppContext";
@@ -6,11 +6,50 @@ import { getStockBarMeta, getStockStatus, getSuggestedRestockQty, isLowStockItem
 
 const getFreshnessMeta = (mfgDate: string | null | undefined) => {
   if (!mfgDate) return null;
-  const days = Math.floor((Date.now() - new Date(mfgDate + 'T00:00:00').getTime()) / 86400000);
-  if (days <= 1) return { label: days === 0 ? 'Fresh today' : '1 day old', days, level: 'fresh' as const };
-  if (days <= 3) return { label: `${days} days old`, days, level: 'good' as const };
-  if (days <= 5) return { label: `${days} days old`, days, level: 'monitor' as const };
-  return { label: `${days} days old`, days, level: 'old' as const };
+  // If date-only string (YYYY-MM-DD), default to standard 5:00 AM morning batch preparation time
+  const dateStr = mfgDate.includes('T') ? mfgDate : `${mfgDate}T05:00:00`;
+  const mfgTime = new Date(dateStr).getTime();
+  if (isNaN(mfgTime)) return null;
+
+  const diffMs = Date.now() - mfgTime;
+  const hours = Math.max(0, Math.floor(diffMs / (1000 * 60 * 60)));
+  const days = Math.floor(hours / 24);
+
+  // Safe holding window: strictly <= 12 hours for fresh cooked dimsum
+  if (hours < 8) {
+    return {
+      label: hours === 0 ? 'Fresh (<1h)' : `Fresh (${hours}h)`,
+      hours,
+      days,
+      level: 'fresh' as const,
+      isOver12h: false,
+    };
+  }
+  if (hours <= 12) {
+    return {
+      label: `Consume (${hours}h)`,
+      hours,
+      days,
+      level: 'good' as const,
+      isOver12h: false,
+    };
+  }
+  if (hours <= 24) {
+    return {
+      label: `Past 12h (${hours}h)`,
+      hours,
+      days,
+      level: 'monitor' as const,
+      isOver12h: true,
+    };
+  }
+  return {
+    label: days === 1 ? `1d old (${hours}h)` : `${days}d old`,
+    hours,
+    days,
+    level: 'old' as const,
+    isOver12h: true,
+  };
 };
 
 const getExpiryMeta = (expDate: string | null | undefined) => {
@@ -34,8 +73,11 @@ const FreshnessBadge = ({ mfgDate, currentStock, isDark }: { mfgDate?: string | 
     old: isDark ? 'bg-rose-950/60 text-rose-300 border border-rose-800/60' : 'bg-rose-50 text-rose-700 border border-rose-200',
   };
   return (
-    <span className={`inline-flex items-center justify-center gap-1 w-[108px] px-2.5 py-1 rounded-full text-xs font-medium whitespace-nowrap text-center ${colors[meta.level]}`}>
-      {meta.level === 'old' && <AlertTriangle className="w-3 h-3 flex-shrink-0" />}
+    <span
+      className={`inline-flex items-center justify-center gap-1 min-w-[108px] px-2.5 py-1 rounded-full text-xs font-medium whitespace-nowrap text-center ${colors[meta.level]}`}
+      title={meta.isOver12h ? `Exceeds 12h holding window (${meta.hours}h elapsed). Inspect before selling or discard.` : `Prepped ${meta.hours}h ago (within safe 12h holding window)`}
+    >
+      {meta.isOver12h && <AlertTriangle className="w-3 h-3 flex-shrink-0" />}
       <span>{meta.label}</span>
     </span>
   );
@@ -90,6 +132,7 @@ export function Inventory() {
   const [editValues, setEditValues] = useState<Partial<InventoryItem>>({});
   const [showAddModal, setShowAddModal] = useState(false);
   const [vendorDispatchItems, setVendorDispatchItems] = useState<any[]>([]);
+  const [allDispatches, setAllDispatches] = useState<any[]>([]);
   const [isDark, setIsDark] = useState(false);
   const [mobileView, setMobileView] = useState<"cards" | "table">(() => {
     if (typeof window === "undefined") return "cards";
@@ -111,6 +154,15 @@ export function Inventory() {
   }, []);
 
   useEffect(() => { localStorage.setItem("bcd_mobile_view", mobileView); }, [mobileView]);
+
+  useEffect(() => {
+    fetch(`${import.meta.env.VITE_API_BASE || "http://localhost:4000"}/api/dispatches`, { credentials: "include" })
+      .then((r) => r.ok ? r.json() : [])
+      .then((data) => {
+        if (Array.isArray(data)) setAllDispatches(data);
+      })
+      .catch(() => setAllDispatches([]));
+  }, [sales]);
 
   useEffect(() => {
     if (!isVendor) return;
@@ -150,7 +202,35 @@ export function Inventory() {
     return days <= 7;
   }).length;
 
-  const [filterStatus, setFilterStatus] = useState<"all" | "low_stock" | "out_of_stock" | "expiring">("all");
+  // Track returned inventory from completed/reconciled cart shifts
+  const returnedStockMap = useMemo(() => {
+    const map = new Map<string, { totalReturned: number; lastDate: string; lastCart: string }>();
+    (allDispatches || []).forEach((d: any) => {
+      if (d.status === 'returned' || d.status === 'reconciled') {
+        (d.items || []).forEach((item: any) => {
+          const qty = Number(item.quantityReturned || 0);
+          if (qty > 0 && item.itemName) {
+            const key = String(item.itemName).trim().toLowerCase();
+            const existing = map.get(key) || { totalReturned: 0, lastDate: d.dispatchDate || '', lastCart: d.cartName || '' };
+            map.set(key, {
+              totalReturned: existing.totalReturned + qty,
+              lastDate: d.dispatchDate && d.dispatchDate > existing.lastDate ? d.dispatchDate : existing.lastDate,
+              lastCart: d.cartName || existing.lastCart,
+            });
+          }
+        });
+      }
+    });
+    return map;
+  }, [allDispatches]);
+
+  const returnedItemsCount = displayInventory.filter((i) => {
+    if ((i as InventoryItem).isActive === false) return false;
+    const ret = returnedStockMap.get(i.name.trim().toLowerCase());
+    return ret && ret.totalReturned > 0;
+  }).length;
+
+  const [filterStatus, setFilterStatus] = useState<"all" | "low_stock" | "out_of_stock" | "expiring" | "returned">("all");
 
   const filtered = displayInventory.filter((i) => {
     const matchSearch = i.name.toLowerCase().includes(search.toLowerCase());
@@ -168,6 +248,9 @@ export function Inventory() {
         const days = Math.floor((new Date(i.expirationDate + 'T00:00:00').getTime() - Date.now()) / 86400000);
         matchStatus = days <= 7;
       }
+    } else if (filterStatus === "returned") {
+      const ret = returnedStockMap.get(i.name.trim().toLowerCase());
+      matchStatus = Boolean(ret && ret.totalReturned > 0);
     }
 
     return matchSearch && matchCat && matchActive && matchStatus;
@@ -408,12 +491,13 @@ export function Inventory() {
       </div>
 
       {/* Stats Row */}
-      <div className="grid grid-cols-2 sm:grid-cols-2 md:grid-cols-4 gap-4">
+      <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-4">
         {[
           { id: "all" as const, label: "Total Items", value: displayInventory.filter(i => (i as InventoryItem).isActive !== false).length, lightBg: "bg-white", darkBg: "bg-slate-900", color: isDark ? "text-orange-400" : "text-orange-600", activeBorder: "border-orange-500 ring-1 ring-orange-500" },
           { id: "low_stock" as const, label: "Low Stock", value: isVendor ? 0 : lowStockItems.length, lightBg: "bg-white", darkBg: "bg-slate-900", color: isDark ? "text-rose-400" : "text-rose-600", activeBorder: "border-rose-500 ring-1 ring-rose-500" },
           { id: "out_of_stock" as const, label: "Out of Stock", value: displayInventory.filter((i) => Number(i.currentStock) === 0 && (i as InventoryItem).isActive !== false).length, lightBg: "bg-white", darkBg: "bg-slate-900", color: isDark ? "text-gray-400" : "text-gray-600", activeBorder: "border-gray-500 ring-1 ring-gray-500" },
           { id: "expiring" as const, label: "Expiring Soon", value: expiringSoonCount, lightBg: "bg-white", darkBg: "bg-slate-900", color: isDark ? "text-amber-400" : "text-amber-600", activeBorder: "border-amber-500 ring-1 ring-amber-500" },
+          { id: "returned" as const, label: "Returned Stock", value: returnedItemsCount, lightBg: "bg-white", darkBg: "bg-slate-900", color: isDark ? "text-indigo-400" : "text-indigo-600", activeBorder: "border-indigo-500 ring-1 ring-indigo-500" },
         ].map((s) => (
           <button
             key={s.label}
@@ -478,6 +562,7 @@ export function Inventory() {
               { id: "low_stock" as const, label: " Low Stock" },
               { id: "out_of_stock" as const, label: "Out of Stock" },
               { id: "expiring" as const, label: "Expiring Soon" },
+              { id: "returned" as const, label: "Returned Stock ↩" },
             ].map((st) => (
               <button
                 key={st.id}
@@ -523,6 +608,7 @@ export function Inventory() {
               const currentItem = isEditing ? { ...item, ...editValues } as InventoryItem : item;
               const stockBar = getStockBarMeta(currentItem);
               const isInactive = (item as InventoryItem).isActive === false;
+              const returnedMeta = returnedStockMap.get(item.name.trim().toLowerCase());
               return (
                 <div key={item.id} className={`rounded-xl border p-4 ${isInactive ? 'border-gray-200 dark:border-slate-800 opacity-60' : isLowStockItem(item) ? isDark ? "border-slate-800 bg-slate-800/50" : "border-gray-100 bg-red-50/30" : isDark ? "border-slate-800 bg-slate-950" : "border-gray-100 bg-gray-50"}`}>
                   <div className="flex items-start justify-between gap-3">
@@ -551,6 +637,15 @@ export function Inventory() {
                           <div className="flex items-center gap-2 flex-wrap">
                             <p className="text-sm font-semibold text-gray-800 dark:text-white truncate">{item.name}</p>
                             {isInactive && <span className={`px-2 py-0.5 rounded-full text-xs font-medium ${isDark ? 'bg-slate-700 text-gray-400' : 'bg-gray-200 text-gray-500'}`}>Inactive</span>}
+                            {returnedMeta && returnedMeta.totalReturned > 0 && (
+                              <span
+                                className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold bg-indigo-50 dark:bg-indigo-950/60 text-indigo-700 dark:text-indigo-300 border border-indigo-200 dark:border-indigo-800/60"
+                                title={`Returned from cart shift: ${returnedMeta.totalReturned} ${item.unit}${returnedMeta.lastCart ? ` from ${returnedMeta.lastCart}` : ''}${returnedMeta.lastDate ? ` on ${returnedMeta.lastDate}` : ''}. Prioritize FIFO dispatch or test freshness.`}
+                              >
+                                <RotateCcw className="w-3 h-3 text-indigo-500 shrink-0" />
+                                <span>↩ {returnedMeta.totalReturned} {item.unit} returned</span>
+                              </span>
+                            )}
                           </div>
                           <div className="mt-1">
                             <span className={`px-2.5 py-1 rounded-full text-xs font-medium capitalize ${getCategoryColors(item.category, isDark)}`}>{item.category}</span>
@@ -714,6 +809,7 @@ export function Inventory() {
                 const currentItem = isEditing ? { ...item, ...editValues } as InventoryItem : item;
                 const stockBar = getStockBarMeta(currentItem);
                 const isInactive = (item as InventoryItem).isActive === false;
+                const returnedMeta = returnedStockMap.get(item.name.trim().toLowerCase());
 
                 return (
                   <tr key={item.id} className={`hover:bg-gray-50 dark:hover:bg-slate-800 transition-colors ${isInactive ? 'opacity-50 dark:bg-slate-950' : isLowStockItem(item) ? isDark ? "bg-slate-800/30 dark:bg-slate-800/30" : "bg-red-50/20" : "dark:bg-slate-950"}`}>
@@ -729,9 +825,18 @@ export function Inventory() {
                               className="px-2.5 py-1 rounded-lg border border-orange-400 bg-white dark:bg-slate-900 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-orange-400 min-w-[160px]"
                             />
                           ) : (
-                            <div className="flex items-center gap-1.5">
+                            <div className="flex items-center gap-1.5 flex-wrap">
                               <p className="text-sm font-medium text-gray-800 dark:text-white">{item.name}</p>
                               {isInactive && <span className={`px-1.5 py-0.5 rounded text-[10px] font-medium ${isDark ? 'bg-slate-700 text-gray-400' : 'bg-gray-200 text-gray-500'}`}>Inactive</span>}
+                              {returnedMeta && returnedMeta.totalReturned > 0 && (
+                                <span
+                                  className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px] font-semibold bg-indigo-50 dark:bg-indigo-950/60 text-indigo-700 dark:text-indigo-300 border border-indigo-200 dark:border-indigo-800/60"
+                                  title={`Returned from cart shift: ${returnedMeta.totalReturned} ${item.unit}${returnedMeta.lastCart ? ` from ${returnedMeta.lastCart}` : ''}${returnedMeta.lastDate ? ` on ${returnedMeta.lastDate}` : ''}. Prioritize FIFO dispatch or test freshness.`}
+                                >
+                                  <RotateCcw className="w-2.5 h-2.5 text-indigo-500 shrink-0" />
+                                  <span>↩ {returnedMeta.totalReturned} {item.unit} ret.</span>
+                                </span>
+                              )}
                             </div>
                           )}
                           {suggestion && <p className="text-xs text-orange-500 mt-0.5">{suggestion}</p>}
