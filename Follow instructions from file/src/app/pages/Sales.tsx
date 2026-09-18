@@ -1,5 +1,5 @@
 import React, { useMemo, useState, useEffect } from "react";
-import { Plus, Search, Filter, ShoppingCart, X, Trash2, TrendingUp, Clock, Edit2, Check, Eye, Receipt, Printer } from "lucide-react";
+import { Plus, Search, Filter, ShoppingCart, X, Trash2, TrendingUp, Clock, Edit2, Check, Eye, Receipt, Printer, MapPin } from "lucide-react";
 import { useApp } from "../context/AppContext";
 import { Input } from "../components/ui/input";
 import { isSellableMenuProduct, normalizeCategoryKey, normalizeProductKey } from "../utils/products";
@@ -269,6 +269,7 @@ export function Sales() {
   const [stockWarning, setStockWarning] = useState<string | null>(null);
   const [cashReceived, setCashReceived] = useState<string>("");
   const [saleSuccessToast, setSaleSuccessToast] = useState<{ message: string; change?: number } | null>(null);
+  const [dispatchNotes, setDispatchNotes] = useState<string | null>(null);
   const [filterDate, setFilterDate] = useState("");
   const [filterDateTo, setFilterDateTo] = useState("");
   const [selectedTxnIds, setSelectedTxnIds] = useState<Set<number>>(new Set());
@@ -310,6 +311,7 @@ export function Sales() {
         setActiveCartId(data?.cartId ?? null);
         setActiveCartName(data?.cartName ?? null);
         setDispatchStatus(data?.status ?? null);
+        setDispatchNotes(data?.notes ?? null);
         const dispatchItems: VendorDispatchItem[] = Array.isArray(data?.items)
           ? data.items
               .map((item: any, idx: number) => ({
@@ -329,9 +331,20 @@ export function Sales() {
         setActiveCartId(null);
         setActiveCartName(null);
         setDispatchStatus(null);
+        setDispatchNotes(null);
         setVendorDispatchItems([]);
       });
   }, [isVendor, carts, transactions]);
+
+  const dispatchMeta = useMemo(() => {
+    if (!dispatchNotes) return { area: null, markup: null };
+    const areaMatch = dispatchNotes.match(/\[Area:\s*([^\]]+)\]/i);
+    const markupMatch = dispatchNotes.match(/\[Markup:\s*([^\]]+)\]/i);
+    return {
+      area: areaMatch ? areaMatch[1].trim() : null,
+      markup: markupMatch ? markupMatch[1].trim() : null,
+    };
+  }, [dispatchNotes]);
 
   useEffect(() => {
     if (inventoryProducts.length === 0) {
@@ -707,6 +720,27 @@ export function Sales() {
       {isVendor && !activeCartId && (
         <div className="bg-gray-50 dark:bg-slate-900 border border-gray-200/80 dark:border-slate-800 rounded-xl px-3.5 py-2.5 text-xs text-gray-600 dark:text-gray-400">
           Sales locked until cart is dispatched by admin.
+        </div>
+      )}
+
+      {isVendor && activeCartId && (dispatchMeta.area || dispatchMeta.markup) && (
+        <div className="rounded-xl border border-amber-300 dark:border-amber-800 bg-amber-50/80 dark:bg-amber-950/40 p-3.5 text-xs text-amber-900 dark:text-amber-200 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 shadow-xs">
+          <div className="flex items-center gap-2.5">
+            <MapPin className="w-4 h-4 text-orange-600 dark:text-orange-400 shrink-0" />
+            <div>
+              <p className="font-bold text-gray-900 dark:text-white">
+                Appointed Route: {dispatchMeta.area || "Standard Commissary Route"}
+              </p>
+              <p className="text-[11px] text-amber-800 dark:text-amber-300 mt-0.5">
+                Cart {activeCartName || `#${activeCartId}`} • {dispatchMeta.markup ? `Location Mark-Up (${dispatchMeta.markup}) included in menu prices` : "Standard Pricing"}
+              </p>
+            </div>
+          </div>
+          {dispatchMeta.markup && (
+            <span className="self-start sm:self-center px-2.5 py-1 rounded-full text-[11px] font-bold bg-amber-200 text-amber-900 dark:bg-amber-900 dark:text-amber-100 border border-amber-300 dark:border-amber-700">
+              {dispatchMeta.markup} Active
+            </span>
+          )}
         </div>
       )}
 
@@ -1274,7 +1308,14 @@ export function Sales() {
                       }`}
                     >
                       <p className="font-medium">{p.name}</p>
-                      <p className="text-xs text-gray-400 dark:text-gray-500 mt-0.5">₱{p.price} / pc</p>
+                      <div className="flex items-center gap-1.5 mt-0.5 flex-wrap">
+                        <p className="text-xs font-bold text-gray-800 dark:text-gray-200">₱{p.price} / pc</p>
+                        {dispatchMeta.markup && (
+                          <span className="text-[10px] text-amber-600 dark:text-amber-400 font-semibold">
+                            ({dispatchMeta.markup})
+                          </span>
+                        )}
+                      </div>
                       {typeof p.stock === "number" && p.stock <= 10 && p.stock > 0 && (
                         <span className="inline-block mt-1 px-1.5 py-0.5 rounded text-[10px] font-bold bg-amber-100 dark:bg-amber-950/60 text-amber-700 dark:text-amber-300 border border-amber-300 dark:border-amber-700">
                           Low Stock - {p.stock} pcs remaining

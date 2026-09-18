@@ -13,7 +13,7 @@ import { Separator } from "../components/ui/separator";
 import {
   Package, Truck, ClipboardCheck, AlertTriangle, Plus, Minus,
   CheckCircle, Clock, ArrowRight, Fuel, Flame, ShoppingCart, Trash2,
-  Archive, RotateCcw, Eye, DollarSign, TrendingUp
+  Archive, RotateCcw, Eye, DollarSign, TrendingUp, MapPin, Info, Tag
 } from "lucide-react";
 
 type ConsumableRecord = {
@@ -113,6 +113,9 @@ export function Dispatch() {
   const [showNewDispatch, setShowNewDispatch] = useState(false);
   const [selectedVendor, setSelectedVendor] = useState<string>("");
   const [selectedCart, setSelectedCart] = useState<string>("");
+  const [appointedArea, setAppointedArea] = useState<string>("");
+  const [customArea, setCustomArea] = useState<string>("");
+  const [priceMarkup, setPriceMarkup] = useState<number>(0);
   const [dispatchItems, setDispatchItems] = useState<Array<{
     inventoryId?: number;
     dispatchKey?: string;
@@ -120,6 +123,7 @@ export function Dispatch() {
     itemCategory: string;
     quantityOut: number;
     unit: string;
+    basePrice?: number;
     unitPrice: number;
     required?: boolean;
     minRequiredQty?: number;
@@ -331,6 +335,8 @@ export function Dispatch() {
       const defaultQty = templateMatch?.defaultQty ?? 30;
       const requiredMin = templateMatch?.required ? Number(templateMatch.minRequiredQty || templateMatch.defaultQty || 1) : 0;
       const suggestedQty = availableStock > 0 ? Math.min(defaultQty, availableStock) : 0;
+      const basePrice = Number(invItem.price || templateMatch?.price || 0);
+      const isSiomai = (invItem.category || 'siomai').toLowerCase().includes('siomai');
 
       items.push({
         inventoryId: invItem.id,
@@ -339,7 +345,8 @@ export function Dispatch() {
         itemCategory: invItem.category || 'siomai',
         quantityOut: suggestedQty,
         unit: invItem.unit || 'pcs',
-        unitPrice: invItem.price || templateMatch?.price || 0,
+        basePrice,
+        unitPrice: isSiomai ? basePrice + priceMarkup : basePrice,
         required: Boolean(templateMatch?.required),
         minRequiredQty: requiredMin,
       });
@@ -350,13 +357,15 @@ export function Dispatch() {
       if (!matchedTemplateKeys.has(templateItem.key)) {
         const alreadyInItems = items.some(i => normalizeItemKey(i.itemName) === normalizeItemKey(templateItem.name));
         if (!alreadyInItems) {
+          const basePrice = Number(templateItem.price || 0);
           items.push({
             dispatchKey: templateItem.key,
             itemName: templateItem.name,
             itemCategory: 'siomai',
             quantityOut: 0,
             unit: templateItem.unit,
-            unitPrice: templateItem.price,
+            basePrice,
+            unitPrice: basePrice + priceMarkup,
             required: Boolean(templateItem.required),
             minRequiredQty: templateItem.required ? Number(templateItem.minRequiredQty || templateItem.defaultQty || 1) : 0,
           });
@@ -388,6 +397,37 @@ export function Dispatch() {
       .flatMap(cat => cat.items)
       .find(i => normalizeItemKey(i.name) === normalizeItemKey(name));
     return template?.defaultQty ?? 30;
+  };
+
+  const handleMarkupChange = (newMarkup: number) => {
+    const markupNum = Math.max(0, Number(newMarkup) || 0);
+    setPriceMarkup(markupNum);
+    setDispatchItems((prev) =>
+      prev.map((item) => {
+        const base = item.basePrice ?? item.unitPrice;
+        const isSiomai = (item.itemCategory || 'siomai').toLowerCase().includes('siomai');
+        return {
+          ...item,
+          basePrice: base,
+          unitPrice: isSiomai ? base + markupNum : item.unitPrice,
+        };
+      })
+    );
+  };
+
+  const parseDispatchMetadata = (notes?: string | null) => {
+    if (!notes) return { area: null, markup: null, cleanNotes: "" };
+    const areaMatch = notes.match(/\[Area:\s*([^\]]+)\]/i);
+    const markupMatch = notes.match(/\[Markup:\s*([^\]]+)\]/i);
+    const cleanNotes = notes
+      .replace(/\[Area:\s*[^\]]+\]/gi, "")
+      .replace(/\[Markup:\s*[^\]]+\]/gi, "")
+      .trim();
+    return {
+      area: areaMatch ? areaMatch[1].trim() : null,
+      markup: markupMatch ? markupMatch[1].trim() : null,
+      cleanNotes,
+    };
   };
 
   // Create new dispatch
@@ -454,6 +494,13 @@ export function Dispatch() {
       window.alert(errMsg);
       return;
     }
+
+    const effectiveArea = appointedArea === "Custom" ? customArea.trim() : appointedArea;
+    const formattedNotes = [
+      effectiveArea ? `[Area: ${effectiveArea}]` : null,
+      priceMarkup > 0 ? `[Markup: +₱${priceMarkup}/pc]` : null,
+      dispatchNotes.trim() ? dispatchNotes.trim() : null,
+    ].filter(Boolean).join(" ");
     
     try {
       const res = await fetch(`${API_BASE}/api/dispatches`, {
@@ -464,7 +511,7 @@ export function Dispatch() {
           vendorId: parseInt(selectedVendor),
           cartId: selectedCartId,
           items: dispatchItems.filter(i => i.quantityOut > 0),
-          notes: dispatchNotes
+          notes: formattedNotes
         })
       });
       
@@ -481,6 +528,9 @@ export function Dispatch() {
       setShowNewDispatch(false);
       setSelectedVendor("");
       setSelectedCart("");
+      setAppointedArea("");
+      setCustomArea("");
+      setPriceMarkup(0);
       setDispatchItems([]);
       setDispatchNotes("");
       setDispatchError(null);
@@ -855,6 +905,7 @@ export function Dispatch() {
   const renderInspectDialog = () => {
     if (!inspectingDispatch) return null;
     const totals = getDispatchTotals(inspectingDispatch);
+    const meta = parseDispatchMetadata(inspectingDispatch.notes);
     const dateStr = inspectingDispatch.dispatchDate
       ? (isNaN(new Date(inspectingDispatch.dispatchDate).getTime())
           ? inspectingDispatch.dispatchDate
@@ -901,6 +952,19 @@ export function Dispatch() {
                 {inspectingDispatch.vendorEmail && (
                   <p className="text-[11px] text-muted-foreground">{inspectingDispatch.vendorEmail}</p>
                 )}
+              </div>
+              <div>
+                <p className="text-muted-foreground font-medium">Appointed Selling Area:</p>
+                <p className="text-sm font-bold text-gray-800 dark:text-gray-100 mt-0.5 flex items-center gap-1.5">
+                  <MapPin className="w-3.5 h-3.5 text-orange-500 shrink-0" />
+                  <span>{meta.area || "Standard Operational Route"}</span>
+                </p>
+              </div>
+              <div>
+                <p className="text-muted-foreground font-medium">Location Price Mark-Up:</p>
+                <p className="text-sm font-bold text-orange-600 dark:text-orange-400 mt-0.5">
+                  {meta.markup ? `${meta.markup} on siomai items` : "Standard Base Pricing (₱0 mark-up)"}
+                </p>
               </div>
               <div>
                 <p className="text-muted-foreground font-medium">Dispatch Date & Time:</p>
@@ -1500,6 +1564,9 @@ export function Dispatch() {
           <Dialog open={showNewDispatch} onOpenChange={(open) => {
             setShowNewDispatch(open);
             if (open) {
+              setPriceMarkup(0);
+              setAppointedArea("");
+              setCustomArea("");
               initializeDispatchItems();
               setSelectedVendor("");
               setSelectedCart("");
@@ -1579,6 +1646,115 @@ export function Dispatch() {
                 </Select>
               </div>
 
+              {/* Appointed Selling Area & Location Price Mark-Up Form */}
+              <div className="p-4 rounded-xl bg-gradient-to-br from-orange-50/70 via-amber-50/40 to-white dark:from-slate-900 dark:via-slate-900/90 dark:to-slate-950 border border-orange-200/80 dark:border-orange-950/60 space-y-3.5 shadow-xs">
+                <div className="flex items-center justify-between">
+                  <div className="flex items-center gap-2">
+                    <MapPin className="w-4 h-4 text-orange-600 dark:text-orange-400 shrink-0" />
+                    <div>
+                      <h4 className="text-xs font-bold text-gray-900 dark:text-gray-100 uppercase tracking-wider">
+                        Appointed Selling Area & Location Mark-Up
+                      </h4>
+                      <p className="text-[11px] text-muted-foreground">
+                        Assign this cart to a route/zone with an optional price mark-up (e.g. +₱5/pc for high-demand areas)
+                      </p>
+                    </div>
+                  </div>
+                  {priceMarkup > 0 && (
+                    <span className="px-2.5 py-0.5 rounded-full text-xs font-bold bg-orange-600 text-white shadow-xs animate-in fade-in">
+                      +₱{priceMarkup}/pc Active
+                    </span>
+                  )}
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
+                  {/* Target Area Selection */}
+                  <div className="space-y-1.5">
+                    <Label className="text-xs font-semibold text-gray-700 dark:text-gray-300">
+                      Appointed Operational Area / Zone
+                    </Label>
+                    <Select value={appointedArea} onValueChange={(val) => {
+                      setAppointedArea(val);
+                      if (val !== "Custom") setCustomArea("");
+                    }}>
+                      <SelectTrigger className="h-9 text-xs">
+                        <SelectValue placeholder="Standard Commissary Route" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="Bacolod Central (Lacson / Plaza)">Bacolod Central (Lacson / Plaza)</SelectItem>
+                        <SelectItem value="Talisay City Area (Carmela / Plaza)">Talisay City Area (Carmela / Plaza)</SelectItem>
+                        <SelectItem value="Bacolod South (Sum-ag / Pahanocoy)">Bacolod South (Sum-ag / Pahanocoy)</SelectItem>
+                        <SelectItem value="University Belt (La Salle / UNO-R / Riverside)">University Belt (La Salle / UNO-R / Riverside)</SelectItem>
+                        <SelectItem value="Mandalagan / Bata Commercial Zone">Mandalagan / Bata Commercial Zone</SelectItem>
+                        <SelectItem value="Burgos Public Market / East Terminal">Burgos Public Market / East Terminal</SelectItem>
+                        <SelectItem value="Custom">Custom Area / Festival Route...</SelectItem>
+                      </SelectContent>
+                    </Select>
+                    {appointedArea === "Custom" && (
+                      <Input
+                        type="text"
+                        placeholder="Type custom location name (e.g. MassKara Festival Site)"
+                        value={customArea}
+                        onChange={(e) => setCustomArea(e.target.value)}
+                        className="h-8 text-xs mt-1.5"
+                      />
+                    )}
+                  </div>
+
+                  {/* Price Mark-Up Input & Presets */}
+                  <div className="space-y-1.5">
+                    <div className="flex items-center justify-between">
+                      <Label className="text-xs font-semibold text-gray-700 dark:text-gray-300">
+                        Price Mark-Up (₱ per piece)
+                      </Label>
+                      <span className="text-[11px] text-muted-foreground">Adjusts Mobile POS price</span>
+                    </div>
+                    <div className="flex items-center gap-2">
+                      <div className="relative flex-1">
+                        <span className="absolute left-2.5 top-2 text-xs font-bold text-gray-500">₱</span>
+                        <Input
+                          type="number"
+                          min="0"
+                          step="1"
+                          placeholder="0"
+                          value={priceMarkup === 0 ? "" : priceMarkup}
+                          onChange={(e) => {
+                            const val = Math.max(0, parseFloat(e.target.value) || 0);
+                            handleMarkupChange(val);
+                          }}
+                          className="h-9 pl-6 text-xs font-bold text-orange-600 dark:text-orange-400"
+                        />
+                      </div>
+                      <div className="flex items-center gap-1 shrink-0">
+                        {[0, 2, 5, 10].map((amt) => (
+                          <button
+                            key={amt}
+                            type="button"
+                            onClick={() => handleMarkupChange(amt)}
+                            className={`px-2 py-1 rounded-md text-[11px] font-bold border transition-colors ${
+                              priceMarkup === amt
+                                ? "bg-orange-600 text-white border-orange-600 shadow-xs"
+                                : "bg-white dark:bg-slate-800 text-gray-700 dark:text-gray-300 border-gray-200 dark:border-slate-700 hover:bg-orange-50 dark:hover:bg-slate-700"
+                            }`}
+                          >
+                            {amt === 0 ? "Standard" : `+₱${amt}`}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                {priceMarkup > 0 && (
+                  <div className="p-2.5 rounded-lg bg-orange-100/60 dark:bg-orange-950/40 border border-orange-200/60 dark:border-orange-900/40 text-[11px] text-orange-900 dark:text-orange-200 flex items-center gap-2">
+                    <Info className="w-3.5 h-3.5 text-orange-600 dark:text-orange-400 shrink-0" />
+                    <span>
+                      All sellable siomai items on this cart will be automatically updated with a <strong>+₱{priceMarkup}.00/pc</strong> mark-up in the vendor's Mobile POS menu.
+                    </span>
+                  </div>
+                )}
+              </div>
+
               {/* Items by Category */}
               {Array.from(new Set(dispatchItems.map(i => i.itemCategory || 'siomai'))).map(category => (
                 <div key={category} className="space-y-2">
@@ -1627,9 +1803,16 @@ export function Dispatch() {
                             />
                             <div className="min-w-0 flex-1">
                               <p className="font-medium whitespace-normal">{item.itemName}</p>
-                              <p className="text-sm text-muted-foreground">
-                                ₱{item.unitPrice} per {item.unit}
-                              </p>
+                              <div className="flex items-center gap-2 flex-wrap text-xs">
+                                <span className="font-bold text-gray-900 dark:text-white">
+                                  ₱{item.unitPrice} per {item.unit}
+                                </span>
+                                {priceMarkup > 0 && (item.itemCategory || 'siomai').toLowerCase().includes('siomai') && (
+                                  <span className="text-[10px] px-1.5 py-0.5 rounded bg-amber-100 text-amber-800 dark:bg-amber-950 dark:text-amber-300 font-medium">
+                                    Base ₱{item.basePrice || item.unitPrice - priceMarkup} + ₱{priceMarkup} markup
+                                  </span>
+                                )}
+                              </div>
                               {isRequired && (
                                 <p className="text-xs text-blue-600">
                                   Required per dispatch (min {requiredMinQty} {item.unit})
@@ -1740,7 +1923,7 @@ export function Dispatch() {
                   <CardTitle className="text-lg">Dispatch Summary</CardTitle>
                 </CardHeader>
                 <CardContent>
-                  <div className="grid grid-cols-2 gap-4">
+                  <div className="grid grid-cols-2 sm:grid-cols-3 gap-4">
                     <div>
                       <p className="text-sm text-muted-foreground">Total Items</p>
                       <p className="text-xl font-bold">
@@ -1748,8 +1931,14 @@ export function Dispatch() {
                       </p>
                     </div>
                     <div>
+                      <p className="text-sm text-muted-foreground">Location Mark-up</p>
+                      <p className="text-xl font-bold text-orange-600 dark:text-orange-400">
+                        {priceMarkup > 0 ? `+₱${priceMarkup}/pc` : "Standard (₱0)"}
+                      </p>
+                    </div>
+                    <div className="col-span-2 sm:col-span-1">
                       <p className="text-sm text-muted-foreground">Expected Revenue</p>
-                      <p className="text-xl font-bold">
+                      <p className="text-xl font-bold text-emerald-600 dark:text-emerald-400">
                         ₱{dispatchItems.reduce((sum, i) => sum + (i.quantityOut * i.unitPrice), 0).toLocaleString()}
                       </p>
                     </div>
@@ -1854,6 +2043,24 @@ export function Dispatch() {
                           <p className="text-sm font-semibold text-gray-800 dark:text-white truncate">{dispatch.vendorName}</p>
                           <p className="text-xs text-muted-foreground truncate">{dispatch.vendorEmail}</p>
                           <p className="text-xs text-muted-foreground mt-1">Cart: {dispatch.cartName || '—'}</p>
+                          {(() => {
+                            const meta = parseDispatchMetadata(dispatch.notes);
+                            return (
+                              <div className="flex flex-wrap items-center gap-1.5 mt-1.5">
+                                {meta.area && (
+                                  <span className="inline-flex items-center gap-1 text-[11px] text-orange-600 dark:text-orange-400 font-semibold bg-orange-50 dark:bg-orange-950/50 px-2 py-0.5 rounded-md border border-orange-200 dark:border-orange-800/50">
+                                    <MapPin className="w-3 h-3 shrink-0" />
+                                    <span>{meta.area}</span>
+                                  </span>
+                                )}
+                                {meta.markup && (
+                                  <span className="inline-flex items-center text-[10px] px-2 py-0.5 rounded-md font-bold bg-amber-100 text-amber-800 dark:bg-amber-950 dark:text-amber-300 border border-amber-200 dark:border-amber-800/60">
+                                    {meta.markup}
+                                  </span>
+                                )}
+                              </div>
+                            );
+                          })()}
                         </div>
                         <div className="text-right">
                           <div className="flex items-center justify-end gap-2">
@@ -2031,7 +2238,25 @@ export function Dispatch() {
                         </div>
                       </TableCell>
                       <TableCell>
-                        <span className="text-sm text-muted-foreground">{dispatch.cartName || '—'}</span>
+                        <span className="font-semibold text-gray-800 dark:text-gray-200">{dispatch.cartName || '—'}</span>
+                        {(() => {
+                          const meta = parseDispatchMetadata(dispatch.notes);
+                          return (
+                            <div className="flex flex-col gap-1 mt-1">
+                              {meta.area && (
+                                <span className="inline-flex items-center gap-1 text-[11px] text-orange-600 dark:text-orange-400 font-medium">
+                                  <MapPin className="w-3 h-3 shrink-0" />
+                                  <span className="truncate max-w-[140px]" title={meta.area}>{meta.area}</span>
+                                </span>
+                              )}
+                              {meta.markup && (
+                                <span className="inline-flex items-center text-[10px] px-1.5 py-0.5 rounded font-bold bg-amber-100 text-amber-800 dark:bg-amber-950 dark:text-amber-300 w-fit">
+                                  {meta.markup}
+                                </span>
+                              )}
+                            </div>
+                          );
+                        })()}
                       </TableCell>
                       <TableCell>
                         <div>
