@@ -83,13 +83,10 @@ const DISPATCH_TEMPLATES: DispatchTemplateCategory[] = [
     { key: 'shrimp-siomai', name: 'Shrimp Siomai', unit: 'pcs', defaultQty: 50, price: 10 },
     { key: 'beef-siomai', name: 'Beef Siomai', unit: 'pcs', defaultQty: 40, price: 10 },
     { key: 'special-siomai', name: 'Special Siomai', unit: 'pcs', defaultQty: 30, price: 12 },
-  ]},
-  { category: 'sauce', items: [
-    { key: 'soy-sauce', name: 'Soy Sauce', unit: 'bottles', defaultQty: 2, price: 25 },
-    { key: 'chili-garlic', name: 'Chili Garlic', unit: 'jars', defaultQty: 2, price: 35 },
-  ]},
-  { category: 'supplies', items: [
-    { key: 'bamboo-sticks', name: 'Bamboo Sticks', unit: 'packs', defaultQty: 3, price: 25 },
+    { key: 'chicken-siomai', name: 'Chicken Siomai', unit: 'pcs', defaultQty: 50, price: 8 },
+    { key: 'japanese-siomai', name: 'Japanese Siomai', unit: 'pcs', defaultQty: 40, price: 10 },
+    { key: 'sharkfin-siomai', name: 'Sharkfin Siomai', unit: 'pcs', defaultQty: 30, price: 10 },
+    { key: 'crab-siomai', name: 'Special Crab Siomai', aliases: ['Crab Siomai', 'Special Crab'], unit: 'pcs', defaultQty: 25, price: 12 },
   ]},
 ];
 
@@ -302,38 +299,73 @@ export function Dispatch() {
     } catch (_) {}
   };
 
-  // Initialize dispatch items from templates
+  // Initialize dispatch items dynamically from live warehouse inventory
   const initializeDispatchItems = () => {
-    const findInventoryMatch = (templateItem: DispatchTemplateItem) => {
-      const aliases = [templateItem.name, ...(templateItem.aliases || [])].map(normalizeItemKey);
-      return inventory.find((inv) => {
-        const invKey = normalizeItemKey(inv.name);
-        return aliases.some((alias) => invKey === alias || invKey.includes(alias) || alias.includes(invKey));
-      });
-    };
-
     const items: typeof dispatchItems = [];
-    DISPATCH_TEMPLATES.filter(cat => cat.category === 'siomai').forEach(cat => {
-      cat.items.forEach(item => {
-        const invItem = findInventoryMatch(item);
-        const availableStock = Number(invItem?.currentStock || 0);
-        const hasInventoryLink = Boolean(invItem?.id);
-        const requiredMin = item.required ? Number(item.minRequiredQty || item.defaultQty || 1) : 0;
-        const defaultQty = Math.max(Number(item.defaultQty || 0), requiredMin);
-        const suggestedQty = hasInventoryLink ? Math.min(defaultQty, Math.max(0, availableStock)) : 0;
-        items.push({
-          inventoryId: invItem?.id,
-          dispatchKey: item.key,
-          itemName: item.name,
-          itemCategory: cat.category,
-          quantityOut: suggestedQty,
-          unit: invItem?.unit || item.unit,
-          unitPrice: invItem?.price || item.price,
-          required: Boolean(item.required),
-          minRequiredQty: requiredMin,
-        });
+    const templateItems = DISPATCH_TEMPLATES.flatMap(cat => cat.items);
+
+    // 1. Load all active siomai items directly from bodega inventory
+    const activeInventory = inventory.filter((inv) => (inv as any).isActive !== false);
+    const matchedTemplateKeys = new Set<string>();
+
+    activeInventory.forEach((invItem) => {
+      const invKey = normalizeItemKey(invItem.name);
+      const templateMatch = templateItems.find((t) => {
+        const tKey = normalizeItemKey(t.name);
+        const aliases = (t.aliases || []).map(normalizeItemKey);
+        return tKey === invKey || aliases.includes(invKey) || invKey.includes(tKey) || tKey.includes(invKey);
+      });
+
+      if (templateMatch) {
+        matchedTemplateKeys.add(templateMatch.key);
+      }
+
+      const availableStock = Number(invItem.currentStock || 0);
+      const defaultQty = templateMatch?.defaultQty ?? 30;
+      const requiredMin = templateMatch?.required ? Number(templateMatch.minRequiredQty || templateMatch.defaultQty || 1) : 0;
+      const suggestedQty = availableStock > 0 ? Math.min(defaultQty, availableStock) : 0;
+
+      items.push({
+        inventoryId: invItem.id,
+        dispatchKey: templateMatch?.key || invKey,
+        itemName: invItem.name,
+        itemCategory: invItem.category || 'siomai',
+        quantityOut: suggestedQty,
+        unit: invItem.unit || 'pcs',
+        unitPrice: invItem.price || templateMatch?.price || 0,
+        required: Boolean(templateMatch?.required),
+        minRequiredQty: requiredMin,
       });
     });
+
+    // 2. Include any template item not yet in bodega as unlinked items
+    templateItems.forEach((templateItem) => {
+      if (!matchedTemplateKeys.has(templateItem.key)) {
+        const alreadyInItems = items.some(i => normalizeItemKey(i.itemName) === normalizeItemKey(templateItem.name));
+        if (!alreadyInItems) {
+          items.push({
+            dispatchKey: templateItem.key,
+            itemName: templateItem.name,
+            itemCategory: 'siomai',
+            quantityOut: 0,
+            unit: templateItem.unit,
+            unitPrice: templateItem.price,
+            required: Boolean(templateItem.required),
+            minRequiredQty: templateItem.required ? Number(templateItem.minRequiredQty || templateItem.defaultQty || 1) : 0,
+          });
+        }
+      }
+    });
+
+    // Sort: items with available stock first, then alphabetically
+    items.sort((a, b) => {
+      const stockA = Number(inventory.find(i => i.id === a.inventoryId)?.currentStock || 0);
+      const stockB = Number(inventory.find(i => i.id === b.inventoryId)?.currentStock || 0);
+      if (stockA > 0 && stockB <= 0) return -1;
+      if (stockB > 0 && stockA <= 0) return 1;
+      return a.itemName.localeCompare(b.itemName);
+    });
+
     setDispatchItems(items);
     const checks: Record<string, boolean> = {};
     items.forEach((i) => {
@@ -345,11 +377,10 @@ export function Dispatch() {
   };
 
   const getDefaultQty = (name: string) => {
-    for (const cat of DISPATCH_TEMPLATES) {
-      const found = cat.items.find((i) => i.name === name);
-      if (found) return found.defaultQty;
-    }
-    return 1;
+    const template = DISPATCH_TEMPLATES
+      .flatMap(cat => cat.items)
+      .find(i => normalizeItemKey(i.name) === normalizeItemKey(name));
+    return template?.defaultQty ?? 30;
   };
 
   // Create new dispatch
@@ -1295,15 +1326,15 @@ export function Dispatch() {
               </div>
 
               {/* Items by Category */}
-              {DISPATCH_TEMPLATES.filter(cat => cat.category === 'siomai').map(cat => (
-                <div key={cat.category} className="space-y-2">
+              {Array.from(new Set(dispatchItems.map(i => i.itemCategory || 'siomai'))).map(category => (
+                <div key={category} className="space-y-2">
                   <div className="flex items-center gap-2">
-                    {getCategoryIcon(cat.category)}
-                    <h3 className="font-semibold capitalize">{cat.category}</h3>
+                    {getCategoryIcon(category)}
+                    <h3 className="font-semibold capitalize">{category} Varieties</h3>
                   </div>
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
                     {dispatchItems
-                      .filter(i => i.itemCategory === cat.category)
+                      .filter(i => (i.itemCategory || 'siomai') === category)
                       .map((item) => {
                         const linkedInventory = item.inventoryId
                           ? inventory.find((inv) => Number(inv.id) === Number(item.inventoryId))

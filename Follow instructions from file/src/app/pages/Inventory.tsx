@@ -414,6 +414,11 @@ export function Inventory() {
 
   const [filterStatus, setFilterStatus] = useState<"all" | "low_stock" | "out_of_stock" | "expiring" | "returned">("all");
 
+  const availableCategories = useMemo(() => {
+    const cats = Array.from(new Set(displayInventory.map((i) => (i.category || 'siomai').toLowerCase()))).filter(Boolean);
+    return cats.length > 0 ? cats : ['siomai'];
+  }, [displayInventory]);
+
   const filtered = displayInventory.filter((i) => {
     const matchSearch = i.name.toLowerCase().includes(search.toLowerCase());
     const matchCat = filterCategory === "all" || i.category === filterCategory;
@@ -715,14 +720,19 @@ export function Inventory() {
                 <button type="button" onClick={() => setMobileView("table")} className={`px-2.5 py-1.5 text-xs font-medium rounded-lg transition-colors ${mobileView === "table" ? "bg-white dark:bg-slate-900 text-gray-800 dark:text-white shadow" : "text-gray-500 dark:text-gray-400"}`}>Table</button>
               </div>
             )}
-            {["all", "siomai", "sauce", "add-ons", "supplies"].map((cat) => (
-              <button
-                key={cat}
-                onClick={() => setFilterCategory(cat)}
-                className={`px-3 py-2 rounded-xl text-sm font-medium capitalize transition-colors ${filterCategory === cat ? "bg-orange-500 text-white" : "bg-gray-100 dark:bg-slate-800 text-gray-600 dark:text-gray-400 hover:bg-gray-200"}`}
-                disabled={isVendor && cat === 'sauce'}
-              >{cat}</button>
-            ))}
+            {availableCategories.length > 1 ? (
+              ["all", ...availableCategories].map((cat) => (
+                <button
+                  key={cat}
+                  onClick={() => setFilterCategory(cat)}
+                  className={`px-3 py-2 rounded-xl text-sm font-medium capitalize transition-colors ${filterCategory === cat ? "bg-orange-500 text-white" : "bg-gray-100 dark:bg-slate-800 text-gray-600 dark:text-gray-400 hover:bg-gray-200"}`}
+                >{cat}</button>
+              ))
+            ) : (
+              <span className="px-3 py-1.5 rounded-xl text-xs font-semibold bg-orange-50 dark:bg-orange-950/60 text-orange-700 dark:text-orange-400 border border-orange-200 dark:border-orange-900/50">
+                Category: Siomai ({filtered.length} items)
+              </span>
+            )}
             {isAdmin && (
               <button
                 onClick={() => setShowInactive(!showInactive)}
@@ -809,7 +819,7 @@ export function Inventory() {
                             onChange={(e) => setEditValues({ ...editValues, category: e.target.value })}
                             className="text-xs px-2 py-1 rounded-lg border border-orange-300 bg-white dark:bg-slate-900 capitalize"
                           >
-                            {["siomai", "sauce", "add-ons", "supplies"].map((c) => (
+                            {availableCategories.map((c) => (
                               <option key={c} value={c}>{c}</option>
                             ))}
                           </select>
@@ -1058,7 +1068,7 @@ export function Inventory() {
                           onChange={(e) => setEditValues({ ...editValues, category: e.target.value })}
                           className="text-xs px-2 py-1 rounded-lg border border-orange-300 bg-white dark:bg-slate-900 capitalize"
                         >
-                          {["siomai", "sauce", "add-ons", "supplies"].map((c) => (
+                          {availableCategories.map((c) => (
                             <option key={c} value={c}>{c}</option>
                           ))}
                         </select>
@@ -1294,9 +1304,6 @@ export function Inventory() {
                   className="w-full px-3 py-2 rounded-lg border border-gray-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm text-gray-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-orange-500"
                 >
                   <option value="siomai">Siomai (Food Item)</option>
-                  <option value="sauces">Sauces & Condiments</option>
-                  <option value="packaging">Packaging & Disposables</option>
-                  <option value="beverages">Beverages</option>
                 </select>
               </div>
 

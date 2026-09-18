@@ -2,6 +2,26 @@
 
 All modifications, document builds, and system updates are tracked chronologically below.
 
+### [2026-09-18 08:21:00] [FEAT/DISPATCH & INVENTORY] Enforce pure Siomai goods inventory and enable full bodega dispatch (Crab, Sharkfin, Japanese, etc.)
+Resolved issue where sauces and non-food supplies cluttered the goods inventory filter bar, and cart dispatch was hardcoded to only 4 templates—preventing Special Crab Siomai, Sharkfin Siomai, and other bodega products from being dispatched to vendor carts:
+- **Pure Siomai Goods Inventory**:
+  - Removed remaining non-siomai items (`Soy Sauce`, `Chili Garlic Sauce`, `Garlic Sauce`, `Extra Chili Sauce`, `Cooking Oil`, `Engine Oil`, `LPG Gas Tank`) from the live Supabase `inventory` table after cleanly unlinking historical dispatches.
+  - Inventory now exclusively contains the 8 salable siomai flavors (*Pork, Shrimp, Beef, Special, Chicken, Japanese, Sharkfin, Special Crab*).
+  - Cleaned up default seed in `server/supabase-schema.sql` to only seed the 8 authentic siomai varieties.
+  - Updated category filter bar in `src/app/pages/Inventory.tsx` so empty pills (`[Sauce]`, `[Add-Ons]`, `[Supplies]`) are replaced with a sleek badge (`Category: Siomai (8 items)`).
+- **Dynamic Bodega Inventory Cart Dispatch**:
+  - Refactored `initializeDispatchItems` in `src/app/pages/Dispatch.tsx` to dynamically query and load **ALL active items in the warehouse inventory**.
+  - Expanded `DISPATCH_TEMPLATES` with all 8 siomai flavors (including Special Crab Siomai with aliases `Crab Siomai` and `Special Crab`, default 25 pcs).
+  - Dynamically grouped dispatch modal items by category rather than looping over static template keys, allowing any bodega product to appear with its real warehouse stock balance, unit pricing, checkbox, and quantity stepper.
+  - Any future siomai product added to the bodega inventory automatically becomes available for cart dispatch without requiring code edits.
+
+**Files Touched:**
+- `Follow instructions from file/server/supabase-schema.sql`
+- `Follow instructions from file/src/app/pages/Dispatch.tsx`
+- `Follow instructions from file/src/app/pages/Inventory.tsx`
+
+---
+
 ### [2026-09-18 08:15:00] [DATA/INVENTORY] Reclassify Vinegar & Toasted Garlic from Goods Inventory to Operating Ingredients
 Removed complimentary condiments (Vinegar & Toasted Garlic) from the Goods Inventory table to maintain 100% pure focus on salable food merchandise:
 - **Live Database Cleanup**:
