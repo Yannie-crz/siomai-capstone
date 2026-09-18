@@ -3,7 +3,7 @@ import { Plus, Trash2, X, TrendingDown, TrendingUp, DollarSign, CalendarDays } f
 import { useApp } from "../context/AppContext";
 import { AccessDenied } from "../components/AccessDenied";
 
-const categories = ["Ingredients", "Transportation", "Rent/Space", "Ice & Utilities", "Packaging", "Salaries", "Other"];
+const categories = ["Ingredients", "Transportation", "Rent/Space", "Ice & Utilities", "Packaging", "Salaries", "Damaged / Expired Goods", "Other"];
 
 const categoryColors: Record<string, string> = {
   Ingredients: "bg-orange-100 text-orange-700",
@@ -12,6 +12,7 @@ const categoryColors: Record<string, string> = {
   "Ice & Utilities": "bg-cyan-100 text-cyan-700",
   Packaging: "bg-gray-100 dark:bg-slate-800 text-gray-700 dark:text-gray-300",
   Salaries: "bg-green-100 text-green-700",
+  "Damaged / Expired Goods": "bg-rose-100 text-rose-700 dark:bg-rose-950/60 dark:text-rose-300",
   Other: "bg-yellow-100 text-yellow-700",
 };
 
@@ -22,6 +23,10 @@ export function Expenses() {
   const [showModal, setShowModal] = useState(false);
   const [form, setForm] = useState({ date: TODAY, category: "Ingredients", description: "", amount: "" });
   const [amountError, setAmountError] = useState<string | null>(null);
+  const [damageType, setDamageType] = useState<string>("Expired");
+  const [damageItem, setDamageItem] = useState<string>("Pork Siomai");
+  const [damageQty, setDamageQty] = useState<string>("");
+  const [damageCost, setDamageCost] = useState<string>("4.50");
   const [filterDate, setFilterDate] = useState("");
   const [isDark, setIsDark] = useState(false);
   const [mobileView, setMobileView] = useState<"cards" | "table">(() => {
@@ -416,6 +421,106 @@ export function Expenses() {
                   ))}
                 </div>
               </div>
+
+              {form.category === "Damaged / Expired Goods" && (
+                <div className="p-3 rounded-xl bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-900/60 space-y-2.5 animate-in fade-in">
+                  <p className="text-xs font-bold text-rose-700 dark:text-rose-300">Damaged &amp; Expired Goods Loss Valuation</p>
+                  <div className="grid grid-cols-2 gap-2">
+                    <div>
+                      <label className="text-[11px] font-medium text-gray-600 dark:text-gray-400 block mb-1">Damage Type</label>
+                      <select
+                        value={damageType}
+                        onChange={(e) => {
+                          const dt = e.target.value;
+                          setDamageType(dt);
+                          if (damageQty) {
+                            const loss = (Number(damageQty) || 0) * (Number(damageCost) || 0);
+                            setForm({
+                              ...form,
+                              amount: loss.toFixed(2),
+                              description: `[Damage: ${dt}] ${damageQty} pcs ${damageItem} @ ₱${damageCost}/pc`,
+                            });
+                          }
+                        }}
+                        className="w-full px-2 py-1.5 rounded-lg border border-rose-200 dark:border-rose-800 bg-white dark:bg-slate-900 text-xs"
+                      >
+                        <option value="Expired">🛑 Expired in Storage</option>
+                        <option value="Steamer Overcooked">♨️ Steamer Overcooked</option>
+                        <option value="Customer Return">↩️ Customer Return</option>
+                        <option value="Dropped / Mishandled">📦 Mishandled / Dropped</option>
+                      </select>
+                    </div>
+                    <div>
+                      <label className="text-[11px] font-medium text-gray-600 dark:text-gray-400 block mb-1">Item Damaged</label>
+                      <input
+                        type="text"
+                        value={damageItem}
+                        placeholder="e.g. Pork Siomai"
+                        onChange={(e) => {
+                          const itm = e.target.value;
+                          setDamageItem(itm);
+                          if (damageQty) {
+                            const loss = (Number(damageQty) || 0) * (Number(damageCost) || 0);
+                            setForm({
+                              ...form,
+                              amount: loss.toFixed(2),
+                              description: `[Damage: ${damageType}] ${damageQty} pcs ${itm} @ ₱${damageCost}/pc`,
+                            });
+                          }
+                        }}
+                        className="w-full px-2 py-1.5 rounded-lg border border-rose-200 dark:border-rose-800 bg-white dark:bg-slate-900 text-xs"
+                      />
+                    </div>
+                  </div>
+                  <div className="grid grid-cols-2 gap-2">
+                    <div>
+                      <label className="text-[11px] font-medium text-gray-600 dark:text-gray-400 block mb-1">Quantity (pcs)</label>
+                      <input
+                        type="number"
+                        min="1"
+                        placeholder="e.g. 20"
+                        value={damageQty}
+                        onChange={(e) => {
+                          const q = e.target.value;
+                          setDamageQty(q);
+                          const loss = (Number(q) || 0) * (Number(damageCost) || 0);
+                          setForm({
+                            ...form,
+                            amount: loss > 0 ? loss.toFixed(2) : "",
+                            description: `[Damage: ${damageType}] ${q} pcs ${damageItem} @ ₱${damageCost}/pc`,
+                          });
+                        }}
+                        className="w-full px-2 py-1.5 rounded-lg border border-rose-200 dark:border-rose-800 bg-white dark:bg-slate-900 text-xs font-mono"
+                      />
+                    </div>
+                    <div>
+                      <label className="text-[11px] font-medium text-gray-600 dark:text-gray-400 block mb-1">Unit Cost (₱/pc)</label>
+                      <input
+                        type="number"
+                        step="0.1"
+                        min="0"
+                        value={damageCost}
+                        onChange={(e) => {
+                          const c = e.target.value;
+                          setDamageCost(c);
+                          const loss = (Number(damageQty) || 0) * (Number(c) || 0);
+                          setForm({
+                            ...form,
+                            amount: loss > 0 ? loss.toFixed(2) : "",
+                            description: `[Damage: ${damageType}] ${damageQty} pcs ${damageItem} @ ₱${c}/pc`,
+                          });
+                        }}
+                        className="w-full px-2 py-1.5 rounded-lg border border-rose-200 dark:border-rose-800 bg-white dark:bg-slate-900 text-xs font-mono"
+                      />
+                    </div>
+                  </div>
+                  <div className="text-[11px] text-rose-700 dark:text-rose-300 font-semibold flex justify-between pt-1 border-t border-rose-200 dark:border-rose-900/40">
+                    <span>Valued Profit Loss:</span>
+                    <span>₱{((Number(damageQty) || 0) * (Number(damageCost) || 0)).toFixed(2)}</span>
+                  </div>
+                </div>
+              )}
+
               <div>
                 <label className="text-xs font-semibold text-gray-700 dark:text-gray-300 block mb-1">Description</label>
                 <input type="text" placeholder="e.g. Pork ingredients from market" value={form.description}

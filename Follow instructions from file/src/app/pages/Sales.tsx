@@ -1,5 +1,5 @@
 import React, { useMemo, useState, useEffect } from "react";
-import { Plus, Search, Filter, ShoppingCart, X, Trash2, TrendingUp, Clock, Edit2, Check } from "lucide-react";
+import { Plus, Search, Filter, ShoppingCart, X, Trash2, TrendingUp, Clock, Edit2, Check, Eye, Receipt, Printer } from "lucide-react";
 import { useApp } from "../context/AppContext";
 import { Input } from "../components/ui/input";
 import { isSellableMenuProduct, normalizeCategoryKey, normalizeProductKey } from "../utils/products";
@@ -272,10 +272,20 @@ export function Sales() {
   const [filterDate, setFilterDate] = useState("");
   const [filterDateTo, setFilterDateTo] = useState("");
   const [selectedTxnIds, setSelectedTxnIds] = useState<Set<number>>(new Set());
+  const [selectedReceiptGroup, setSelectedReceiptGroup] = useState<any[] | null>(null);
   const [mobileView, setMobileView] = useState<"cards" | "table">(() => {
     if (typeof window === "undefined") return "cards";
     return (localStorage.getItem("bcd_mobile_view") as "cards" | "table") || "cards";
   });
+
+  const getReceiptNumber = (group: any[]): string => {
+    if (!group || group.length === 0) return "OR-00000000-0000";
+    if (group[0].transactionId && group[0].transactionId.startsWith("OR-")) {
+      return group[0].transactionId;
+    }
+    const d = (dateOnly(group[0].date || "") || TODAY).replace(/-/g, "");
+    return `OR-${d}-${String(group[0].id).padStart(4, "0")}`;
+  };
 
   useEffect(() => {
     localStorage.setItem("bcd_mobile_view", mobileView);
@@ -509,8 +519,15 @@ export function Sales() {
       const hasGps = await refreshGpsBeforeSale();
       if (!hasGps) return;
 
+      // Generate continuous sequential receipt ID: OR-YYYYMMDD-XXXX
+      const dateKey = TODAY.replace(/-/g, "");
+      const existingTodayTxns = (transactions || []).filter((t) => dateOnly(t.date) === TODAY);
+      const nextSeq = String(existingTodayTxns.length + 1).padStart(4, "0");
+      const generatedReceiptId = `OR-${dateKey}-${nextSeq}`;
+
       const newTxns = cart.map((item, idx) => ({
         id: transactions.length + idx + 1,
+        transactionId: generatedReceiptId,
         date: TODAY,
         product: item.name,
         quantity: item.qty,
@@ -964,12 +981,27 @@ export function Sales() {
                   {/* Transaction header */}
                   <div className={`flex items-center justify-between px-4 py-3 border-b border-gray-100 dark:border-slate-800 ${isDark ? 'bg-slate-800' : 'bg-orange-50'}`}>
                     <div>
-                      <p className="text-sm font-semibold text-gray-800 dark:text-white">{firstDate}</p>
-                      {isToday && <span className={`text-[11px] ${isDark ? 'bg-slate-700 text-orange-400' : 'bg-orange-100 text-orange-600'} px-2 py-0.5 rounded-full`}>Today</span>}
+                      <div className="flex items-center gap-1.5 flex-wrap">
+                        <span className="font-mono text-xs font-bold text-orange-700 dark:text-orange-400 bg-white dark:bg-slate-900 px-2 py-0.5 rounded border border-orange-200 dark:border-orange-800 shadow-xs">
+                          {getReceiptNumber(group)}
+                        </span>
+                        {isToday && <span className={`text-[10px] ${isDark ? 'bg-slate-700 text-orange-400' : 'bg-orange-100 text-orange-600'} px-1.5 py-0.5 rounded-full font-semibold`}>Today</span>}
+                      </div>
+                      <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">{firstDate}</p>
                     </div>
-                    <div className="text-right">
-                      <p className={`text-sm font-bold ${isDark ? 'text-orange-400' : 'text-orange-600'}`}>₱{groupTotal.toLocaleString()}</p>
-                      <p className="text-xs text-gray-400 dark:text-gray-500">{group.length} item{group.length !== 1 ? 's' : ''}</p>
+                    <div className="flex items-center gap-2">
+                      <div className="text-right">
+                        <p className={`text-sm font-bold ${isDark ? 'text-orange-400' : 'text-orange-600'}`}>₱{groupTotal.toLocaleString()}</p>
+                        <p className="text-xs text-gray-400 dark:text-gray-500">{group.length} item{group.length !== 1 ? 's' : ''}</p>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => setSelectedReceiptGroup(group)}
+                        className="p-1.5 rounded-lg bg-white dark:bg-slate-900 text-gray-600 dark:text-gray-300 hover:text-orange-600 border border-gray-200 dark:border-slate-700 shadow-xs transition-colors"
+                        title="View Customer Order Details & Receipt"
+                      >
+                        <Eye className="w-4 h-4 text-orange-600 dark:text-orange-400" />
+                      </button>
                     </div>
                   </div>
                   {/* Line items */}
@@ -1022,7 +1054,7 @@ export function Sales() {
           </div>
         )}
         <div className={`${mobileView === "table" ? "block" : "hidden"} md:block overflow-x-auto`}>
-          <table className="w-full min-w-[720px]">
+          <table className="w-full min-w-[760px]">
             <thead>
               <tr className="border-b border-gray-100 dark:border-slate-800 bg-gray-50 dark:bg-slate-950">
                 {isAdmin && (
@@ -1034,16 +1066,16 @@ export function Sales() {
                         if (e.target.checked) {
                           setSelectedTxnIds(new Set(filtered.map((t) => t.id)));
                         } else {
-                          clearSelection();
+                          setSelectedTxnIds(new Set());
                         }
                       }}
                     />
                   </th>
                 )}
-                {["Date", "Product", "Quantity", "Unit Price", "Total Amount", ...(isAdmin ? ["Actions"] : [])].map((h) => (
+                {["Receipt #", "Date", "Product", "Quantity", "Unit Price", "Total Amount", "Actions"].map((h) => (
                   <th
                     key={h}
-                    className={`${h === "Actions" ? "text-center w-28" : "text-left"} px-4 py-3 text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wide whitespace-nowrap`}
+                    className={`${h === "Actions" ? "text-center w-36" : "text-left"} px-4 py-3 text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wide whitespace-nowrap`}
                   >
                     {h}
                   </th>
@@ -1053,7 +1085,7 @@ export function Sales() {
             <tbody className="divide-y divide-gray-50">
               {filtered.length === 0 ? (
                 <tr>
-                  <td colSpan={isAdmin ? 6 : 5} className="px-4 py-10 text-center text-sm text-gray-400 dark:text-gray-500">
+                  <td colSpan={isAdmin ? 7 : 6} className="px-4 py-10 text-center text-sm text-gray-400 dark:text-gray-500">
                     No transactions found. Record your first sale!
                   </td>
                 </tr>
@@ -1063,6 +1095,7 @@ export function Sales() {
                   const firstDate = dateOnly(group[0].date);
                   const isToday = firstDate === TODAY;
                   const groupKey = group[0].transactionId || `solo-${group[0].id}`;
+                  const receiptNo = getReceiptNumber(group);
                   return (
                     <React.Fragment key={groupKey}>
                       {/* Transaction group header row */}
@@ -1083,6 +1116,11 @@ export function Sales() {
                           </td>
                         )}
                         <td className="px-4 py-2">
+                          <span className="font-mono text-xs font-bold text-orange-700 dark:text-orange-400 bg-white dark:bg-slate-900 px-2 py-0.5 rounded border border-orange-200 dark:border-orange-800">
+                            {receiptNo}
+                          </span>
+                        </td>
+                        <td className="px-4 py-2">
                           <span className={`text-sm font-semibold ${isDark ? 'text-gray-200' : 'text-gray-700'}`}>{firstDate}</span>
                           {isToday && <span className={`ml-1.5 text-xs ${isDark ? 'bg-slate-700 text-orange-400' : 'bg-orange-100 text-orange-600'} px-1.5 py-0.5 rounded-full`}>Today</span>}
                         </td>
@@ -1095,17 +1133,28 @@ export function Sales() {
                         <td className={`px-4 py-2 text-sm font-bold ${isDark ? 'text-orange-400' : 'text-orange-600'}`}>
                           ₱{groupTotal.toLocaleString()}
                         </td>
-                        {isAdmin && (
-                          <td className="px-4 py-2 text-center whitespace-nowrap w-28">
+                        <td className="px-4 py-2 text-center whitespace-nowrap">
+                          <div className="inline-flex items-center gap-1.5 justify-center">
                             <button
-                              onClick={() => handleDeleteGroup(group)}
-                              className={`h-7 w-[88px] inline-flex items-center justify-center gap-1.5 text-xs font-medium rounded-lg border transition-colors ${isDark ? 'border-slate-600 text-red-400 hover:bg-slate-700' : 'border-red-200 text-red-600 hover:bg-red-50'}`}
+                              type="button"
+                              onClick={() => setSelectedReceiptGroup(group)}
+                              className="h-7 px-2.5 inline-flex items-center gap-1 text-xs font-medium rounded-lg border border-orange-200 bg-orange-50 text-orange-700 hover:bg-orange-100 dark:border-slate-700 dark:bg-slate-800 dark:text-orange-400 transition-colors"
+                              title="Inspect Customer Order & View Receipt"
                             >
-                              <Trash2 className="w-3.5 h-3.5 flex-shrink-0" />
-                              <span>{group.length > 1 ? 'Delete All' : 'Delete'}</span>
+                              <Eye className="w-3.5 h-3.5" />
+                              <span>View</span>
                             </button>
-                          </td>
-                        )}
+                            {isAdmin && (
+                              <button
+                                onClick={() => handleDeleteGroup(group)}
+                                className={`h-7 px-2 inline-flex items-center justify-center text-xs font-medium rounded-lg border transition-colors ${isDark ? 'border-slate-600 text-red-400 hover:bg-slate-700' : 'border-red-200 text-red-600 hover:bg-red-50'}`}
+                                title="Delete entire transaction"
+                              >
+                                <Trash2 className="w-3.5 h-3.5" />
+                              </button>
+                            )}
+                          </div>
+                        </td>
                       </tr>
                       {/* Line item rows */}
                       {group.map((t) => (
@@ -1720,6 +1769,107 @@ export function Sales() {
                     <span>Save Changes</span>
                   </>
                 )}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Customer Order Receipt Inspection Modal (TC-Continuous-Receipt) */}
+      {selectedReceiptGroup && selectedReceiptGroup.length > 0 && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs animate-in fade-in">
+          <div className="bg-white dark:bg-slate-900 rounded-2xl shadow-2xl border border-gray-200 dark:border-slate-800 max-w-md w-full overflow-hidden flex flex-col max-h-[90vh]">
+            {/* Header */}
+            <div className="p-4 bg-gradient-to-r from-orange-500 to-amber-500 text-white flex items-center justify-between">
+              <div className="flex items-center gap-2">
+                <Receipt className="w-5 h-5 text-white" />
+                <div>
+                  <h3 className="font-bold text-base leading-tight">Order Receipt Details</h3>
+                  <p className="text-xs text-orange-100">BCD Siomai Food Cart Official Sale</p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setSelectedReceiptGroup(null)}
+                className="p-1 rounded-lg text-white/80 hover:text-white hover:bg-white/10 transition-colors"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            {/* Receipt Body */}
+            <div className="p-5 overflow-y-auto space-y-4 text-sm">
+              {/* Receipt Metadata */}
+              <div className="p-3.5 rounded-xl bg-gray-50 dark:bg-slate-950 border border-gray-100 dark:border-slate-800 space-y-1.5 font-mono text-xs">
+                <div className="flex justify-between">
+                  <span className="text-gray-500 dark:text-gray-400">Receipt No:</span>
+                  <span className="font-bold text-orange-600 dark:text-orange-400">{getReceiptNumber(selectedReceiptGroup)}</span>
+                </div>
+                <div className="flex justify-between">
+                  <span className="text-gray-500 dark:text-gray-400">Date & Time:</span>
+                  <span className="text-gray-800 dark:text-gray-200">{selectedReceiptGroup[0].date}</span>
+                </div>
+                {selectedReceiptGroup[0].cartId && (
+                  <div className="flex justify-between">
+                    <span className="text-gray-500 dark:text-gray-400">Dispatched Cart:</span>
+                    <span className="text-gray-800 dark:text-gray-200">Cart #{selectedReceiptGroup[0].cartId}</span>
+                  </div>
+                )}
+                <div className="flex justify-between">
+                  <span className="text-gray-500 dark:text-gray-400">Payment Method:</span>
+                  <span className="uppercase text-emerald-600 dark:text-emerald-400 font-semibold">{selectedReceiptGroup[0].paymentType || "Cash"}</span>
+                </div>
+              </div>
+
+              {/* Items Table */}
+              <div>
+                <h4 className="text-xs font-bold uppercase tracking-wider text-gray-500 dark:text-gray-400 mb-2">Itemized Order Summary</h4>
+                <div className="divide-y divide-gray-100 dark:divide-slate-800 border border-gray-100 dark:border-slate-800 rounded-xl overflow-hidden">
+                  {selectedReceiptGroup.map((item, idx) => (
+                    <div key={idx} className="p-3 flex items-center justify-between text-xs bg-white dark:bg-slate-900">
+                      <div>
+                        <p className="font-semibold text-gray-800 dark:text-white">{item.product}</p>
+                        <p className="text-gray-400 dark:text-gray-500 mt-0.5">{item.quantity} pcs @ ₱{Number(item.unitPrice || 0).toLocaleString()} each</p>
+                      </div>
+                      <span className="font-bold text-gray-800 dark:text-gray-100 text-sm">
+                        ₱{Number(item.total || 0).toLocaleString()}
+                      </span>
+                    </div>
+                  ))}
+                </div>
+              </div>
+
+              {/* Financial Tally */}
+              <div className="pt-2 border-t border-dashed border-gray-200 dark:border-slate-800 space-y-1.5">
+                <div className="flex justify-between text-xs text-gray-500 dark:text-gray-400">
+                  <span>Total Quantity</span>
+                  <span>{selectedReceiptGroup.reduce((s, i) => s + (Number(i.quantity) || 0), 0)} pcs</span>
+                </div>
+                <div className="flex justify-between text-base font-bold text-gray-900 dark:text-white pt-1">
+                  <span>Total Amount Paid</span>
+                  <span className="text-orange-600 dark:text-orange-400">
+                    ₱{selectedReceiptGroup.reduce((s, i) => s + (Number(i.total) || 0), 0).toLocaleString()}
+                  </span>
+                </div>
+              </div>
+            </div>
+
+            {/* Actions */}
+            <div className="p-4 bg-gray-50 dark:bg-slate-950 border-t border-gray-100 dark:border-slate-800 flex items-center gap-2">
+              <button
+                type="button"
+                onClick={() => window.print()}
+                className="flex-1 py-2 px-3 rounded-lg border border-gray-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-gray-700 dark:text-gray-300 text-xs font-semibold hover:bg-gray-50 dark:hover:bg-slate-800 flex items-center justify-center gap-1.5 transition-colors"
+              >
+                <Printer className="w-4 h-4 text-gray-500" />
+                <span>Print Receipt</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => setSelectedReceiptGroup(null)}
+                className="flex-1 py-2 px-3 rounded-lg bg-orange-600 hover:bg-orange-700 text-white text-xs font-semibold transition-colors text-center"
+              >
+                Done
               </button>
             </div>
           </div>

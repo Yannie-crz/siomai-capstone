@@ -261,7 +261,9 @@ export function Dashboard() {
   const [modalOpen, setModalOpen] = useState(false);
   const [selectedCart, setSelectedCart] = useState<any | null>(null);
   const [pieView, setPieView] = useState<"sku" | "expenses">("sku");
-  const [dateRange, setDateRange] = useState<"today" | "7days" | "30days">("today");
+  const [dateRange, setDateRange] = useState<"today" | "7days" | "30days" | "custom">("today");
+  const [customStartDate, setCustomStartDate] = useState<string>("");
+  const [customEndDate, setCustomEndDate] = useState<string>("");
 
   const getDaysAgoStr = (days: number) => {
     const d = new Date(today);
@@ -278,9 +280,14 @@ export function Dashboard() {
       if (dateRange === "today") return d === todayStr;
       if (dateRange === "7days") return d >= sevenDaysAgoStr && d <= todayStr;
       if (dateRange === "30days") return d >= thirtyDaysAgoStr && d <= todayStr;
+      if (dateRange === "custom") {
+        const matchFrom = !customStartDate || d >= customStartDate;
+        const matchTo = !customEndDate || d <= customEndDate;
+        return matchFrom && matchTo;
+      }
       return true;
     });
-  }, [sales, dateRange, todayStr, sevenDaysAgoStr, thirtyDaysAgoStr]);
+  }, [sales, dateRange, todayStr, sevenDaysAgoStr, thirtyDaysAgoStr, customStartDate, customEndDate]);
 
   const filteredExpensesTxns = useMemo(() => {
     return expenses.filter((e) => {
@@ -289,12 +296,22 @@ export function Dashboard() {
       if (dateRange === "today") return d === todayStr;
       if (dateRange === "7days") return d >= sevenDaysAgoStr && d <= todayStr;
       if (dateRange === "30days") return d >= thirtyDaysAgoStr && d <= todayStr;
+      if (dateRange === "custom") {
+        const matchFrom = !customStartDate || d >= customStartDate;
+        const matchTo = !customEndDate || d <= customEndDate;
+        return matchFrom && matchTo;
+      }
       return true;
     });
-  }, [expenses, dateRange, todayStr, sevenDaysAgoStr, thirtyDaysAgoStr]);
+  }, [expenses, dateRange, todayStr, sevenDaysAgoStr, thirtyDaysAgoStr, customStartDate, customEndDate]);
 
   const periodSales = filteredSalesTxns.reduce((sum, s) => sum + s.total, 0);
   const periodExpenses = filteredExpensesTxns.reduce((sum, e) => sum + e.amount, 0);
+  const periodDamagedGoodsLoss = useMemo(() => {
+    return filteredExpensesTxns
+      .filter((e) => e.category === "Damaged / Expired Goods" || e.description?.toLowerCase().includes("expired") || e.description?.toLowerCase().includes("damage"))
+      .reduce((sum, e) => sum + Number(e.amount || 0), 0);
+  }, [filteredExpensesTxns]);
   const periodNetProfit = periodSales - periodExpenses;
 
   const expensePieData = useMemo(() => {
@@ -358,7 +375,37 @@ export function Dashboard() {
                 >
                   30 Days
                 </button>
+                <button
+                  type="button"
+                  onClick={() => setDateRange("custom")}
+                  className={`px-3 py-1.5 rounded-md transition-colors ${
+                    dateRange === "custom"
+                      ? isDark ? "bg-slate-900 text-orange-400 font-semibold" : "bg-white text-orange-600 font-semibold"
+                      : isDark ? "text-gray-400 hover:text-gray-200" : "text-gray-500 hover:text-gray-800"
+                  }`}
+                >
+                  Custom
+                </button>
               </div>
+
+              {dateRange === "custom" && (
+                <div className="flex items-center gap-2 p-1 rounded-lg border border-gray-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-xs shadow-xs">
+                  <span className="text-gray-400 pl-1 font-medium">From:</span>
+                  <input
+                    type="date"
+                    value={customStartDate}
+                    onChange={(e) => setCustomStartDate(e.target.value)}
+                    className="bg-transparent border border-gray-200 dark:border-slate-700 rounded px-1.5 py-0.5 text-xs text-gray-700 dark:text-gray-200"
+                  />
+                  <span className="text-gray-400 font-medium">To:</span>
+                  <input
+                    type="date"
+                    value={customEndDate}
+                    onChange={(e) => setCustomEndDate(e.target.value)}
+                    className="bg-transparent border border-gray-200 dark:border-slate-700 rounded px-1.5 py-0.5 text-xs text-gray-700 dark:text-gray-200"
+                  />
+                </div>
+              )}
 
               <div className={`flex items-center gap-2 px-3 py-1.5 ${isDark ? 'bg-slate-800 border-slate-700' : 'bg-emerald-50 border-emerald-200'} border rounded-lg`}>
                 <div className="w-1.5 h-1.5 bg-emerald-500 rounded-full animate-pulse" />
@@ -456,7 +503,7 @@ export function Dashboard() {
               {dataReady ? (
                 <>
                   <StatCard
-                    title={dateRange === "today" ? "Today's Sales" : dateRange === "7days" ? "7-Day Sales" : "30-Day Sales"}
+                    title={dateRange === "custom" ? "Custom Range Sales" : dateRange === "today" ? "Today's Sales" : dateRange === "7days" ? "7-Day Sales" : "30-Day Sales"}
                     value={`₱${periodSales.toLocaleString()}`}
                     subtitle={`${filteredSalesTxns.length} transactions`}
                     icon={ShoppingBag}
@@ -466,21 +513,21 @@ export function Dashboard() {
                     isDark={isDark}
                   />
                   <StatCard
-                    title={dateRange === "today" ? "Total Expenses" : dateRange === "7days" ? "7-Day Expenses" : "30-Day Expenses"}
+                    title={dateRange === "custom" ? "Custom Range Expenses" : dateRange === "today" ? "Total Expenses" : dateRange === "7days" ? "7-Day Expenses" : "30-Day Expenses"}
                     value={`₱${periodExpenses.toLocaleString()}`}
-                    subtitle={dateRange === "today" ? "Today's costs" : `${filteredExpensesTxns.length} expense records`}
+                    subtitle={periodDamagedGoodsLoss > 0 ? `Includes ₱${periodDamagedGoodsLoss.toLocaleString()} damage loss` : `${filteredExpensesTxns.length} expense records`}
                     icon={Receipt}
                     color="bg-red-500"
                     onClick={() => navigate("/expenses")}
                     isDark={isDark}
                   />
                   <StatCard
-                    title="Net Profit"
+                    title={dateRange === "custom" ? "Custom Net Profit" : "Net Profit"}
                     value={`${periodNetProfit >= 0 ? "+" : ""}₱${periodNetProfit.toLocaleString()}`}
-                    subtitle="Sales - Expenses"
+                    subtitle={periodDamagedGoodsLoss > 0 ? `Sales - Costs (₱${periodDamagedGoodsLoss.toLocaleString()} damaged)` : "Sales - Expenses"}
                     icon={TrendingUp}
                     color={periodNetProfit >= 0 ? "bg-green-500" : "bg-red-500"}
-                    trend={periodNetProfit >= 0 ? { value: dateRange === "today" ? "Today" : dateRange === "7days" ? "7 Days" : "30 Days", up: true } : { value: "Loss", up: false }}
+                    trend={periodNetProfit >= 0 ? { value: dateRange === "custom" ? "Net Gain" : dateRange === "today" ? "Today" : dateRange === "7days" ? "7 Days" : "30 Days", up: true } : { value: "Loss", up: false }}
                     isDark={isDark}
                   />
                   <StatCard

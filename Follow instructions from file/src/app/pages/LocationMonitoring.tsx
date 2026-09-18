@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef, useCallback, useMemo } from "react";
-import { MapPin, Navigation, Clock, Plus, X, ExternalLink, Grid3X3, AlertTriangle, ChevronDown, ChevronUp } from "lucide-react";
+import { MapPin, Navigation, Clock, Plus, X, ExternalLink, Grid3X3, AlertTriangle, ChevronDown, ChevronUp, Wrench } from "lucide-react";
 import { useApp } from "../context/AppContext";
 import { getQuadrantKey, getQuadrantBounds, GRID_CONFIG, getQuadrantLabel, resolveLocationName, BACOLOD_LANDMARKS, KNOWN_AREA_LABELS, parseQuadrantKey, getNearestAreaLabel, formatQuadrantCode, formatQuadrantTag, formatQuadrantWithLandmark, isLandmassQuadrant } from "../utils/quadrant";
 import { CART_ONLINE_THRESHOLD_MINUTES, getCartLastSeen, isCartOnline, getCartRelativeTime, formatCartLastSeen } from "../data/cartStatus";
@@ -300,6 +300,17 @@ const MultiCartMap = ({
       const cols = Math.ceil((GRID_CONFIG.maxLng - GRID_CONFIG.minLng) / GRID_CONFIG.cellSize);
       const activeQuadrants = new Set(validLocations.map((loc) => getQuadrantKey(loc.lat, loc.lng)));
 
+      // 1. Pre-aggregate sales & transaction volume per quadrant key
+      const quadrantStats = new Map<string, { totalSales: number; txnCount: number }>();
+      validTransactionPoints.forEach((pt) => {
+        const qKey = getQuadrantKey(pt.lat, pt.lng);
+        const cur = quadrantStats.get(qKey) || { totalSales: 0, txnCount: 0 };
+        quadrantStats.set(qKey, {
+          totalSales: cur.totalSales + Number(pt.sales || 0),
+          txnCount: cur.txnCount + 1,
+        });
+      });
+
       for (let row = 0; row < rows; row++) {
         for (let col = 0; col < cols; col++) {
           const key = `Q${String(row).padStart(2, "0")}${String(col).padStart(2, "0")}`;
@@ -315,14 +326,54 @@ const MultiCartMap = ({
              `q-r${row}-c${col}` === focusedQuadrant.toLowerCase())
           );
           const isActive = activeQuadrants.has(key);
+          const stats = quadrantStats.get(key) || { totalSales: 0, txnCount: 0 };
+          const isHotSpot = stats.totalSales >= 1500 || stats.txnCount >= 5;
+          const isWarmSpot = stats.totalSales > 0 || stats.txnCount > 0;
 
           // Only remove boxes that are fully water area (e.g. open sea in Guimaras Strait/Visayan Sea)
           // Always preserve seaside, coastline, inland boxes, and any box with an active or focused cart
-          if (!isLandmassQuadrant(row, col) && !isActive && !isFocused) {
+          if (!isLandmassQuadrant(row, col) && !isActive && !isFocused && !isWarmSpot) {
             continue;
           }
-          const strokeColor = isFocused ? "#f97316" : isActive ? "#10b981" : "#9ca3af";
-          const weight = isFocused ? 3 : isActive ? 2 : 1;
+
+          // Dynamic border coloring based on sales velocity and cart activity:
+          // Focused: Vibrant Orange (#ea580c)
+          // Hot Spot (High Sales): Emerald Green (#10b981)
+          // Warm Spot (Active Sales): Amber Gold (#f59e0b)
+          // Active Cart Present: Cyan (#06b6d4)
+          // Idle / Low Activity: Crisp Slate Gray (#9ca3af)
+          let strokeColor = "#9ca3af";
+          let weight = 1;
+          let spotLabel = "Idle / Low Activity";
+          let badgeBg = "#f1f5f9";
+          let badgeText = "#475569";
+
+          if (isFocused) {
+            strokeColor = "#ea580c";
+            weight = 3.5;
+            spotLabel = "Selected / Focused Area";
+            badgeBg = "#ffedd5";
+            badgeText = "#c2410c";
+          } else if (isHotSpot) {
+            strokeColor = "#10b981";
+            weight = 3;
+            spotLabel = "🔥 Hot Spot (High Sales)";
+            badgeBg = "#d1fae5";
+            badgeText = "#047857";
+          } else if (isWarmSpot) {
+            strokeColor = "#f59e0b";
+            weight = 2.5;
+            spotLabel = "⚡ Active Selling Zone";
+            badgeBg = "#fef3c7";
+            badgeText = "#b45309";
+          } else if (isActive) {
+            strokeColor = "#06b6d4";
+            weight = 2;
+            spotLabel = "🛒 Cart Present";
+            badgeBg = "#cffafe";
+            badgeText = "#0e7490";
+          }
+
           const areaLabel = getQuadrantLabel(key);
 
           L.rectangle(
@@ -330,21 +381,39 @@ const MultiCartMap = ({
             {
               color: strokeColor,
               weight,
-              fillColor: isFocused ? "#f97316" : undefined,
-              fillOpacity: isFocused ? 0.15 : 0,
+              dashArray: !isHotSpot && !isWarmSpot && !isFocused && !isActive ? "4, 4" : undefined,
+              fillColor: isFocused ? "#ea580c" : isHotSpot ? "#10b981" : undefined,
+              fillOpacity: isFocused ? 0.12 : isHotSpot ? 0.04 : 0, // Transparent interior preserves map view
             }
           )
             .bindPopup(
-              `<div style="font-size:12px;font-family:sans-serif;line-height:1.5;min-width:180px;padding:2px;">
-                <div style="font-weight:700;color:#0f172a;font-size:12px;border-bottom:1px solid #e2e8f0;padding-bottom:3px;margin-bottom:5px;">
-                  ${gridCode} <span style="font-weight:500;color:#ea580c;font-size:11px;">(${areaLabel})</span>
+              `<div style="font-size:12px;font-family:sans-serif;line-height:1.5;min-width:200px;padding:4px;">
+                <div style="display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid #e2e8f0;padding-bottom:5px;margin-bottom:6px;">
+                  <div style="font-weight:700;color:#0f172a;font-size:13px;">
+                    ${gridCode}
+                  </div>
+                  <span style="font-size:10px;font-weight:700;padding:2px 6px;border-radius:6px;background:${badgeBg};color:${badgeText};">
+                    ${spotLabel}
+                  </span>
                 </div>
-                <div style="color:#475569;margin-bottom:2px;"><strong style="color:#1e293b;">Grid Cell:</strong> Row ${row}, Col ${col}</div>
-                <div style="color:#475569;margin-bottom:2px;"><strong style="color:#1e293b;">Grid Dimension:</strong> 0.01° × 0.01° (~1.1 km × 1.1 km)</div>
-                <div style="color:#475569;margin-bottom:2px;"><strong style="color:#1e293b;">Lat:</strong> ${bounds.minLat.toFixed(2)}° to ${bounds.maxLat.toFixed(2)}° N</div>
-                <div style="color:#475569;"><strong style="color:#1e293b;">Lng:</strong> ${bounds.minLng.toFixed(2)}° to ${bounds.maxLng.toFixed(2)}° E</div>
+                <div style="color:#64748b;font-size:11px;margin-bottom:6px;">
+                  <strong style="color:#0f172a;">Landmark Area:</strong> <span style="color:#ea580c;font-weight:600;">${areaLabel}</span>
+                </div>
+                <div style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:6px;padding:6px;margin-bottom:6px;">
+                  <div style="display:flex;justify-content:space-between;margin-bottom:3px;">
+                    <span style="color:#64748b;">Recorded Sales:</span>
+                    <strong style="color:${stats.totalSales > 0 ? "#047857" : "#64748b"};">₱${stats.totalSales.toLocaleString('en-US', { minimumFractionDigits: 2 })}</strong>
+                  </div>
+                  <div style="display:flex;justify-content:space-between;">
+                    <span style="color:#64748b;">Transactions:</span>
+                    <strong style="color:#0f172a;">${stats.txnCount} order${stats.txnCount === 1 ? '' : 's'}</strong>
+                  </div>
+                </div>
+                <div style="color:#64748b;font-size:10px;">
+                  <span>Bounds: ${bounds.minLat.toFixed(2)}°-${bounds.maxLat.toFixed(2)}° N, ${bounds.minLng.toFixed(2)}°-${bounds.maxLng.toFixed(2)}° E</span>
+                </div>
               </div>`,
-              { maxWidth: 260, autoPan: false }
+              { maxWidth: 280, autoPan: false }
             )
             .addTo(gridLayerRef.current);
         }
@@ -506,6 +575,23 @@ export function LocationMonitoring() {
   });
   const [selectedCartForRoute, setSelectedCartForRoute] = useState<any>(null);
   const [showRouteModal, setShowRouteModal] = useState(false);
+  const [maintenanceCartIds, setMaintenanceCartIds] = useState<Set<number>>(() => {
+    try {
+      const saved = localStorage.getItem("bcd_cart_maintenance_ids");
+      if (saved) return new Set(JSON.parse(saved));
+    } catch (_) {}
+    return new Set<number>();
+  });
+
+  const toggleCartMaintenance = (cartId: number) => {
+    setMaintenanceCartIds((prev) => {
+      const next = new Set(prev);
+      if (next.has(cartId)) next.delete(cartId);
+      else next.add(cartId);
+      localStorage.setItem("bcd_cart_maintenance_ids", JSON.stringify([...next]));
+      return next;
+    });
+  };
 
   useEffect(() => {
     const handleOpenRoute = (e: any) => {
@@ -1220,6 +1306,29 @@ export function LocationMonitoring() {
               {showQuadrantGrid ? "Hide Grid" : "Show Grid"}
             </button>
           </div>
+
+          {/* Grid Border Activity Legend */}
+          {showQuadrantGrid && (
+            <div className="w-full flex flex-wrap items-center gap-x-4 gap-y-1.5 pt-2 border-t border-gray-100 dark:border-slate-800 text-[11px] text-gray-600 dark:text-gray-300">
+              <span className="font-bold text-gray-700 dark:text-gray-200">Grid Borders:</span>
+              <span className="inline-flex items-center gap-1.5">
+                <span className="w-3 h-3 rounded-xs border-2 border-emerald-500 bg-emerald-50/20" />
+                <span className="font-medium text-emerald-700 dark:text-emerald-400">🔥 Hot Spot (High Sales &ge; ₱1.5k)</span>
+              </span>
+              <span className="inline-flex items-center gap-1.5">
+                <span className="w-3 h-3 rounded-xs border-2 border-amber-500 bg-amber-50/20" />
+                <span className="font-medium text-amber-700 dark:text-amber-400">⚡ Active Sales</span>
+              </span>
+              <span className="inline-flex items-center gap-1.5">
+                <span className="w-3 h-3 rounded-xs border-2 border-cyan-500 bg-cyan-50/20" />
+                <span className="font-medium text-cyan-700 dark:text-cyan-400">🛒 Cart Present</span>
+              </span>
+              <span className="inline-flex items-center gap-1.5">
+                <span className="w-3 h-3 rounded-xs border border-dashed border-gray-400" />
+                <span className="text-gray-500 dark:text-gray-400">Idle / Baseline Zone</span>
+              </span>
+            </div>
+          )}
         </div>
       )}
 
@@ -1299,18 +1408,45 @@ export function LocationMonitoring() {
                         <Navigation className="w-3 h-3 text-orange-500 shrink-0" />
                         <span>View Route</span>
                       </button>
+                      {cart.assignedCartId && (
+                        <button
+                          type="button"
+                          onClick={() => toggleCartMaintenance(Number(cart.assignedCartId))}
+                          className={`inline-flex items-center justify-center gap-1 px-2.5 py-1 rounded-full text-xs font-semibold border transition-colors shrink-0 ${
+                            maintenanceCartIds.has(Number(cart.assignedCartId))
+                              ? "bg-amber-100 hover:bg-amber-200 text-amber-800 border-amber-300 dark:bg-amber-950/80 dark:text-amber-200 dark:border-amber-700"
+                              : "bg-gray-50 hover:bg-gray-100 text-gray-600 border-gray-200 dark:bg-slate-800 dark:text-gray-300 dark:border-slate-700"
+                          }`}
+                          title={maintenanceCartIds.has(Number(cart.assignedCartId)) ? "Mark Cart as Repaired / Ready" : "Report Cart Maintenance (Repair needed)"}
+                        >
+                          <Wrench className="w-3 h-3 text-amber-500 shrink-0" />
+                          <span>{maintenanceCartIds.has(Number(cart.assignedCartId)) ? "In Service" : "Service"}</span>
+                        </button>
+                      )}
                       <span
-                        title={statusLabel}
+                        title={maintenanceCartIds.has(Number(cart.assignedCartId)) ? "Cart In Maintenance / Under Repair" : statusLabel}
                         className={`inline-flex items-center justify-center gap-1.5 w-[140px] px-2.5 py-1 rounded-full text-xs font-medium shrink-0 text-center ${
-                          online
-                            ? isDark ? "bg-slate-800 text-green-400" : "bg-green-50 text-green-700"
-                            : !hasAssignedCart
-                              ? isDark ? "bg-slate-800 text-blue-400" : "bg-blue-50 text-blue-700"
-                              : "bg-gray-100 dark:bg-slate-800 text-gray-500 dark:text-gray-400"
+                          maintenanceCartIds.has(Number(cart.assignedCartId))
+                            ? isDark ? "bg-amber-950/70 text-amber-400 border border-amber-800" : "bg-amber-50 text-amber-700 border border-amber-200"
+                            : online
+                              ? isDark ? "bg-slate-800 text-green-400" : "bg-green-50 text-green-700"
+                              : !hasAssignedCart
+                                ? isDark ? "bg-slate-800 text-blue-400" : "bg-blue-50 text-blue-700"
+                                : "bg-gray-100 dark:bg-slate-800 text-gray-500 dark:text-gray-400"
                         }`}
                       >
-                        <div className={`w-1.5 h-1.5 rounded-full shrink-0 ${online ? "bg-green-500 animate-pulse" : !hasAssignedCart ? "bg-blue-400" : "bg-gray-400"}`} />
-                        <span className="truncate">{statusLabel}</span>
+                        <div className={`w-1.5 h-1.5 rounded-full shrink-0 ${
+                          maintenanceCartIds.has(Number(cart.assignedCartId))
+                            ? "bg-amber-500 animate-pulse"
+                            : online
+                              ? "bg-green-500 animate-pulse"
+                              : !hasAssignedCart
+                                ? "bg-blue-400"
+                                : "bg-gray-400"
+                        }`} />
+                        <span className="truncate">
+                          {maintenanceCartIds.has(Number(cart.assignedCartId)) ? "In Maintenance" : statusLabel}
+                        </span>
                       </span>
                     </div>
                   </div>

@@ -3,7 +3,7 @@ import {
   LineChart, Line, BarChart, Bar, XAxis, YAxis, CartesianGrid,
   Tooltip, ResponsiveContainer, Legend, Cell,
 } from "recharts";
-import { FileText, Download, Calendar, TrendingUp, TrendingDown, DollarSign, Printer, ChefHat, Trophy, MapPin, Compass, Loader2, Package, Eye, EyeOff, ArrowRight } from "lucide-react";
+import { FileText, Download, Calendar, TrendingUp, TrendingDown, DollarSign, Printer, ChefHat, Trophy, MapPin, Compass, Loader2, Package, Eye, EyeOff, ArrowRight, AlertTriangle } from "lucide-react";
 import { Link } from "react-router";
 import { toast } from "sonner";
 import jsPDF from "jspdf";
@@ -14,7 +14,7 @@ import { AccessDenied } from "../components/AccessDenied";
 
 const API_BASE = import.meta.env.VITE_API_BASE || "http://localhost:4000";
 
-type ReportType = "daily" | "weekly" | "monthly";
+type ReportType = "daily" | "weekly" | "monthly" | "custom";
 
 type ConsumablesSummary = {
   dispatchCount: number;
@@ -79,6 +79,12 @@ const EMPTY_CONSUMABLES_REPORT: ConsumablesReportData = {
 
 export function Reports() {
   const [reportType, setReportType] = useState<ReportType>("daily");
+  const [customStartDate, setCustomStartDate] = useState<string>(() => {
+    const d = new Date();
+    d.setDate(d.getDate() - 7);
+    return d.toISOString().split("T")[0];
+  });
+  const [customEndDate, setCustomEndDate] = useState<string>(() => new Date().toISOString().split("T")[0]);
   const printRef = useRef<HTMLDivElement>(null);
   const { sales, expenses, isAdmin, carts, locationHistory, inventory, currentUser } = useApp();
   const ownerDisplayName = currentUser?.name || "Business Owner";
@@ -319,10 +325,33 @@ export function Reports() {
     });
   }, [cleanSales, cleanExpenses]);
 
+  // Generate custom date range data (daily intervals between customStartDate and customEndDate)
+  const liveCustom = useMemo(() => {
+    if (!customStartDate || !customEndDate) return [];
+    const start = new Date(customStartDate);
+    const end = new Date(customEndDate);
+    if (isNaN(start.getTime()) || isNaN(end.getTime()) || start > end) return [];
+
+    const diffDays = Math.min(60, Math.max(1, Math.round((end.getTime() - start.getTime()) / (1000 * 60 * 60 * 24)) + 1));
+    return Array.from({ length: diffDays }).map((_, i) => {
+      const d = new Date(start);
+      d.setDate(start.getDate() + i);
+      const key = d.toISOString().split("T")[0];
+      const label = d.toLocaleDateString("en-US", { month: "short", day: "numeric" });
+      return {
+        date: label,
+        sales: Math.round(dayMapSales[key] || 0),
+        expenses: Math.round(dayMapExpenses[key] || 0),
+        label,
+      };
+    });
+  }, [customStartDate, customEndDate, dayMapSales, dayMapExpenses]);
+
   const chartData =
     reportType === "daily" ? liveDaily
     : reportType === "weekly" ? liveWeekly
-    : liveMonthly;
+    : reportType === "monthly" ? liveMonthly
+    : liveCustom;
 
   const getConsumableColor = (name: string, index: number) => {
     const n = (name || "").toLowerCase();
@@ -370,8 +399,57 @@ export function Reports() {
     };
   }, [consumablesReport]);
 
+  const isDateInPeriod = (dateStr: string) => {
+    if (!dateStr) return false;
+    const dIso = dateStr.split("T")[0];
+    const d = new Date(dIso);
+    if (isNaN(d.getTime())) return false;
+    const now = new Date();
+
+    if (reportType === "daily") {
+      const minD = new Date(now);
+      minD.setDate(now.getDate() - 10);
+      return d >= minD && d <= now;
+    }
+    if (reportType === "weekly") {
+      const minD = new Date(now);
+      minD.setDate(now.getDate() - 28);
+      return d >= minD && d <= now;
+    }
+    if (reportType === "monthly") {
+      const minD = new Date(now.getFullYear(), now.getMonth() - 5, 1);
+      return d >= minD && d <= now;
+    }
+    if (reportType === "custom") {
+      if (!customStartDate || !customEndDate) return true;
+      return dIso >= customStartDate && dIso <= customEndDate;
+    }
+    return true;
+  };
+
+  const periodDamageExpenses = useMemo(() => {
+    return cleanExpenses.filter((e) => {
+      if (!isDateInPeriod(e.date)) return false;
+      const cat = (e.category || "").toLowerCase();
+      const desc = (e.description || "").toLowerCase();
+      return (
+        cat.includes("damaged") ||
+        cat.includes("expired") ||
+        desc.includes("[expired]") ||
+        desc.includes("[steamer overcooked]") ||
+        desc.includes("[customer return]") ||
+        desc.includes("[dropped / mishandled]")
+      );
+    });
+  }, [cleanExpenses, reportType, customStartDate, customEndDate]);
+
+  const periodDamageLoss = useMemo(() => {
+    return periodDamageExpenses.reduce((sum, e) => sum + Number(e.amount || 0), 0);
+  }, [periodDamageExpenses]);
+
   const totalSales = chartData.reduce((s, d) => s + d.sales, 0);
   const totalExpenses = chartData.reduce((s, d) => s + (d.expenses || 0), 0);
+  const operatingExpenses = Math.max(0, totalExpenses - periodDamageLoss);
   const netProfit = totalSales - totalExpenses;
   const netMargin = totalSales > 0 ? ((netProfit / totalSales) * 100).toFixed(1) : "0.0";
   const marginNum = parseFloat(netMargin) || 0;
@@ -425,7 +503,10 @@ export function Reports() {
     cleanSales.forEach((s) => {
       const sDate = s.date ? s.date.split("T")[0] : "";
       if (vendorPeriodFilter === "current") {
-        const isMatch = reportType === "daily" ? sDate === todayIso : true;
+        const isMatch =
+          reportType === "daily" ? sDate === todayIso
+          : reportType === "custom" ? (sDate >= customStartDate && sDate <= customEndDate)
+          : true;
         if (!isMatch) return;
       }
 
@@ -666,8 +747,8 @@ export function Reports() {
     }
     .kpi-grid {
       display: grid;
-      grid-template-columns: repeat(4, 1fr);
-      gap: 12px;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 10px;
       margin-bottom: 24px;
     }
     .kpi-card {
@@ -782,8 +863,12 @@ export function Reports() {
       <div class="value">PHP ${totalSales.toLocaleString()}</div>
     </div>
     <div class="kpi-card">
-      <div class="label">Total Expenses</div>
-      <div class="value">PHP ${totalExpenses.toLocaleString()}</div>
+      <div class="label">Operating Expenses</div>
+      <div class="value">PHP ${operatingExpenses.toLocaleString()}</div>
+    </div>
+    <div class="kpi-card">
+      <div class="label">Damaged Loss</div>
+      <div class="value" style="color: #b91c1c;">PHP ${periodDamageLoss.toLocaleString()}</div>
     </div>
     <div class="kpi-card">
       <div class="label">Net Profit</div>
@@ -911,11 +996,11 @@ export function Reports() {
       doc.setLineWidth(0.5);
       doc.line(14, 32, 196, 32);
 
-      // KPI Summary Cards (Minimalist B&W)
+      // KPI Summary Cards (Minimalist B&W - 5 Columns)
       const boxY = 36;
-      const boxW = 42.5;
+      const boxW = 33.6;
       const boxH = 16;
-      const gap = 4;
+      const gap = 3.5;
 
       // Card 1: Sales
       doc.setFillColor(255, 255, 255);
@@ -923,47 +1008,59 @@ export function Reports() {
       doc.setLineWidth(0.3);
       doc.rect(14, boxY, boxW, boxH, "FD");
       doc.setFont("courier", "bold");
-      doc.setFontSize(7);
+      doc.setFontSize(6.5);
       doc.setTextColor(0, 0, 0);
-      doc.text("TOTAL SALES", 17, boxY + 5);
-      doc.setFontSize(9.5);
-      doc.text(`PHP ${totalSales.toLocaleString()}`, 17, boxY + 11.5);
+      doc.text("TOTAL SALES", 16, boxY + 5);
+      doc.setFontSize(8.5);
+      doc.text(`PHP ${totalSales.toLocaleString()}`, 16, boxY + 11.5);
 
-      // Card 2: Expenses
+      // Card 2: Operating Expenses
       const x2 = 14 + boxW + gap;
       doc.setFillColor(255, 255, 255);
       doc.setDrawColor(0, 0, 0);
       doc.rect(x2, boxY, boxW, boxH, "FD");
       doc.setFont("courier", "bold");
-      doc.setFontSize(7);
+      doc.setFontSize(6.5);
       doc.setTextColor(0, 0, 0);
-      doc.text("TOTAL EXPENSES", x2 + 3, boxY + 5);
-      doc.setFontSize(9.5);
-      doc.text(`PHP ${totalExpenses.toLocaleString()}`, x2 + 3, boxY + 11.5);
+      doc.text("OPERATING EXP.", x2 + 2, boxY + 5);
+      doc.setFontSize(8.5);
+      doc.text(`PHP ${operatingExpenses.toLocaleString()}`, x2 + 2, boxY + 11.5);
 
-      // Card 3: Net Profit
+      // Card 3: Damaged Goods Loss
       const x3 = x2 + boxW + gap;
       doc.setFillColor(255, 255, 255);
       doc.setDrawColor(0, 0, 0);
       doc.rect(x3, boxY, boxW, boxH, "FD");
       doc.setFont("courier", "bold");
-      doc.setFontSize(7);
+      doc.setFontSize(6.5);
       doc.setTextColor(0, 0, 0);
-      doc.text("NET PROFIT", x3 + 3, boxY + 5);
-      doc.setFontSize(9.5);
-      doc.text(`${netProfit >= 0 ? "+" : "-"}PHP ${Math.abs(netProfit).toLocaleString()}`, x3 + 3, boxY + 11.5);
+      doc.text("DAMAGED LOSS", x3 + 2, boxY + 5);
+      doc.setFontSize(8.5);
+      doc.text(`PHP ${periodDamageLoss.toLocaleString()}`, x3 + 2, boxY + 11.5);
 
-      // Card 4: Margin
+      // Card 4: Net Profit
       const x4 = x3 + boxW + gap;
       doc.setFillColor(255, 255, 255);
       doc.setDrawColor(0, 0, 0);
       doc.rect(x4, boxY, boxW, boxH, "FD");
       doc.setFont("courier", "bold");
-      doc.setFontSize(7);
+      doc.setFontSize(6.5);
       doc.setTextColor(0, 0, 0);
-      doc.text("PROFIT MARGIN", x4 + 3, boxY + 5);
-      doc.setFontSize(9.5);
-      doc.text(`${netMargin}%`, x4 + 3, boxY + 11.5);
+      doc.text("NET PROFIT", x4 + 2, boxY + 5);
+      doc.setFontSize(8.5);
+      doc.text(`${netProfit >= 0 ? "+" : "-"}PHP ${Math.abs(netProfit).toLocaleString()}`, x4 + 2, boxY + 11.5);
+
+      // Card 5: Margin
+      const x5 = x4 + boxW + gap;
+      doc.setFillColor(255, 255, 255);
+      doc.setDrawColor(0, 0, 0);
+      doc.rect(x5, boxY, boxW, boxH, "FD");
+      doc.setFont("courier", "bold");
+      doc.setFontSize(6.5);
+      doc.setTextColor(0, 0, 0);
+      doc.text("PROFIT MARGIN", x5 + 2, boxY + 5);
+      doc.setFontSize(8.5);
+      doc.text(`${netMargin}%`, x5 + 2, boxY + 11.5);
 
       // Financial Breakdown Table
       doc.setFont("courier", "bold");
@@ -1202,28 +1299,114 @@ export function Reports() {
         </div>
       </div>
 
-      {/* Report Type Tabs */}
-      <div className="bg-white dark:bg-slate-900 rounded-lg p-0.5 border border-gray-200 dark:border-slate-800 flex gap-1 w-fit">
-        {(["daily", "weekly", "monthly"] as ReportType[]).map((type) => (
-          <button
-            key={type}
-            onClick={() => setReportType(type)}
-            className={`flex items-center gap-1.5 px-4 py-1.5 rounded-md text-xs font-semibold capitalize transition-colors ${
-              reportType === type ? "bg-orange-600 text-white" : "text-gray-500 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white"
-            }`}
-          >
-            <Calendar className="w-3.5 h-3.5" />
-            {type}
-          </button>
-        ))}
+      {/* Report Type Tabs & Custom Calendar Filter */}
+      <div className="flex flex-wrap items-center gap-3">
+        <div className="bg-white dark:bg-slate-900 rounded-lg p-0.5 border border-gray-200 dark:border-slate-800 flex gap-1 w-fit">
+          {(["daily", "weekly", "monthly", "custom"] as ReportType[]).map((type) => (
+            <button
+              key={type}
+              onClick={() => setReportType(type)}
+              className={`flex items-center gap-1.5 px-4 py-1.5 rounded-md text-xs font-semibold capitalize transition-colors ${
+                reportType === type ? "bg-orange-600 text-white shadow-xs" : "text-gray-500 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white"
+              }`}
+            >
+              <Calendar className="w-3.5 h-3.5" />
+              {type}
+            </button>
+          ))}
+        </div>
+
+        {reportType === "custom" && (
+          <div className="flex flex-wrap items-center gap-2 bg-white dark:bg-slate-900 px-3 py-1.5 rounded-xl border border-gray-200 dark:border-slate-800 text-xs shadow-xs animate-in fade-in duration-200">
+            <span className="font-semibold text-gray-600 dark:text-gray-400">Date Range:</span>
+            <input
+              type="date"
+              value={customStartDate}
+              onChange={(e) => setCustomStartDate(e.target.value)}
+              className="px-2 py-1 rounded-md border border-gray-300 dark:border-slate-700 bg-gray-50 dark:bg-slate-800 text-gray-800 dark:text-gray-200 text-xs focus:ring-1 focus:ring-orange-500 outline-none"
+            />
+            <span className="text-gray-400 font-medium">to</span>
+            <input
+              type="date"
+              value={customEndDate}
+              onChange={(e) => setCustomEndDate(e.target.value)}
+              className="px-2 py-1 rounded-md border border-gray-300 dark:border-slate-700 bg-gray-50 dark:bg-slate-800 text-gray-800 dark:text-gray-200 text-xs focus:ring-1 focus:ring-orange-500 outline-none"
+            />
+            <div className="flex items-center gap-1 ml-1 pl-2 border-l border-gray-200 dark:border-slate-700">
+              <button
+                type="button"
+                onClick={() => {
+                  const d = new Date();
+                  d.setDate(d.getDate() - 7);
+                  setCustomStartDate(d.toISOString().split("T")[0]);
+                  setCustomEndDate(new Date().toISOString().split("T")[0]);
+                }}
+                className="px-2 py-0.5 rounded bg-gray-100 hover:bg-gray-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-[11px] font-medium text-gray-600 dark:text-gray-300"
+              >
+                7D
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  const d = new Date();
+                  d.setDate(d.getDate() - 30);
+                  setCustomStartDate(d.toISOString().split("T")[0]);
+                  setCustomEndDate(new Date().toISOString().split("T")[0]);
+                }}
+                className="px-2 py-0.5 rounded bg-gray-100 hover:bg-gray-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-[11px] font-medium text-gray-600 dark:text-gray-300"
+              >
+                30D
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  const now = new Date();
+                  const firstDay = new Date(now.getFullYear(), now.getMonth(), 1);
+                  setCustomStartDate(firstDay.toISOString().split("T")[0]);
+                  setCustomEndDate(now.toISOString().split("T")[0]);
+                }}
+                className="px-2 py-0.5 rounded bg-gray-100 hover:bg-gray-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-[11px] font-medium text-gray-600 dark:text-gray-300"
+              >
+                This Mo.
+              </button>
+            </div>
+          </div>
+        )}
       </div>
 
-      {/* Summary Cards */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-4">
+      {/* Summary Cards (5-Column KPI Grid with Damaged Loss) */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
         {[
-          { label: "Total Sales", value: `₱${totalSales.toLocaleString()}`, sub: `${reportType} period`, icon: TrendingUp, badgeBg: "bg-orange-50 dark:bg-orange-950/60 text-orange-600 dark:text-orange-400" },
-          { label: "Total Expenses", value: `₱${totalExpenses.toLocaleString()}`, sub: `${reportType} period`, icon: TrendingDown, badgeBg: "bg-red-50 dark:bg-red-950/60 text-red-600 dark:text-red-400" },
-          { label: "Net Profit", value: `${netProfit >= 0 ? "+" : ""}₱${netProfit.toLocaleString()}`, sub: "Sales - Expenses", icon: DollarSign, badgeBg: netProfit >= 0 ? "bg-emerald-50 dark:bg-emerald-950/60 text-emerald-600 dark:text-emerald-400" : "bg-rose-50 dark:bg-rose-950/60 text-rose-600 dark:text-rose-400", valColor: netProfit >= 0 ? "text-emerald-600 dark:text-emerald-400" : "text-rose-600 dark:text-rose-400" },
+          {
+            label: "Total Sales",
+            value: `₱${totalSales.toLocaleString()}`,
+            sub: `${reportType} period`,
+            icon: TrendingUp,
+            badgeBg: "bg-orange-50 dark:bg-orange-950/60 text-orange-600 dark:text-orange-400",
+          },
+          {
+            label: "Operating Expenses",
+            value: `₱${operatingExpenses.toLocaleString()}`,
+            sub: "Excl. damages",
+            icon: TrendingDown,
+            badgeBg: "bg-red-50 dark:bg-red-950/60 text-red-600 dark:text-red-400",
+          },
+          {
+            label: "Damaged & Expired Loss",
+            value: `₱${periodDamageLoss.toLocaleString()}`,
+            sub: `${periodDamageExpenses.length} damage entries`,
+            icon: AlertTriangle,
+            badgeBg: "bg-rose-50 dark:bg-rose-950/60 text-rose-600 dark:text-rose-400",
+            valColor: periodDamageLoss > 0 ? "text-rose-600 dark:text-rose-400" : "text-gray-800 dark:text-white",
+          },
+          {
+            label: "Net Profit",
+            value: `${netProfit >= 0 ? "+" : ""}₱${netProfit.toLocaleString()}`,
+            sub: "Sales - OpEx - Damages",
+            icon: DollarSign,
+            badgeBg: netProfit >= 0 ? "bg-emerald-50 dark:bg-emerald-950/60 text-emerald-600 dark:text-emerald-400" : "bg-rose-50 dark:bg-rose-950/60 text-rose-600 dark:text-rose-400",
+            valColor: netProfit >= 0 ? "text-emerald-600 dark:text-emerald-400" : "text-rose-600 dark:text-rose-400",
+          },
           {
             label: "Net Margin",
             value: `${netMargin}%`,
@@ -1234,7 +1417,7 @@ export function Reports() {
             badgeClass: marginMeta.badgeClass,
           },
         ].map((c: any) => (
-          <div key={c.label} className="bg-white dark:bg-slate-900 rounded-xl p-4 sm:p-5 border border-gray-200 dark:border-slate-800 flex flex-col justify-between">
+          <div key={c.label} className="bg-white dark:bg-slate-900 rounded-xl p-4 sm:p-5 border border-gray-200 dark:border-slate-800 flex flex-col justify-between shadow-xs">
             <div className="flex items-center justify-between mb-2.5 min-h-[36px]">
               <div className={`w-9 h-9 rounded-xl flex items-center justify-center ${c.badgeBg}`}>
                 <c.icon className="w-4 h-4" />
@@ -1953,6 +2136,75 @@ export function Reports() {
                 </tbody>
               </table>
             </div>
+          </div>
+        )}
+      </div>
+
+      {/* Damaged & Spoilage Goods Loss Breakdown */}
+      <div className="bg-white dark:bg-slate-900 rounded-xl border border-gray-200 dark:border-slate-800 overflow-hidden">
+        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 p-4 border-b border-gray-100 dark:border-slate-800">
+          <div className="flex items-center gap-3">
+            <div className="w-8 h-8 bg-rose-500 rounded-xl flex items-center justify-center">
+              <AlertTriangle className="w-4 h-4 text-white" />
+            </div>
+            <div>
+              <h3 className="font-semibold text-gray-800 dark:text-white text-sm">Damaged & Expired Goods Loss Breakdown</h3>
+              <p className="text-xs text-gray-400 dark:text-gray-500">Itemized losses classified by cause (Expired, Overcooked, Customer Return, Dropped)</p>
+            </div>
+          </div>
+          <div className="flex items-center gap-2">
+            <span className="text-xs px-2.5 py-1 rounded-full bg-rose-50 dark:bg-rose-950/40 text-rose-600 dark:text-rose-400 font-semibold border border-rose-200 dark:border-rose-900/50">
+              Total Loss: ₱{periodDamageLoss.toLocaleString()} ({periodDamageExpenses.length} records)
+            </span>
+          </div>
+        </div>
+
+        {periodDamageExpenses.length === 0 ? (
+          <div className="px-4 py-8 text-center text-sm text-gray-400 dark:text-gray-500">
+            No damaged, expired, or returned goods recorded for the active {reportType} period.
+          </div>
+        ) : (
+          <div className="overflow-x-auto">
+            <table className="w-full text-left border-collapse">
+              <thead>
+                <tr className="border-b border-gray-100 dark:border-slate-800 text-xs text-gray-400 dark:text-gray-500 bg-gray-50 dark:bg-slate-950">
+                  <th className="px-4 py-3 font-semibold">Date</th>
+                  <th className="px-4 py-3 font-semibold">Category</th>
+                  <th className="px-4 py-3 font-semibold">Item & Classification Note</th>
+                  <th className="px-4 py-3 font-semibold text-right">Loss Amount (₱)</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-gray-100 dark:divide-slate-800 text-sm">
+                {periodDamageExpenses.map((e, idx) => (
+                  <tr key={e.id || idx} className="hover:bg-gray-50 dark:hover:bg-slate-800/50 transition-colors">
+                    <td className="px-4 py-3 text-xs text-gray-500 dark:text-gray-400 whitespace-nowrap">
+                      {e.date ? e.date.split("T")[0] : "-"}
+                    </td>
+                    <td className="px-4 py-3">
+                      <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-rose-100 dark:bg-rose-950 text-rose-700 dark:text-rose-300 border border-rose-200 dark:border-rose-800 mr-2">
+                        {e.category}
+                      </span>
+                    </td>
+                    <td className="px-4 py-3 text-gray-700 dark:text-gray-300 font-medium">
+                      {e.description || "Unspecified damage loss"}
+                    </td>
+                    <td className="px-4 py-3 text-right font-bold text-rose-600 dark:text-rose-400">
+                      ₱{Number(e.amount || 0).toLocaleString()}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+              <tfoot>
+                <tr className="border-t border-gray-200 dark:border-slate-700 bg-rose-50/50 dark:bg-rose-950/20 font-semibold">
+                  <td colSpan={3} className="px-4 py-3 text-sm text-gray-800 dark:text-gray-200">
+                    Total Damaged & Spoilage Loss (Deducted from Net Profit)
+                  </td>
+                  <td className="px-4 py-3 text-right text-base text-rose-600 dark:text-rose-400 font-bold">
+                    ₱{periodDamageLoss.toLocaleString()}
+                  </td>
+                </tr>
+              </tfoot>
+            </table>
           </div>
         )}
       </div>

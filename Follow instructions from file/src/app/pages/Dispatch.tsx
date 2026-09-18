@@ -91,7 +91,7 @@ const DISPATCH_TEMPLATES: DispatchTemplateCategory[] = [
 ];
 
 export function Dispatch() {
-  const { currentUser, isAdmin, inventory, carts, setInventory, expenses, sales } = useApp();
+  const { currentUser, isAdmin, inventory, carts, setInventory, expenses, addExpense, sales } = useApp();
   const [dispatches, setDispatches] = useState<CartDispatch[]>([]);
   const [vendors, setVendors] = useState<Array<{id: number, name: string, email: string}>>([]);
   const [cartUnits, setCartUnits] = useState<Array<{id: number, name: string}>>([]);
@@ -101,6 +101,13 @@ export function Dispatch() {
     if (typeof window === "undefined") return "cards";
     return (localStorage.getItem("bcd_mobile_view") as "cards" | "table") || "cards";
   });
+  
+  // Inspect modal state
+  const [inspectingDispatch, setInspectingDispatch] = useState<CartDispatch | null>(null);
+
+  // Shift return expense state
+  const [returnExpenseAmount, setReturnExpenseAmount] = useState<string>("");
+  const [returnExpenseNote, setReturnExpenseNote] = useState<string>("");
   
   // New dispatch form state
   const [showNewDispatch, setShowNewDispatch] = useState(false);
@@ -519,6 +526,20 @@ export function Dispatch() {
       if (res.ok) {
         const updated = await res.json();
         setDispatches(prev => prev.map(d => d.id === updated.id ? { ...d, ...updated } : d));
+
+        // Auto-log incidental warehouse return expense if entered by admin
+        if (Number(returnExpenseAmount) > 0 && typeof addExpense === 'function') {
+          addExpense({
+            id: Date.now(),
+            date: new Date().toISOString().split("T")[0],
+            category: "Shift Operational Expense",
+            description: `[${selectedDispatch.cartName || 'Cart'} Return] ${returnExpenseNote || 'Incidental warehouse return expense'} (Vendor: ${selectedDispatch.vendorName})`,
+            amount: Number(returnExpenseAmount),
+          });
+          setReturnExpenseAmount("");
+          setReturnExpenseNote("");
+        }
+
         setShowReturnDialog(false);
         setSelectedDispatch(null);
         setReturnItems([]);
@@ -561,7 +582,7 @@ export function Dispatch() {
           setSelectedReviewDispatch(prev => prev ? { ...prev, ...updated, status: 'reconciled' } : null);
         }
 
-        // Credit unsold stock back to warehouse inventory state
+        // Separate returned stock into returnedStock (quarantined/cooked) rather than blending into fresh raw bodega stock
         if (selectedReviewDispatch && Array.isArray(selectedReviewDispatch.items)) {
           const returnsByInvId = new Map<number, number>();
           for (const item of selectedReviewDispatch.items) {
@@ -572,10 +593,23 @@ export function Dispatch() {
           }
           if (returnsByInvId.size > 0 && typeof setInventory === 'function') {
             setInventory((prev: any[]) => prev.map(inv => {
-              const addedBack = returnsByInvId.get(inv.id);
-              return addedBack ? { ...inv, currentStock: Number(inv.currentStock || 0) + addedBack } : inv;
+              const returnedQty = returnsByInvId.get(inv.id);
+              return returnedQty ? { ...inv, returnedStock: Number(inv.returnedStock || 0) + returnedQty } : inv;
             }));
           }
+        }
+
+        // Auto-log incidental expense if entered during review
+        if (Number(returnExpenseAmount) > 0 && typeof addExpense === 'function') {
+          addExpense({
+            id: Date.now(),
+            date: new Date().toISOString().split("T")[0],
+            category: "Shift Operational Expense",
+            description: `[${selectedReviewDispatch?.cartName || 'Cart'} Closing] ${returnExpenseNote || 'Incidental shift closing expense'} (Vendor: ${selectedReviewDispatch?.vendorName})`,
+            amount: Number(returnExpenseAmount),
+          });
+          setReturnExpenseAmount("");
+          setReturnExpenseNote("");
         }
 
         fetch(`${API_BASE}/api/inventory`, { credentials: 'include' })
@@ -1190,12 +1224,217 @@ export function Dispatch() {
               </div>
             )}
             
+            {/* Shift / Warehouse Return Incidentals */}
+            <div className="p-3.5 rounded-xl border border-dashed border-gray-200 dark:border-slate-800 bg-gray-50/70 dark:bg-slate-900/60 space-y-2 my-2">
+              <div className="flex items-center justify-between">
+                <Label className="text-xs font-semibold text-gray-700 dark:text-gray-300">
+                  Warehouse Return Incidentals / Vendor Expenses (Optional)
+                </Label>
+                <span className="text-[11px] text-muted-foreground">e.g. ice, transport, barangay ticket</span>
+              </div>
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                <div className="sm:col-span-1">
+                  <Input
+                    type="number"
+                    min="0"
+                    placeholder="Amount (₱)"
+                    value={returnExpenseAmount}
+                    onChange={(e) => setReturnExpenseAmount(e.target.value)}
+                    className="h-9 text-xs"
+                  />
+                </div>
+                <div className="sm:col-span-2">
+                  <Input
+                    type="text"
+                    placeholder="Expense description / reason"
+                    value={returnExpenseNote}
+                    onChange={(e) => setReturnExpenseNote(e.target.value)}
+                    className="h-9 text-xs"
+                  />
+                </div>
+              </div>
+            </div>
+
+            {/* Shift / Warehouse Return Incidentals */}
+            <div className="p-3.5 rounded-xl border border-dashed border-gray-200 dark:border-slate-800 bg-gray-50/70 dark:bg-slate-900/60 space-y-2 my-2">
+              <div className="flex items-center justify-between">
+                <Label className="text-xs font-semibold text-gray-700 dark:text-gray-300">
+                  Warehouse Return Incidentals / Vendor Expenses (Optional)
+                </Label>
+                <span className="text-[11px] text-muted-foreground">e.g. ice, transport, barangay ticket</span>
+              </div>
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                <div className="sm:col-span-1">
+                  <Input
+                    type="number"
+                    min="0"
+                    placeholder="Amount (₱)"
+                    value={returnExpenseAmount}
+                    onChange={(e) => setReturnExpenseAmount(e.target.value)}
+                    className="h-9 text-xs"
+                  />
+                </div>
+                <div className="sm:col-span-2">
+                  <Input
+                    type="text"
+                    placeholder="Expense description / reason"
+                    value={returnExpenseNote}
+                    onChange={(e) => setReturnExpenseNote(e.target.value)}
+                    className="h-9 text-xs"
+                  />
+                </div>
+              </div>
+            </div>
+
             <DialogFooter className="flex flex-col-reverse sm:flex-row sm:justify-end gap-2.5 pt-3 border-t border-gray-100 dark:border-slate-800">
               <Button variant="outline" onClick={() => setShowReturnDialog(false)} className="w-full sm:w-auto h-10">Cancel</Button>
               <Button onClick={handleRecordReturn} className="w-full sm:w-auto h-10 bg-orange-600 hover:bg-orange-700 text-white font-semibold">Submit Shift Return</Button>
             </DialogFooter>
           </DialogContent>
         </Dialog>
+
+        {/* ── Active Dispatch Itemized & Custody Inspector Modal ── */}
+        {inspectingDispatch && (
+          <Dialog open={Boolean(inspectingDispatch)} onOpenChange={(open) => !open && setInspectingDispatch(null)}>
+            <DialogContent className="sm:max-w-2xl w-[95vw] max-h-[90vh] overflow-y-auto p-4 sm:p-6">
+              <DialogHeader className="border-b border-gray-100 dark:border-slate-800 pb-3">
+                <div className="flex items-center justify-between">
+                  <div>
+                    <DialogTitle className="text-base sm:text-lg font-bold text-gray-900 dark:text-white flex items-center gap-2">
+                      <Package className="w-5 h-5 text-orange-500" />
+                      <span>Dispatch Inventory & Chain of Custody</span>
+                    </DialogTitle>
+                    <DialogDescription className="text-xs text-muted-foreground mt-0.5">
+                      Itemized load-out breakdown, assigned personnel, and return reconciliation record
+                    </DialogDescription>
+                  </div>
+                  {getStatusBadge(inspectingDispatch.status)}
+                </div>
+              </DialogHeader>
+
+              <div className="space-y-4 my-2">
+                {/* Custody Information Card */}
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 p-3.5 rounded-xl bg-gray-50 dark:bg-slate-900 border border-gray-100 dark:border-slate-800 text-xs">
+                  <div>
+                    <p className="text-muted-foreground font-medium">Assigned Cart Unit:</p>
+                    <p className="text-sm font-bold text-gray-800 dark:text-gray-100 mt-0.5">
+                      {inspectingDispatch.cartName || `Cart #${inspectingDispatch.cartId || '—'}`}
+                    </p>
+                  </div>
+                  <div>
+                    <p className="text-muted-foreground font-medium">Dispatched Vendor (In-Charge):</p>
+                    <p className="text-sm font-bold text-gray-800 dark:text-gray-100 mt-0.5">
+                      {inspectingDispatch.vendorName}
+                    </p>
+                    <p className="text-[11px] text-muted-foreground">{inspectingDispatch.vendorEmail}</p>
+                  </div>
+                  <div>
+                    <p className="text-muted-foreground font-medium">Dispatch Date & Time:</p>
+                    <p className="text-gray-700 dark:text-gray-300 mt-0.5">
+                      {new Date(inspectingDispatch.dispatchDate).toLocaleDateString()} at {new Date(inspectingDispatch.dispatchTime).toLocaleTimeString()}
+                    </p>
+                  </div>
+                  <div>
+                    <p className="text-muted-foreground font-medium">Return Status & Custody:</p>
+                    <p className="text-gray-700 dark:text-gray-300 mt-0.5">
+                      {inspectingDispatch.status === 'reconciled'
+                        ? 'Reconciled & Shift Closed by Commissary Admin'
+                        : inspectingDispatch.status === 'returned'
+                          ? 'Returned to Bodega (Pending Review & Reconciliation)'
+                          : 'Currently Deployed in Field Sales'}
+                    </p>
+                  </div>
+                </div>
+
+                {/* Itemized Inventory Table */}
+                <div>
+                  <h4 className="text-xs font-bold uppercase tracking-wider text-gray-500 dark:text-gray-400 mb-2">
+                    Itemized Siomai Inventory Dispatched ({inspectingDispatch.items?.length || 0} varieties)
+                  </h4>
+                  <div className="border border-gray-100 dark:border-slate-800 rounded-xl overflow-hidden">
+                    <Table>
+                      <TableHeader>
+                        <TableRow className="bg-gray-50/80 dark:bg-slate-900/80">
+                          <TableHead className="text-xs">Product Name</TableHead>
+                          <TableHead className="text-xs text-right">Quantity Out</TableHead>
+                          <TableHead className="text-xs text-right">Unit Price</TableHead>
+                          <TableHead className="text-xs text-right">Load Value</TableHead>
+                          <TableHead className="text-xs text-right">Sold</TableHead>
+                          <TableHead className="text-xs text-right">Returned</TableHead>
+                        </TableRow>
+                      </TableHeader>
+                      <TableBody>
+                        {inspectingDispatch.items.map((item, idx) => (
+                          <TableRow key={idx}>
+                            <TableCell className="text-xs font-semibold">
+                              {item.itemName}
+                              <span className="block text-[10px] text-muted-foreground font-normal capitalize">
+                                {item.itemCategory || 'siomai'}
+                              </span>
+                            </TableCell>
+                            <TableCell className="text-xs text-right font-mono font-medium">
+                              {item.quantityOut} {item.unit || 'pcs'}
+                            </TableCell>
+                            <TableCell className="text-xs text-right">
+                              ₱{Number(item.unitPrice || 0).toFixed(2)}
+                            </TableCell>
+                            <TableCell className="text-xs text-right font-semibold text-gray-900 dark:text-white">
+                              ₱{(Number(item.quantityOut || 0) * Number(item.unitPrice || 0)).toLocaleString()}
+                            </TableCell>
+                            <TableCell className="text-xs text-right text-emerald-600 font-mono font-medium">
+                              {item.quantitySold || 0}
+                            </TableCell>
+                            <TableCell className="text-xs text-right text-orange-600 font-mono font-medium">
+                              {item.quantityReturned || 0}
+                            </TableCell>
+                          </TableRow>
+                        ))}
+                      </TableBody>
+                    </Table>
+                  </div>
+                </div>
+
+                {/* Financial Tally */}
+                {(() => {
+                  const totals = getDispatchTotals(inspectingDispatch);
+                  return (
+                    <div className="p-3.5 rounded-xl bg-orange-50/60 dark:bg-slate-900 border border-orange-100 dark:border-slate-800 grid grid-cols-2 sm:grid-cols-4 gap-3 text-center">
+                      <div>
+                        <p className="text-[11px] text-muted-foreground">Total Loaded Out</p>
+                        <p className="text-base font-bold text-gray-800 dark:text-white">{totals.totalOut} pcs</p>
+                      </div>
+                      <div>
+                        <p className="text-[11px] text-muted-foreground">Load Value</p>
+                        <p className="text-base font-bold text-orange-600 dark:text-orange-400">₱{totals.expectedRevenue.toLocaleString()}</p>
+                      </div>
+                      <div>
+                        <p className="text-[11px] text-muted-foreground">Total Returned</p>
+                        <p className="text-base font-bold text-gray-800 dark:text-white">{totals.totalReturned} pcs</p>
+                      </div>
+                      <div>
+                        <p className="text-[11px] text-muted-foreground">Actual Revenue</p>
+                        <p className="text-base font-bold text-emerald-600 dark:text-emerald-400">
+                          {inspectingDispatch.status === 'reconciled' ? `₱${totals.actualRevenue.toLocaleString()}` : 'In Operations'}
+                        </p>
+                      </div>
+                    </div>
+                  );
+                })()}
+              </div>
+
+              <DialogFooter className="border-t border-gray-100 dark:border-slate-800 pt-3 flex items-center justify-end">
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  onClick={() => setInspectingDispatch(null)}
+                >
+                  Close
+                </Button>
+              </DialogFooter>
+            </DialogContent>
+          </Dialog>
+        )}
       </div>
     );
   }
@@ -1637,6 +1876,15 @@ export function Dispatch() {
                         </div>
                       </div>
                       <div className="mt-3 flex flex-wrap gap-2">
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          className="w-full h-9 border-gray-200 dark:border-slate-800 text-gray-700 dark:text-gray-200 hover:bg-gray-50 dark:hover:bg-slate-900 flex items-center justify-center gap-1.5"
+                          onClick={() => setInspectingDispatch(dispatch)}
+                        >
+                          <Eye className="h-4 w-4 text-orange-500" />
+                          <span>Inspect Dispatched Items ({dispatch.items?.length || 0})</span>
+                        </Button>
                         {dispatch.status === 'dispatched' && (
                           <Button
                             variant="outline"
@@ -1797,6 +2045,16 @@ export function Dispatch() {
                       </TableCell>
                       <TableCell className="text-right whitespace-nowrap">
                         <div className="flex items-center justify-end gap-1.5">
+                          <Button
+                            variant="outline"
+                            size="sm"
+                            className="h-8 px-2.5 text-xs font-semibold border-gray-200 text-gray-700 bg-white hover:bg-gray-50 dark:border-slate-700 dark:bg-slate-800 dark:text-gray-300 inline-flex items-center gap-1.5"
+                            onClick={() => setInspectingDispatch(dispatch)}
+                            title="Inspect itemized dispatch contents and return details"
+                          >
+                            <Eye className="h-3.5 w-3.5 text-orange-500" />
+                            Inspect
+                          </Button>
                           {dispatch.status === 'dispatched' && (
                             <>
                               <Button

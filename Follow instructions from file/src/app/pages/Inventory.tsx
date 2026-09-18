@@ -839,8 +839,14 @@ export function Inventory() {
                               </span>
                             )}
                           </div>
-                          <div className="mt-1">
+                          <div className="mt-1 flex flex-wrap items-center gap-1.5">
                             <span className={`px-2.5 py-1 rounded-full text-xs font-medium capitalize ${getCategoryColors(item.category, isDark)}`}>{item.category}</span>
+                            {Boolean((returnedMeta && returnedMeta.totalReturned > 0) || (item as any).returnedStock > 0) && (
+                              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-indigo-50 dark:bg-indigo-950/60 text-indigo-700 dark:text-indigo-300 border border-indigo-200 dark:border-indigo-800/60">
+                                <RotateCcw className="w-2.5 h-2.5 text-indigo-500 shrink-0" />
+                                <span>↩ {returnedMeta?.totalReturned ?? (item as any).returnedStock} {item.unit} Quarantined</span>
+                              </span>
+                            )}
                           </div>
                         </>
                       )}
@@ -921,7 +927,7 @@ export function Inventory() {
                       <p className="mt-1 text-sm text-gray-800 dark:text-white">{item.beginningStock}</p>
                     </div>
                     <div>
-                      <p className="text-[11px] text-gray-400 dark:text-gray-500">Unit Price</p>
+                      <p className="text-[11px] text-gray-400 dark:text-gray-500">Price &amp; Margin</p>
                       {isEditing ? (
                         <input
                           type="text"
@@ -932,7 +938,20 @@ export function Inventory() {
                           className="mt-1 w-full px-2 py-1.5 rounded-lg border border-orange-300 text-sm focus:outline-none focus:ring-2 focus:ring-orange-400 font-medium"
                         />
                       ) : (
-                        <p className="mt-1 text-sm text-gray-800 dark:text-white">₱{item.price}/{item.unit}</p>
+                        (() => {
+                          const sellingPrice = Number(item.price || 0);
+                          const unitCost = Number((item as any).costPrice || (sellingPrice * 0.55));
+                          const margin = Math.max(0, sellingPrice - unitCost);
+                          const markupPct = unitCost > 0 ? ((margin / unitCost) * 100) : 0;
+                          return (
+                            <div>
+                              <p className="mt-1 text-sm font-semibold text-gray-800 dark:text-white">₱{item.price}/{item.unit}</p>
+                              <p className="text-[11px] text-emerald-600 dark:text-emerald-400 font-medium">
+                                +{markupPct.toFixed(0)}% markup (₱{margin.toFixed(2)})
+                              </p>
+                            </div>
+                          );
+                        })()
                       )}
                     </div>
                     {isEditing && (
@@ -1128,7 +1147,20 @@ export function Inventory() {
                           className="w-16 px-1.5 py-1 rounded-lg border border-orange-300 text-xs focus:outline-none focus:ring-2 focus:ring-orange-400 font-medium"
                         />
                       ) : (
-                        <span className="text-xs text-gray-700 dark:text-gray-300 font-medium">₱{item.price}/{item.unit}</span>
+                        (() => {
+                          const sellingPrice = Number(item.price || 0);
+                          const unitCost = Number((item as any).costPrice || (sellingPrice * 0.55));
+                          const margin = Math.max(0, sellingPrice - unitCost);
+                          const markupPct = unitCost > 0 ? ((margin / unitCost) * 100) : 0;
+                          return (
+                            <div className="flex flex-col">
+                              <span className="text-xs text-gray-800 dark:text-gray-200 font-semibold">₱{item.price}/{item.unit}</span>
+                              <span className="text-[10px] text-emerald-600 dark:text-emerald-400 font-medium" title={`Est. Unit Cost: ₱${unitCost.toFixed(2)} | Margin: ₱${margin.toFixed(2)}`}>
+                                +{markupPct.toFixed(0)}% (₱{margin.toFixed(2)})
+                              </span>
+                            </div>
+                          );
+                        })()
                       )}
                     </td>
                     <td className="px-2.5 py-2.5 align-middle whitespace-nowrap">
