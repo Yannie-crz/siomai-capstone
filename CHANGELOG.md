@@ -2,6 +2,16 @@
 
 All modifications, document builds, and system updates are tracked chronologically below.
 
+### [2026-09-18 08:28:00] [UI/LOCATION] Fix invisible MapPin icon on Active Location banner (white-on-white bug)
+Resolved visual issue where the Active Location banner rendered an empty white rounded box:
+- **Root Cause**: The container used `text-white` on an orange-to-red gradient, while the icon badge box had `bg-white`. The child `<MapPin className="w-6 h-6" />` inherited `currentColor` (`white`), causing a white SVG to render on a white background—making the icon completely invisible.
+- **Icon Contrast Fix**: Explicitly styled the icon with `text-orange-600 dark:text-orange-400` inside `bg-white dark:bg-slate-900 rounded-xl shadow-sm`, rendering a crisp, vibrant orange GPS map pin (`📍`).
+
+**Files Touched:**
+- `Follow instructions from file/src/app/pages/LocationMonitoring.tsx`
+
+---
+
 ### [2026-09-18 08:21:00] [FEAT/DISPATCH & INVENTORY] Enforce pure Siomai goods inventory and enable full bodega dispatch (Crab, Sharkfin, Japanese, etc.)
 Resolved issue where sauces and non-food supplies cluttered the goods inventory filter bar, and cart dispatch was hardcoded to only 4 templates—preventing Special Crab Siomai, Sharkfin Siomai, and other bodega products from being dispatched to vendor carts:
 - **Pure Siomai Goods Inventory**:
