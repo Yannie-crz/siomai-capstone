@@ -548,7 +548,6 @@ export function LocationMonitoring() {
 
   const [showModal, setShowModal] = useState(false);
   const [liveCoords, setLiveCoords] = useState<{ lat: number; lng: number } | null>(null);
-  const [selectedLoc, setSelectedLoc] = useState<typeof locationHistory[0] | null>(null);
   const [isToggling, setIsToggling] = useState(false);
   const [gpsError, setGpsError] = useState<string | null>(null);
   const [mobileView, setMobileView] = useState<"cards" | "table">(() => {
@@ -1767,27 +1766,16 @@ export function LocationMonitoring() {
                     </span>
                   </div>
                 </div>
-                <div className="mt-3">
-                  <button
-                    className={`w-full py-2.5 rounded-xl ${isDark ? 'bg-slate-700 text-orange-400 hover:bg-slate-600' : 'bg-orange-50 text-orange-600 hover:bg-orange-100'} text-xs font-medium`}
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      setSelectedLoc(loc);
-                    }}
-                  >
-                    View Map
-                  </button>
-                </div>
               </div>
               );
             })}
           </div>
         )}
         <div className={`${mobileView === "table" ? "block" : "hidden"} md:block overflow-x-auto`}>
-          <table className="w-full min-w-[860px]">
+          <table className="w-full min-w-[800px]">
             <thead>
               <tr className="bg-gray-50 dark:bg-slate-950 border-b border-gray-100 dark:border-slate-800">
-                {["Date", "Location", "Coordinates", "Sales", "Status", ""].map((h) => (
+                {["Date", "Location", "Coordinates", "Sales", "Status"].map((h) => (
                   <th key={h} className="text-left px-4 py-3 text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wide whitespace-nowrap">
                     {h}
                   </th>
@@ -1797,7 +1785,7 @@ export function LocationMonitoring() {
             <tbody className="divide-y divide-gray-50">
               {displayLocationHistory.length === 0 ? (
                 <tr>
-                  <td colSpan={6} className="px-4 py-10 text-center text-sm text-gray-400 dark:text-gray-500">
+                  <td colSpan={5} className="px-4 py-10 text-center text-sm text-gray-400 dark:text-gray-500">
                     No location history yet. Use "Log Location" or "Enable GPS" to record your first deployment.
                   </td>
                 </tr>
@@ -1809,8 +1797,7 @@ export function LocationMonitoring() {
                   return (
                   <tr
                     key={loc.id}
-                    className={`hover:bg-gray-50 dark:hover:bg-slate-800 dark:bg-slate-950 transition-colors cursor-pointer ${online ? isDark ? "bg-slate-800/30" : "bg-orange-50/30" : ""}`}
-                    onClick={() => setSelectedLoc(selectedLoc?.id === loc.id ? null : loc)}
+                    className={`hover:bg-gray-50 dark:hover:bg-slate-800 dark:bg-slate-950 transition-colors ${online ? isDark ? "bg-slate-800/30" : "bg-orange-50/30" : ""}`}
                   >
                     <td className="px-4 py-3 text-sm text-gray-500 dark:text-gray-400">{new Date(loc.date).toLocaleDateString()}</td>
                     <td className="px-4 py-3">
@@ -1849,17 +1836,6 @@ export function LocationMonitoring() {
                         {online ? "Active" : "Inactive"}
                       </span>
                     </td>
-                    <td className="px-4 py-3">
-                      <button
-                        className="text-xs text-orange-400 hover:text-orange-600 font-medium"
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          setSelectedLoc(loc);
-                        }}
-                      >
-                        View Map →
-                      </button>
-                    </td>
                   </tr>
                   );
                 })
@@ -1868,34 +1844,6 @@ export function LocationMonitoring() {
           </table>
         </div>
       </div>
-
-      {/* Selected Location Map Preview */}
-      {selectedLoc && (
-        <div className="bg-white dark:bg-slate-900 rounded-2xl p-5 shadow-sm dark:shadow-slate-950 border border-gray-100 dark:border-slate-800">
-          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 mb-3">
-            <div>
-              <h3 className="font-semibold text-gray-800 dark:text-white">{selectedLoc.location}</h3>
-              <p className="text-xs text-gray-400 dark:text-gray-500">
-                {selectedLoc.date}
-                {isAdmin ? ` · ${selectedLoc.vendorName || "Unknown vendor"}` : ""}
-                {isAdmin && selectedLoc.cartName ? ` · ${selectedLoc.cartName}` : ""}
-                {` · Sales: ₱${selectedLoc.sales.toLocaleString()}`}
-              </p>
-            </div>
-            <button onClick={() => setSelectedLoc(null)} className="p-1.5 rounded-lg hover:bg-gray-100 dark:hover:bg-slate-800 dark:bg-slate-800">
-              <X className="w-4 h-4 text-gray-500 dark:text-gray-400" />
-            </button>
-          </div>
-          <OSMMap
-            lat={parseCoords(selectedLoc.coordinates)?.lat ?? 10.6676}
-            lng={parseCoords(selectedLoc.coordinates)?.lng ?? 122.9456}
-            label={isAdmin
-              ? `${selectedLoc.location} - ${selectedLoc.vendorName || "Unknown vendor"}${selectedLoc.cartName ? ` (${selectedLoc.cartName})` : ""}`
-              : selectedLoc.location}
-            height="h-48 sm:h-56"
-          />
-        </div>
-      )}
 
       {/* Log Location Modal */}
       {(isAdmin || isVendor) && showModal && (
