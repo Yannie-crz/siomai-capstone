@@ -87,7 +87,6 @@ const DISPATCH_TEMPLATES: DispatchTemplateCategory[] = [
   { category: 'sauce', items: [
     { key: 'soy-sauce', name: 'Soy Sauce', unit: 'bottles', defaultQty: 2, price: 25 },
     { key: 'chili-garlic', name: 'Chili Garlic', unit: 'jars', defaultQty: 2, price: 35 },
-    { key: 'vinegar', name: 'Vinegar', unit: 'bottles', defaultQty: 1, price: 20 },
   ]},
   { category: 'supplies', items: [
     { key: 'bamboo-sticks', name: 'Bamboo Sticks', unit: 'packs', defaultQty: 3, price: 25 },

@@ -2,6 +2,25 @@
 
 All modifications, document builds, and system updates are tracked chronologically below.
 
+### [2026-09-18 08:15:00] [DATA/INVENTORY] Reclassify Vinegar & Toasted Garlic from Goods Inventory to Operating Ingredients
+Removed complimentary condiments (Vinegar & Toasted Garlic) from the Goods Inventory table to maintain 100% pure focus on salable food merchandise:
+- **Live Database Cleanup**:
+  - Unlinked historical dispatch references.
+  - Safely deleted `Vinegar` (id 20) and `Toasted Garlic` (id 26) from the live Supabase `inventory` table.
+  - Preserved all historical revenue records in the `sales` table intact for audit trails and P&L statements.
+- **Template & Mock Alignment**:
+  - Removed `Vinegar` from `DISPATCH_TEMPLATES` in `src/app/pages/Dispatch.tsx`.
+  - Removed `Toasted Garlic` from fallback mock inventory in `src/app/data/mockData.ts`.
+- **System Impact**:
+  - **100% Salable Goods Focus**: Inventory table now reflects strictly customer-facing products with uniform pieces (`pcs`) and batch food safety holding rules.
+  - **Clean Cost Accounting**: Condiments and dipping sauces are tracked under **Expenses** ("Ingredients / Raw Materials") as operational commissary costs.
+
+**Files Touched:**
+- `Follow instructions from file/src/app/pages/Dispatch.tsx`
+- `Follow instructions from file/src/app/data/mockData.ts`
+
+---
+
 ### [2026-09-18 07:42:00] [DATA/INVENTORY] Remove non-goods consumables (Steamer Paper & Plastic Cups) from Goods Inventory
 Cleaned up inventory catalog to strictly differentiate salable merchandise goods from operating supplies and packaging consumables:
 - **Live Database Cleanup**:
