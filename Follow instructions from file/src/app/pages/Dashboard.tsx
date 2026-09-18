@@ -5,7 +5,7 @@ import {
 } from "recharts";
 import {
   ShoppingBag, Receipt, TrendingUp, AlertTriangle,
-  ArrowUp, ArrowDown, Clock, ShoppingCart, Zap, MapPin, Eye, EyeOff,
+  ArrowUp, ArrowDown, Clock, ShoppingCart, Zap, MapPin, Eye,
   WifiOff, Package,
 } from "lucide-react";
 import CartRouteModal from "../components/CartRouteModal";
@@ -65,58 +65,14 @@ export function Dashboard() {
   const [isDark, setIsDark] = useState(false);
   const [showAnalyticsFormulas, setShowAnalyticsFormulas] = useState(false);
 
-  // Performance toggles for heavy visual charts
-  const [showSkuPie, setShowSkuPie] = useState<boolean>(() => {
+  // Always display visual charts directly (no hidden placeholder bars)
+  useEffect(() => {
     try {
-      return localStorage.getItem("dashboard_show_sku_pie") !== "false";
-    } catch {
-      return true;
-    }
-  });
-  const [showSalesTrend, setShowSalesTrend] = useState<boolean>(() => {
-    try {
-      return localStorage.getItem("dashboard_show_sales_trend") !== "false";
-    } catch {
-      return true;
-    }
-  });
-  const [showBestSelling, setShowBestSelling] = useState<boolean>(() => {
-    try {
-      return localStorage.getItem("dashboard_show_best_selling") !== "false";
-    } catch {
-      return true;
-    }
-  });
-
-  const toggleSkuPie = () => {
-    setShowSkuPie((prev) => {
-      const next = !prev;
-      try {
-        localStorage.setItem("dashboard_show_sku_pie", String(next));
-      } catch {}
-      return next;
-    });
-  };
-
-  const toggleSalesTrend = () => {
-    setShowSalesTrend((prev) => {
-      const next = !prev;
-      try {
-        localStorage.setItem("dashboard_show_sales_trend", String(next));
-      } catch {}
-      return next;
-    });
-  };
-
-  const toggleBestSelling = () => {
-    setShowBestSelling((prev) => {
-      const next = !prev;
-      try {
-        localStorage.setItem("dashboard_show_best_selling", String(next));
-      } catch {}
-      return next;
-    });
-  };
+      localStorage.removeItem("dashboard_show_sku_pie");
+      localStorage.removeItem("dashboard_show_sales_trend");
+      localStorage.removeItem("dashboard_show_best_selling");
+    } catch {}
+  }, []);
 
   useEffect(() => {
     const darkMode = localStorage.getItem('darkMode') === 'true';
@@ -496,269 +452,138 @@ export function Dashboard() {
 
       {/* ===== ADMIN VIEW ===== */}
       {isAdmin && (
-        <>
-          <div className="flex flex-col lg:flex-row gap-5 items-stretch">
-            {/* Summary Cards */}
-            <div className="flex-1 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-2 gap-4">
-              {dataReady ? (
-                <>
-                  <StatCard
-                    title={dateRange === "custom" ? "Custom Range Sales" : dateRange === "today" ? "Today's Sales" : dateRange === "7days" ? "7-Day Sales" : "30-Day Sales"}
-                    value={`₱${periodSales.toLocaleString()}`}
-                    subtitle={`${filteredSalesTxns.length} transactions`}
-                    icon={ShoppingBag}
-                    color="bg-orange-500"
-                    trend={salesTrend > 0 ? { value: `${salesTrend}%`, up: todaySales >= yesterdaySales } : undefined}
-                    onClick={() => navigate("/sales")}
-                    isDark={isDark}
-                  />
-                  <StatCard
-                    title={dateRange === "custom" ? "Custom Range Expenses" : dateRange === "today" ? "Total Expenses" : dateRange === "7days" ? "7-Day Expenses" : "30-Day Expenses"}
-                    value={`₱${periodExpenses.toLocaleString()}`}
-                    subtitle={periodDamagedGoodsLoss > 0 ? `Includes ₱${periodDamagedGoodsLoss.toLocaleString()} damage loss` : `${filteredExpensesTxns.length} expense records`}
-                    icon={Receipt}
-                    color="bg-red-500"
-                    onClick={() => navigate("/expenses")}
-                    isDark={isDark}
-                  />
-                  <StatCard
-                    title={dateRange === "custom" ? "Custom Net Profit" : "Net Profit"}
-                    value={`${periodNetProfit >= 0 ? "+" : ""}₱${periodNetProfit.toLocaleString()}`}
-                    subtitle={periodDamagedGoodsLoss > 0 ? `Sales - Costs (₱${periodDamagedGoodsLoss.toLocaleString()} damaged)` : "Sales - Expenses"}
-                    icon={TrendingUp}
-                    color={periodNetProfit >= 0 ? "bg-green-500" : "bg-red-500"}
-                    trend={periodNetProfit >= 0 ? { value: dateRange === "custom" ? "Net Gain" : dateRange === "today" ? "Today" : dateRange === "7days" ? "7 Days" : "30 Days", up: true } : { value: "Loss", up: false }}
-                    isDark={isDark}
-                  />
-                  <StatCard
-                    title="Low Stock Items"
-                    value={`${lowStockItems.length}`}
-                    subtitle={lowStockItems.length > 0 ? "Need restocking" : "All good!"}
-                    icon={AlertTriangle}
-                    color={lowStockItems.length > 0 ? "bg-yellow-500" : "bg-green-500"}
-                    onClick={() => navigate("/inventory")}
-                    isDark={isDark}
-                  />
-                </>
-              ) : (
-                <><SkeletonCard /><SkeletonCard /><SkeletonCard /><SkeletonCard /></>
-              )}
-            </div>
-
-            {/* Cart tracker summary instead of local admin GPS */}
-            <div className="w-full lg:w-[340px] bg-white dark:bg-slate-900 rounded-xl p-5 border border-gray-200 dark:border-slate-800 flex flex-col justify-between">
-              <div className="flex items-center justify-between mb-3 pb-2 border-b border-gray-200 dark:border-slate-800 flex-shrink-0">
-                <div className="flex items-center gap-2">
-                  <h3 className="text-sm font-bold text-gray-800 dark:text-white">Cart Tracker</h3>
-                  <span className="px-2 py-0.5 text-[11px] font-semibold bg-gray-100 dark:bg-slate-800 text-gray-600 dark:text-gray-400 rounded-full">
-                    {(carts || []).length} carts
-                  </span>
-                </div>
-                <button
-                  onClick={() => navigate("/location")}
-                  className="text-xs text-orange-600 dark:text-orange-400 hover:underline font-medium"
-                >
-                  Live Map →
-                </button>
-              </div>
-              <div className="space-y-2.5 h-[230px] overflow-y-auto pr-1">
-                { (carts && carts.length > 0) ? (
-                  carts.map((c: any) => {
-                    const isOnline = isCartOnline(c);
-                    const locationLabel = c.lastLocation?.location && c.lastLocation.location !== "Offline" 
-                      ? c.lastLocation.location 
-                      : (isOnline ? "Active on Route" : "Depot / Offline");
-
-                    return (
-                      <div key={c.vendorId} className="rounded-xl border border-gray-100 dark:border-slate-800 bg-gray-50/80 dark:bg-slate-950/60 p-3 flex flex-col justify-between gap-1.5 hover:border-orange-200 dark:hover:border-orange-900/50 transition-colors">
-                        <div className="flex items-center justify-between gap-2">
-                          <p className="text-sm font-semibold text-gray-800 dark:text-white truncate" title={c.vendorName}>
-                            {c.vendorName}
-                          </p>
-                          <span
-                            className={`inline-flex items-center justify-center gap-1.5 w-[72px] px-2 py-0.5 rounded-full text-[10px] font-semibold whitespace-nowrap text-center ${
-                              isOnline 
-                                ? isDark ? "bg-emerald-950/60 text-emerald-400 border border-emerald-800/60" : "bg-emerald-50 text-emerald-700 border border-emerald-200" 
-                                : isDark ? "bg-slate-800 text-gray-400 border border-slate-700" : "bg-gray-100 text-gray-500 border border-gray-200"
-                            }`}
-                          >
-                            <span className={`w-1.5 h-1.5 rounded-full ${isOnline ? "bg-emerald-500 animate-pulse" : "bg-gray-400"}`} />
-                            {isOnline ? "Online" : "Offline"}
-                          </span>
-                        </div>
-
-                        <div className="flex items-center justify-between text-xs text-gray-400 dark:text-gray-500 gap-2">
-                          <span className="truncate max-w-[170px]" title={locationLabel}>
-                            {locationLabel}
-                          </span>
-                          <span className="font-mono text-[11px] whitespace-nowrap">
-                            { (c.path || []).length } pts
-                          </span>
-                        </div>
-
-                        <div className="flex items-center justify-between pt-1 border-t border-gray-100 dark:border-slate-800/80 mt-0.5">
-                          <p className="text-[10px] text-gray-400 truncate max-w-[155px]" title={c.lastLocation?.updatedAt ? `Last seen: ${formatCartLastSeen(c.lastLocation.updatedAt)}` : '—'}>
-                            {c.lastLocation?.updatedAt ? `Last seen: ${formatCartLastSeen(c.lastLocation.updatedAt)}` : 'No GPS update'}
-                          </p>
-                          <div className="flex gap-1.5 items-center whitespace-nowrap">
-                            <button 
-                              onClick={() => { setSelectedCart(c); setModalOpen(true); }} 
-                              className="px-2 py-0.5 text-[11px] font-semibold text-orange-600 dark:text-orange-400 bg-orange-50 dark:bg-orange-950/40 hover:bg-orange-100 dark:hover:bg-orange-900/40 border border-orange-200 dark:border-orange-800/60 rounded-md transition-colors"
-                            >
-                              Route
-                            </button>
-                            <button 
-                              onClick={() => { setSelectedCart(c); setModalOpen(true); }} 
-                              className="px-2 py-0.5 text-[11px] font-semibold text-blue-600 dark:text-blue-400 bg-blue-50 dark:bg-blue-950/40 hover:bg-blue-100 dark:hover:bg-blue-900/40 border border-blue-200 dark:border-blue-800/60 rounded-md transition-colors"
-                            >
-                              Txns
-                            </button>
-                          </div>
-                        </div>
-                      </div>
-                    );
-                  })
-                ) : (
-                  <p className="text-xs text-gray-400">No carts registered</p>
-                )}
-              </div>
-            </div>
+        <div className="space-y-6">
+          {/* Row 1: Full-Width 4-Column KPI Summary Cards */}
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-5">
+            {dataReady ? (
+              <>
+                <StatCard
+                  title={dateRange === "custom" ? "Custom Range Sales" : dateRange === "today" ? "Today's Sales" : dateRange === "7days" ? "7-Day Sales" : "30-Day Sales"}
+                  value={`₱${periodSales.toLocaleString()}`}
+                  subtitle={`${filteredSalesTxns.length} transactions`}
+                  icon={ShoppingBag}
+                  color="bg-orange-500"
+                  trend={salesTrend > 0 ? { value: `${salesTrend}%`, up: todaySales >= yesterdaySales } : undefined}
+                  onClick={() => navigate("/sales")}
+                  isDark={isDark}
+                />
+                <StatCard
+                  title={dateRange === "custom" ? "Custom Range Expenses" : dateRange === "today" ? "Total Expenses" : dateRange === "7days" ? "7-Day Expenses" : "30-Day Expenses"}
+                  value={`₱${periodExpenses.toLocaleString()}`}
+                  subtitle={periodDamagedGoodsLoss > 0 ? `Includes ₱${periodDamagedGoodsLoss.toLocaleString()} damage loss` : `${filteredExpensesTxns.length} expense records`}
+                  icon={Receipt}
+                  color="bg-red-500"
+                  onClick={() => navigate("/expenses")}
+                  isDark={isDark}
+                />
+                <StatCard
+                  title={dateRange === "custom" ? "Custom Net Profit" : "Net Profit"}
+                  value={`${periodNetProfit >= 0 ? "+" : ""}₱${periodNetProfit.toLocaleString()}`}
+                  subtitle={periodDamagedGoodsLoss > 0 ? `Sales - Costs (₱${periodDamagedGoodsLoss.toLocaleString()} damaged)` : "Sales - Expenses"}
+                  icon={TrendingUp}
+                  color={periodNetProfit >= 0 ? "bg-green-500" : "bg-red-500"}
+                  trend={periodNetProfit >= 0 ? { value: dateRange === "custom" ? "Net Gain" : dateRange === "today" ? "Today" : dateRange === "7days" ? "7 Days" : "30 Days", up: true } : { value: "Loss", up: false }}
+                  isDark={isDark}
+                />
+                <StatCard
+                  title="Low Stock Items"
+                  value={`${lowStockItems.length}`}
+                  subtitle={lowStockItems.length > 0 ? "Need restocking" : "All good!"}
+                  icon={AlertTriangle}
+                  color={lowStockItems.length > 0 ? "bg-yellow-500" : "bg-green-500"}
+                  onClick={() => navigate("/inventory")}
+                  isDark={isDark}
+                />
+              </>
+            ) : (
+              <><SkeletonCard /><SkeletonCard /><SkeletonCard /><SkeletonCard /></>
+            )}
           </div>
 
-          {/* Charts Row */}
+          {/* Row 2: Performance Analytics (2 cols: Sales Trend & Product SKU Breakdown) */}
           <div className="grid grid-cols-1 lg:grid-cols-3 gap-5">
             {/* Daily Sales Trend */}
-            <div className="lg:col-span-2 bg-white dark:bg-slate-900 rounded-xl p-5 border border-gray-200 dark:border-slate-800">
+            <div className="lg:col-span-2 bg-white dark:bg-slate-900 rounded-2xl p-5 border border-gray-200 dark:border-slate-800 shadow-xs flex flex-col justify-between">
               <div className="flex items-center justify-between mb-4">
                 <div>
                   <h3 className="font-semibold text-gray-800 dark:text-white">Daily Sales Trend</h3>
-                  <p className="text-xs text-gray-400">Last 10 calendar days</p>
+                  <p className="text-xs text-gray-400 dark:text-gray-500">Last 10 calendar days</p>
                 </div>
-                <div className="flex items-center gap-2">
-                  <div className="flex items-center gap-1.5 text-xs text-orange-500 font-medium bg-orange-50 dark:bg-orange-950/40 px-2.5 py-1 rounded-full border border-orange-200/60 dark:border-orange-900/50">
-                    <Zap className="w-3 h-3" />
-                    Live
-                  </div>
-                  <button
-                    type="button"
-                    onClick={toggleSalesTrend}
-                    className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-gray-100 dark:bg-slate-800 text-xs font-medium text-gray-600 dark:text-gray-300 hover:bg-gray-200 dark:hover:bg-slate-700 transition-colors"
-                    title={showSalesTrend ? "Hide chart to reduce system lag" : "View chart"}
-                  >
-                    {showSalesTrend ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
-                    <span>{showSalesTrend ? "Hide" : "View"}</span>
-                  </button>
+                <div className="flex items-center gap-1.5 text-xs text-orange-600 dark:text-orange-400 font-semibold bg-orange-50 dark:bg-orange-950/40 px-2.5 py-1 rounded-full border border-orange-200/70 dark:border-orange-900/50">
+                  <Zap className="w-3.5 h-3.5" />
+                  <span>Live</span>
                 </div>
               </div>
-              {!showSalesTrend ? (
-                <div className="flex items-center justify-between px-3 py-2 rounded-xl bg-gray-50/80 dark:bg-slate-950/60 border border-gray-100 dark:border-slate-800 text-xs">
-                  <span className="text-[11px] text-gray-500 dark:text-gray-400 font-medium truncate">
-                    Sales trend line chart hidden ({sales.length} records in memory)
-                  </span>
-                  <button
-                    type="button"
-                    onClick={toggleSalesTrend}
-                    className="inline-flex items-center gap-1 text-[11px] font-semibold text-orange-600 dark:text-orange-400 hover:underline shrink-0 ml-2"
-                  >
-                    <Eye className="w-3 h-3" />
-                    <span>Show</span>
-                  </button>
-                </div>
-              ) : liveChartData.length === 0 ? (
-                <div className="flex items-center justify-center h-[200px] text-gray-400 text-sm">
+              {liveChartData.length === 0 ? (
+                <div className="flex items-center justify-center h-[230px] text-gray-400 text-sm">
                   No sales data yet. Record sales to see trends.
                 </div>
               ) : (
-              <ResponsiveContainer width="100%" height={200}>
-                <LineChart data={liveChartData}>
-                  <CartesianGrid strokeDasharray="3 3" stroke={isDark ? "#475569" : "#f3f4f6"} />
-                  <XAxis dataKey="date" tick={{ fontSize: 11, fill: isDark ? "#9ca3af" : "#9ca3af" }} />
-                  <YAxis tick={{ fontSize: 11, fill: isDark ? "#9ca3af" : "#9ca3af" }} tickFormatter={(v) => `₱${v}`} />
-                  <Tooltip
-                    contentStyle={{ borderRadius: "12px", border: "none", boxShadow: "0 4px 20px rgba(0,0,0,0.1)", fontSize: 12, backgroundColor: isDark ? "#1e293b" : "#ffffff", color: isDark ? "#f1f5f9" : "#1f2937" }}
-                    formatter={(val) => [`₱${Number(val).toLocaleString()}`, "Sales"]}
-                  />
-                  <Line
-                    type="monotone"
-                    dataKey="sales"
-                    stroke="#f97316"
-                    strokeWidth={2.5}
-                    dot={{ fill: "#f97316", r: 4 }}
-                    activeDot={{ r: 6, fill: "#ea580c" }}
-                  />
-                </LineChart>
-              </ResponsiveContainer>
+                <ResponsiveContainer width="100%" height={230}>
+                  <LineChart data={liveChartData}>
+                    <CartesianGrid strokeDasharray="3 3" stroke={isDark ? "#334155" : "#f1f5f9"} />
+                    <XAxis dataKey="date" tick={{ fontSize: 11, fill: isDark ? "#94a3b8" : "#64748b" }} />
+                    <YAxis tick={{ fontSize: 11, fill: isDark ? "#94a3b8" : "#64748b" }} tickFormatter={(v) => `₱${v}`} />
+                    <Tooltip
+                      contentStyle={{ borderRadius: "12px", border: "none", boxShadow: "0 4px 20px rgba(0,0,0,0.1)", fontSize: 12, backgroundColor: isDark ? "#1e293b" : "#ffffff", color: isDark ? "#f1f5f9" : "#1f2937" }}
+                      formatter={(val) => [`₱${Number(val).toLocaleString()}`, "Sales"]}
+                    />
+                    <Line
+                      type="monotone"
+                      dataKey="sales"
+                      stroke="#f97316"
+                      strokeWidth={2.5}
+                      dot={{ fill: "#f97316", r: 4 }}
+                      activeDot={{ r: 6, fill: "#ea580c" }}
+                    />
+                  </LineChart>
+                </ResponsiveContainer>
               )}
             </div>
 
-            {/* Product Popularity & Expense Breakdown Pie Chart (TC-0070) */}
-            <div className="bg-white dark:bg-slate-900 rounded-xl p-5 border border-gray-200 dark:border-slate-800">
+            {/* Product SKU Share & Expense Breakdown */}
+            <div className="bg-white dark:bg-slate-900 rounded-2xl p-5 border border-gray-200 dark:border-slate-800 shadow-xs flex flex-col justify-between">
               <div className="flex flex-wrap items-center justify-between gap-2.5 mb-3">
                 <div className="min-w-0">
                   <h3 className="font-semibold text-gray-800 dark:text-white text-sm sm:text-base">
                     {pieView === "sku" ? "Product SKU Share" : "Expense Breakdown"}
                   </h3>
-                  <p className="text-xs text-gray-400">
+                  <p className="text-xs text-gray-400 dark:text-gray-500">
                     {pieView === "sku" ? "Volume share (% per SKU)" : "Current month costs"}
                   </p>
                 </div>
-                <div className="flex items-center gap-1.5 shrink-0">
-                  <div className="flex items-center bg-gray-100 dark:bg-slate-800 p-0.5 rounded-lg text-xs">
-                    <button
-                      type="button"
-                      onClick={() => setPieView("sku")}
-                      className={`px-2 py-1 rounded-md font-medium whitespace-nowrap text-xs transition-all ${
-                        pieView === "sku"
-                          ? "bg-white dark:bg-slate-900 text-orange-600 dark:text-orange-400 shadow-xs"
-                          : "text-gray-500 hover:text-gray-700 dark:text-gray-400"
-                      }`}
-                    >
-                      SKU
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setPieView("expenses")}
-                      className={`px-2 py-1 rounded-md font-medium whitespace-nowrap text-xs transition-all ${
-                        pieView === "expenses"
-                          ? "bg-white dark:bg-slate-900 text-orange-600 dark:text-orange-400 shadow-xs"
-                          : "text-gray-500 hover:text-gray-700 dark:text-gray-400"
-                      }`}
-                    >
-                      Expenses
-                    </button>
-                  </div>
+                <div className="flex items-center bg-gray-100 dark:bg-slate-800 p-0.5 rounded-lg text-xs">
                   <button
                     type="button"
-                    onClick={toggleSkuPie}
-                    className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-gray-100 dark:bg-slate-800 text-xs font-medium text-gray-600 dark:text-gray-300 hover:bg-gray-200 dark:hover:bg-slate-700 transition-colors whitespace-nowrap"
-                    title={showSkuPie ? "Hide chart" : "View chart"}
+                    onClick={() => setPieView("sku")}
+                    className={`px-2 py-1 rounded-md font-medium whitespace-nowrap text-xs transition-all ${
+                      pieView === "sku"
+                        ? "bg-white dark:bg-slate-900 text-orange-600 dark:text-orange-400 shadow-xs"
+                        : "text-gray-500 hover:text-gray-700 dark:text-gray-400"
+                    }`}
                   >
-                    {showSkuPie ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
-                    <span>{showSkuPie ? "Hide" : "View"}</span>
+                    SKU
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setPieView("expenses")}
+                    className={`px-2 py-1 rounded-md font-medium whitespace-nowrap text-xs transition-all ${
+                      pieView === "expenses"
+                        ? "bg-white dark:bg-slate-900 text-orange-600 dark:text-orange-400 shadow-xs"
+                        : "text-gray-500 hover:text-gray-700 dark:text-gray-400"
+                    }`}
+                  >
+                    Expenses
                   </button>
                 </div>
               </div>
 
-              {!showSkuPie ? (
-                <div className="flex items-center justify-between px-3 py-2 rounded-xl bg-gray-50/80 dark:bg-slate-950/60 border border-gray-100 dark:border-slate-800 text-xs mt-1">
-                  <span className="text-[11px] text-gray-500 dark:text-gray-400 font-medium truncate">
-                    Chart hidden ({pieView === "sku" ? `${productPieData.length} SKUs` : `${expensePieData.length} categories`} tracked)
-                  </span>
-                  <button
-                    type="button"
-                    onClick={toggleSkuPie}
-                    className="inline-flex items-center gap-1 text-[11px] font-semibold text-orange-600 dark:text-orange-400 hover:underline shrink-0 ml-2"
-                  >
-                    <Eye className="w-3 h-3" />
-                    <span>Show</span>
-                  </button>
-                </div>
-              ) : ((pieView === "sku" ? productPieData : expensePieData).length === 0) ? (
-                <div className="flex items-center justify-center h-[200px] text-gray-400 text-sm">
+              {((pieView === "sku" ? productPieData : expensePieData).length === 0) ? (
+                <div className="flex items-center justify-center h-[230px] text-gray-400 text-sm">
                   No data recorded yet
                 </div>
               ) : (
-                <ResponsiveContainer width="100%" height={200}>
+                <ResponsiveContainer width="100%" height={230}>
                   <PieChart>
                     <Pie
                       data={pieView === "sku" ? productPieData : expensePieData}
@@ -796,81 +621,135 @@ export function Dashboard() {
             </div>
           </div>
 
-          {/* Bottom Row */}
-          <div className="grid grid-cols-1 lg:grid-cols-3 gap-5">
-            {/* Best-selling Products */}
-            <div className="lg:col-span-2 bg-white dark:bg-slate-900 rounded-xl p-5 border border-gray-200 dark:border-slate-800">
-              <div className="flex items-center justify-between mb-4">
-                <div>
-                  <h3 className="font-semibold text-gray-800 dark:text-white">Best-Selling Products</h3>
-                  <p className="text-xs text-gray-400">All-time units sold</p>
-                </div>
-                <button
-                  type="button"
-                  onClick={toggleBestSelling}
-                  className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-gray-100 dark:bg-slate-800 text-xs font-medium text-gray-600 dark:text-gray-300 hover:bg-gray-200 dark:hover:bg-slate-700 transition-colors"
-                  title={showBestSelling ? "Hide chart to reduce system lag" : "View chart"}
-                >
-                  {showBestSelling ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
-                  <span>{showBestSelling ? "Hide" : "View"}</span>
-                </button>
+          {/* Row 3: Operations & Fleet (3 Balanced Columns: Best Selling, Cart Tracker, Recent Activity) */}
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+            {/* Best-Selling Products */}
+            <div className="bg-white dark:bg-slate-900 rounded-2xl p-5 border border-gray-200 dark:border-slate-800 shadow-xs flex flex-col justify-between">
+              <div className="mb-3">
+                <h3 className="font-semibold text-gray-800 dark:text-white">Best-Selling Products</h3>
+                <p className="text-xs text-gray-400 dark:text-gray-500">All-time units sold</p>
               </div>
-              {!showBestSelling ? (
-                <div className="flex items-center justify-between px-3 py-2 rounded-xl bg-gray-50/80 dark:bg-slate-950/60 border border-gray-100 dark:border-slate-800 text-xs">
-                  <span className="text-[11px] text-gray-500 dark:text-gray-400 font-medium truncate">
-                    Best-selling product bar chart hidden ({liveBestSelling.length} items ranked)
-                  </span>
-                  <button
-                    type="button"
-                    onClick={toggleBestSelling}
-                    className="inline-flex items-center gap-1 text-[11px] font-semibold text-orange-600 dark:text-orange-400 hover:underline shrink-0 ml-2"
-                  >
-                    <Eye className="w-3 h-3" />
-                    <span>Show</span>
-                  </button>
-                </div>
-              ) : liveBestSelling.length === 0 ? (
-                <div className="flex items-center justify-center h-[180px] text-gray-400 text-sm">
+              {liveBestSelling.length === 0 ? (
+                <div className="flex items-center justify-center h-[230px] text-gray-400 text-sm">
                   No product sales yet.
                 </div>
               ) : (
-              <ResponsiveContainer width="100%" height={180}>
-                <BarChart data={liveBestSelling} layout="vertical">
-                  <CartesianGrid strokeDasharray="3 3" stroke="#f3f4f6" horizontal={false} />
-                  <XAxis type="number" tick={{ fontSize: 11, fill: "#9ca3af" }} />
-                  <YAxis dataKey="product" type="category" tick={{ fontSize: 10, fill: "#9ca3af" }} width={80} />
-                  <Tooltip
-                    contentStyle={{ borderRadius: "12px", border: "none", boxShadow: "0 4px 20px rgba(0,0,0,0.1)", fontSize: 12 }}
-                    formatter={(val) => [`${val} pcs`, "Sold"]}
-                  />
-                  <Bar dataKey="sold" fill="#f97316" radius={[0, 8, 8, 0]} />
-                </BarChart>
-              </ResponsiveContainer>
+                <ResponsiveContainer width="100%" height={230}>
+                  <BarChart data={liveBestSelling} layout="vertical" margin={{ left: 10, right: 10, top: 10, bottom: 5 }}>
+                    <CartesianGrid strokeDasharray="3 3" stroke={isDark ? "#334155" : "#f1f5f9"} horizontal={false} />
+                    <XAxis type="number" tick={{ fontSize: 11, fill: isDark ? "#94a3b8" : "#64748b" }} />
+                    <YAxis dataKey="product" type="category" tick={{ fontSize: 10, fill: isDark ? "#94a3b8" : "#64748b" }} width={80} />
+                    <Tooltip
+                      contentStyle={{ borderRadius: "12px", border: "none", boxShadow: "0 4px 20px rgba(0,0,0,0.1)", fontSize: 12, backgroundColor: isDark ? "#1e293b" : "#ffffff", color: isDark ? "#f1f5f9" : "#1f2937" }}
+                      formatter={(val) => [`${val} pcs`, "Sold"]}
+                    />
+                    <Bar dataKey="sold" fill="#f97316" radius={[0, 8, 8, 0]} />
+                  </BarChart>
+                </ResponsiveContainer>
               )}
             </div>
 
+            {/* Cart Tracker Fleet Summary */}
+            <div className="bg-white dark:bg-slate-900 rounded-2xl p-5 border border-gray-200 dark:border-slate-800 shadow-xs flex flex-col justify-between">
+              <div className="flex items-center justify-between mb-3 pb-2 border-b border-gray-100 dark:border-slate-800">
+                <div className="flex items-center gap-2">
+                  <h3 className="font-semibold text-gray-800 dark:text-white">Cart Tracker</h3>
+                  <span className="px-2 py-0.5 text-[11px] font-semibold bg-gray-100 dark:bg-slate-800 text-gray-600 dark:text-gray-400 rounded-full">
+                    {(carts || []).length} carts
+                  </span>
+                </div>
+                <button
+                  onClick={() => navigate("/location")}
+                  className="text-xs text-orange-600 dark:text-orange-400 hover:underline font-semibold"
+                >
+                  Live Map →
+                </button>
+              </div>
+              <div className="space-y-2.5 h-[230px] overflow-y-auto pr-1">
+                {(carts && carts.length > 0) ? (
+                  carts.map((c: any) => {
+                    const isOnline = isCartOnline(c);
+                    const locationLabel = c.lastLocation?.location && c.lastLocation.location !== "Offline" 
+                      ? c.lastLocation.location 
+                      : (isOnline ? "Active on Route" : "Depot / Offline");
+
+                    return (
+                      <div key={c.vendorId} className="rounded-xl border border-gray-100 dark:border-slate-800 bg-gray-50/80 dark:bg-slate-950/60 p-3 flex flex-col justify-between gap-1.5 hover:border-orange-200 dark:hover:border-orange-900/50 transition-colors">
+                        <div className="flex items-center justify-between gap-2">
+                          <p className="text-sm font-semibold text-gray-800 dark:text-white truncate" title={c.vendorName}>
+                            {c.vendorName}
+                          </p>
+                          <span
+                            className={`inline-flex items-center justify-center gap-1.5 w-[72px] px-2 py-0.5 rounded-full text-[10px] font-semibold whitespace-nowrap text-center ${
+                              isOnline 
+                                ? isDark ? "bg-emerald-950/60 text-emerald-400 border border-emerald-800/60" : "bg-emerald-50 text-emerald-700 border border-emerald-200" 
+                                : isDark ? "bg-slate-800 text-gray-400 border border-slate-700" : "bg-gray-100 text-gray-500 border border-gray-200"
+                            }`}
+                          >
+                            <span className={`w-1.5 h-1.5 rounded-full ${isOnline ? "bg-emerald-500 animate-pulse" : "bg-gray-400"}`} />
+                            {isOnline ? "Online" : "Offline"}
+                          </span>
+                        </div>
+
+                        <div className="flex items-center justify-between text-xs text-gray-400 dark:text-gray-500 gap-2">
+                          <span className="truncate max-w-[170px]" title={locationLabel}>
+                            {locationLabel}
+                          </span>
+                          <span className="font-mono text-[11px] whitespace-nowrap">
+                            {(c.path || []).length} pts
+                          </span>
+                        </div>
+
+                        <div className="flex items-center justify-between pt-1 border-t border-gray-100 dark:border-slate-800/80 mt-0.5">
+                          <p className="text-[10px] text-gray-400 truncate max-w-[155px]" title={c.lastLocation?.updatedAt ? `Last seen: ${formatCartLastSeen(c.lastLocation.updatedAt)}` : '—'}>
+                            {c.lastLocation?.updatedAt ? `Last seen: ${formatCartLastSeen(c.lastLocation.updatedAt)}` : 'No GPS update'}
+                          </p>
+                          <div className="flex gap-1.5 items-center whitespace-nowrap">
+                            <button 
+                              onClick={() => { setSelectedCart(c); setModalOpen(true); }} 
+                              className="px-2 py-0.5 text-[11px] font-semibold text-orange-600 dark:text-orange-400 bg-orange-50 dark:bg-orange-950/40 hover:bg-orange-100 dark:hover:bg-orange-900/40 border border-orange-200 dark:border-orange-800/60 rounded-md transition-colors"
+                            >
+                              Route
+                            </button>
+                            <button 
+                              onClick={() => { setSelectedCart(c); setModalOpen(true); }} 
+                              className="px-2 py-0.5 text-[11px] font-semibold text-blue-600 dark:text-blue-400 bg-blue-50 dark:bg-blue-950/40 hover:bg-blue-100 dark:hover:bg-blue-900/40 border border-blue-200 dark:border-blue-800/60 rounded-md transition-colors"
+                            >
+                              Txns
+                            </button>
+                          </div>
+                        </div>
+                      </div>
+                    );
+                  })
+                ) : (
+                  <p className="text-xs text-gray-400 text-center py-8">No carts registered</p>
+                )}
+              </div>
+            </div>
+
             {/* Activity Feed */}
-            <div className="bg-white dark:bg-slate-900 rounded-xl p-5 border border-gray-200 dark:border-slate-800">
-              <div className="flex items-center justify-between mb-4">
+            <div className="bg-white dark:bg-slate-900 rounded-2xl p-5 border border-gray-200 dark:border-slate-800 shadow-xs flex flex-col justify-between">
+              <div className="flex items-center justify-between mb-3 pb-2 border-b border-gray-100 dark:border-slate-800">
                 <div>
                   <h3 className="font-semibold text-gray-800 dark:text-white">Recent Activity</h3>
-                  <p className="text-xs text-gray-400">Latest transactions & alerts</p>
+                  <p className="text-xs text-gray-400 dark:text-gray-500">Latest transactions & alerts</p>
                 </div>
               </div>
-              {recentActivity.length === 0 ? (
-                <div className="text-center py-8">
-                  <Clock className="w-8 h-8 text-gray-200 mx-auto mb-2" />
-                  <p className="text-sm text-gray-400">No activity today yet</p>
-                  <button
-                    onClick={() => navigate("/sales")}
-                    className="mt-2 text-xs text-orange-500 hover:text-orange-600 font-medium"
-                  >
-                    Record a sale →
-                  </button>
-                </div>
-              ) : (
-                <div className="space-y-2">
-                  {recentActivity.map((a) => {
+              <div className="space-y-2 h-[230px] overflow-y-auto pr-1">
+                {recentActivity.length === 0 ? (
+                  <div className="text-center py-8">
+                    <Clock className="w-8 h-8 text-gray-200 mx-auto mb-2" />
+                    <p className="text-sm text-gray-400">No activity today yet</p>
+                    <button
+                      onClick={() => navigate("/sales")}
+                      className="mt-2 text-xs text-orange-500 hover:text-orange-600 font-medium"
+                    >
+                      Record a sale →
+                    </button>
+                  </div>
+                ) : (
+                  recentActivity.map((a) => {
                     let containerClass = "bg-gray-50 dark:bg-slate-950";
                     let iconBgClass = "bg-gray-100 dark:bg-slate-800 text-gray-600 dark:text-gray-300";
                     let IconComponent = Clock;
@@ -913,15 +792,15 @@ export function Dashboard() {
                         ) : null}
                       </div>
                     );
-                  })}
-                </div>
-              )}
+                  })
+                )}
+              </div>
             </div>
           </div>
 
-          {/* Low Stock Alert */}
+          {/* Row 4: Low Stock Alert */}
           {lowStockItems.length > 0 && (
-            <div className={`${isDark ? 'bg-rose-950/40 border-rose-900/60' : 'bg-rose-50/70 border-rose-200'} border rounded-xl p-4`}>
+            <div className={`${isDark ? 'bg-rose-950/40 border-rose-900/60' : 'bg-rose-50/70 border-rose-200'} border rounded-2xl p-4 shadow-xs`}>
               <div className="flex items-center justify-between mb-3">
                 <div className="flex items-center gap-2">
                   <AlertTriangle className={`w-4 h-4 ${isDark ? 'text-red-400' : 'text-red-500'}`} />
@@ -957,7 +836,8 @@ export function Dashboard() {
             </div>
           )}
 
-          <div className="bg-white dark:bg-slate-900 rounded-xl p-5 border border-gray-200 dark:border-slate-800">
+          {/* Row 5: Reference Formulas */}
+          <div className="bg-white dark:bg-slate-900 rounded-2xl p-5 border border-gray-200 dark:border-slate-800 shadow-xs">
             <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
               <div>
                 <h3 className="font-semibold text-gray-800 dark:text-white">Analytics Calculation Reference</h3>
@@ -996,7 +876,7 @@ export function Dashboard() {
           {selectedCart && (
             <CartRouteModal open={modalOpen} onClose={() => { setModalOpen(false); setSelectedCart(null); }} cart={selectedCart} sales={sales} />
           )}
-        </>
+        </div>
       )}
     </div>
   );
