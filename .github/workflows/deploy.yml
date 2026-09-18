@@ -33,13 +33,15 @@ jobs:
             UserKnownHostsFile /dev/null
             ServerAliveInterval 30
             ServerAliveCountMax 5
+            ConnectTimeout 30
+            ConnectionAttempts 3
           EOF
           chmod 600 ~/.ssh/config
 
       - name: Sync files from GitHub to VPS
         run: |
           echo "Syncing code directly to VPS..."
-          rsync -avz -e "ssh -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null" \
+          rsync -avz --timeout=60 -e "ssh -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -o ConnectTimeout=30 -o ConnectionAttempts=3" \
             --exclude 'node_modules' \
             --exclude '.env' \
             --exclude 'dist' \
