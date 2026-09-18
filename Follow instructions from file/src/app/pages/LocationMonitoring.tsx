@@ -558,6 +558,7 @@ export function LocationMonitoring() {
   const [showQuadrantGrid, setShowQuadrantGrid] = useState(true);
   const [selectedQuadrantFilter, setSelectedQuadrantFilter] = useState<string>("all");
   const [cartStatusFilter, setCartStatusFilter] = useState<"all" | "online" | "offline">("all");
+  const [selectedCartIndicator, setSelectedCartIndicator] = useState<string>("all");
   const [isDark, setIsDark] = useState(false);
   const [isReplayingTransactions, setIsReplayingTransactions] = useState(false);
   const [transactionReplayStep, setTransactionReplayStep] = useState(0);
@@ -1023,6 +1024,13 @@ export function LocationMonitoring() {
     [sortedCarts, cartStatusFilter, selectedQuadrantFilter]
   );
 
+  const displayedIndicatorCarts = useMemo(() => {
+    if (selectedCartIndicator === "all") return filteredCarts;
+    return filteredCarts.filter(
+      (cart: any) => String(cart.assignedCartId || cart.vendorId) === String(selectedCartIndicator)
+    );
+  }, [filteredCarts, selectedCartIndicator]);
+
   const deploymentLocations = useMemo(
     () =>
       (locationHistory || [])
@@ -1201,130 +1209,136 @@ export function LocationMonitoring() {
 
       {/* Admin Dedicated Filter & View Toolbar */}
       {isAdmin && (
-        <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-3 bg-white dark:bg-slate-900 p-3 rounded-2xl border border-gray-100 dark:border-slate-800 shadow-xs">
-          {/* Left Controls: View Mode & Status Filter */}
-          <div className="flex flex-wrap items-center gap-2">
-            {/* View Mode Toggle */}
-            <div className="flex items-center gap-1 bg-gray-100 dark:bg-slate-800 p-1 rounded-xl">
-              <button
-                type="button"
-                onClick={() => setMobileView("cards")}
-                className={`px-3 py-1.5 text-xs font-semibold rounded-lg transition-colors ${
-                  mobileView === "cards" ? "bg-white dark:bg-slate-900 text-gray-800 dark:text-white shadow-xs" : "text-gray-500 dark:text-gray-400"
-                }`}
-              >
-                Cards
-              </button>
-              <button
-                type="button"
-                onClick={() => setMobileView("table")}
-                className={`px-3 py-1.5 text-xs font-semibold rounded-lg transition-colors ${
-                  mobileView === "table" ? "bg-white dark:bg-slate-900 text-gray-800 dark:text-white shadow-xs" : "text-gray-500 dark:text-gray-400"
-                }`}
-              >
-                Table
-              </button>
+        <div className="bg-white dark:bg-slate-900 p-3.5 sm:p-4 rounded-2xl border border-gray-200/80 dark:border-slate-800 shadow-xs space-y-3">
+          {/* Main Controls Row: View Mode, Status Filter, Zone Selector & Grid Toggle */}
+          <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
+            {/* Left Controls: View Mode & Status Filter */}
+            <div className="flex flex-wrap items-center gap-2.5">
+              {/* View Mode Toggle */}
+              <div className="flex items-center gap-1 bg-gray-100 dark:bg-slate-800 p-1 rounded-xl">
+                <button
+                  type="button"
+                  onClick={() => setMobileView("cards")}
+                  className={`px-3 py-1.5 text-xs font-semibold rounded-lg transition-colors ${
+                    mobileView === "cards" ? "bg-white dark:bg-slate-900 text-gray-800 dark:text-white shadow-xs" : "text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-200"
+                  }`}
+                >
+                  Cards
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setMobileView("table")}
+                  className={`px-3 py-1.5 text-xs font-semibold rounded-lg transition-colors ${
+                    mobileView === "table" ? "bg-white dark:bg-slate-900 text-gray-800 dark:text-white shadow-xs" : "text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-200"
+                  }`}
+                >
+                  Table
+                </button>
+              </div>
+
+              {/* Cart Status Filters */}
+              <div className="flex items-center gap-1 bg-gray-100 dark:bg-slate-800 p-1 rounded-xl" data-testid="status-filters-header" title="Filters: [All] [Online] [Offline]">
+                <button
+                  type="button"
+                  data-testid="filter-status-all-header"
+                  onClick={() => setCartStatusFilter("all")}
+                  className={`px-3 py-1.5 text-xs font-semibold rounded-lg transition-colors ${
+                    cartStatusFilter === "all"
+                      ? "bg-white dark:bg-slate-900 text-gray-800 dark:text-white shadow-xs"
+                      : "text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-200"
+                  }`}
+                  title="All Carts"
+                >
+                  All
+                </button>
+                <button
+                  type="button"
+                  data-testid="filter-status-online-header"
+                  onClick={() => setCartStatusFilter("online")}
+                  className={`inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-lg transition-colors ${
+                    cartStatusFilter === "online"
+                      ? "bg-white dark:bg-slate-900 text-green-700 dark:text-green-400 shadow-xs"
+                      : "text-gray-500 dark:text-gray-400 hover:text-green-600 dark:hover:text-green-400"
+                  }`}
+                  title="Online Only"
+                >
+                  <span className="w-1.5 h-1.5 rounded-full bg-green-500 animate-pulse" />
+                  Online Only
+                </button>
+                <button
+                  type="button"
+                  data-testid="filter-status-offline-header"
+                  onClick={() => setCartStatusFilter("offline")}
+                  className={`inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-lg transition-colors ${
+                    cartStatusFilter === "offline"
+                      ? "bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-200 shadow-xs"
+                      : "text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-200"
+                  }`}
+                  title="Offline Only"
+                >
+                  <span className="w-1.5 h-1.5 rounded-full bg-gray-400" />
+                  Offline Only
+                </button>
+              </div>
             </div>
 
-            {/* Cart Status Filters */}
-            <div className="flex items-center gap-1 bg-gray-100 dark:bg-slate-800 p-1 rounded-xl" data-testid="status-filters-header" title="Filters: [All] [Online] [Offline]">
+            {/* Right Controls: Grid Zone Selector & Grid Toggle */}
+            <div className="flex items-center gap-2">
+              <select
+                value={selectedQuadrantFilter}
+                onChange={(e) => {
+                  setSelectedQuadrantFilter(e.target.value);
+                  if (e.target.value !== "all") {
+                    setShowQuadrantGrid(true);
+                  }
+                }}
+                className="px-3 py-1.5 rounded-lg text-xs font-semibold border border-gray-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-gray-700 dark:text-gray-200 focus:outline-none focus:ring-2 focus:ring-orange-500 max-w-[240px] sm:max-w-[320px] truncate shadow-xs"
+                title="Filter carts by grid zone (TC-0064)"
+              >
+                <option value="all">All Grid Zones ({activeCartLocations.length} active carts)</option>
+                {availableQuadrants.map((q) => (
+                  <option key={q.code} value={q.code}>
+                    {q.code} ({q.label}){q.count > 0 ? ` • ${q.count} cart${q.count > 1 ? "s" : ""}` : ""}
+                  </option>
+                ))}
+              </select>
+
               <button
                 type="button"
-                data-testid="filter-status-all-header"
-                onClick={() => setCartStatusFilter("all")}
-                className={`px-3 py-1.5 text-xs font-semibold rounded-lg transition-colors ${
-                  cartStatusFilter === "all"
-                    ? "bg-white dark:bg-slate-900 text-gray-800 dark:text-white shadow-xs"
-                    : "text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-200"
+                onClick={() => setShowQuadrantGrid((prev) => !prev)}
+                className={`flex items-center gap-2 px-3 py-1.5 rounded-lg text-xs font-semibold border transition-colors shadow-xs ${
+                  showQuadrantGrid
+                    ? isDark ? "bg-slate-800 border-slate-700 text-orange-400" : "bg-orange-50 border-orange-200 text-orange-700"
+                    : "bg-white dark:bg-slate-800 border-gray-200 dark:border-slate-700 text-gray-700 dark:text-gray-300"
                 }`}
-                title="All Carts"
               >
-                All
-              </button>
-              <button
-                type="button"
-                data-testid="filter-status-online-header"
-                onClick={() => setCartStatusFilter("online")}
-                className={`inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-lg transition-colors ${
-                  cartStatusFilter === "online"
-                    ? "bg-white dark:bg-slate-900 text-green-700 dark:text-green-400 shadow-xs"
-                    : "text-gray-500 dark:text-gray-400 hover:text-green-600 dark:hover:text-green-400"
-                }`}
-                title="Online Only"
-              >
-                <span className="w-1.5 h-1.5 rounded-full bg-green-500 animate-pulse" />
-                Online Only
-              </button>
-              <button
-                type="button"
-                data-testid="filter-status-offline-header"
-                onClick={() => setCartStatusFilter("offline")}
-                className={`inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-lg transition-colors ${
-                  cartStatusFilter === "offline"
-                    ? "bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-200 shadow-xs"
-                    : "text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-200"
-                }`}
-                title="Offline Only"
-              >
-                <span className="w-1.5 h-1.5 rounded-full bg-gray-400" />
-                Offline Only
+                <Grid3X3 className="w-3.5 h-3.5" />
+                {showQuadrantGrid ? "Hide Grid" : "Show Grid"}
               </button>
             </div>
-          </div>
-
-          {/* Right Controls: Grid Zone Selector & Grid Toggle */}
-          <div className="flex flex-wrap items-center gap-2">
-            <select
-              value={selectedQuadrantFilter}
-              onChange={(e) => {
-                setSelectedQuadrantFilter(e.target.value);
-                if (e.target.value !== "all") {
-                  setShowQuadrantGrid(true);
-                }
-              }}
-              className="px-3 py-1.5 rounded-lg text-xs font-semibold border border-gray-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-gray-700 dark:text-gray-200 focus:outline-none focus:ring-2 focus:ring-orange-500 max-w-[260px] sm:max-w-[340px] truncate"
-              title="Filter carts by grid zone (TC-0064)"
-            >
-              <option value="all">All Grid Zones ({activeCartLocations.length} active carts)</option>
-              {availableQuadrants.map((q) => (
-                <option key={q.code} value={q.code}>
-                  {q.code} ({q.label}){q.count > 0 ? ` • ${q.count} cart${q.count > 1 ? "s" : ""}` : ""}
-                </option>
-              ))}
-            </select>
-
-            <button
-              type="button"
-              onClick={() => setShowQuadrantGrid((prev) => !prev)}
-              className={`flex items-center gap-2 px-3 py-1.5 rounded-lg text-xs font-semibold border transition-colors ${
-                showQuadrantGrid
-                  ? isDark ? "bg-slate-800 border-slate-700 text-orange-400" : "bg-orange-50 border-orange-200 text-orange-700"
-                  : "bg-white dark:bg-slate-800 border-gray-200 dark:border-slate-700 text-gray-700 dark:text-gray-300"
-              }`}
-            >
-              <Grid3X3 className="w-3.5 h-3.5" />
-              {showQuadrantGrid ? "Hide Grid" : "Show Grid"}
-            </button>
           </div>
 
           {/* Grid Border Activity Legend */}
           {showQuadrantGrid && (
-            <div className="w-full flex flex-wrap items-center gap-x-4 gap-y-1.5 pt-2 border-t border-gray-100 dark:border-slate-800 text-[11px] text-gray-600 dark:text-gray-300">
-              <span className="font-bold text-gray-700 dark:text-gray-200">Grid Borders:</span>
-              <span className="inline-flex items-center gap-1.5">
-                <span className="w-3 h-3 rounded-xs border-2 border-emerald-500 bg-emerald-50/20" />
-                <span className="font-medium text-emerald-700 dark:text-emerald-400">🔥 Hot Spot (High Sales &ge; ₱1.5k)</span>
+            <div className="flex flex-wrap items-center gap-x-4 gap-y-2 pt-2.5 border-t border-gray-100 dark:border-slate-800/80 text-[11px] text-gray-600 dark:text-gray-300">
+              <span className="font-bold text-gray-700 dark:text-gray-200 flex items-center gap-1.5">
+                <Grid3X3 className="w-3.5 h-3.5 text-orange-500" />
+                Grid Borders:
               </span>
-              <span className="inline-flex items-center gap-1.5">
-                <span className="w-3 h-3 rounded-xs border-2 border-amber-500 bg-amber-50/20" />
-                <span className="font-medium text-amber-700 dark:text-amber-400">⚡ Active Sales</span>
+              <span className="inline-flex items-center gap-1.5 bg-emerald-50/70 dark:bg-emerald-950/40 px-2 py-0.5 rounded-md border border-emerald-200/70 dark:border-emerald-800/60">
+                <span className="w-2.5 h-2.5 rounded-xs border-2 border-emerald-500 bg-emerald-50" />
+                <span className="font-semibold text-emerald-700 dark:text-emerald-400">🔥 Hot Spot (High Sales &ge; ₱1.5k)</span>
               </span>
-              <span className="inline-flex items-center gap-1.5">
-                <span className="w-3 h-3 rounded-xs border-2 border-cyan-500 bg-cyan-50/20" />
-                <span className="font-medium text-cyan-700 dark:text-cyan-400">🛒 Cart Present</span>
+              <span className="inline-flex items-center gap-1.5 bg-amber-50/70 dark:bg-amber-950/40 px-2 py-0.5 rounded-md border border-amber-200/70 dark:border-amber-800/60">
+                <span className="w-2.5 h-2.5 rounded-xs border-2 border-amber-500 bg-amber-50" />
+                <span className="font-semibold text-amber-700 dark:text-amber-400">⚡ Active Sales</span>
               </span>
-              <span className="inline-flex items-center gap-1.5">
-                <span className="w-3 h-3 rounded-xs border border-dashed border-gray-400" />
+              <span className="inline-flex items-center gap-1.5 bg-cyan-50/70 dark:bg-cyan-950/40 px-2 py-0.5 rounded-md border border-cyan-200/70 dark:border-cyan-800/60">
+                <span className="w-2.5 h-2.5 rounded-xs border-2 border-cyan-500 bg-cyan-50" />
+                <span className="font-semibold text-cyan-700 dark:text-cyan-400">🛒 Cart Present</span>
+              </span>
+              <span className="inline-flex items-center gap-1.5 bg-gray-50 dark:bg-slate-800/50 px-2 py-0.5 rounded-md border border-gray-200 dark:border-slate-700">
+                <span className="w-2.5 h-2.5 rounded-xs border border-dashed border-gray-400" />
                 <span className="text-gray-500 dark:text-gray-400">Idle / Baseline Zone</span>
               </span>
             </div>
@@ -1345,18 +1359,80 @@ export function LocationMonitoring() {
 
       {/* Admin Cart Locator Indicators */}
       {isAdmin && (
-        <div className="bg-white dark:bg-slate-900 rounded-xl border border-gray-200 dark:border-slate-800 overflow-hidden">
-          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 p-4 border-b border-gray-200 dark:border-slate-800">
-            <h3 className="font-semibold text-gray-800 dark:text-white">Cart Locator Indicators</h3>
-            <span className="text-xs text-gray-400 dark:text-gray-500">{assignedCartCount} assigned carts · online if active in last {CART_ONLINE_THRESHOLD_MINUTES} min</span>
+        <div className="bg-white dark:bg-slate-900 rounded-2xl border border-gray-200 dark:border-slate-800 overflow-hidden shadow-xs">
+          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 p-4 border-b border-gray-200 dark:border-slate-800 bg-gray-50/60 dark:bg-slate-800/40">
+            <div>
+              <div className="flex items-center gap-2">
+                <h3 className="font-semibold text-gray-800 dark:text-white">Cart Locator Indicators</h3>
+                <span className="px-2 py-0.5 rounded-full text-xs font-semibold bg-orange-100 text-orange-800 dark:bg-orange-950/60 dark:text-orange-300">
+                  {assignedCartCount} assigned
+                </span>
+              </div>
+              <p className="text-xs text-gray-400 dark:text-gray-500 mt-0.5">
+                Online if active in last {CART_ONLINE_THRESHOLD_MINUTES} min · Use dropdown to jump directly to any cart
+              </p>
+            </div>
+
+            {/* Dropdown Selector to eliminate endless scrolling */}
+            <div className="flex items-center gap-2 shrink-0">
+              <label htmlFor="cart-indicator-dropdown" className="text-xs font-semibold text-gray-600 dark:text-gray-300 hidden sm:inline">
+                Select Cart:
+              </label>
+              <select
+                id="cart-indicator-dropdown"
+                value={selectedCartIndicator}
+                onChange={(e) => setSelectedCartIndicator(e.target.value)}
+                className="px-3 py-1.5 rounded-lg text-xs font-semibold border border-gray-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-gray-800 dark:text-gray-200 focus:outline-none focus:ring-2 focus:ring-orange-500 shadow-xs max-w-[250px] truncate"
+              >
+                <option value="all">All Carts ({filteredCarts.length})</option>
+                {sortedCarts.map((cart: any) => {
+                  const cartVal = String(cart.assignedCartId || cart.vendorId);
+                  const cartLabel = cart.assignedCartName || (cart.assignedCartId ? `Cart ${cart.assignedCartId}` : "Cart Unassigned");
+                  const online = isCartOnline(cart);
+                  return (
+                    <option key={cartVal} value={cartVal}>
+                      {cartLabel} · {cart.vendorName || "Unknown Vendor"} {online ? "● Online" : "○ Offline"}
+                    </option>
+                  );
+                })}
+              </select>
+
+              {selectedCartIndicator !== "all" && (
+                <button
+                  type="button"
+                  onClick={() => setSelectedCartIndicator("all")}
+                  className="px-2.5 py-1 text-xs font-semibold text-orange-600 hover:text-orange-700 dark:text-orange-400 hover:bg-orange-50 dark:hover:bg-orange-950/50 rounded-lg transition-colors border border-orange-200 dark:border-orange-800/60 shrink-0"
+                  title="Show all carts list"
+                >
+                  Show All
+                </button>
+              )}
+            </div>
           </div>
-          <div className="divide-y divide-gray-50">
-            {filteredCarts.length === 0 ? (
-              <div className="px-4 py-8 text-sm text-gray-400 dark:text-gray-500 text-center">
-                No {cartStatusFilter === "online" ? "online" : cartStatusFilter === "offline" ? "offline" : ""} cart trackers available.
+
+          <div className={`divide-y divide-gray-100 dark:divide-slate-800/80 ${selectedCartIndicator === "all" ? "max-h-[380px] overflow-y-auto" : ""}`}>
+            {displayedIndicatorCarts.length === 0 ? (
+              <div className="px-4 py-8 text-sm text-gray-400 dark:text-gray-500 text-center space-y-2">
+                <p>
+                  {selectedCartIndicator !== "all"
+                    ? `Selected cart is currently hidden by active status filter (${cartStatusFilter}).`
+                    : `No ${cartStatusFilter === "online" ? "online" : cartStatusFilter === "offline" ? "offline" : ""} cart trackers available.`}
+                </p>
+                {selectedCartIndicator !== "all" && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setCartStatusFilter("all");
+                      setSelectedCartIndicator("all");
+                    }}
+                    className="inline-flex items-center text-xs font-semibold text-orange-600 hover:underline"
+                  >
+                    Reset filters & Show all carts
+                  </button>
+                )}
               </div>
             ) : (
-              filteredCarts.map((cart: any) => {
+              displayedIndicatorCarts.map((cart: any) => {
                 const lastSeen = getCartLastSeen(cart);
                 const online = isCartOnline(cart);
                 const cartLoc = cart.lastLocation;
@@ -1371,7 +1447,7 @@ export function LocationMonitoring() {
                     : (relTime ? `Offline / ${relTime}` : "Offline");
                 const locName = getDisplayLocationName(cartLoc);
                 return (
-                  <div key={cart.vendorId} className="px-4 py-3 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+                  <div key={cart.vendorId} className="px-4 py-3 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 hover:bg-gray-50/50 dark:hover:bg-slate-800/40 transition-colors">
                     <div className="min-w-0 flex-1">
                       <p className="text-sm font-semibold text-gray-800 dark:text-white">
                         {cartLabel} · {cart.vendorName || "Unknown vendor"}
