@@ -661,65 +661,101 @@ export default function CartRouteModal({ open, onClose, cart, sales }: any) {
         <div className="fixed inset-0 bg-black/60 backdrop-blur-xs" onClick={onClose} />
         <div className="bg-white dark:bg-slate-900 rounded-2xl shadow-2xl w-full max-w-4xl z-[10000] max-h-[92vh] overflow-y-auto overflow-x-hidden min-w-0 border border-gray-100 dark:border-slate-800 relative">
           {/* Header */}
-          <div className="flex items-center justify-between px-5 py-3.5 border-b border-gray-100 dark:border-slate-800">
-            <div className="flex items-center gap-3">
-              <div className="w-9 h-9 rounded-xl bg-orange-50 dark:bg-slate-800 flex items-center justify-center text-orange-500">
-                <Navigation className="w-5 h-5" />
-              </div>
-              <div>
-                <p className="font-semibold text-gray-800 dark:text-white">
-                  {cart.assignedCartName || (cart.assignedCartId ? `Cart ${cart.assignedCartId}` : "Cart Unassigned")} · {cart.vendorName || "Vendor"}
-                </p>
-                <div className="flex flex-wrap items-center gap-2 text-xs text-gray-500 dark:text-gray-400 mt-0.5">
-                  <span>{cart.email || "No email registered"}</span>
-                  <span>·</span>
-                  <span className="font-semibold text-orange-600 dark:text-orange-400">
-                    {displayDistance}
-                  </span>
-                  <span>·</span>
-                  <span className="font-semibold text-blue-600 dark:text-blue-400">
-                    {displayDuration}
-                  </span>
-                  <span>·</span>
-                  <span>{routePoints.length} stops</span>
+          <div className="px-4 sm:px-5 py-3 sm:py-3.5 border-b border-gray-100 dark:border-slate-800">
+            <div className="flex items-start justify-between gap-2.5">
+              <div className="flex items-start gap-2.5 sm:gap-3 min-w-0 flex-1">
+                <div className="w-8 h-8 sm:w-9 sm:h-9 rounded-xl bg-orange-50 dark:bg-slate-800 flex items-center justify-center text-orange-500 shrink-0 mt-0.5">
+                  <Navigation className="w-4 h-4 sm:w-5 sm:h-5" />
+                </div>
+                <div className="min-w-0 flex-1">
+                  <p className="font-semibold text-sm sm:text-base text-gray-800 dark:text-white leading-tight">
+                    {cart.assignedCartName || (cart.assignedCartId ? `Cart ${cart.assignedCartId}` : "Cart Unassigned")} · {cart.vendorName || "Vendor"}
+                  </p>
+                  <p className="text-xs text-gray-500 dark:text-gray-400 truncate mt-0.5">
+                    {cart.email || "No email registered"}
+                  </p>
+                  <div className="flex flex-wrap items-center gap-1.5 text-xs mt-1.5">
+                    <span className="inline-flex items-center font-semibold text-[11px] text-orange-600 dark:text-orange-400 bg-orange-50 dark:bg-orange-950/50 border border-orange-200/60 dark:border-orange-800/50 px-2 py-0.5 rounded-md whitespace-nowrap">
+                      {displayDistance}
+                    </span>
+                    <span className="inline-flex items-center font-semibold text-[11px] text-blue-600 dark:text-blue-400 bg-blue-50 dark:bg-blue-950/50 border border-blue-200/60 dark:border-blue-800/50 px-2 py-0.5 rounded-md whitespace-nowrap">
+                      {displayDuration}
+                    </span>
+                    <span className="inline-flex items-center font-medium text-[11px] text-gray-600 dark:text-gray-300 bg-gray-100 dark:bg-slate-800 border border-gray-200/60 dark:border-slate-700 px-2 py-0.5 rounded-md whitespace-nowrap">
+                      {routePoints.length} stops
+                    </span>
+                  </div>
                 </div>
               </div>
+
+              <div className="flex items-center gap-2 shrink-0">
+                {availableDates.length > 1 && (
+                  <div className="hidden sm:flex items-center gap-1.5 bg-gray-50 dark:bg-slate-800/80 px-2.5 py-1.5 rounded-xl border border-gray-200 dark:border-slate-700">
+                    <Calendar className="w-3.5 h-3.5 text-orange-500 shrink-0" />
+                    <span className="text-[11px] font-medium text-gray-500 dark:text-gray-400">Shift Day:</span>
+                    <select
+                      value={activeDate}
+                      onChange={(e) => setSelectedDate(e.target.value)}
+                      className="bg-transparent text-xs font-bold text-gray-800 dark:text-gray-200 focus:outline-none cursor-pointer"
+                    >
+                      {availableDates.map((dateStr) => {
+                        const d = new Date(dateStr + 'T00:00:00');
+                        const isToday = new Date().toDateString() === d.toDateString();
+                        const label = isToday
+                          ? `Today (${d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' })})`
+                          : d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+                        return (
+                          <option key={dateStr} value={dateStr} className="bg-white dark:bg-slate-900 text-gray-900 dark:text-white">
+                            {label}
+                          </option>
+                        );
+                      })}
+                      <option value="all" className="bg-white dark:bg-slate-900 text-gray-900 dark:text-white">
+                        All Dates Combined
+                      </option>
+                    </select>
+                  </div>
+                )}
+                <button
+                  onClick={onClose}
+                  aria-label="Close modal"
+                  className="p-1.5 sm:p-2 rounded-lg hover:bg-gray-100 dark:hover:bg-slate-800 text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-200 transition-colors"
+                >
+                  <X className="w-5 h-5" />
+                </button>
+              </div>
             </div>
-            <div className="flex items-center gap-2">
-              {availableDates.length > 1 && (
-                <div className="flex items-center gap-1.5 bg-gray-50 dark:bg-slate-800/80 px-2.5 py-1.5 rounded-xl border border-gray-200 dark:border-slate-700">
-                  <Calendar className="w-3.5 h-3.5 text-orange-500 shrink-0" />
-                  <span className="text-[11px] font-medium text-gray-500 dark:text-gray-400 hidden sm:inline">Shift Day:</span>
-                  <select
-                    value={activeDate}
-                    onChange={(e) => setSelectedDate(e.target.value)}
-                    className="bg-transparent text-xs font-bold text-gray-800 dark:text-gray-200 focus:outline-none cursor-pointer"
-                  >
-                    {availableDates.map((dateStr) => {
-                      const d = new Date(dateStr + 'T00:00:00');
-                      const isToday = new Date().toDateString() === d.toDateString();
-                      const label = isToday
-                        ? `Today (${d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' })})`
-                        : d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
-                      return (
-                        <option key={dateStr} value={dateStr} className="bg-white dark:bg-slate-900 text-gray-900 dark:text-white">
-                          {label}
-                        </option>
-                      );
-                    })}
-                    <option value="all" className="bg-white dark:bg-slate-900 text-gray-900 dark:text-white">
-                      All Dates Combined
-                    </option>
-                  </select>
-                </div>
-              )}
-              <button
-                onClick={onClose}
-                className="p-2 rounded-lg hover:bg-gray-100 dark:hover:bg-slate-800 transition-colors"
-              >
-                <X className="w-4 h-4 text-gray-500 dark:text-gray-400" />
-              </button>
-            </div>
+
+            {/* Mobile Shift Day selector */}
+            {availableDates.length > 1 && (
+              <div className="sm:hidden mt-2.5 pt-2.5 border-t border-gray-100 dark:border-slate-800 flex items-center justify-between gap-2">
+                <span className="text-[11px] font-medium text-gray-500 dark:text-gray-400 flex items-center gap-1.5 shrink-0">
+                  <Calendar className="w-3.5 h-3.5 text-orange-500" />
+                  Shift Day:
+                </span>
+                <select
+                  value={activeDate}
+                  onChange={(e) => setSelectedDate(e.target.value)}
+                  className="bg-gray-50 dark:bg-slate-800 border border-gray-200 dark:border-slate-700 text-xs font-semibold text-gray-800 dark:text-gray-200 rounded-lg px-2.5 py-1 focus:outline-none cursor-pointer max-w-[210px] truncate"
+                >
+                  {availableDates.map((dateStr) => {
+                    const d = new Date(dateStr + 'T00:00:00');
+                    const isToday = new Date().toDateString() === d.toDateString();
+                    const label = isToday
+                      ? `Today (${d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' })})`
+                      : d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+                    return (
+                      <option key={dateStr} value={dateStr} className="bg-white dark:bg-slate-900 text-gray-900 dark:text-white">
+                        {label}
+                      </option>
+                    );
+                  })}
+                  <option value="all" className="bg-white dark:bg-slate-900 text-gray-900 dark:text-white">
+                    All Dates Combined
+                  </option>
+                </select>
+              </div>
+            )}
           </div>
 
           {/* TC-0068: Route Performance & Vending Shift Metrics */}
@@ -730,9 +766,9 @@ export default function CartRouteModal({ open, onClose, cart, sales }: any) {
                 data-testid="metric-distance-traveled"
                 className="bg-white dark:bg-slate-900 p-3 rounded-xl border border-gray-200/80 dark:border-slate-800 shadow-xs"
               >
-                <div className="flex items-center gap-1.5 text-gray-500 dark:text-gray-400 text-xs font-medium">
-                  <Navigation className="w-3.5 h-3.5 text-orange-500" />
-                  <span>Distance Traveled</span>
+                <div className="flex items-center gap-1.5 text-gray-500 dark:text-gray-400 text-xs font-medium min-w-0">
+                  <Navigation className="w-3.5 h-3.5 text-orange-500 shrink-0" />
+                  <span className="truncate">Distance Traveled</span>
                 </div>
                 <p className="mt-1 text-lg font-bold text-gray-900 dark:text-white tracking-tight">
                   {displayDistance}
@@ -747,19 +783,19 @@ export default function CartRouteModal({ open, onClose, cart, sales }: any) {
                 data-testid="metric-total-active-hours"
                 className="bg-white dark:bg-slate-900 p-3 rounded-xl border border-gray-200/80 dark:border-slate-800 shadow-xs"
               >
-                <div className="flex items-center justify-between">
-                  <div className="flex items-center gap-1.5 text-gray-500 dark:text-gray-400 text-xs font-medium">
-                    <Clock className="w-3.5 h-3.5 text-blue-500" />
-                    <span>Total Active Hours</span>
+                <div className="flex items-start justify-between gap-1">
+                  <div className="flex items-center gap-1.5 text-gray-500 dark:text-gray-400 text-xs font-medium min-w-0">
+                    <Clock className="w-3.5 h-3.5 text-blue-500 shrink-0" />
+                    <span className="truncate">Total Active Hours</span>
                   </div>
-                  <span className="text-[10px] font-semibold text-blue-600 dark:text-blue-400 bg-blue-50 dark:bg-blue-950/60 px-1.5 py-0.5 rounded">
+                  <span className="text-[10px] font-semibold text-blue-600 dark:text-blue-400 bg-blue-50 dark:bg-blue-950/60 px-1.5 py-0.5 rounded whitespace-nowrap shrink-0">
                     {dateBadgeLabel}
                   </span>
                 </div>
                 <p className="mt-1 text-lg font-bold text-gray-900 dark:text-white tracking-tight">
                   {displayDuration}
                 </p>
-                <p className="text-[11px] text-gray-400 dark:text-gray-500 mt-0.5">
+                <p className="text-[11px] text-gray-400 dark:text-gray-500 mt-0.5 truncate">
                   {displayShiftWindow}
                 </p>
               </div>
@@ -769,9 +805,9 @@ export default function CartRouteModal({ open, onClose, cart, sales }: any) {
                 data-testid="metric-estimated-pace"
                 className="bg-white dark:bg-slate-900 p-3 rounded-xl border border-gray-200/80 dark:border-slate-800 shadow-xs"
               >
-                <div className="flex items-center gap-1.5 text-gray-500 dark:text-gray-400 text-xs font-medium">
-                  <Activity className="w-3.5 h-3.5 text-emerald-500" />
-                  <span>Estimated Pace</span>
+                <div className="flex items-center gap-1.5 text-gray-500 dark:text-gray-400 text-xs font-medium min-w-0">
+                  <Activity className="w-3.5 h-3.5 text-emerald-500 shrink-0" />
+                  <span className="truncate">Estimated Pace</span>
                 </div>
                 <p className="mt-1 text-lg font-bold text-gray-900 dark:text-white tracking-tight">
                   {displayPace}
@@ -786,9 +822,9 @@ export default function CartRouteModal({ open, onClose, cart, sales }: any) {
                 data-testid="metric-waypoints-logged"
                 className="bg-white dark:bg-slate-900 p-3 rounded-xl border border-gray-200/80 dark:border-slate-800 shadow-xs"
               >
-                <div className="flex items-center gap-1.5 text-gray-500 dark:text-gray-400 text-xs font-medium">
-                  <MapPin className="w-3.5 h-3.5 text-amber-500" />
-                  <span>Waypoints Logged</span>
+                <div className="flex items-center gap-1.5 text-gray-500 dark:text-gray-400 text-xs font-medium min-w-0">
+                  <MapPin className="w-3.5 h-3.5 text-amber-500 shrink-0" />
+                  <span className="truncate">Waypoints Logged</span>
                 </div>
                 <p className="mt-1 text-lg font-bold text-gray-900 dark:text-white tracking-tight">
                   {routePoints.length} stops
@@ -893,17 +929,17 @@ export default function CartRouteModal({ open, onClose, cart, sales }: any) {
                         direction="top"
                         offset={[0, -8]}
                       >
-                        <div style={{ fontSize: "10px", lineHeight: "1.2", whiteSpace: "nowrap" }}>
-                          <span style={{ fontWeight: 700, color: flagColor }}>
+                        <div style={{ fontSize: "11px", lineHeight: "1.3", whiteSpace: "normal", maxWidth: "190px", minWidth: "90px" }}>
+                          <div style={{ fontWeight: 700, color: flagColor, marginBottom: "2px" }}>
                             {flagLabel}
-                          </span>
+                          </div>
                           {pointData?.location && (
-                            <div style={{ color: "#475569", fontSize: "9px" }}>
+                            <div style={{ color: "#475569", fontSize: "9.5px", lineHeight: "1.25", marginTop: "1px" }}>
                               {pointData.location}
                             </div>
                           )}
                           {hasSale && !flagLabel.includes("Sold") && (
-                            <div style={{ color: "#16a34a", fontWeight: 700, fontSize: "9px" }}>
+                            <div style={{ color: "#16a34a", fontWeight: 700, fontSize: "9.5px", marginTop: "1px" }}>
                               ₱{pointData.sales} Sold
                             </div>
                           )}
@@ -916,7 +952,7 @@ export default function CartRouteModal({ open, onClose, cart, sales }: any) {
             </div>
 
             {/* Playback Controls & Status */}
-            <div className="mt-3 flex flex-wrap items-center gap-3">
+            <div className="mt-3 flex flex-wrap items-center gap-2.5 sm:gap-3">
               <button
                 onClick={handleTogglePlay}
                 disabled={routePoints.length < 2}
@@ -941,10 +977,10 @@ export default function CartRouteModal({ open, onClose, cart, sales }: any) {
                 <RotateCcw className="w-3.5 h-3.5" />
                 Show Full Route
               </button>
-              <div className="text-xs text-gray-500 dark:text-gray-400">
+              <div className="text-xs text-gray-500 dark:text-gray-400 whitespace-nowrap">
                 Waypoint {routePoints.length === 0 ? 0 : Math.min(playIndex + 1, routePoints.length)} of {routePoints.length}
               </div>
-              <div className="ml-auto text-xs text-gray-400 dark:text-gray-500">
+              <div className="w-full sm:w-auto sm:ml-auto text-xs text-gray-400 dark:text-gray-500">
                 Last GPS:{" "}
                 {(() => {
                   const raw = cart.lastLocation?.updatedAt || (routePoints.length > 0 ? routePoints[routePoints.length - 1].createdAt : null);
@@ -1057,66 +1093,79 @@ export default function CartRouteModal({ open, onClose, cart, sales }: any) {
       <div className="fixed inset-0 bg-black/60 backdrop-blur-xs" onClick={onClose} />
       <div className="bg-white dark:bg-slate-900 rounded-2xl shadow-2xl w-full max-w-4xl z-[10000] max-h-[92vh] overflow-y-auto overflow-x-hidden min-w-0 border border-gray-100 dark:border-slate-800 relative">
         {/* Header */}
-        <div className="flex items-center justify-between px-5 py-3.5 border-b border-gray-100 dark:border-slate-800">
-          <div className="flex items-center gap-3">
-            <div className="w-9 h-9 rounded-xl bg-orange-50 dark:bg-slate-800 flex items-center justify-center text-orange-500">
-              <Navigation className="w-5 h-5" />
-            </div>
-            <div>
-              <p className="font-semibold text-gray-800 dark:text-white">
-                {cart.assignedCartName || (cart.assignedCartId ? `Cart ${cart.assignedCartId}` : "Cart Unassigned")} · {cart.vendorName || "Vendor"}
-              </p>
-              <div className="flex flex-wrap items-center gap-2 text-xs text-gray-500 dark:text-gray-400 mt-0.5">
-                <span>{cart.email || "No email registered"}</span>
-                <span>·</span>
-                <span className="font-semibold text-orange-600 dark:text-orange-400">
-                  {displayDistance}
-                </span>
-                <span>·</span>
-                <span className="font-semibold text-blue-600 dark:text-blue-400">
-                  {displayDuration}
-                </span>
-                <span>·</span>
-                <span>{routePoints.length} stops</span>
+        <div className="px-4 sm:px-5 py-3 sm:py-3.5 border-b border-gray-100 dark:border-slate-800">
+          <div className="flex items-start justify-between gap-2.5">
+            <div className="flex items-start gap-2.5 sm:gap-3 min-w-0 flex-1">
+              <div className="w-8 h-8 sm:w-9 sm:h-9 rounded-xl bg-orange-50 dark:bg-slate-800 flex items-center justify-center text-orange-500 shrink-0 mt-0.5">
+                <Navigation className="w-4 h-4 sm:w-5 sm:h-5" />
+              </div>
+              <div className="min-w-0 flex-1">
+                <p className="font-semibold text-sm sm:text-base text-gray-800 dark:text-white leading-tight">
+                  {cart.assignedCartName || (cart.assignedCartId ? `Cart ${cart.assignedCartId}` : "Cart Unassigned")} · {cart.vendorName || "Vendor"}
+                </p>
+                <p className="text-xs text-gray-500 dark:text-gray-400 truncate mt-0.5">
+                  {cart.email || "No email registered"}
+                </p>
+                <div className="flex flex-wrap items-center gap-1.5 text-xs mt-1.5">
+                  <span className="inline-flex items-center font-semibold text-[11px] text-orange-600 dark:text-orange-400 bg-orange-50 dark:bg-orange-950/50 border border-orange-200/60 dark:border-orange-800/50 px-2 py-0.5 rounded-md whitespace-nowrap">
+                    {displayDistance}
+                  </span>
+                  <span className="inline-flex items-center font-semibold text-[11px] text-blue-600 dark:text-blue-400 bg-blue-50 dark:bg-blue-950/50 border border-blue-200/60 dark:border-blue-800/50 px-2 py-0.5 rounded-md whitespace-nowrap">
+                    {displayDuration}
+                  </span>
+                  <span className="inline-flex items-center font-medium text-[11px] text-gray-600 dark:text-gray-300 bg-gray-100 dark:bg-slate-800 border border-gray-200/60 dark:border-slate-700 px-2 py-0.5 rounded-md whitespace-nowrap">
+                    {routePoints.length} stops
+                  </span>
+                </div>
               </div>
             </div>
+
+            <button
+              onClick={onClose}
+              aria-label="Close modal"
+              className="p-1.5 sm:p-2 rounded-lg hover:bg-gray-100 dark:hover:bg-slate-800 text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-200 transition-colors shrink-0"
+            >
+              <X className="w-5 h-5" />
+            </button>
           </div>
-          <button onClick={onClose} className="p-2 rounded-lg hover:bg-gray-100 dark:hover:bg-slate-800 transition-colors">
-            <X className="w-4 h-4 text-gray-500 dark:text-gray-400" />
-          </button>
         </div>
 
         {/* TC-0068: Route Performance & Vending Shift Metrics */}
         <div className="px-5 py-3 bg-slate-50 dark:bg-slate-950/70 border-b border-gray-100 dark:border-slate-800">
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
             <div data-testid="metric-distance-traveled" className="bg-white dark:bg-slate-900 p-3 rounded-xl border border-gray-200/80 dark:border-slate-800 shadow-xs">
-              <div className="flex items-center gap-1.5 text-gray-500 dark:text-gray-400 text-xs font-medium">
-                <Navigation className="w-3.5 h-3.5 text-orange-500" />
-                <span>Distance Traveled</span>
+              <div className="flex items-center gap-1.5 text-gray-500 dark:text-gray-400 text-xs font-medium min-w-0">
+                <Navigation className="w-3.5 h-3.5 text-orange-500 shrink-0" />
+                <span className="truncate">Distance Traveled</span>
               </div>
               <p className="mt-1 text-lg font-bold text-gray-900 dark:text-white tracking-tight">{displayDistance}</p>
               <p className="text-[11px] text-gray-400 dark:text-gray-500 mt-0.5">Road & street distance</p>
             </div>
             <div data-testid="metric-total-active-hours" className="bg-white dark:bg-slate-900 p-3 rounded-xl border border-gray-200/80 dark:border-slate-800 shadow-xs">
-              <div className="flex items-center gap-1.5 text-gray-500 dark:text-gray-400 text-xs font-medium">
-                <Clock className="w-3.5 h-3.5 text-blue-500" />
-                <span>Total Active Hours</span>
+              <div className="flex items-start justify-between gap-1">
+                <div className="flex items-center gap-1.5 text-gray-500 dark:text-gray-400 text-xs font-medium min-w-0">
+                  <Clock className="w-3.5 h-3.5 text-blue-500 shrink-0" />
+                  <span className="truncate">Total Active Hours</span>
+                </div>
+                <span className="text-[10px] font-semibold text-blue-600 dark:text-blue-400 bg-blue-50 dark:bg-blue-950/60 px-1.5 py-0.5 rounded whitespace-nowrap shrink-0">
+                  {dateBadgeLabel}
+                </span>
               </div>
               <p className="mt-1 text-lg font-bold text-gray-900 dark:text-white tracking-tight">{displayDuration}</p>
-              <p className="text-[11px] text-gray-400 dark:text-gray-500 mt-0.5">{displayShiftWindow}</p>
+              <p className="text-[11px] text-gray-400 dark:text-gray-500 mt-0.5 truncate">{displayShiftWindow}</p>
             </div>
             <div data-testid="metric-estimated-pace" className="bg-white dark:bg-slate-900 p-3 rounded-xl border border-gray-200/80 dark:border-slate-800 shadow-xs">
-              <div className="flex items-center gap-1.5 text-gray-500 dark:text-gray-400 text-xs font-medium">
-                <Activity className="w-3.5 h-3.5 text-emerald-500" />
-                <span>Estimated Pace</span>
+              <div className="flex items-center gap-1.5 text-gray-500 dark:text-gray-400 text-xs font-medium min-w-0">
+                <Activity className="w-3.5 h-3.5 text-emerald-500 shrink-0" />
+                <span className="truncate">Estimated Pace</span>
               </div>
               <p className="mt-1 text-lg font-bold text-gray-900 dark:text-white tracking-tight">{displayPace}</p>
               <p className="text-[11px] text-gray-400 dark:text-gray-500 mt-0.5">Walking vending speed</p>
             </div>
             <div data-testid="metric-waypoints-logged" className="bg-white dark:bg-slate-900 p-3 rounded-xl border border-gray-200/80 dark:border-slate-800 shadow-xs">
-              <div className="flex items-center gap-1.5 text-gray-500 dark:text-gray-400 text-xs font-medium">
-                <MapPin className="w-3.5 h-3.5 text-amber-500" />
-                <span>Waypoints Logged</span>
+              <div className="flex items-center gap-1.5 text-gray-500 dark:text-gray-400 text-xs font-medium min-w-0">
+                <MapPin className="w-3.5 h-3.5 text-amber-500 shrink-0" />
+                <span className="truncate">Waypoints Logged</span>
               </div>
               <p className="mt-1 text-lg font-bold text-gray-900 dark:text-white tracking-tight">{routePoints.length} stops</p>
               <p className="text-[11px] text-gray-400 dark:text-gray-500 mt-0.5">Chronological GPS trail</p>
