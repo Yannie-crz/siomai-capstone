@@ -1250,8 +1250,8 @@ export function Reports() {
           <h2 className="text-xl font-bold text-gray-800 dark:text-white">Reports</h2>
           <p className="text-sm text-gray-400 dark:text-gray-500">Generate and export business performance reports</p>
         </div>
-        <div className="flex flex-wrap gap-2">
-          <div className="flex items-center gap-1 bg-gray-100 dark:bg-slate-800 p-1 rounded-xl">
+        <div className="flex flex-wrap items-center gap-2 w-full sm:w-auto">
+          <div className="flex items-center gap-1 bg-gray-100 dark:bg-slate-800 p-1 rounded-xl shrink-0">
             <button
               type="button"
               onClick={() => setMobileView("cards")}
@@ -1271,47 +1271,50 @@ export function Reports() {
               Table
             </button>
           </div>
-          <button
-            onClick={handlePrint}
-            className="flex items-center gap-2 px-3.5 py-2.5 rounded-xl bg-gray-700 hover:bg-gray-800 text-white text-sm font-medium transition-colors"
-            title="Open printable view"
-          >
-            <Printer className="w-4 h-4" />
-            <span className="hidden sm:inline">Print</span>
-          </button>
-          <button
-            onClick={handleDownloadPDF}
-            disabled={downloadingPdf}
-            className="flex items-center gap-2 px-4 py-2.5 rounded-xl bg-red-600 hover:bg-red-700 disabled:opacity-50 text-white text-sm font-medium transition-colors shadow-sm"
-            title="Download formatted executive PDF report"
-          >
-            {downloadingPdf ? <Loader2 className="w-4 h-4 animate-spin" /> : <FileText className="w-4 h-4" />}
-            <span>{downloadingPdf ? "Generating..." : "Download PDF"}</span>
-          </button>
-          <button
-            onClick={handleExportCSV}
-            className="flex items-center gap-2 px-4 py-2.5 rounded-xl bg-green-600 hover:bg-green-700 text-white text-sm font-medium transition-colors shadow-sm"
-            title="Export detailed sales transactions with Date, Cart, Vendor, Amount"
-          >
-            <Download className="w-4 h-4" />
-            Export CSV
-          </button>
+
+          <div className="flex items-center gap-1.5 flex-wrap sm:flex-nowrap">
+            <button
+              onClick={handlePrint}
+              className="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-gray-700 hover:bg-gray-800 text-white text-xs font-medium transition-colors shadow-xs shrink-0"
+              title="Open printable view"
+            >
+              <Printer className="w-4 h-4" />
+              <span className="hidden sm:inline">Print</span>
+            </button>
+            <button
+              onClick={handleDownloadPDF}
+              disabled={downloadingPdf}
+              className="flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl bg-red-600 hover:bg-red-700 disabled:opacity-50 text-white text-xs font-semibold transition-colors shadow-xs shrink-0"
+              title="Download formatted executive PDF report"
+            >
+              {downloadingPdf ? <Loader2 className="w-4 h-4 animate-spin" /> : <FileText className="w-4 h-4" />}
+              <span>{downloadingPdf ? "Generating..." : "Download PDF"}</span>
+            </button>
+            <button
+              onClick={handleExportCSV}
+              className="flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl bg-green-600 hover:bg-green-700 text-white text-xs font-semibold transition-colors shadow-xs shrink-0"
+              title="Export detailed sales transactions with Date, Cart, Vendor, Amount"
+            >
+              <Download className="w-4 h-4" />
+              <span>Export CSV</span>
+            </button>
+          </div>
         </div>
       </div>
 
       {/* Report Type Tabs & Custom Calendar Filter */}
       <div className="flex flex-wrap items-center gap-3">
-        <div className="bg-white dark:bg-slate-900 rounded-lg p-0.5 border border-gray-200 dark:border-slate-800 flex gap-1 w-fit">
+        <div className="bg-white dark:bg-slate-900 rounded-xl p-1 border border-gray-200 dark:border-slate-800 grid grid-cols-4 sm:flex sm:w-fit gap-1 w-full sm:w-auto shadow-xs">
           {(["daily", "weekly", "monthly", "custom"] as ReportType[]).map((type) => (
             <button
               key={type}
               onClick={() => setReportType(type)}
-              className={`flex items-center gap-1.5 px-4 py-1.5 rounded-md text-xs font-semibold capitalize transition-colors ${
+              className={`flex items-center justify-center gap-1 sm:gap-1.5 px-2 sm:px-4 py-1.5 rounded-lg text-xs font-semibold capitalize transition-all ${
                 reportType === type ? "bg-orange-600 text-white shadow-xs" : "text-gray-500 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white"
               }`}
             >
-              <Calendar className="w-3.5 h-3.5" />
-              {type}
+              <Calendar className="w-3.5 h-3.5 shrink-0" />
+              <span>{type}</span>
             </button>
           ))}
         </div>
