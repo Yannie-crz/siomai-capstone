@@ -141,11 +141,9 @@ export function Dispatch() {
   const [selectedReviewDispatch, setSelectedReviewDispatch] = useState<CartDispatch | null>(null);
   const [reconcilingId, setReconcilingId] = useState<number | null>(null);
   const [reconciliationNotice, setReconciliationNotice] = useState<string | null>(null);
-  const [useBenchmarkMode, setUseBenchmarkMode] = useState(false);
 
-  const openReviewModalForDispatch = (dispatch: CartDispatch, benchmark = false) => {
+  const openReviewModalForDispatch = (dispatch: CartDispatch) => {
     setSelectedReviewDispatch(dispatch);
-    setUseBenchmarkMode(benchmark);
     setShowReviewModal(true);
     setReconciliationNotice(null);
   };
@@ -791,20 +789,6 @@ export function Dispatch() {
 
   // Financial and count metrics for Shift Closing Review Modal (TC-0036, TC-0037)
   const reviewMetrics = useMemo(() => {
-    if (useBenchmarkMode) {
-      return {
-        grossSales: 5000,
-        shiftExpenses: 500,
-        foodCosts: 2500,
-        netProfit: 2000,
-        profitMargin: 40.0,
-        discrepanciesCount: 0,
-        totalOut: 120,
-        totalReturned: 20,
-        totalSold: 100,
-      };
-    }
-
     if (!selectedReviewDispatch) {
       return {
         grossSales: 0,
@@ -865,7 +849,7 @@ export function Dispatch() {
       totalReturned,
       totalSold,
     };
-  }, [useBenchmarkMode, selectedReviewDispatch, sales, expenses]);
+  }, [selectedReviewDispatch, sales, expenses]);
 
   // Calculate totals for a dispatch
   const getDispatchTotals = (dispatch: CartDispatch) => {
@@ -1553,7 +1537,7 @@ export function Dispatch() {
             onClick={() => {
               const target = dispatches.find(d => d.status === 'returned' || d.status === 'reconciled') || dispatches[0];
               if (target) {
-                openReviewModalForDispatch(target, true);
+                openReviewModalForDispatch(target);
               }
             }}
           >
@@ -2755,30 +2739,6 @@ export function Dispatch() {
                 </DialogDescription>
               </div>
               <div className="flex flex-wrap items-center justify-between sm:justify-end gap-2 pt-1 sm:pt-0 shrink-0">
-                <div className="flex items-center gap-1 p-1 bg-gray-100 dark:bg-slate-800 rounded-lg text-xs">
-                  <button
-                    type="button"
-                    onClick={() => setUseBenchmarkMode(false)}
-                    className={`px-2.5 py-1 rounded-md font-medium transition-all ${
-                      !useBenchmarkMode
-                        ? "bg-white dark:bg-slate-900 text-gray-800 dark:text-white shadow-xs"
-                        : "text-gray-500 hover:text-gray-700 dark:text-gray-400"
-                    }`}
-                  >
-                    Live Dispatch
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setUseBenchmarkMode(true)}
-                    className={`px-2.5 py-1 rounded-md font-medium transition-all ${
-                      useBenchmarkMode
-                        ? "bg-emerald-600 text-white shadow-xs"
-                        : "text-gray-500 hover:text-gray-700 dark:text-gray-400"
-                    }`}
-                  >
-                    Benchmark Mode
-                  </button>
-                </div>
                 {selectedReviewDispatch && (
                   <div className="flex items-center gap-2 shrink-0">
                     {getStatusBadge(selectedReviewDispatch.status)}

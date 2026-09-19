@@ -356,6 +356,14 @@ export function Login() {
           </div>
         </div>
       )}
+
+      {/* Presentation Version Badge */}
+      <div className="fixed bottom-3.5 left-4 flex items-center gap-2 text-xs text-gray-400 dark:text-gray-500 select-none pointer-events-none z-10 font-mono">
+        <span className="inline-block w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
+        <span className="font-semibold text-gray-600 dark:text-gray-400">v2.4.0</span>
+        <span className="text-gray-300 dark:text-gray-700">·</span>
+        <span className="text-[11px] text-gray-400 dark:text-gray-500">Build 2026.09</span>
+      </div>
     </div>
   );
 }

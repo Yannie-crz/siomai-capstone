@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Plus, Trash2, X, TrendingDown, TrendingUp, DollarSign, CalendarDays } from "lucide-react";
+import { Plus, Trash2, X, TrendingDown, DollarSign, Tag, FileText, Receipt, ShieldCheck, AlertTriangle } from "lucide-react";
 import { useApp } from "../context/AppContext";
 import { AccessDenied } from "../components/AccessDenied";
 
@@ -53,7 +53,8 @@ export function Expenses() {
   const visibleExpenses = expenses;
 
   const totalExpenses = visibleExpenses.reduce((s, e) => s + e.amount, 0);
-  const netProfit = todaySales - todayExpenses;
+  const todayExpenseList = visibleExpenses.filter((e) => e.date && e.date.split('T')[0] === TODAY);
+  const avgVoucherAmount = visibleExpenses.length > 0 ? Math.round(totalExpenses / visibleExpenses.length) : 0;
 
   const filtered = visibleExpenses.filter((e) => !filterDate || e.date.split('T')[0] === filterDate);
 
@@ -71,7 +72,7 @@ export function Expenses() {
 
   const handleDeleteExpense = (id: number, desc?: string, amount?: number) => {
     const label = desc ? `"${desc}" (₱${amount || 0})` : "this expense";
-    if (window.confirm(`Delete ${label}? Daily shift totals and net profit will immediately recalculate.`)) {
+    if (window.confirm(`Delete ${label}? Operational cost records will immediately recalculate.`)) {
       deleteExpense(id);
     }
   };
@@ -81,6 +82,9 @@ export function Expenses() {
     cat,
     total: expenses.filter((e) => e.category === cat).reduce((s, e) => s + e.amount, 0),
   })).filter((c) => c.total > 0);
+
+  const topCategory = byCategory.length > 0 ? [...byCategory].sort((a, b) => b.total - a.total)[0] : null;
+  const topCatPct = topCategory && totalExpenses > 0 ? Math.round((topCategory.total / totalExpenses) * 100) : 0;
 
   return (
     <div className="p-4 sm:p-6 space-y-6">
@@ -123,6 +127,7 @@ export function Expenses() {
 
       {/* Summary Cards */}
       <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-4">
+        {/* Card 1: Today's Expenses */}
         <div className="bg-white dark:bg-slate-900 rounded-xl p-4 sm:p-5 border border-gray-200 dark:border-slate-800 flex flex-col justify-between">
           <div className="flex items-center justify-between mb-2.5 min-h-[36px]">
             <div className="w-9 h-9 rounded-lg flex items-center justify-center bg-rose-50 dark:bg-rose-950/60 text-rose-600 dark:text-rose-400 border border-rose-200 dark:border-rose-900/50">
@@ -136,57 +141,57 @@ export function Expenses() {
             <p className="text-xs text-gray-400 dark:text-gray-500 mt-0.5">Operational costs today</p>
           </div>
         </div>
-        {isAdmin && (
-          <>
-            <div className="bg-white dark:bg-slate-900 rounded-xl p-4 sm:p-5 border border-gray-200 dark:border-slate-800 flex flex-col justify-between">
-              <div className="flex items-center justify-between mb-2.5 min-h-[36px]">
-                <div className="w-9 h-9 rounded-lg flex items-center justify-center bg-orange-50 dark:bg-orange-950/60 text-orange-600 dark:text-orange-400 border border-orange-200 dark:border-orange-900/50">
-                  <DollarSign className="w-4 h-4" />
-                </div>
-                <span className="text-xs text-gray-400 dark:text-gray-500">All-time</span>
-              </div>
-              <div>
-                <p className="text-xl sm:text-2xl font-bold text-gray-900 dark:text-white mt-1 leading-tight tracking-tight">₱{totalExpenses.toLocaleString()}</p>
-                <p className="text-sm font-semibold text-gray-700 dark:text-gray-300 mt-0.5">Total (All Records)</p>
-                <p className="text-xs text-gray-400 dark:text-gray-500 mt-0.5">Across all categories</p>
-              </div>
+
+        {/* Card 2: Total Expenditure */}
+        <div className="bg-white dark:bg-slate-900 rounded-xl p-4 sm:p-5 border border-gray-200 dark:border-slate-800 flex flex-col justify-between">
+          <div className="flex items-center justify-between mb-2.5 min-h-[36px]">
+            <div className="w-9 h-9 rounded-lg flex items-center justify-center bg-orange-50 dark:bg-orange-950/60 text-orange-600 dark:text-orange-400 border border-orange-200 dark:border-orange-900/50">
+              <DollarSign className="w-4 h-4" />
             </div>
-            <div className="bg-white dark:bg-slate-900 rounded-xl p-4 sm:p-5 border border-gray-200 dark:border-slate-800 flex flex-col justify-between">
-              <div className="flex items-center justify-between mb-2.5 min-h-[36px]">
-                <div className={`w-9 h-9 rounded-lg flex items-center justify-center ${netProfit >= 0 ? "bg-emerald-50 dark:bg-emerald-950/60 text-emerald-600 dark:text-emerald-400 border border-emerald-200 dark:border-emerald-900/50" : "bg-rose-50 dark:bg-rose-950/60 text-rose-600 dark:text-rose-400 border border-rose-200 dark:border-rose-900/50"}`}>
-                  <TrendingUp className="w-4 h-4" />
-                </div>
-                <span className={`inline-flex items-center text-[11px] font-semibold px-2 py-0.5 rounded border ${
-                  netProfit >= 0 
-                    ? "bg-emerald-50 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-400 border-emerald-200 dark:border-emerald-800/60" 
-                    : "bg-rose-50 text-rose-700 dark:bg-rose-950/60 dark:text-rose-400 border-rose-200 dark:border-rose-800/60"
-                }`}>
-                  {netProfit >= 0 ? "Profit" : "Loss"}
-                </span>
-              </div>
-              <div>
-                <p className={`text-xl sm:text-2xl font-bold mt-1 leading-tight tracking-tight ${netProfit >= 0 ? "text-emerald-600 dark:text-emerald-400" : "text-rose-600 dark:text-rose-400"}`}>
-                  {netProfit >= 0 ? "+" : ""}₱{netProfit.toLocaleString()}
-                </p>
-                <p className="text-sm font-semibold text-gray-700 dark:text-gray-300 mt-0.5">Net Profit (Today)</p>
-                <p className="text-xs text-gray-400 dark:text-gray-500 mt-0.5">Sales − Expenses</p>
-              </div>
+            <span className="text-xs text-gray-400 dark:text-gray-500">All-time</span>
+          </div>
+          <div>
+            <p className="text-xl sm:text-2xl font-bold text-gray-900 dark:text-white mt-1 leading-tight tracking-tight">₱{totalExpenses.toLocaleString()}</p>
+            <p className="text-sm font-semibold text-gray-700 dark:text-gray-300 mt-0.5">Total Expenditure</p>
+            <p className="text-xs text-gray-400 dark:text-gray-500 mt-0.5">Across all recorded vouchers</p>
+          </div>
+        </div>
+
+        {/* Card 3: Top Cost Category */}
+        <div className="bg-white dark:bg-slate-900 rounded-xl p-4 sm:p-5 border border-gray-200 dark:border-slate-800 flex flex-col justify-between">
+          <div className="flex items-center justify-between mb-2.5 min-h-[36px]">
+            <div className="w-9 h-9 rounded-lg flex items-center justify-center bg-purple-50 dark:bg-purple-950/60 text-purple-600 dark:text-purple-400 border border-purple-200 dark:border-purple-900/50">
+              <Tag className="w-4 h-4" />
             </div>
-            <div className="bg-white dark:bg-slate-900 rounded-xl p-4 sm:p-5 border border-gray-200 dark:border-slate-800 flex flex-col justify-between">
-              <div className="flex items-center justify-between mb-2.5 min-h-[36px]">
-                <div className="w-9 h-9 rounded-lg flex items-center justify-center bg-blue-50 dark:bg-blue-950/60 text-blue-600 dark:text-blue-400 border border-blue-200 dark:border-blue-900/50">
-                  <CalendarDays className="w-4 h-4" />
-                </div>
-                <span className="text-xs text-gray-400 dark:text-gray-500">Today</span>
-              </div>
-              <div>
-                <p className="text-xl sm:text-2xl font-bold text-gray-900 dark:text-white mt-1 leading-tight tracking-tight">₱{todaySales.toLocaleString()}</p>
-                <p className="text-sm font-semibold text-gray-700 dark:text-gray-300 mt-0.5">Today's Sales</p>
-                <p className="text-xs text-gray-400 dark:text-gray-500 mt-0.5">Revenue recorded today</p>
-              </div>
+            <span className="text-xs text-purple-600 dark:text-purple-400 font-medium">Category</span>
+          </div>
+          <div>
+            <p className="text-xl sm:text-2xl font-bold text-gray-900 dark:text-white mt-1 leading-tight tracking-tight truncate" title={topCategory ? topCategory.cat : "None"}>
+              {topCategory ? topCategory.cat : "None Yet"}
+            </p>
+            <p className="text-sm font-semibold text-gray-700 dark:text-gray-300 mt-0.5">Top Cost Category</p>
+            <p className="text-xs text-gray-400 dark:text-gray-500 mt-0.5">
+              {topCategory ? `₱${topCategory.total.toLocaleString()} (${topCatPct}% of total)` : "No expense records"}
+            </p>
+          </div>
+        </div>
+
+        {/* Card 4: Expense Records Logged */}
+        <div className="bg-white dark:bg-slate-900 rounded-xl p-4 sm:p-5 border border-gray-200 dark:border-slate-800 flex flex-col justify-between">
+          <div className="flex items-center justify-between mb-2.5 min-h-[36px]">
+            <div className="w-9 h-9 rounded-lg flex items-center justify-center bg-blue-50 dark:bg-blue-950/60 text-blue-600 dark:text-blue-400 border border-blue-200 dark:border-blue-900/50">
+              <Receipt className="w-4 h-4" />
             </div>
-          </>
-        )}
+            <span className="text-xs text-blue-600 dark:text-blue-400 font-medium">Ledger</span>
+          </div>
+          <div>
+            <p className="text-xl sm:text-2xl font-bold text-gray-900 dark:text-white mt-1 leading-tight tracking-tight">
+              {visibleExpenses.length} <span className="text-sm font-normal text-gray-400">Entries</span>
+            </p>
+            <p className="text-sm font-semibold text-gray-700 dark:text-gray-300 mt-0.5">Logged Vouchers</p>
+            <p className="text-xs text-gray-400 dark:text-gray-500 mt-0.5">{todayExpenseList.length} recorded today</p>
+          </div>
+        </div>
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-5">
@@ -345,41 +350,35 @@ export function Expenses() {
             )}
           </div>
 
-          {/* Net Summary — admin only */}
+          {/* Operational Cost Control Health */}
           {isAdmin && (
             <div className="bg-white dark:bg-slate-900 rounded-xl p-5 border border-gray-200 dark:border-slate-800">
               <div className="flex items-center justify-between mb-4 pb-3 border-b border-gray-200 dark:border-slate-800">
-                <h4 className="font-semibold text-gray-800 dark:text-white text-sm sm:text-base">Today's P&L Summary</h4>
-                <span className={`px-2 py-0.5 rounded text-[11px] font-semibold border ${
-                  netProfit >= 0 
-                    ? "bg-emerald-50 text-emerald-700 dark:bg-emerald-950/50 dark:text-emerald-400 border-emerald-200 dark:border-emerald-800/60" 
-                    : "bg-rose-50 text-rose-700 dark:bg-rose-950/50 dark:text-rose-400 border-rose-200 dark:border-rose-800/60"
-                }`}>
-                  {netProfit >= 0 ? "Profitable" : "Deficit"}
+                <h4 className="font-semibold text-gray-800 dark:text-white text-sm sm:text-base">Cost Control Health</h4>
+                <span className="px-2 py-0.5 rounded text-[11px] font-semibold border bg-blue-50 text-blue-700 dark:bg-blue-950/50 dark:text-blue-400 border-blue-200 dark:border-blue-800/60">
+                  Operational
                 </span>
               </div>
               <div className="space-y-3">
                 <div className="flex justify-between items-center text-sm">
-                  <span className="text-gray-500 dark:text-gray-400">Gross Sales</span>
-                  <span className="font-semibold text-gray-800 dark:text-white">₱{todaySales.toLocaleString()}</span>
+                  <span className="text-gray-500 dark:text-gray-400">Average per Voucher</span>
+                  <span className="font-semibold text-gray-800 dark:text-white">₱{avgVoucherAmount.toLocaleString()}</span>
                 </div>
                 <div className="flex justify-between items-center text-sm">
-                  <span className="text-gray-500 dark:text-gray-400">Total Expenses</span>
-                  <span className="font-semibold text-rose-600 dark:text-rose-400">− ₱{todayExpenses.toLocaleString()}</span>
+                  <span className="text-gray-500 dark:text-gray-400">Entries Recorded Today</span>
+                  <span className="font-semibold text-gray-800 dark:text-white">{todayExpenseList.length} voucher{todayExpenseList.length === 1 ? "" : "s"}</span>
+                </div>
+                <div className="flex justify-between items-center text-sm">
+                  <span className="text-gray-500 dark:text-gray-400">Active Cost Categories</span>
+                  <span className="font-semibold text-gray-800 dark:text-white">{byCategory.length} tracked</span>
                 </div>
                 <div className="h-px bg-gray-100 dark:bg-slate-800 my-2" />
-                <div className="flex justify-between items-center">
-                  <span className="font-semibold text-gray-800 dark:text-white">Net Profit</span>
-                  <span className={`font-bold text-lg ${netProfit >= 0 ? "text-emerald-600 dark:text-emerald-400" : "text-rose-600 dark:text-rose-400"}`}>
-                    {netProfit >= 0 ? "+" : ""}₱{netProfit.toLocaleString()}
-                  </span>
+                <div className="p-3 rounded-xl bg-orange-50 dark:bg-orange-950/40 border border-orange-100 dark:border-orange-900/50 text-xs text-orange-800 dark:text-orange-300 flex items-start gap-2">
+                  <ShieldCheck className="w-4 h-4 text-orange-600 dark:text-orange-400 shrink-0 mt-0.5" />
+                  <p className="leading-relaxed">
+                    Log receipts promptly for LPG, ingredients, and stall rental to keep shift reconciliation audits 100% accurate.
+                  </p>
                 </div>
-                {netProfit < 0 && (
-                  <div className="flex items-center gap-1.5 p-2.5 rounded-xl bg-rose-50 dark:bg-rose-950/40 text-rose-600 dark:text-rose-400 text-xs border border-rose-100 dark:border-rose-900/50 mt-1">
-                    <AlertTriangle className="w-3.5 h-3.5 shrink-0" />
-                    <span>Operating at a loss today. Review expenses.</span>
-                  </div>
-                )}
               </div>
             </div>
           )}
