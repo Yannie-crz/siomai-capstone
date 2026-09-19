@@ -1282,7 +1282,7 @@ export function LocationMonitoring() {
             </div>
 
             {/* Right Controls: Grid Zone Selector & Grid Toggle */}
-            <div className="flex items-center gap-2">
+            <div className="flex items-center gap-2 w-full lg:w-auto">
               <select
                 value={selectedQuadrantFilter}
                 onChange={(e) => {
@@ -1291,7 +1291,7 @@ export function LocationMonitoring() {
                     setShowQuadrantGrid(true);
                   }
                 }}
-                className="px-3 py-1.5 rounded-lg text-xs font-semibold border border-gray-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-gray-700 dark:text-gray-200 focus:outline-none focus:ring-2 focus:ring-orange-500 max-w-[240px] sm:max-w-[320px] truncate shadow-xs"
+                className="flex-1 lg:flex-none px-3 py-1.5 rounded-lg text-xs font-semibold border border-gray-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-gray-700 dark:text-gray-200 focus:outline-none focus:ring-2 focus:ring-orange-500 w-full lg:w-[280px] min-w-0 truncate shadow-xs"
                 title="Filter carts by grid zone (TC-0064)"
               >
                 <option value="all">All Grid Zones ({activeCartLocations.length} active carts)</option>
@@ -1305,40 +1305,40 @@ export function LocationMonitoring() {
               <button
                 type="button"
                 onClick={() => setShowQuadrantGrid((prev) => !prev)}
-                className={`flex items-center gap-2 px-3 py-1.5 rounded-lg text-xs font-semibold border transition-colors shadow-xs ${
+                className={`shrink-0 flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold border transition-colors shadow-xs ${
                   showQuadrantGrid
                     ? isDark ? "bg-slate-800 border-slate-700 text-orange-400" : "bg-orange-50 border-orange-200 text-orange-700"
                     : "bg-white dark:bg-slate-800 border-gray-200 dark:border-slate-700 text-gray-700 dark:text-gray-300"
                 }`}
               >
                 <Grid3X3 className="w-3.5 h-3.5" />
-                {showQuadrantGrid ? "Hide Grid" : "Show Grid"}
+                <span>{showQuadrantGrid ? "Hide Grid" : "Show Grid"}</span>
               </button>
             </div>
           </div>
 
           {/* Grid Border Activity Legend */}
           {showQuadrantGrid && (
-            <div className="flex flex-wrap items-center gap-x-4 gap-y-2 pt-2.5 border-t border-gray-100 dark:border-slate-800/80 text-[11px] text-gray-600 dark:text-gray-300">
-              <span className="font-bold text-gray-700 dark:text-gray-200 flex items-center gap-1.5">
+            <div className="flex flex-wrap items-center gap-1.5 sm:gap-2 pt-2.5 border-t border-gray-100 dark:border-slate-800/80 text-[11px] text-gray-600 dark:text-gray-300">
+              <span className="font-bold text-gray-700 dark:text-gray-200 flex items-center gap-1.5 mr-1 shrink-0">
                 <Grid3X3 className="w-3.5 h-3.5 text-orange-500" />
                 Grid Borders:
               </span>
-              <span className="inline-flex items-center gap-1.5 bg-emerald-50/70 dark:bg-emerald-950/40 px-2 py-0.5 rounded-md border border-emerald-200/70 dark:border-emerald-800/60">
-                <span className="w-2.5 h-2.5 rounded-xs border-2 border-emerald-500 bg-emerald-50" />
-                <span className="font-semibold text-emerald-700 dark:text-emerald-400">🔥 Hot Spot (High Sales &ge; ₱1.5k)</span>
+              <span className="inline-flex items-center gap-1 bg-emerald-50/70 dark:bg-emerald-950/40 px-2 py-0.5 rounded-md border border-emerald-200/70 dark:border-emerald-800/60 text-[10.5px] sm:text-[11px]">
+                <span className="w-2 h-2 rounded-xs border-2 border-emerald-500 bg-emerald-50 shrink-0" />
+                <span className="font-semibold text-emerald-700 dark:text-emerald-400">🔥 Hot Spot (&ge; ₱1.5k)</span>
               </span>
-              <span className="inline-flex items-center gap-1.5 bg-amber-50/70 dark:bg-amber-950/40 px-2 py-0.5 rounded-md border border-amber-200/70 dark:border-amber-800/60">
-                <span className="w-2.5 h-2.5 rounded-xs border-2 border-amber-500 bg-amber-50" />
+              <span className="inline-flex items-center gap-1 bg-amber-50/70 dark:bg-amber-950/40 px-2 py-0.5 rounded-md border border-amber-200/70 dark:border-amber-800/60 text-[10.5px] sm:text-[11px]">
+                <span className="w-2 h-2 rounded-xs border-2 border-amber-500 bg-amber-50 shrink-0" />
                 <span className="font-semibold text-amber-700 dark:text-amber-400">⚡ Active Sales</span>
               </span>
-              <span className="inline-flex items-center gap-1.5 bg-cyan-50/70 dark:bg-cyan-950/40 px-2 py-0.5 rounded-md border border-cyan-200/70 dark:border-cyan-800/60">
-                <span className="w-2.5 h-2.5 rounded-xs border-2 border-cyan-500 bg-cyan-50" />
+              <span className="inline-flex items-center gap-1 bg-cyan-50/70 dark:bg-cyan-950/40 px-2 py-0.5 rounded-md border border-cyan-200/70 dark:border-cyan-800/60 text-[10.5px] sm:text-[11px]">
+                <span className="w-2 h-2 rounded-xs border-2 border-cyan-500 bg-cyan-50 shrink-0" />
                 <span className="font-semibold text-cyan-700 dark:text-cyan-400">🛒 Cart Present</span>
               </span>
-              <span className="inline-flex items-center gap-1.5 bg-gray-50 dark:bg-slate-800/50 px-2 py-0.5 rounded-md border border-gray-200 dark:border-slate-700">
-                <span className="w-2.5 h-2.5 rounded-xs border border-dashed border-gray-400" />
-                <span className="text-gray-500 dark:text-gray-400">Idle / Baseline Zone</span>
+              <span className="inline-flex items-center gap-1 bg-gray-50 dark:bg-slate-800/50 px-2 py-0.5 rounded-md border border-gray-200 dark:border-slate-700 text-[10.5px] sm:text-[11px]">
+                <span className="w-2 h-2 rounded-xs border border-dashed border-gray-400 shrink-0" />
+                <span className="text-gray-500 dark:text-gray-400">Idle / Baseline</span>
               </span>
             </div>
           )}
@@ -1373,15 +1373,15 @@ export function LocationMonitoring() {
             </div>
 
             {/* Dropdown Selector to eliminate endless scrolling */}
-            <div className="flex items-center gap-2 shrink-0">
-              <label htmlFor="cart-indicator-dropdown" className="text-xs font-semibold text-gray-600 dark:text-gray-300 hidden sm:inline">
+            <div className="flex items-center gap-2 w-full sm:w-auto shrink-0">
+              <label htmlFor="cart-indicator-dropdown" className="text-xs font-semibold text-gray-600 dark:text-gray-300 hidden sm:inline shrink-0">
                 Select Cart:
               </label>
               <select
                 id="cart-indicator-dropdown"
                 value={selectedCartIndicator}
                 onChange={(e) => setSelectedCartIndicator(e.target.value)}
-                className="px-3 py-1.5 rounded-lg text-xs font-semibold border border-gray-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-gray-800 dark:text-gray-200 focus:outline-none focus:ring-2 focus:ring-orange-500 shadow-xs max-w-[250px] truncate"
+                className="flex-1 sm:flex-none px-3 py-1.5 rounded-lg text-xs font-semibold border border-gray-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-gray-800 dark:text-gray-200 focus:outline-none focus:ring-2 focus:ring-orange-500 shadow-xs w-full sm:w-[250px] min-w-0 truncate"
               >
                 <option value="all">All Carts ({filteredCarts.length})</option>
                 {sortedCarts.map((cart: any) => {
@@ -1458,14 +1458,14 @@ export function LocationMonitoring() {
                             ? "Awaiting GPS signal"
                             : "No active cart assigned to this vendor"}
                       </p>
-                      <div className="flex items-center gap-3 mt-1">
-                        <p className="text-xs text-gray-400 dark:text-gray-500">
+                      <div className="flex flex-wrap items-center gap-2 mt-1.5">
+                        <p className="text-xs text-gray-400 dark:text-gray-500 shrink-0">
                           {lastSeen ? formatCartLastSeen(lastSeen) : "No last seen timestamp"}
                         </p>
                         {/* Grid Zone Badge */}
-                        <span className={`inline-flex items-center gap-1 text-xs px-2 py-0.5 rounded-full ${isDark ? 'bg-slate-800 text-orange-400' : 'bg-orange-50 text-orange-600'}`}>
-                          <Grid3X3 className="w-3 h-3" />
-                          {quadrantLabel}
+                        <span className={`inline-flex items-center gap-1 text-[11px] font-medium px-2 py-0.5 rounded-md truncate max-w-full ${isDark ? 'bg-slate-800 text-orange-400 border border-slate-700' : 'bg-orange-50 text-orange-700 border border-orange-200/70'}`}>
+                          <Grid3X3 className="w-3 h-3 shrink-0 text-orange-500" />
+                          <span className="truncate">{quadrantLabel}</span>
                         </span>
                       </div>
                     </div>
