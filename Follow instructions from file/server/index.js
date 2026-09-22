@@ -514,14 +514,6 @@ app.post('/api/password-reset-request', async (req, res) => {
 
     // Emit real-time notification to all connected admins
     io.emit('password_reset_request', reqItem);
-    io.emit('notification', {
-      id: reqItem.id,
-      type: 'warning',
-      text: `${user.name} has requested to update forgotten password.`,
-      time: reqItem.requestedAt,
-      action: 'reset_password',
-      targetUserId: user.id,
-    });
 
     console.log(`[password-reset] Request created for ${user.name} (${user.email})`);
     res.json({

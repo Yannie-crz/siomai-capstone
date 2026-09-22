@@ -238,10 +238,26 @@ export function AppProvider({ children }: { children: ReactNode }) {
   // Track which low-stock items we've already notified about to avoid repeat alerts
   const lowStockNotifiedRef = useRef<Set<number>>(new Set());
 
-  const addNotification = (n: { id: string; type: string; text: string }) => {
-    setNotifications((prev) => [{ ...n, time: new Date().toISOString() }, ...prev].slice(0, 50));
-    playDing();
-  };
+  const addNotification = useCallback((n: { id: string; type: string; text: string; time?: string }) => {
+    setNotifications((prev) => {
+      // 1. Deduplicate by identical ID
+      if (prev.some((item) => item.id === n.id)) {
+        return prev;
+      }
+      // 2. Deduplicate identical text within 10 seconds
+      const isRecentDuplicate = prev.some((item) => {
+        if (item.text !== n.text) return false;
+        if (!item.time) return true;
+        const diffMs = Math.abs(Date.now() - new Date(item.time).getTime());
+        return diffMs < 10000;
+      });
+      if (isRecentDuplicate) {
+        return prev;
+      }
+      playDing();
+      return [{ ...n, time: n.time || new Date().toISOString() }, ...prev].slice(0, 50);
+    });
+  }, []);
 
   const markAllNotificationsRead = () => {
     const now = new Date().toISOString();
@@ -528,6 +544,10 @@ export function AppProvider({ children }: { children: ReactNode }) {
     });
 
     socket.on('notification', (notif) => {
+      // Ignore redundant password reset alerts already handled by password_reset_request event
+      if (notif?.action === 'reset_password' || notif?.text?.includes('requested to update forgotten password')) {
+        return;
+      }
       if (notif && notif.text && currentUser?.role === 'admin') {
         addNotification({
           id: notif.id || `notif-${Date.now()}`,
