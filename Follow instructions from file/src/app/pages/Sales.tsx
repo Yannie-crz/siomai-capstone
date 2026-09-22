@@ -1171,7 +1171,7 @@ export function Sales() {
                     />
                   </th>
                 )}
-                {["Receipt #", "Date", "Product", "Quantity", "Unit Price", "Total Amount", "Actions"].map((h) => (
+                {["Receipt #", "Date", "Items Purchased", "Total Amount", "Actions"].map((h) => (
                   <th
                     key={h}
                     className={`${h === "Actions" ? "text-center w-36" : "text-left"} px-4 py-3 text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wide whitespace-nowrap`}
@@ -1184,7 +1184,7 @@ export function Sales() {
             <tbody className="divide-y divide-gray-50">
               {filtered.length === 0 ? (
                 <tr>
-                  <td colSpan={isAdmin ? 7 : 6} className="px-4 py-10 text-center text-sm text-gray-400 dark:text-gray-500">
+                  <td colSpan={isAdmin ? 6 : 5} className="px-4 py-10 text-center text-sm text-gray-400 dark:text-gray-500">
                     No transactions found. Record your first sale!
                   </td>
                 </tr>
@@ -1196,7 +1196,6 @@ export function Sales() {
                   const groupKey = group[0].transactionId || `solo-${group[0].id}`;
                   const receiptNo = getReceiptNumber(group);
                   const isExpanded = expandedGroupKeys.has(groupKey);
-                  const totalUnits = group.reduce((s, t) => s + (Number(t.quantity) || 0), 0);
                   return (
                     <React.Fragment key={groupKey}>
                       {/* Official Receipt Summary Row */}
@@ -1217,19 +1216,9 @@ export function Sales() {
                           </td>
                         )}
                         <td className="px-4 py-3 whitespace-nowrap">
-                          <div className="flex items-center gap-1.5">
-                            <button
-                              type="button"
-                              onClick={() => toggleGroupExpand(groupKey)}
-                              className="p-1 rounded-md text-gray-400 hover:text-orange-600 dark:hover:text-orange-400 hover:bg-orange-100/60 dark:hover:bg-slate-700 transition-colors"
-                              title={isExpanded ? "Hide items" : "Click to view items bought & prices"}
-                            >
-                              <ChevronDown className={`w-3.5 h-3.5 transition-transform duration-200 ${isExpanded ? 'rotate-180 text-orange-600' : ''}`} />
-                            </button>
-                            <span className="font-mono text-xs font-bold text-orange-700 dark:text-orange-400 bg-white dark:bg-slate-900 px-2 py-0.5 rounded border border-orange-200 dark:border-orange-800 shadow-2xs">
-                              {receiptNo}
-                            </span>
-                          </div>
+                          <span className="font-mono text-xs font-bold text-orange-700 dark:text-orange-400 bg-white dark:bg-slate-900 px-2.5 py-1 rounded border border-orange-200 dark:border-orange-800 shadow-2xs">
+                            {receiptNo}
+                          </span>
                         </td>
                         <td className="px-4 py-3 whitespace-nowrap">
                           <span className={`text-sm font-semibold ${isDark ? 'text-gray-200' : 'text-gray-700'}`}>{firstDate}</span>
@@ -1239,24 +1228,18 @@ export function Sales() {
                           <button
                             type="button"
                             onClick={() => toggleGroupExpand(groupKey)}
-                            className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-semibold transition-all ${
+                            className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition-all ${
                               isExpanded
                                 ? 'bg-orange-600 text-white shadow-xs'
                                 : isDark
                                 ? 'bg-slate-800 text-gray-300 hover:bg-slate-700 border border-slate-700'
-                                : 'bg-white text-gray-700 hover:bg-gray-100 border border-gray-200 shadow-2xs'
+                                : 'bg-orange-50/80 hover:bg-orange-100 text-orange-700 border border-orange-200 shadow-2xs'
                             }`}
-                            title={isExpanded ? "Click to collapse" : "Click to view items bought & prices"}
+                            title={isExpanded ? "Collapse items" : "Click to view what this OR bought and prices"}
                           >
                             <span>{group.length} item{group.length !== 1 ? 's' : ''}</span>
-                            <ChevronDown className={`w-3.5 h-3.5 transition-transform duration-200 ${isExpanded ? 'rotate-180' : 'text-gray-400'}`} />
+                            <ChevronDown className={`w-3.5 h-3.5 transition-transform duration-200 ${isExpanded ? 'rotate-180' : ''}`} />
                           </button>
-                        </td>
-                        <td className="px-4 py-3 text-xs font-medium text-gray-600 dark:text-gray-300 whitespace-nowrap">
-                          {totalUnits} pcs
-                        </td>
-                        <td className="px-4 py-3 text-xs text-gray-500 dark:text-gray-400 whitespace-nowrap">
-                          {group.length === 1 ? `₱${group[0].unitPrice}` : '—'}
                         </td>
                         <td className={`px-4 py-3 text-sm font-bold ${isDark ? 'text-orange-400' : 'text-orange-600'} whitespace-nowrap`}>
                           ₱{groupTotal.toLocaleString()}
@@ -1288,54 +1271,66 @@ export function Sales() {
                       {/* Collapsible Dropdown Details Row */}
                       {isExpanded && (
                         <tr className={`${isDark ? 'bg-slate-900/60' : 'bg-orange-50/20'} border-b border-gray-100 dark:border-slate-800`}>
-                          <td colSpan={isAdmin ? 8 : 7} className="px-4 py-3 sm:px-6">
-                            <div className={`rounded-xl border p-3.5 ${isDark ? 'bg-slate-950/80 border-slate-800' : 'bg-white border-orange-100 shadow-xs'}`}>
-                              <div className="flex items-center justify-between pb-2 mb-2 border-b border-gray-100 dark:border-slate-800 text-[11px] font-bold text-gray-500 dark:text-gray-400 uppercase tracking-wider">
+                          <td colSpan={isAdmin ? 6 : 5} className="px-4 py-3 sm:px-6">
+                            <div className={`rounded-xl border p-4 ${isDark ? 'bg-slate-950 border-slate-800' : 'bg-white border-orange-200/80 shadow-xs'}`}>
+                              <div className="flex items-center justify-between pb-2 mb-3 border-b border-gray-100 dark:border-slate-800 text-xs font-bold text-gray-700 dark:text-gray-300">
                                 <span className="flex items-center gap-1.5">
-                                  <Receipt className="w-3.5 h-3.5 text-orange-500" />
-                                  Items Purchased in {receiptNo} ({group.length})
+                                  <Receipt className="w-4 h-4 text-orange-500" />
+                                  <span>Items Purchased in {receiptNo} ({group.length} item{group.length !== 1 ? 's' : ''})</span>
                                 </span>
-                                <span>Item Total</span>
+                                <span className="text-orange-600 dark:text-orange-400 font-bold">
+                                  Total: ₱{groupTotal.toLocaleString()}
+                                </span>
                               </div>
-                              <div className="divide-y divide-gray-100 dark:divide-slate-800/60">
-                                {group.map((t) => (
-                                  <div key={t.id} className="py-2 flex items-center justify-between gap-3 text-xs">
-                                    <div className="flex items-center gap-2.5 min-w-0">
-                                      <span className="w-1.5 h-1.5 rounded-full bg-orange-500 shrink-0" />
-                                      <span className="font-semibold text-gray-900 dark:text-white truncate">{t.product}</span>
-                                      <span className="text-gray-500 dark:text-gray-400 whitespace-nowrap">
-                                        {t.quantity} pcs × ₱{t.unitPrice}
-                                      </span>
-                                      {t.productCategory && t.productCategory !== 'siomai' && (
-                                        <span className="text-[10px] px-1.5 py-0.5 rounded bg-blue-50 dark:bg-blue-950/60 text-blue-600 dark:text-blue-300 border border-blue-200 dark:border-blue-800">
-                                          Add-on / Drink
-                                        </span>
-                                      )}
-                                    </div>
-                                    <div className="flex items-center gap-3">
-                                      <span className="font-bold text-gray-900 dark:text-white whitespace-nowrap">
+                              <table className="w-full text-xs">
+                                <thead>
+                                  <tr className="text-gray-400 dark:text-gray-500 border-b border-gray-100 dark:border-slate-800 text-[11px] uppercase">
+                                    <th className="text-left pb-2 font-semibold">Product</th>
+                                    <th className="text-left pb-2 font-semibold">Quantity</th>
+                                    <th className="text-left pb-2 font-semibold">Unit Price</th>
+                                    <th className="text-right pb-2 font-semibold">Item Total</th>
+                                    {isAdmin && <th className="text-center pb-2 font-semibold w-16">Action</th>}
+                                  </tr>
+                                </thead>
+                                <tbody className="divide-y divide-gray-50 dark:divide-slate-800/60">
+                                  {group.map((t) => (
+                                    <tr key={t.id} className="hover:bg-gray-50/60 dark:hover:bg-slate-900/40">
+                                      <td className="py-2 text-gray-900 dark:text-white font-semibold">
+                                        <div className="flex items-center gap-2">
+                                          <span className="w-1.5 h-1.5 rounded-full bg-orange-500 shrink-0" />
+                                          <span>{t.product}</span>
+                                          {t.productCategory && t.productCategory !== 'siomai' && (
+                                            <span className="text-[10px] px-1.5 py-0.5 rounded bg-blue-50 dark:bg-blue-950/60 text-blue-600 dark:text-blue-300 border border-blue-200 dark:border-blue-800">
+                                              Add-on / Drink
+                                            </span>
+                                          )}
+                                        </div>
+                                      </td>
+                                      <td className="py-2 text-gray-600 dark:text-gray-300 font-medium">
+                                        {t.quantity} pcs
+                                      </td>
+                                      <td className="py-2 text-gray-500 dark:text-gray-400">
+                                        ₱{t.unitPrice}
+                                      </td>
+                                      <td className="py-2 text-right font-bold text-gray-900 dark:text-white">
                                         ₱{Number(t.total || 0).toLocaleString()}
-                                      </span>
+                                      </td>
                                       {isAdmin && (
-                                        <button
-                                          type="button"
-                                          onClick={() => handleDeleteTransaction(t.id)}
-                                          className="p-1 text-red-500 hover:text-red-700 dark:hover:text-red-400 hover:bg-red-50 dark:hover:bg-red-950/50 rounded transition-colors"
-                                          title={`Delete line item: ${t.product}`}
-                                        >
-                                          <Trash2 className="w-3.5 h-3.5" />
-                                        </button>
+                                        <td className="py-2 text-center">
+                                          <button
+                                            type="button"
+                                            onClick={() => handleDeleteTransaction(t.id)}
+                                            className="p-1 text-red-500 hover:text-red-700 dark:hover:text-red-400 hover:bg-red-50 dark:hover:bg-red-950/50 rounded transition-colors"
+                                            title={`Delete line item: ${t.product}`}
+                                          >
+                                            <Trash2 className="w-3.5 h-3.5" />
+                                          </button>
+                                        </td>
                                       )}
-                                    </div>
-                                  </div>
-                                ))}
-                              </div>
-                              <div className="mt-2.5 pt-2 border-t border-dashed border-gray-200 dark:border-slate-800 flex justify-between items-center text-xs">
-                                <span className="text-gray-500 dark:text-gray-400">Total Charged for {receiptNo}</span>
-                                <span className="font-bold text-orange-600 dark:text-orange-400 text-sm">
-                                  ₱{groupTotal.toLocaleString()}
-                                </span>
-                              </div>
+                                    </tr>
+                                  ))}
+                                </tbody>
+                              </table>
                             </div>
                           </td>
                         </tr>
