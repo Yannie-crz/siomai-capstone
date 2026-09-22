@@ -25,6 +25,25 @@ export function Forecasting() {
   const [isDark, setIsDark] = useState(false);
   const [showFormulaReference, setShowFormulaReference] = useState(false);
 
+  const [showArimaSarima, setShowArimaSarima] = useState<boolean>(() => {
+    try {
+      const stored = localStorage.getItem("forecasting_show_arima_sarima");
+      return stored !== null ? stored === "true" : true;
+    } catch {
+      return true;
+    }
+  });
+
+  const toggleShowArimaSarima = () => {
+    setShowArimaSarima((prev) => {
+      const next = !prev;
+      try {
+        localStorage.setItem("forecasting_show_arima_sarima", String(next));
+      } catch {}
+      return next;
+    });
+  };
+
   const [showAlgorithmChart, setShowAlgorithmChart] = useState<boolean>(() => {
     try {
       return localStorage.getItem("forecasting_show_algo_chart") === "true";
@@ -473,14 +492,29 @@ export function Forecasting() {
   return (
     <div className="p-4 sm:p-6 space-y-6">
       {/* Header */}
-      <div className="flex items-center justify-between">
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
         <div>
           <h2 className="text-xl font-bold text-gray-800 dark:text-white">Forecasting</h2>
           <p className="text-sm text-gray-400 dark:text-gray-500">Trend-based demand prediction and restock planning</p>
         </div>
-        <div className="flex items-center gap-2 px-3 py-1.5 bg-orange-50 dark:bg-slate-800 border border-orange-100 dark:border-slate-700 rounded-xl">
-          <Brain className="w-3.5 h-3.5 text-orange-500" />
-          <span className="text-xs text-orange-700 dark:text-orange-400 font-medium">Predictive Trend Insight</span>
+        <div className="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            onClick={toggleShowArimaSarima}
+            className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold border transition-all ${
+              showArimaSarima
+                ? "bg-white dark:bg-slate-800 border-gray-200 dark:border-slate-700 text-gray-700 dark:text-gray-300 hover:border-orange-300 shadow-xs"
+                : "bg-orange-50 dark:bg-orange-950/40 border-orange-200 dark:border-orange-800 text-orange-700 dark:text-orange-300"
+            }`}
+            title={showArimaSarima ? "Click to hide ARIMA and SARIMA sections" : "Click to show ARIMA and SARIMA sections"}
+          >
+            {showArimaSarima ? <EyeOff className="w-3.5 h-3.5 text-gray-500" /> : <Eye className="w-3.5 h-3.5 text-orange-600 dark:text-orange-400" />}
+            <span>{showArimaSarima ? "Hide ARIMA & SARIMA" : "Show ARIMA & SARIMA"}</span>
+          </button>
+          <div className="flex items-center gap-2 px-3 py-1.5 bg-orange-50 dark:bg-slate-800 border border-orange-100 dark:border-slate-700 rounded-xl">
+            <Brain className="w-3.5 h-3.5 text-orange-500" />
+            <span className="text-xs text-orange-700 dark:text-orange-400 font-medium">Predictive Trend Insight</span>
+          </div>
         </div>
       </div>
 
@@ -663,28 +697,64 @@ export function Forecasting() {
         </div>
       </div>
 
-      {/* Known Forecasting Algorithms */}
-      <div className="bg-white dark:bg-slate-900 rounded-2xl p-5 shadow-sm dark:shadow-slate-950 border border-gray-100 dark:border-slate-800">
-        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-4">
-          <div>
-            <div className="flex items-center gap-2">
-              <TrendingUp className="w-4 h-4 text-blue-500" />
-              <h3 className="font-semibold text-gray-800 dark:text-white">Known Forecasting Algorithms</h3>
+      {/* Known Forecasting Algorithms & Guide (Conditional on showArimaSarima) */}
+      {!showArimaSarima ? (
+        <div className="rounded-2xl border border-dashed border-gray-200 dark:border-slate-800 bg-gray-50/60 dark:bg-slate-900/40 p-4 text-xs flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 transition-colors">
+          <div className="flex items-center gap-2.5 text-gray-600 dark:text-gray-400">
+            <div className="w-8 h-8 rounded-xl bg-gray-150 dark:bg-slate-800 flex items-center justify-center shrink-0">
+              <EyeOff className="w-4 h-4 text-gray-500 dark:text-gray-400" />
             </div>
-            <p className="text-xs text-gray-400 dark:text-gray-500 mt-1">
-              Additional algorithm-based forecasts using daily revenue history (ARIMA + SARIMA). Model trained on {dailyValues.length} day{dailyValues.length === 1 ? "" : "s"}; chart showing latest {chartHistoryDays} day{chartHistoryDays === 1 ? "" : "s"}.
-            </p>
+            <div>
+              <p className="font-semibold text-gray-800 dark:text-gray-200">Advanced Mathematical Models (ARIMA & SARIMA) Hidden</p>
+              <p className="text-[11px] text-gray-400 dark:text-gray-500 mt-0.5">
+                The simplified operational view focuses strictly on the 3-Outcome Executive Decision Engine and 7-Day Revenue trends.
+              </p>
+            </div>
           </div>
           <button
             type="button"
-            onClick={toggleAlgorithmChart}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium text-gray-600 dark:text-gray-300 hover:text-gray-900 dark:hover:text-white bg-gray-100 hover:bg-gray-200 dark:bg-slate-800 dark:hover:bg-slate-700 transition-colors self-start sm:self-auto"
-            title={showAlgorithmChart ? "Hide Chart" : "View Chart"}
+            onClick={toggleShowArimaSarima}
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-white dark:bg-slate-800 text-orange-600 dark:text-orange-400 hover:bg-orange-50 dark:hover:bg-slate-700 border border-gray-200 dark:border-slate-700 transition-colors shadow-xs self-start sm:self-auto shrink-0"
           >
-            {showAlgorithmChart ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
-            <span>{showAlgorithmChart ? "Hide Chart" : "View Chart"}</span>
+            <Eye className="w-3.5 h-3.5" />
+            <span>Show ARIMA & SARIMA</span>
           </button>
         </div>
+      ) : (
+        <>
+          {/* Known Forecasting Algorithms */}
+          <div className="bg-white dark:bg-slate-900 rounded-2xl p-5 shadow-sm dark:shadow-slate-950 border border-gray-100 dark:border-slate-800">
+            <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-4">
+              <div>
+                <div className="flex items-center gap-2">
+                  <TrendingUp className="w-4 h-4 text-blue-500" />
+                  <h3 className="font-semibold text-gray-800 dark:text-white">Known Forecasting Algorithms</h3>
+                </div>
+                <p className="text-xs text-gray-400 dark:text-gray-500 mt-1">
+                  Additional algorithm-based forecasts using daily revenue history (ARIMA + SARIMA). Model trained on {dailyValues.length} day{dailyValues.length === 1 ? "" : "s"}; chart showing latest {chartHistoryDays} day{chartHistoryDays === 1 ? "" : "s"}.
+                </p>
+              </div>
+              <div className="flex items-center gap-2 self-start sm:self-auto">
+                <button
+                  type="button"
+                  onClick={toggleAlgorithmChart}
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium text-gray-600 dark:text-gray-300 hover:text-gray-900 dark:hover:text-white bg-gray-100 hover:bg-gray-200 dark:bg-slate-800 dark:hover:bg-slate-700 transition-colors"
+                  title={showAlgorithmChart ? "Hide Chart" : "View Chart"}
+                >
+                  {showAlgorithmChart ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
+                  <span>{showAlgorithmChart ? "Hide Chart" : "View Chart"}</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={toggleShowArimaSarima}
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium text-red-600 dark:text-red-400 hover:text-red-700 dark:hover:text-red-300 bg-red-50 hover:bg-red-100 dark:bg-red-950/40 dark:hover:bg-red-900/40 border border-red-200 dark:border-red-900/50 transition-colors"
+                  title="Hide ARIMA & SARIMA from view"
+                >
+                  <EyeOff className="w-3.5 h-3.5" />
+                  <span>Hide Models</span>
+                </button>
+              </div>
+            </div>
 
         <div className="grid grid-cols-1 md:grid-cols-2 gap-3 mb-4">
           {knownAlgorithmForecasts.map((algo) => (
@@ -901,6 +971,8 @@ export function Forecasting() {
           </div>
         )}
       </div>
+        </>
+      )}
 
       {/* Revenue by Area */}
       {quadrantRevenue.length > 0 && (
