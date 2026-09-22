@@ -709,10 +709,10 @@ export function Inventory() {
             <span className="text-xs font-medium text-gray-400 dark:text-gray-500 mr-1">Status:</span>
             {[
               { id: "all" as const, label: "All Statuses" },
-              { id: "low_stock" as const, label: " Low Stock" },
+              { id: "low_stock" as const, label: "Low Stock" },
               { id: "out_of_stock" as const, label: "Out of Stock" },
               { id: "expiring" as const, label: "Expiring Soon" },
-              { id: "returned" as const, label: "Returned Stock ↩" },
+              { id: "returned" as const, label: "Returned Stock" },
             ].map((st) => (
               <button
                 key={st.id}
@@ -793,7 +793,7 @@ export function Inventory() {
                                 title={`Returned from cart shift: ${returnedMeta.totalReturned} ${item.unit}${returnedMeta.lastCart ? ` from ${returnedMeta.lastCart}` : ''}${returnedMeta.lastDate ? ` on ${returnedMeta.lastDate}` : ''}. Prioritize FIFO dispatch or test freshness.`}
                               >
                                 <RotateCcw className="w-3 h-3 text-indigo-500 shrink-0" />
-                                <span>↩ {returnedMeta.totalReturned} {item.unit} ret.</span>
+                                <span>{returnedMeta.totalReturned} {item.unit} ret.</span>
                               </span>
                             )}
                           </div>
@@ -802,7 +802,7 @@ export function Inventory() {
                             {Boolean((returnedMeta && returnedMeta.totalReturned > 0) || (item as any).returnedStock > 0) && (
                               <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-indigo-50 dark:bg-indigo-950/60 text-indigo-700 dark:text-indigo-300 border border-indigo-200 dark:border-indigo-800/60">
                                 <RotateCcw className="w-2.5 h-2.5 text-indigo-500 shrink-0" />
-                                <span>↩ {returnedMeta?.totalReturned ?? (item as any).returnedStock} {item.unit} Quarantined</span>
+                                <span>{returnedMeta?.totalReturned ?? (item as any).returnedStock} {item.unit} Quarantined</span>
                               </span>
                             )}
                           </div>

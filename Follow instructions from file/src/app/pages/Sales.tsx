@@ -1077,18 +1077,21 @@ export function Sales() {
                       <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">{firstDate}</p>
                     </div>
                     <div className="flex items-center gap-2">
-                      <div className="text-right">
-                        <p className={`text-sm font-bold ${isDark ? 'text-orange-400' : 'text-orange-600'}`}>₱{groupTotal.toLocaleString()}</p>
-                        <button
-                          type="button"
-                          onClick={() => toggleGroupExpand(groupKey)}
-                          className="text-xs font-semibold text-orange-600 dark:text-orange-400 inline-flex items-center gap-1 mt-0.5"
-                          title={isExpanded ? "Hide items" : "Show what this OR bought"}
-                        >
-                          <span>{group.length} item{group.length !== 1 ? 's' : ''}</span>
-                          <ChevronDown className={`w-3.5 h-3.5 transition-transform duration-200 ${isExpanded ? 'rotate-180' : ''}`} />
-                        </button>
-                      </div>
+                      <button
+                        type="button"
+                        onClick={() => toggleGroupExpand(groupKey)}
+                        className={`text-xs font-semibold px-2.5 py-1 rounded-lg border transition-colors inline-flex items-center gap-1 ${
+                          isExpanded
+                            ? 'bg-orange-600 text-white border-orange-600 shadow-xs'
+                            : isDark
+                            ? 'bg-slate-800 text-orange-400 border-slate-700 hover:bg-slate-700'
+                            : 'bg-white text-orange-700 border-orange-200 hover:bg-orange-50 shadow-2xs'
+                        }`}
+                        title={isExpanded ? "Hide items" : "Show what this OR bought"}
+                      >
+                        <span>{group.length} item{group.length !== 1 ? 's' : ''}</span>
+                        <ChevronDown className={`w-3.5 h-3.5 transition-transform duration-200 ${isExpanded ? 'rotate-180' : ''}`} />
+                      </button>
                       <button
                         type="button"
                         onClick={() => setSelectedReceiptGroup(group)}
@@ -1121,6 +1124,11 @@ export function Sales() {
                             )}
                           </div>
                         ))}
+                      </div>
+                      {/* Dropdown total charged footer */}
+                      <div className="px-4 py-2.5 bg-orange-50/60 dark:bg-slate-900/90 border-t border-gray-100 dark:border-slate-800 flex items-center justify-between text-xs">
+                        <span className="font-semibold text-gray-600 dark:text-gray-400">Total Charged ({group.length} item{group.length !== 1 ? 's' : ''}):</span>
+                        <span className="font-bold text-orange-600 dark:text-orange-400 text-sm">₱{groupTotal.toLocaleString()}</span>
                       </div>
                       {/* Footer */}
                       {isAdmin && (
@@ -1242,7 +1250,11 @@ export function Sales() {
                           </button>
                         </td>
                         <td className={`px-4 py-3 text-sm font-bold ${isDark ? 'text-orange-400' : 'text-orange-600'} whitespace-nowrap`}>
-                          ₱{groupTotal.toLocaleString()}
+                          {isExpanded ? (
+                            `₱${groupTotal.toLocaleString()}`
+                          ) : (
+                            <span className="text-xs font-normal text-gray-400 dark:text-gray-500 italic">Expand to view</span>
+                          )}
                         </td>
                         <td className="px-4 py-3 text-center whitespace-nowrap">
                           <div className="inline-flex items-center gap-1.5 justify-center">
