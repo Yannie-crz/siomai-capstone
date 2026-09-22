@@ -112,10 +112,20 @@ export function Dashboard() {
   const salesTrend = Math.abs(salesTrendPercent);
   const isSalesUp = salesTrendPercent >= 0;
 
-  // Prefer app-wide notifications (socket-driven) for Recent Activity. Fallback to local aggregation.
+  // Combine app-wide notifications (socket-driven) and recent transactions for Recent Activity with compact timestamps
   const recentActivity = useMemo(() => {
+    const items: Array<{
+      id: string;
+      type: string;
+      text: string;
+      amount: string;
+      time: string;
+      positive: boolean;
+    }> = [];
+
+    // Socket notifications (alerts, location updates, warnings)
     if (notifications && notifications.length > 0) {
-      return notifications.slice(0, 8).map((n) => {
+      notifications.slice(0, 4).forEach((n) => {
         const lowerText = String(n.text || "").toLowerCase();
         const isOffline = lowerText.includes("offline");
         let activityType = "info";
@@ -132,34 +142,57 @@ export function Dashboard() {
           activityType = "sale";
         }
 
-        return {
+        const d = n.time ? new Date(n.time) : null;
+        const formattedTime = d && !isNaN(d.getTime())
+          ? d.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })
+          : "Now";
+
+        items.push({
           id: n.id,
           type: activityType,
           text: n.text,
           amount: "",
-          time: n.time ? new Date(n.time).toLocaleString() : "Now",
+          time: formattedTime,
           positive: n.type === "sales",
-        };
+        });
       });
     }
-    return [
-      ...todayTransactions.slice(0, 5).map((t) => ({
-        id: `sale-${t.id}`,
-        type: "sale" as const,
-        text: `${t.product} — ${t.quantity} pcs sold`,
-        amount: `+₱${t.total}`,
-        time: "Today",
-        positive: true,
-      })),
-      ...lowStockItems.slice(0, 3).map((item) => ({
-        id: `stock-${item.id}`,
-        type: "alert" as const,
-        text: `${item.name} is running low`,
-        amount: `${item.currentStock} left`,
-        time: "Alert",
-        positive: false,
-      })),
-    ].slice(0, 8);
+
+    // Today's sales transactions
+    if (todayTransactions && todayTransactions.length > 0) {
+      todayTransactions.slice(0, 4).forEach((t) => {
+        const tTime = t.time
+          ? (t.time.includes("T")
+              ? new Date(t.time).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })
+              : String(t.time).slice(0, 5))
+          : "Today";
+
+        items.push({
+          id: `sale-${t.id}`,
+          type: "sale",
+          text: `${t.product} — ${t.quantity} pcs sold`,
+          amount: `+₱${Number(t.total || 0).toLocaleString()}`,
+          time: tTime,
+          positive: true,
+        });
+      });
+    }
+
+    // Fallback if still empty
+    if (items.length === 0 && lowStockItems.length > 0) {
+      lowStockItems.slice(0, 3).forEach((item) => {
+        items.push({
+          id: `stock-${item.id}`,
+          type: "alert",
+          text: `${item.name} is running low`,
+          amount: `${item.currentStock} left`,
+          time: "Alert",
+          positive: false,
+        });
+      });
+    }
+
+    return items.slice(0, 6);
   }, [notifications, todayTransactions, lowStockItems]);
 
   const { salesAgg, liveChartData } = useMemo(() => {
@@ -622,9 +655,9 @@ export function Dashboard() {
           </div>
 
           {/* Row 3: Operations & Fleet (3 Balanced Columns: Best Selling, Cart Tracker, Recent Activity) */}
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5 items-start">
             {/* Best-Selling Products */}
-            <div className="bg-white dark:bg-slate-900 rounded-2xl p-5 border border-gray-200 dark:border-slate-800 shadow-xs flex flex-col justify-between">
+            <div className="bg-white dark:bg-slate-900 rounded-2xl p-4 sm:p-5 border border-gray-200 dark:border-slate-800 shadow-xs flex flex-col">
               <div className="mb-3">
                 <h3 className="font-semibold text-gray-800 dark:text-white">Best-Selling Products</h3>
                 <p className="text-xs text-gray-400 dark:text-gray-500">All-time units sold</p>
@@ -650,7 +683,7 @@ export function Dashboard() {
             </div>
 
             {/* Cart Tracker Fleet Summary */}
-            <div className="bg-white dark:bg-slate-900 rounded-2xl p-5 border border-gray-200 dark:border-slate-800 shadow-xs flex flex-col justify-between">
+            <div className="bg-white dark:bg-slate-900 rounded-2xl p-4 sm:p-5 border border-gray-200 dark:border-slate-800 shadow-xs flex flex-col">
               <div className="flex items-center justify-between mb-3 pb-2 border-b border-gray-100 dark:border-slate-800">
                 <div className="flex items-center gap-2">
                   <h3 className="font-semibold text-gray-800 dark:text-white">Cart Tracker</h3>
@@ -665,7 +698,7 @@ export function Dashboard() {
                   Live Map →
                 </button>
               </div>
-              <div className="space-y-2.5 h-[230px] overflow-y-auto pr-1">
+              <div className="space-y-2.5 max-h-[230px] overflow-y-auto pr-1">
                 {(carts && carts.length > 0) ? (
                   carts.map((c: any) => {
                     const isOnline = isCartOnline(c);
@@ -723,27 +756,27 @@ export function Dashboard() {
                     );
                   })
                 ) : (
-                  <p className="text-xs text-gray-400 text-center py-8">No carts registered</p>
+                  <p className="text-xs text-gray-400 text-center py-6">No carts registered</p>
                 )}
               </div>
             </div>
 
             {/* Activity Feed */}
-            <div className="bg-white dark:bg-slate-900 rounded-2xl p-5 border border-gray-200 dark:border-slate-800 shadow-xs flex flex-col justify-between">
+            <div className="bg-white dark:bg-slate-900 rounded-2xl p-4 sm:p-5 border border-gray-200 dark:border-slate-800 shadow-xs flex flex-col">
               <div className="flex items-center justify-between mb-3 pb-2 border-b border-gray-100 dark:border-slate-800">
                 <div>
                   <h3 className="font-semibold text-gray-800 dark:text-white">Recent Activity</h3>
                   <p className="text-xs text-gray-400 dark:text-gray-500">Latest transactions & alerts</p>
                 </div>
               </div>
-              <div className="space-y-2 h-[230px] overflow-y-auto pr-1">
+              <div className="space-y-2 max-h-[230px] overflow-y-auto pr-1">
                 {recentActivity.length === 0 ? (
-                  <div className="text-center py-8">
-                    <Clock className="w-8 h-8 text-gray-200 mx-auto mb-2" />
-                    <p className="text-sm text-gray-400">No activity today yet</p>
+                  <div className="text-center py-6">
+                    <Clock className="w-7 h-7 text-gray-200 dark:text-slate-700 mx-auto mb-1.5" />
+                    <p className="text-xs text-gray-400">No activity today yet</p>
                     <button
                       onClick={() => navigate("/sales")}
-                      className="mt-2 text-xs text-orange-500 hover:text-orange-600 font-medium"
+                      className="mt-1.5 text-xs text-orange-500 hover:text-orange-600 font-medium"
                     >
                       Record a sale →
                     </button>
@@ -777,13 +810,13 @@ export function Dashboard() {
                     }
 
                     return (
-                      <div key={a.id} className={`flex items-center gap-3 p-2.5 rounded-xl transition-colors ${containerClass}`}>
-                        <div className={`w-7 h-7 rounded-lg flex items-center justify-center flex-shrink-0 ${iconBgClass}`}>
+                      <div key={a.id} className={`flex items-center gap-2.5 p-2 sm:p-2.5 rounded-xl transition-colors ${containerClass}`}>
+                        <div className={`w-6 h-6 sm:w-7 sm:h-7 rounded-lg flex items-center justify-center flex-shrink-0 ${iconBgClass}`}>
                           <IconComponent className="w-3.5 h-3.5" />
                         </div>
                         <div className="flex-1 min-w-0">
                           <p className="text-xs font-medium text-gray-700 dark:text-gray-300 truncate">{a.text}</p>
-                          <p className="text-[11px] text-gray-400 dark:text-gray-500">{a.time}</p>
+                          <p className="text-[10px] text-gray-400 dark:text-gray-500">{a.time}</p>
                         </div>
                         {a.amount ? (
                           <span className={`text-xs font-semibold flex-shrink-0 ${a.positive ? "text-emerald-600 dark:text-emerald-400" : "text-red-500 dark:text-red-400"}`}>
