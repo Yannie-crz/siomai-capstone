@@ -1,5 +1,5 @@
 import React, { useMemo, useState, useEffect } from "react";
-import { Plus, Search, Filter, ShoppingCart, X, Trash2, TrendingUp, Clock, Edit2, Check, Eye, Receipt, Printer, MapPin } from "lucide-react";
+import { Plus, Search, Filter, ShoppingCart, X, Trash2, TrendingUp, Clock, Edit2, Check, Eye, Receipt, MapPin, ChevronDown, ChevronRight } from "lucide-react";
 import { useApp } from "../context/AppContext";
 import { Input } from "../components/ui/input";
 import { isSellableMenuProduct, normalizeCategoryKey, normalizeProductKey } from "../utils/products";
@@ -279,6 +279,19 @@ export function Sales() {
     if (typeof window === "undefined") return "cards";
     return (localStorage.getItem("bcd_mobile_view") as "cards" | "table") || "cards";
   });
+  const [expandedGroupKeys, setExpandedGroupKeys] = useState<Set<string>>(new Set());
+
+  const toggleGroupExpand = (groupKey: string) => {
+    setExpandedGroupKeys((prev) => {
+      const next = new Set(prev);
+      if (next.has(groupKey)) {
+        next.delete(groupKey);
+      } else {
+        next.add(groupKey);
+      }
+      return next;
+    });
+  };
 
   const getReceiptNumber = (group: any[]): string => {
     if (!group || group.length === 0) return "OR-00000000-0000";
@@ -1049,6 +1062,7 @@ export function Sales() {
               const firstDate = dateOnly(group[0].date);
               const isToday = firstDate === TODAY;
               const groupKey = group[0].transactionId || `solo-${group[0].id}`;
+              const isExpanded = expandedGroupKeys.has(groupKey);
               return (
                 <div key={groupKey} className="rounded-2xl border border-gray-100 dark:border-slate-800 bg-gray-50 dark:bg-slate-950 overflow-hidden">
                   {/* Transaction header */}
@@ -1065,7 +1079,15 @@ export function Sales() {
                     <div className="flex items-center gap-2">
                       <div className="text-right">
                         <p className={`text-sm font-bold ${isDark ? 'text-orange-400' : 'text-orange-600'}`}>₱{groupTotal.toLocaleString()}</p>
-                        <p className="text-xs text-gray-400 dark:text-gray-500">{group.length} item{group.length !== 1 ? 's' : ''}</p>
+                        <button
+                          type="button"
+                          onClick={() => toggleGroupExpand(groupKey)}
+                          className="text-xs font-semibold text-orange-600 dark:text-orange-400 inline-flex items-center gap-1 mt-0.5"
+                          title={isExpanded ? "Hide items" : "Show what this OR bought"}
+                        >
+                          <span>{group.length} item{group.length !== 1 ? 's' : ''}</span>
+                          <ChevronDown className={`w-3.5 h-3.5 transition-transform duration-200 ${isExpanded ? 'rotate-180' : ''}`} />
+                        </button>
                       </div>
                       <button
                         type="button"
@@ -1077,39 +1099,43 @@ export function Sales() {
                       </button>
                     </div>
                   </div>
-                  {/* Line items */}
-                  <div className="divide-y divide-gray-100 dark:divide-slate-800">
-                    {group.map((t) => (
-                      <div key={t.id} className="px-4 py-3 flex items-center justify-between gap-3">
-                        <div className="min-w-0 flex-1">
-                          <div className="flex items-center gap-2">
-                            <ShoppingCart className="w-3.5 h-3.5 text-orange-400 flex-shrink-0" />
-                            <p className="text-sm text-gray-800 dark:text-white truncate">{t.product}</p>
+                  {/* Collapsible Line items */}
+                  {isExpanded && (
+                    <>
+                      <div className="divide-y divide-gray-100 dark:divide-slate-800 bg-white dark:bg-slate-900">
+                        {group.map((t) => (
+                          <div key={t.id} className="px-4 py-2.5 flex items-center justify-between gap-3 text-xs">
+                            <div className="min-w-0 flex-1">
+                              <p className="font-semibold text-gray-800 dark:text-white truncate">{t.product}</p>
+                              <p className="text-[11px] text-gray-400 dark:text-gray-500 mt-0.5">{t.quantity} pcs × ₱{t.unitPrice} = ₱{t.total}</p>
+                            </div>
+                            {isAdmin && (
+                              <button
+                                type="button"
+                                onClick={() => handleDeleteTransaction(t.id)}
+                                className={`flex-shrink-0 p-1.5 rounded-lg border ${isDark ? 'border-slate-700 text-red-400 hover:bg-slate-700' : 'border-red-200 text-red-500 hover:bg-red-50'}`}
+                                title="Delete item"
+                              >
+                                <Trash2 className="w-3.5 h-3.5" />
+                              </button>
+                            )}
                           </div>
-                          <p className="text-xs text-gray-400 dark:text-gray-500 mt-0.5 pl-5">{t.quantity} pcs × ₱{t.unitPrice} = ₱{t.total}</p>
-                        </div>
-                        {isAdmin && (
+                        ))}
+                      </div>
+                      {/* Footer */}
+                      {isAdmin && (
+                        <div className={`px-4 py-2 border-t border-gray-100 dark:border-slate-800 ${isDark ? 'bg-slate-900' : 'bg-gray-50'}`}>
                           <button
-                            onClick={() => handleDeleteTransaction(t.id)}
-                            className={`flex-shrink-0 p-1.5 rounded-lg border ${isDark ? 'border-slate-700 text-red-400 hover:bg-slate-700' : 'border-red-200 text-red-500 hover:bg-red-50'}`}
+                            type="button"
+                            onClick={() => handleDeleteGroup(group)}
+                            className="w-full inline-flex items-center justify-center gap-2 px-3 py-1.5 text-xs font-medium rounded-lg border border-red-200 text-red-600 hover:bg-red-50 dark:hover:bg-red-900/20"
                           >
                             <Trash2 className="w-3.5 h-3.5" />
+                            {group.length > 1 ? `Delete transaction (${group.length} items)` : 'Delete transaction'}
                           </button>
-                        )}
-                      </div>
-                    ))}
-                  </div>
-                  {/* Footer */}
-                  {isAdmin && (
-                    <div className={`px-4 py-2 border-t border-gray-100 dark:border-slate-800 ${isDark ? 'bg-slate-900' : 'bg-white'}`}>
-                      <button
-                        onClick={() => handleDeleteGroup(group)}
-                        className="w-full inline-flex items-center justify-center gap-2 px-3 py-2 text-xs font-medium rounded-lg border border-red-200 text-red-600 hover:bg-red-50 dark:hover:bg-red-900/20"
-                      >
-                        <Trash2 className="w-3.5 h-3.5" />
-                        {group.length > 1 ? `Delete transaction (${group.length} items)` : 'Delete'}
-                      </button>
-                    </div>
+                        </div>
+                      )}
+                    </>
                   )}
                 </div>
               );
@@ -1169,12 +1195,14 @@ export function Sales() {
                   const isToday = firstDate === TODAY;
                   const groupKey = group[0].transactionId || `solo-${group[0].id}`;
                   const receiptNo = getReceiptNumber(group);
+                  const isExpanded = expandedGroupKeys.has(groupKey);
+                  const totalUnits = group.reduce((s, t) => s + (Number(t.quantity) || 0), 0);
                   return (
                     <React.Fragment key={groupKey}>
-                      {/* Transaction group header row */}
-                      <tr className={`border-b ${isDark ? 'bg-slate-800 border-slate-700' : 'bg-orange-50/70 border-orange-100'}`}>
+                      {/* Official Receipt Summary Row */}
+                      <tr className={`border-b transition-colors ${isExpanded ? (isDark ? 'bg-slate-800/90 border-slate-700' : 'bg-orange-50/90 border-orange-200') : (isDark ? 'hover:bg-slate-900 border-slate-800' : 'hover:bg-orange-50/40 border-gray-100')}`}>
                         {isAdmin && (
-                          <td className="px-4 py-2">
+                          <td className="px-4 py-3">
                             <input
                               type="checkbox"
                               checked={group.every((t) => selectedTxnIds.has(t.id))}
@@ -1188,25 +1216,52 @@ export function Sales() {
                             />
                           </td>
                         )}
-                        <td className="px-4 py-2">
-                          <span className="font-mono text-xs font-bold text-orange-700 dark:text-orange-400 bg-white dark:bg-slate-900 px-2 py-0.5 rounded border border-orange-200 dark:border-orange-800">
-                            {receiptNo}
-                          </span>
+                        <td className="px-4 py-3 whitespace-nowrap">
+                          <div className="flex items-center gap-1.5">
+                            <button
+                              type="button"
+                              onClick={() => toggleGroupExpand(groupKey)}
+                              className="p-1 rounded-md text-gray-400 hover:text-orange-600 dark:hover:text-orange-400 hover:bg-orange-100/60 dark:hover:bg-slate-700 transition-colors"
+                              title={isExpanded ? "Hide items" : "Click to view items bought & prices"}
+                            >
+                              <ChevronDown className={`w-3.5 h-3.5 transition-transform duration-200 ${isExpanded ? 'rotate-180 text-orange-600' : ''}`} />
+                            </button>
+                            <span className="font-mono text-xs font-bold text-orange-700 dark:text-orange-400 bg-white dark:bg-slate-900 px-2 py-0.5 rounded border border-orange-200 dark:border-orange-800 shadow-2xs">
+                              {receiptNo}
+                            </span>
+                          </div>
                         </td>
-                        <td className="px-4 py-2">
+                        <td className="px-4 py-3 whitespace-nowrap">
                           <span className={`text-sm font-semibold ${isDark ? 'text-gray-200' : 'text-gray-700'}`}>{firstDate}</span>
-                          {isToday && <span className={`ml-1.5 text-xs ${isDark ? 'bg-slate-700 text-orange-400' : 'bg-orange-100 text-orange-600'} px-1.5 py-0.5 rounded-full`}>Today</span>}
+                          {isToday && <span className={`ml-1.5 text-xs ${isDark ? 'bg-slate-700 text-orange-400' : 'bg-orange-100 text-orange-600'} px-1.5 py-0.5 rounded-full font-medium`}>Today</span>}
                         </td>
-                        <td className="px-4 py-2">
-                          <span className={`text-xs font-medium ${isDark ? 'text-gray-400' : 'text-gray-500'}`}>
-                            {group.length} item{group.length !== 1 ? 's' : ''}
-                          </span>
+                        <td className="px-4 py-3 whitespace-nowrap">
+                          <button
+                            type="button"
+                            onClick={() => toggleGroupExpand(groupKey)}
+                            className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-semibold transition-all ${
+                              isExpanded
+                                ? 'bg-orange-600 text-white shadow-xs'
+                                : isDark
+                                ? 'bg-slate-800 text-gray-300 hover:bg-slate-700 border border-slate-700'
+                                : 'bg-white text-gray-700 hover:bg-gray-100 border border-gray-200 shadow-2xs'
+                            }`}
+                            title={isExpanded ? "Click to collapse" : "Click to view items bought & prices"}
+                          >
+                            <span>{group.length} item{group.length !== 1 ? 's' : ''}</span>
+                            <ChevronDown className={`w-3.5 h-3.5 transition-transform duration-200 ${isExpanded ? 'rotate-180' : 'text-gray-400'}`} />
+                          </button>
                         </td>
-                        <td colSpan={2} />
-                        <td className={`px-4 py-2 text-sm font-bold ${isDark ? 'text-orange-400' : 'text-orange-600'}`}>
+                        <td className="px-4 py-3 text-xs font-medium text-gray-600 dark:text-gray-300 whitespace-nowrap">
+                          {totalUnits} pcs
+                        </td>
+                        <td className="px-4 py-3 text-xs text-gray-500 dark:text-gray-400 whitespace-nowrap">
+                          {group.length === 1 ? `₱${group[0].unitPrice}` : '—'}
+                        </td>
+                        <td className={`px-4 py-3 text-sm font-bold ${isDark ? 'text-orange-400' : 'text-orange-600'} whitespace-nowrap`}>
                           ₱{groupTotal.toLocaleString()}
                         </td>
-                        <td className="px-4 py-2 text-center whitespace-nowrap">
+                        <td className="px-4 py-3 text-center whitespace-nowrap">
                           <div className="inline-flex items-center gap-1.5 justify-center">
                             <button
                               type="button"
@@ -1219,6 +1274,7 @@ export function Sales() {
                             </button>
                             {isAdmin && (
                               <button
+                                type="button"
                                 onClick={() => handleDeleteGroup(group)}
                                 className={`h-7 px-2 inline-flex items-center justify-center text-xs font-medium rounded-lg border transition-colors ${isDark ? 'border-slate-600 text-red-400 hover:bg-slate-700' : 'border-red-200 text-red-600 hover:bg-red-50'}`}
                                 title="Delete entire transaction"
@@ -1229,41 +1285,61 @@ export function Sales() {
                           </div>
                         </td>
                       </tr>
-                      {/* Line item rows */}
-                      {group.map((t) => (
-                        <tr key={t.id} className={`hover:bg-gray-50 dark:hover:bg-slate-800/60 dark:bg-slate-950 transition-colors border-b border-gray-50 dark:border-slate-800/50`}>
-                          {isAdmin && (
-                            <td className="px-4 py-2">
-                              <input
-                                type="checkbox"
-                                checked={selectedTxnIds.has(t.id)}
-                                onChange={() => toggleTxnSelection(t.id)}
-                              />
-                            </td>
-                          )}
-                          <td className="px-4 py-2" />
-                          <td className="px-4 py-2">
-                            <div className="flex items-center gap-2 pl-3">
-                              <ShoppingCart className="w-3.5 h-3.5 text-orange-400 flex-shrink-0" />
-                              <span className="text-sm text-gray-700 dark:text-gray-200">{t.product}</span>
+                      {/* Collapsible Dropdown Details Row */}
+                      {isExpanded && (
+                        <tr className={`${isDark ? 'bg-slate-900/60' : 'bg-orange-50/20'} border-b border-gray-100 dark:border-slate-800`}>
+                          <td colSpan={isAdmin ? 8 : 7} className="px-4 py-3 sm:px-6">
+                            <div className={`rounded-xl border p-3.5 ${isDark ? 'bg-slate-950/80 border-slate-800' : 'bg-white border-orange-100 shadow-xs'}`}>
+                              <div className="flex items-center justify-between pb-2 mb-2 border-b border-gray-100 dark:border-slate-800 text-[11px] font-bold text-gray-500 dark:text-gray-400 uppercase tracking-wider">
+                                <span className="flex items-center gap-1.5">
+                                  <Receipt className="w-3.5 h-3.5 text-orange-500" />
+                                  Items Purchased in {receiptNo} ({group.length})
+                                </span>
+                                <span>Item Total</span>
+                              </div>
+                              <div className="divide-y divide-gray-100 dark:divide-slate-800/60">
+                                {group.map((t) => (
+                                  <div key={t.id} className="py-2 flex items-center justify-between gap-3 text-xs">
+                                    <div className="flex items-center gap-2.5 min-w-0">
+                                      <span className="w-1.5 h-1.5 rounded-full bg-orange-500 shrink-0" />
+                                      <span className="font-semibold text-gray-900 dark:text-white truncate">{t.product}</span>
+                                      <span className="text-gray-500 dark:text-gray-400 whitespace-nowrap">
+                                        {t.quantity} pcs × ₱{t.unitPrice}
+                                      </span>
+                                      {t.productCategory && t.productCategory !== 'siomai' && (
+                                        <span className="text-[10px] px-1.5 py-0.5 rounded bg-blue-50 dark:bg-blue-950/60 text-blue-600 dark:text-blue-300 border border-blue-200 dark:border-blue-800">
+                                          Add-on / Drink
+                                        </span>
+                                      )}
+                                    </div>
+                                    <div className="flex items-center gap-3">
+                                      <span className="font-bold text-gray-900 dark:text-white whitespace-nowrap">
+                                        ₱{Number(t.total || 0).toLocaleString()}
+                                      </span>
+                                      {isAdmin && (
+                                        <button
+                                          type="button"
+                                          onClick={() => handleDeleteTransaction(t.id)}
+                                          className="p-1 text-red-500 hover:text-red-700 dark:hover:text-red-400 hover:bg-red-50 dark:hover:bg-red-950/50 rounded transition-colors"
+                                          title={`Delete line item: ${t.product}`}
+                                        >
+                                          <Trash2 className="w-3.5 h-3.5" />
+                                        </button>
+                                      )}
+                                    </div>
+                                  </div>
+                                ))}
+                              </div>
+                              <div className="mt-2.5 pt-2 border-t border-dashed border-gray-200 dark:border-slate-800 flex justify-between items-center text-xs">
+                                <span className="text-gray-500 dark:text-gray-400">Total Charged for {receiptNo}</span>
+                                <span className="font-bold text-orange-600 dark:text-orange-400 text-sm">
+                                  ₱{groupTotal.toLocaleString()}
+                                </span>
+                              </div>
                             </div>
                           </td>
-                          <td className="px-4 py-2 text-sm text-gray-500 dark:text-gray-400">{t.quantity} pcs</td>
-                          <td className="px-4 py-2 text-sm text-gray-500 dark:text-gray-400">₱{t.unitPrice}</td>
-                          <td className="px-4 py-2 text-sm text-gray-600 dark:text-gray-300">₱{t.total}</td>
-                          {isAdmin && (
-                            <td className="px-4 py-2 text-center whitespace-nowrap w-28">
-                              <button
-                                onClick={() => handleDeleteTransaction(t.id)}
-                                className={`h-7 w-[88px] inline-flex items-center justify-center gap-1.5 text-xs font-medium rounded-lg border transition-colors ${isDark ? 'border-slate-700 text-red-400 hover:bg-slate-700' : 'border-red-200 text-red-600 hover:bg-red-50'}`}
-                              >
-                                <Trash2 className="w-3.5 h-3.5 flex-shrink-0" />
-                                <span>Delete</span>
-                              </button>
-                            </td>
-                          )}
                         </tr>
-                      ))}
+                      )}
                     </React.Fragment>
                   );
                 })
@@ -1935,19 +2011,11 @@ export function Sales() {
             </div>
 
             {/* Actions */}
-            <div className="p-4 bg-gray-50 dark:bg-slate-950 border-t border-gray-100 dark:border-slate-800 flex items-center gap-2">
-              <button
-                type="button"
-                onClick={() => window.print()}
-                className="flex-1 py-2 px-3 rounded-lg border border-gray-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-gray-700 dark:text-gray-300 text-xs font-semibold hover:bg-gray-50 dark:hover:bg-slate-800 flex items-center justify-center gap-1.5 transition-colors"
-              >
-                <Printer className="w-4 h-4 text-gray-500" />
-                <span>Print Receipt</span>
-              </button>
+            <div className="p-4 bg-gray-50 dark:bg-slate-950 border-t border-gray-100 dark:border-slate-800">
               <button
                 type="button"
                 onClick={() => setSelectedReceiptGroup(null)}
-                className="flex-1 py-2 px-3 rounded-lg bg-orange-600 hover:bg-orange-700 text-white text-xs font-semibold transition-colors text-center"
+                className="w-full py-2.5 px-4 rounded-xl bg-orange-600 hover:bg-orange-700 text-white text-xs font-semibold transition-colors text-center shadow-xs"
               >
                 Done
               </button>
