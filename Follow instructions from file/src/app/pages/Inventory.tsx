@@ -193,11 +193,20 @@ const ExpiryBadge = ({ expDate, currentStock, isDark }: { expDate?: string | nul
   );
 };
 
+export const INVENTORY_CATEGORIES = [
+  { value: "siomai", label: "Siomai (Food Item)", shortLabel: "Siomai", promoEligible: true },
+  { value: "drinks", label: "Drinks & Beverages", shortLabel: "Drinks", promoEligible: false },
+  { value: "add-ons", label: "Add-ons & Sides", shortLabel: "Add-ons", promoEligible: false },
+  { value: "sauce", label: "Sauce & Condiments", shortLabel: "Sauces", promoEligible: false },
+  { value: "supplies", label: "Supplies & Packaging", shortLabel: "Supplies", promoEligible: false },
+] as const;
+
 const getCategoryColors = (category: string, isDark: boolean): string => {
   const colorMap: Record<string, Record<string, string>> = {
     siomai: { light: "bg-orange-100 text-orange-700", dark: "bg-slate-800 text-orange-400" },
+    drinks: { light: "bg-cyan-100 text-cyan-700", dark: "bg-slate-800 text-cyan-400" },
+    "add-ons": { light: "bg-amber-100 text-amber-700", dark: "bg-slate-800 text-amber-400" },
     sauce: { light: "bg-red-100 text-red-700", dark: "bg-slate-800 text-red-400" },
-    "add-ons": { light: "bg-yellow-100 text-yellow-700", dark: "bg-slate-800 text-yellow-400" },
     supplies: { light: "bg-blue-100 text-blue-700", dark: "bg-slate-800 text-blue-400" },
   };
   return colorMap[category]?.[isDark ? "dark" : "light"] || (isDark ? "bg-slate-800 text-gray-400" : "bg-gray-100 text-gray-600");
@@ -415,8 +424,9 @@ export function Inventory() {
   const [filterStatus, setFilterStatus] = useState<"all" | "low_stock" | "out_of_stock" | "expiring" | "returned">("all");
 
   const availableCategories = useMemo(() => {
-    const cats = Array.from(new Set(displayInventory.map((i) => (i.category || 'siomai').toLowerCase()))).filter(Boolean);
-    return cats.length > 0 ? cats : ['siomai'];
+    const baseCats = INVENTORY_CATEGORIES.map((c) => c.value);
+    const existingCats = displayInventory.map((i) => (i.category || 'siomai').toLowerCase()).filter(Boolean);
+    return Array.from(new Set([...baseCats, ...existingCats]));
   }, [displayInventory]);
 
   const filtered = displayInventory.filter((i) => {
@@ -663,13 +673,19 @@ export function Inventory() {
               </div>
             )}
             {availableCategories.length > 1 ? (
-              ["all", ...availableCategories].map((cat) => (
-                <button
-                  key={cat}
-                  onClick={() => setFilterCategory(cat)}
-                  className={`px-3 py-2 rounded-xl text-sm font-medium capitalize transition-colors ${filterCategory === cat ? "bg-orange-500 text-white" : "bg-gray-100 dark:bg-slate-800 text-gray-600 dark:text-gray-400 hover:bg-gray-200"}`}
-                >{cat}</button>
-              ))
+              ["all", ...availableCategories].map((cat) => {
+                const found = INVENTORY_CATEGORIES.find((c) => c.value === cat);
+                const displayLabel = cat === "all" ? "All Categories" : (found?.shortLabel || cat);
+                return (
+                  <button
+                    key={cat}
+                    onClick={() => setFilterCategory(cat)}
+                    className={`px-3 py-2 rounded-xl text-xs font-semibold transition-colors ${filterCategory === cat ? "bg-orange-600 text-white shadow-xs" : "bg-gray-100 dark:bg-slate-800 text-gray-600 dark:text-gray-400 hover:bg-gray-200 dark:hover:bg-slate-700"}`}
+                  >
+                    {displayLabel}
+                  </button>
+                );
+              })
             ) : (
               <span className="px-3 py-1.5 rounded-xl text-xs font-semibold bg-orange-50 dark:bg-orange-950/60 text-orange-700 dark:text-orange-400 border border-orange-200 dark:border-orange-900/50">
                 Category: Siomai ({filtered.length} items)
@@ -759,10 +775,10 @@ export function Inventory() {
                           <select
                             value={editValues.category ?? item.category}
                             onChange={(e) => setEditValues({ ...editValues, category: e.target.value })}
-                            className="text-xs px-2 py-1 rounded-lg border border-orange-300 bg-white dark:bg-slate-900 capitalize"
+                            className="text-xs px-2 py-1 rounded-lg border border-orange-300 bg-white dark:bg-slate-900"
                           >
-                            {availableCategories.map((c) => (
-                              <option key={c} value={c}>{c}</option>
+                            {INVENTORY_CATEGORIES.map((cat) => (
+                              <option key={cat.value} value={cat.value}>{cat.label}</option>
                             ))}
                           </select>
                         </div>
@@ -1006,10 +1022,10 @@ export function Inventory() {
                         <select
                           value={editValues.category ?? item.category}
                           onChange={(e) => setEditValues({ ...editValues, category: e.target.value })}
-                          className="text-xs px-2 py-1 rounded-lg border border-orange-300 bg-white dark:bg-slate-900 capitalize"
+                          className="text-xs px-2 py-1 rounded-lg border border-orange-300 bg-white dark:bg-slate-900"
                         >
-                          {availableCategories.map((c) => (
-                            <option key={c} value={c}>{c}</option>
+                          {INVENTORY_CATEGORIES.map((cat) => (
+                            <option key={cat.value} value={cat.value}>{cat.label}</option>
                           ))}
                         </select>
                       ) : (
@@ -1236,7 +1252,11 @@ export function Inventory() {
                   onChange={(e) => setNewItem({ ...newItem, category: e.target.value })}
                   className="w-full px-3 py-2 rounded-lg border border-gray-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm text-gray-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-orange-500"
                 >
-                  <option value="siomai">Siomai (Food Item)</option>
+                  {INVENTORY_CATEGORIES.map((cat) => (
+                    <option key={cat.value} value={cat.value}>
+                      {cat.label}
+                    </option>
+                  ))}
                 </select>
               </div>
 
