@@ -588,11 +588,21 @@ export function AppProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     if (!currentUser) return;
     setDataReady(false);
-    Promise.all([
+
+    const fetchPromises = [
       fetch(`${API_BASE}/api/inventory`, { credentials: 'include' }).then((r) => r.ok ? r.json() : []).then((data) => setInventory(Array.isArray(data) ? data.map(normalizeInventoryItem) : [])).catch(() => {}),
       fetch(`${API_BASE}/api/sales`, { credentials: 'include' }).then((r) => r.ok ? r.json() : []).then((data) => setSales((Array.isArray(data) ? data : []).map(normalizeSaleItem).filter(Boolean) as SaleTransaction[])).catch(() => {}),
-      fetch(`${API_BASE}/api/expenses`, { credentials: 'include' }).then((r) => r.ok ? r.json() : []).then((data) => setExpenses((Array.isArray(data) ? data : []).map(normalizeExpenseItem).filter(Boolean) as ExpenseRecord[])).catch(() => {}),
-    ]).finally(() => setDataReady(true));
+    ];
+
+    if (currentUser.role === 'admin') {
+      fetchPromises.push(
+        fetch(`${API_BASE}/api/expenses`, { credentials: 'include' }).then((r) => r.ok ? r.json() : []).then((data) => setExpenses((Array.isArray(data) ? data : []).map(normalizeExpenseItem).filter(Boolean) as ExpenseRecord[])).catch(() => {})
+      );
+    } else {
+      setExpenses([]);
+    }
+
+    Promise.all(fetchPromises).finally(() => setDataReady(true));
   }, [currentUser]);
 
   const login = async (email: string, password: string): Promise<AppUser | null> => {
