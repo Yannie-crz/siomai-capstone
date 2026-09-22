@@ -299,7 +299,7 @@ export function Layout() {
                       onClick={() => {
                         setNotifOpen(false);
                         if (n.text && n.text.includes("requested to update forgotten password")) {
-                          navigate("/settings");
+                          navigate("/settings?tab=team");
                         }
                       }}
                       className="px-4 py-3 hover:bg-gray-50 dark:hover:bg-slate-800/60 cursor-pointer transition-colors"
@@ -359,7 +359,7 @@ export function Layout() {
                   <p className="text-xs text-gray-400 truncate">{currentUser.email}</p>
                 </div>
                 <button
-                  onClick={() => { setProfileOpen(false); navigate("/settings"); }}
+                  onClick={() => { setProfileOpen(false); navigate("/settings?tab=profile"); }}
                   className="w-full flex items-center gap-2.5 px-4 py-2.5 hover:bg-gray-50 dark:hover:bg-slate-800 text-left text-xs font-medium text-gray-700 dark:text-gray-300 transition-colors"
                 >
                   <User className="w-4 h-4 text-gray-400" />
@@ -367,7 +367,7 @@ export function Layout() {
                 </button>
                 {isAdmin && (
                   <button
-                    onClick={() => { setProfileOpen(false); navigate("/settings"); }}
+                    onClick={() => { setProfileOpen(false); navigate("/settings?tab=business"); }}
                     className="w-full flex items-center gap-2.5 px-4 py-2.5 hover:bg-gray-50 dark:hover:bg-slate-800 text-left text-xs font-medium text-gray-700 dark:text-gray-300 transition-colors"
                   >
                     <Settings className="w-4 h-4 text-gray-400" />

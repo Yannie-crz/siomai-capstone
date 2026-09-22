@@ -1,4 +1,5 @@
 import { useState, useEffect } from "react";
+import { useSearchParams } from "react-router";
 import { User, Bell, Shield, Store, Save, Eye, EyeOff, Lock, Moon, Sun, UserPlus, Trash2, RotateCcw, Plus, KeyRound, CheckCircle, Loader2, AlertCircle, X } from "lucide-react";
 import { useApp } from "../context/AppContext";
 
@@ -6,7 +7,29 @@ const API_BASE = import.meta.env.VITE_API_BASE || 'http://localhost:4000';
 
 export function Settings() {
   const { currentUser, isAdmin, isVendor, updateUserProfile, passwordResetRequests, refreshPasswordResetRequests } = useApp();
-  const [activeTab, setActiveTab] = useState("profile");
+  const [searchParams, setSearchParams] = useSearchParams();
+
+  const resolveTab = (param: string | null) => {
+    if (param === "system" || param === "business") {
+      return isAdmin ? "business" : "profile";
+    }
+    if (param === "team") {
+      return isAdmin ? "team" : "profile";
+    }
+    if (param && ["profile", "notifications", "security"].includes(param)) {
+      return param;
+    }
+    return "profile";
+  };
+
+  const [activeTab, setActiveTab] = useState(() => resolveTab(searchParams.get("tab")));
+
+  useEffect(() => {
+    const param = searchParams.get("tab");
+    if (param) {
+      setActiveTab(resolveTab(param));
+    }
+  }, [searchParams, isAdmin]);
   const [saved, setSaved] = useState(false);
   const [saveError, setSaveError] = useState("");
   const [showPassword, setShowPassword] = useState(false);
@@ -519,7 +542,7 @@ export function Settings() {
   const allTabs = [
     { id: "profile", label: "Profile", icon: User, roles: ["admin", "vendor"] },
     { id: "team", label: "Team", icon: UserPlus, roles: ["admin"] },
-    { id: "business", label: "Business", icon: Store, roles: ["admin"] },
+    { id: "business", label: "System Settings", icon: Store, roles: ["admin"] },
     { id: "notifications", label: "Notifications", icon: Bell, roles: ["admin", "vendor"] },
     { id: "security", label: "Security", icon: Shield, roles: ["admin", "vendor"] },
   ];
@@ -531,9 +554,24 @@ export function Settings() {
       {/* Header */}
       <div className="flex items-center justify-between">
         <div>
-          <h2 className={`text-xl font-bold ${isDark ? 'text-white' : 'text-gray-800'}`}>Settings</h2>
+          <div className="flex items-center gap-2">
+            <h2 className={`text-xl font-bold ${isDark ? 'text-white' : 'text-gray-800'}`}>
+              {activeTab === "profile" && "My Profile"}
+              {activeTab === "business" && "System Settings"}
+              {activeTab === "team" && "Team Management"}
+              {activeTab === "notifications" && "Notification Preferences"}
+              {activeTab === "security" && "Security Settings"}
+            </h2>
+            <span className={`text-xs px-2 py-0.5 rounded-full font-medium ${isDark ? 'bg-slate-800 text-slate-400 border border-slate-700' : 'bg-gray-100 text-gray-500 border border-gray-200'}`}>
+              Settings
+            </span>
+          </div>
           <p className={`text-sm ${isDark ? 'text-gray-400' : 'text-gray-400'}`}>
-            {isAdmin ? "System configuration and preferences" : "Your personal profile and preferences"}
+            {activeTab === "profile" && (isAdmin ? "Manage your personal profile, credentials, and theme" : "Your personal profile and preferences")}
+            {activeTab === "business" && "Configure business details, sales targets, and food cart fleet units"}
+            {activeTab === "team" && "Manage vendor team accounts and password reset requests"}
+            {activeTab === "notifications" && "Configure real-time system alerts and notification preferences"}
+            {activeTab === "security" && "Security monitoring, session credentials, and access rules"}
           </p>
         </div>
       </div>
@@ -545,7 +583,10 @@ export function Settings() {
             {tabs.map((tab) => (
               <button
                 key={tab.id}
-                onClick={() => setActiveTab(tab.id)}
+                onClick={() => {
+                  setActiveTab(tab.id);
+                  setSearchParams({ tab: tab.id }, { replace: true });
+                }}
                 className={`flex items-center gap-2 sm:gap-3 px-3 py-2 sm:py-2.5 rounded-xl text-xs sm:text-sm font-medium transition-all shrink-0 lg:shrink lg:flex-none ${
                   activeTab === tab.id
                     ? isDark ? "bg-orange-600 text-orange-50" : "bg-orange-50 text-orange-600"
@@ -803,8 +844,8 @@ export function Settings() {
               <div className={`flex items-center gap-3 pb-4 border-b ${isDark ? 'border-slate-800' : 'border-gray-100'}`}>
                 <img src="/siomai-logo.png" alt="BCD Siomai" className="w-10 h-10" />
                 <div>
-                  <h3 className={`font-semibold ${isDark ? 'text-white' : 'text-gray-800'}`}>Business Configuration</h3>
-                  <p className={`text-xs ${isDark ? 'text-gray-500' : 'text-gray-400'}`}>Manage your cart business settings</p>
+                  <h3 className={`font-semibold ${isDark ? 'text-white' : 'text-gray-800'}`}>System & Business Configuration</h3>
+                  <p className={`text-xs ${isDark ? 'text-gray-500' : 'text-gray-400'}`}>Manage business details, targets, and cart fleet units</p>
                 </div>
               </div>
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
