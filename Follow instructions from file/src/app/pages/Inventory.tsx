@@ -525,54 +525,6 @@ export function Inventory() {
     setRestockQty(100);
   };
 
-  const [itemToDelete, setItemToDelete] = useState<InventoryItem | null>(null);
-  const [isDeleting, setIsDeleting] = useState(false);
-  const [lastDeletedItem, setLastDeletedItem] = useState<InventoryItem | null>(null);
-  const [isUndoing, setIsUndoing] = useState(false);
-
-  const handleDelete = async () => {
-    if (!itemToDelete) return;
-    setIsDeleting(true);
-    const deleted = { ...itemToDelete };
-    try {
-      await deleteInventory(deleted.id);
-      setLastDeletedItem(deleted);
-      setSaveToast(` "${deleted.name}" was deleted.`);
-      setItemToDelete(null);
-    } catch (err: any) {
-      setSaveToast(` ${err.message || 'Failed to delete item.'}`);
-      setTimeout(() => setSaveToast(null), 4000);
-    } finally {
-      setIsDeleting(false);
-    }
-  };
-
-  const handleUndoDelete = async () => {
-    if (!lastDeletedItem) return;
-    setIsUndoing(true);
-    try {
-      await addInventory({
-        name: lastDeletedItem.name,
-        category: lastDeletedItem.category,
-        beginningStock: lastDeletedItem.beginningStock,
-        currentStock: lastDeletedItem.currentStock,
-        reorderLevel: lastDeletedItem.reorderLevel,
-        unit: lastDeletedItem.unit,
-        price: lastDeletedItem.price,
-        manufacturingDate: lastDeletedItem.manufacturingDate,
-        expirationDate: lastDeletedItem.expirationDate,
-        releasedDate: lastDeletedItem.releasedDate,
-      });
-      setSaveToast(`Restored "${lastDeletedItem.name}" to inventory!`);
-      setLastDeletedItem(null);
-      setTimeout(() => setSaveToast(null), 4000);
-    } catch (err: any) {
-      setSaveToast(`Failed to restore item: ${err?.message || 'Error'}`);
-    } finally {
-      setIsUndoing(false);
-    }
-  };
-
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   const addItem = async () => {
@@ -641,17 +593,7 @@ export function Inventory() {
             <span>{saveToast}</span>
           </div>
           <div className="flex items-center gap-3">
-            {lastDeletedItem && (
-              <button
-                onClick={handleUndoDelete}
-                disabled={isUndoing}
-                className="px-3 py-1 bg-orange-500 hover:bg-orange-600 text-white rounded-lg text-xs font-semibold flex items-center gap-1.5 transition-colors disabled:opacity-50"
-              >
-                <RotateCcw className="w-3.5 h-3.5" />
-                {isUndoing ? "Restoring..." : "Undo Recovery"}
-              </button>
-            )}
-            <button onClick={() => { setSaveToast(null); setLastDeletedItem(null); }} className="text-gray-400 hover:text-white text-xs">Dismiss</button>
+            <button onClick={() => setSaveToast(null)} className="text-gray-400 hover:text-white text-xs">Dismiss</button>
           </div>
         </div>
       )}
@@ -980,14 +922,6 @@ export function Inventory() {
                           {!isInactive && isLowStockItem(item) && (
                             <button onClick={() => restock(item)} className={`flex-1 py-2.5 rounded-xl ${isDark ? "bg-slate-700 text-blue-400 hover:bg-slate-600" : "bg-blue-50 text-blue-600 hover:bg-blue-100"} text-xs font-medium`}>Quick Restock</button>
                           )}
-                          <button
-                            onClick={() => setItemToDelete(item as InventoryItem)}
-                            className="px-3 py-2.5 rounded-xl bg-red-50 dark:bg-red-950/40 text-red-600 dark:text-red-400 hover:bg-red-100 dark:hover:bg-red-900/40 text-xs font-medium flex items-center justify-center gap-1 transition-colors"
-                            title="Delete Item"
-                          >
-                            <Trash2 className="w-3.5 h-3.5" />
-                            Delete
-                          </button>
                         </>
                       )
                     ) : (
@@ -1202,16 +1136,9 @@ export function Inventory() {
                               <button
                                 onClick={() => toggleActive(item as InventoryItem)}
                                 className={`p-1.5 rounded-lg transition-colors ${isInactive ? isDark ? "bg-slate-700 text-green-400 hover:bg-slate-600" : "bg-green-50 text-green-500 hover:bg-green-100" : isDark ? "bg-slate-700 text-gray-400 hover:bg-slate-600" : "bg-gray-100 text-gray-500 hover:bg-gray-200"}`}
-                                title={isInactive ? "Activate" : "Deactivate"}
+                                title={isInactive ? "Activate Item (Show to Vendors)" : "Deactivate Item (Hide from Vendors)"}
                               >
                                 {isInactive ? <Eye className="w-3.5 h-3.5" /> : <EyeOff className="w-3.5 h-3.5" />}
-                              </button>
-                              <button
-                                onClick={() => setItemToDelete(item as InventoryItem)}
-                                className="p-1.5 rounded-lg bg-red-50 dark:bg-red-950/40 text-red-500 dark:text-red-400 hover:bg-red-100 dark:hover:bg-red-900/50 transition-colors"
-                                title="Delete Item"
-                              >
-                                <Trash2 className="w-3.5 h-3.5" />
                               </button>
                             </>
                           )
@@ -1348,64 +1275,6 @@ export function Inventory() {
                 className="flex-1 py-2 rounded-lg bg-orange-600 hover:bg-orange-700 disabled:opacity-50 text-white text-sm font-medium transition-colors"
               >
                 {isSubmitting ? "Adding..." : "Add Item"}
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
-      {/* Delete Item Confirmation Modal with Consequence Warnings */}
-      {itemToDelete && (
-        <div className="fixed inset-0 bg-black/50 backdrop-blur-sm flex items-center justify-center z-50 p-4 animate-in fade-in">
-          <div className="bg-white dark:bg-slate-900 rounded-xl p-6 w-full max-w-md border border-gray-200 dark:border-slate-800 shadow-lg">
-            <div className="w-10 h-10 rounded-lg bg-red-50 dark:bg-red-950/60 border border-red-200 dark:border-red-900/60 text-red-600 dark:text-red-400 flex items-center justify-center mx-auto mb-3">
-              <AlertTriangle className="w-5 h-5" />
-            </div>
-            <h3 className="text-base font-bold text-gray-900 dark:text-white text-center">Delete &quot;{itemToDelete.name}&quot;?</h3>
-            
-            {/* Consequence Box */}
-            <div className="my-4 p-3 rounded-lg bg-red-50 dark:bg-red-950/40 border border-red-200 dark:border-red-900/60 text-xs text-red-700 dark:text-red-300 space-y-2">
-              <p className="font-bold flex items-center gap-1.5 text-red-800 dark:text-red-200">
-                <AlertTriangle className="w-4 h-4 shrink-0 text-red-600 dark:text-red-400" />
-                Potential Consequences of Deletion:
-              </p>
-              <ul className="list-disc list-inside space-y-1 text-[11px] leading-relaxed pl-1 text-red-700/90 dark:text-red-300/90">
-                <li>This item will be permanently removed from the active commissary inventory.</li>
-                <li>Vendors will no longer be able to load or sell this item on their carts.</li>
-                <li>Historical transactions referencing this item will remain recorded, but the item catalog record will be unlinked.</li>
-              </ul>
-            </div>
-
-            <div className="p-3 rounded-lg bg-blue-50 dark:bg-blue-950/30 border border-blue-200 dark:border-blue-900/40 text-xs text-blue-700 dark:text-blue-300 mb-5">
-              <span className="font-semibold">Recommended alternative:</span> You can <strong>Deactivate</strong> this item instead. Deactivating hides it from vendors without destroying catalog records.
-            </div>
-
-            <div className="flex flex-col sm:flex-row gap-2">
-              <button
-                onClick={() => setItemToDelete(null)}
-                disabled={isDeleting}
-                className="py-2 px-3 rounded-lg border border-gray-200 dark:border-slate-700 text-sm font-medium text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-slate-800 order-3 sm:order-1 transition-colors"
-              >
-                Cancel
-              </button>
-              <button
-                onClick={() => {
-                  const target = itemToDelete;
-                  setItemToDelete(null);
-                  toggleActive(target);
-                }}
-                disabled={isDeleting}
-                className="py-2 px-3 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-sm font-medium transition-colors flex items-center justify-center gap-1.5 order-2"
-              >
-                <EyeOff className="w-4 h-4" />
-                Deactivate Instead
-              </button>
-              <button
-                onClick={handleDelete}
-                disabled={isDeleting}
-                className="py-2 px-3 rounded-lg bg-rose-600 hover:bg-rose-700 disabled:opacity-50 text-white text-sm font-medium transition-colors flex items-center justify-center gap-1.5 order-1 sm:order-3"
-              >
-                <Trash2 className="w-4 h-4" />
-                {isDeleting ? "Deleting..." : "Delete Permanently"}
               </button>
             </div>
           </div>

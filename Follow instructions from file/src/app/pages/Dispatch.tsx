@@ -1740,11 +1740,25 @@ export function Dispatch() {
               </div>
 
               {/* Items by Category */}
-              {Array.from(new Set(dispatchItems.map(i => i.itemCategory || 'siomai'))).map(category => (
+              {Array.from(new Set(dispatchItems.map(i => i.itemCategory || 'siomai'))).map(category => {
+                const isFood = (category || 'siomai').toLowerCase().includes('siomai');
+                const isSupplies = ['sauce', 'supplies', 'consumables', 'packaging'].includes((category || '').toLowerCase());
+                const categoryTitle = isFood 
+                  ? "🥟 Salable Dimsum Food (Revenue Generating)" 
+                  : isSupplies 
+                  ? "🥢 Complimentary Supplies & Condiments (Free with Purchase)" 
+                  : `${category.toUpperCase()} Items`;
+
+                return (
                 <div key={category} className="space-y-2">
-                  <div className="flex items-center gap-2">
-                    {getCategoryIcon(category)}
-                    <h3 className="font-semibold capitalize">{category} Varieties</h3>
+                  <div className="flex items-center justify-between pb-1 border-b border-gray-100 dark:border-slate-800">
+                    <div className="flex items-center gap-2">
+                      {getCategoryIcon(category)}
+                      <h3 className="font-bold text-sm text-gray-900 dark:text-white capitalize">{categoryTitle}</h3>
+                    </div>
+                    <span className="text-[11px] font-medium text-gray-500 dark:text-gray-400">
+                      {isFood ? "Steamed dimsum sold per piece" : "Operating supply / condiment"}
+                    </span>
                   </div>
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
                     {dispatchItems
@@ -1761,6 +1775,7 @@ export function Dispatch() {
                         const isRequired = Boolean(item.required);
                         const isUnavailable = !item.inventoryId || maxQty <= 0;
                         const returnedInfo = returnedStockSummary.get(item.itemName.trim().toLowerCase());
+                        const isBulkPack = item.unit.toLowerCase().includes('pack');
 
                         return (
                         <div key={item.itemName} className="p-3 border rounded-lg space-y-3">
@@ -1786,8 +1801,13 @@ export function Dispatch() {
                               className="mt-1 shrink-0"
                             />
                             <div className="min-w-0 flex-1">
-                              <p className="font-medium whitespace-normal">{item.itemName}</p>
-                              <div className="flex items-center gap-2 flex-wrap text-xs">
+                              <div className="flex items-center gap-1.5 flex-wrap">
+                                <p className="font-medium whitespace-normal">{item.itemName}</p>
+                                <span className="text-[10px] px-1.5 py-0.2 rounded font-semibold bg-gray-100 dark:bg-slate-800 text-gray-600 dark:text-gray-300">
+                                  {isBulkPack ? "Bulk Pack" : "Individual Piece (pcs)"}
+                                </span>
+                              </div>
+                              <div className="flex items-center gap-2 flex-wrap text-xs mt-0.5">
                                 <span className="font-bold text-gray-900 dark:text-white">
                                   ₱{item.unitPrice} per {item.unit}
                                 </span>
@@ -1889,7 +1909,8 @@ export function Dispatch() {
                       })}
                   </div>
                 </div>
-              ))}
+              );
+              })}
 
               {/* Notes */}
               <div className="space-y-2">
@@ -2751,7 +2772,7 @@ export function Dispatch() {
           {selectedReviewDispatch && (
             <div className="space-y-4 my-2">
               {/* Dispatch Metadata Card */}
-              <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs bg-gray-50 dark:bg-slate-900 p-2.5 sm:p-3 rounded-xl border border-gray-100 dark:border-slate-800">
+              <div className="grid grid-cols-2 sm:grid-cols-5 gap-2 text-xs bg-gray-50 dark:bg-slate-900 p-2.5 sm:p-3 rounded-xl border border-gray-100 dark:border-slate-800">
                 <div className="min-w-0">
                   <p className="text-[11px] text-gray-400 dark:text-gray-500">Dispatch ID</p>
                   <p className="font-semibold text-gray-800 dark:text-gray-200">#{selectedReviewDispatch.id}</p>
@@ -2768,6 +2789,12 @@ export function Dispatch() {
                   <p className="text-[11px] text-gray-400 dark:text-gray-500">Date & Shift</p>
                   <p className="font-semibold text-gray-800 dark:text-gray-200 truncate">
                     {new Date(selectedReviewDispatch.dispatchDate).toLocaleDateString()}
+                  </p>
+                </div>
+                <div className="min-w-0">
+                  <p className="text-[11px] text-gray-400 dark:text-gray-500">Total Load-out</p>
+                  <p className="font-semibold text-orange-600 dark:text-orange-400 truncate">
+                    {selectedReviewDispatch.items.reduce((s, i) => s + Number(i.quantityOut || 0), 0)} pcs dispatched
                   </p>
                 </div>
               </div>
@@ -2983,6 +3010,24 @@ export function Dispatch() {
                   </Table>
                 </div>
               </div>
+
+              {/* Leftover Siomai Handling Protocol (Panel Directive: "Ask if may mabilin ano ila process") */}
+              {selectedReviewDispatch.items.some((i) => Number(i.quantityReturned || 0) > 0) && (
+                <div className="rounded-xl border border-blue-200 dark:border-blue-900/50 bg-blue-50/70 dark:bg-blue-950/30 p-3 text-xs space-y-1.5 animate-in fade-in">
+                  <div className="flex items-center justify-between">
+                    <span className="font-bold text-blue-900 dark:text-blue-300 flex items-center gap-1.5">
+                      <RotateCcw className="w-3.5 h-3.5 text-blue-600 dark:text-blue-400 shrink-0" />
+                      Leftover Stock Protocol: Unsold Returned Siomai ({selectedReviewDispatch.items.reduce((s, i) => s + Number(i.quantityReturned || 0), 0)} pcs)
+                    </span>
+                    <Badge variant="outline" className="border-blue-300 text-blue-700 dark:text-blue-300 bg-white dark:bg-slate-900 text-[10px]">
+                      Restitution Protocol: Active
+                    </Badge>
+                  </div>
+                  <p className="text-muted-foreground text-[11px] leading-relaxed">
+                    <strong>Commissary Protocol:</strong> Unsold returns within safe holding (&lt;24h) are returned to the central commissary freezer and automatically credited back to warehouse inventory upon shift approval for priority FIFO re-dispatch tomorrow morning.
+                  </p>
+                </div>
+              )}
 
               {/* Status or Notification Alert */}
               {reconciliationNotice && (

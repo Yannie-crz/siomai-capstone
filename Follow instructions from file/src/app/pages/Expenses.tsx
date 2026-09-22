@@ -3,17 +3,29 @@ import { Plus, Trash2, X, TrendingDown, TrendingUp, DollarSign, CalendarDays } f
 import { useApp } from "../context/AppContext";
 import { AccessDenied } from "../components/AccessDenied";
 
-const categories = ["Ingredients", "Transportation", "Rent/Space", "Ice & Utilities", "Packaging", "Salaries", "Damaged / Expired Goods", "Other"];
+const DEFAULT_CATEGORIES = [
+  "Ingredients",
+  "LPG & Fuel",
+  "Transportation",
+  "Ice & Utilities",
+  "Packaging",
+  "Space / Rent",
+  "Salaries",
+  "Damaged / Expired Goods",
+  "Other",
+];
 
 const categoryColors: Record<string, string> = {
-  Ingredients: "bg-orange-100 text-orange-700",
-  Transportation: "bg-blue-100 text-blue-700",
-  "Rent/Space": "bg-purple-100 text-purple-700",
-  "Ice & Utilities": "bg-cyan-100 text-cyan-700",
+  Ingredients: "bg-orange-100 text-orange-700 dark:bg-orange-950/60 dark:text-orange-300",
+  "LPG & Fuel": "bg-amber-100 text-amber-700 dark:bg-amber-950/60 dark:text-amber-300",
+  Transportation: "bg-blue-100 text-blue-700 dark:bg-blue-950/60 dark:text-blue-300",
+  "Rent/Space": "bg-purple-100 text-purple-700 dark:bg-purple-950/60 dark:text-purple-300",
+  "Space / Rent": "bg-purple-100 text-purple-700 dark:bg-purple-950/60 dark:text-purple-300",
+  "Ice & Utilities": "bg-cyan-100 text-cyan-700 dark:bg-cyan-950/60 dark:text-cyan-300",
   Packaging: "bg-gray-100 dark:bg-slate-800 text-gray-700 dark:text-gray-300",
-  Salaries: "bg-green-100 text-green-700",
+  Salaries: "bg-green-100 text-green-700 dark:bg-green-950/60 dark:text-green-300",
   "Damaged / Expired Goods": "bg-rose-100 text-rose-700 dark:bg-rose-950/60 dark:text-rose-300",
-  Other: "bg-yellow-100 text-yellow-700",
+  Other: "bg-yellow-100 text-yellow-700 dark:bg-yellow-950/60 dark:text-yellow-300",
 };
 
 const TODAY = new Date().toISOString().split("T")[0];
@@ -29,6 +41,19 @@ export function Expenses() {
   const [damageCost, setDamageCost] = useState<string>("4.50");
   const [filterDate, setFilterDate] = useState("");
   const [isDark, setIsDark] = useState(false);
+  const [categories, setCategories] = useState<string[]>(() => {
+    try {
+      const saved = localStorage.getItem("bcd_expense_categories");
+      if (saved) {
+        const parsed = JSON.parse(saved);
+        if (Array.isArray(parsed) && parsed.length > 0) return parsed;
+      }
+    } catch {}
+    return DEFAULT_CATEGORIES;
+  });
+  const [isManagingTags, setIsManagingTags] = useState(false);
+  const [showNewTagInput, setShowNewTagInput] = useState(false);
+  const [newTagText, setNewTagText] = useState("");
   const [mobileView, setMobileView] = useState<"cards" | "table">(() => {
     if (typeof window === "undefined") return "cards";
     return (localStorage.getItem("bcd_mobile_view") as "cards" | "table") || "cards";
@@ -76,8 +101,47 @@ export function Expenses() {
     }
   };
 
-  // Admin only: category breakdown uses all expenses
-  const byCategory = categories.map((cat) => ({
+  const handleAddNewCategory = () => {
+    const trimmed = newTagText.trim();
+    if (!trimmed) return;
+    if (categories.includes(trimmed)) {
+      setForm({ ...form, category: trimmed });
+      setShowNewTagInput(false);
+      setNewTagText("");
+      return;
+    }
+    const updated = [...categories, trimmed];
+    setCategories(updated);
+    setForm({ ...form, category: trimmed });
+    try {
+      localStorage.setItem("bcd_expense_categories", JSON.stringify(updated));
+    } catch {}
+    setShowNewTagInput(false);
+    setNewTagText("");
+  };
+
+  const handleDeleteCategory = (catToDelete: string) => {
+    if (categories.length <= 2) return;
+    const updated = categories.filter((c) => c !== catToDelete);
+    setCategories(updated);
+    if (form.category === catToDelete) {
+      setForm({ ...form, category: updated[0] || "Other" });
+    }
+    try {
+      localStorage.setItem("bcd_expense_categories", JSON.stringify(updated));
+    } catch {}
+  };
+
+  const handleResetCategories = () => {
+    setCategories(DEFAULT_CATEGORIES);
+    try {
+      localStorage.setItem("bcd_expense_categories", JSON.stringify(DEFAULT_CATEGORIES));
+    } catch {}
+  };
+
+  // Admin only: category breakdown uses all known active and recorded categories
+  const allKnownCategories = Array.from(new Set([...categories, ...expenses.map((e) => e.category || "Other")]));
+  const byCategory = allKnownCategories.map((cat) => ({
     cat,
     total: expenses.filter((e) => e.category === cat).reduce((s, e) => s + e.amount, 0),
   })).filter((c) => c.total > 0);
@@ -403,22 +467,105 @@ export function Expenses() {
                   className="w-full px-3 py-2 rounded-lg border border-gray-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm text-gray-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-orange-500" />
               </div>
               <div>
-                <label className="text-xs font-semibold text-gray-700 dark:text-gray-300 block mb-2">Category</label>
-                <div className="flex flex-wrap gap-1.5">
-                  {categories.map((c) => (
+                <div className="flex items-center justify-between mb-2">
+                  <label className="text-xs font-semibold text-gray-700 dark:text-gray-300">Category</label>
+                  <div className="flex items-center gap-2">
+                    {isManagingTags && (
+                      <button
+                        type="button"
+                        onClick={handleResetCategories}
+                        className="text-[11px] text-gray-400 hover:text-gray-600 dark:hover:text-gray-300 transition-colors"
+                        title="Reset to default category tags"
+                      >
+                        Reset Defaults
+                      </button>
+                    )}
                     <button
-                      key={c}
                       type="button"
-                      onClick={() => setForm({ ...form, category: c })}
-                      className={`px-2.5 py-1 rounded-md text-xs font-medium transition-colors ${
-                        form.category === c 
-                          ? "bg-orange-600 text-white" 
-                          : "bg-gray-100 dark:bg-slate-800 text-gray-700 dark:text-gray-300 hover:bg-gray-200 dark:hover:bg-slate-700"
-                      }`}
+                      onClick={() => {
+                        setIsManagingTags(!isManagingTags);
+                        setShowNewTagInput(false);
+                      }}
+                      className="text-[11px] text-orange-600 dark:text-orange-400 hover:underline font-medium"
                     >
-                      {c}
+                      {isManagingTags ? "Done" : "Manage Tags"}
                     </button>
+                  </div>
+                </div>
+
+                <div className="flex flex-wrap gap-1.5 items-center">
+                  {categories.map((c) => (
+                    <div key={c} className="inline-flex items-center group">
+                      <button
+                        type="button"
+                        onClick={() => setForm({ ...form, category: c })}
+                        className={`px-2.5 py-1 rounded-md text-xs font-medium transition-colors ${
+                          form.category === c 
+                            ? "bg-orange-600 text-white shadow-xs" 
+                            : "bg-gray-100 dark:bg-slate-800 text-gray-700 dark:text-gray-300 hover:bg-gray-200 dark:hover:bg-slate-700"
+                        }`}
+                      >
+                        {c}
+                      </button>
+                      {isManagingTags && (
+                        <button
+                          type="button"
+                          onClick={() => handleDeleteCategory(c)}
+                          className="ml-0.5 p-0.5 rounded-full hover:bg-rose-100 dark:hover:bg-rose-900/50 text-rose-500 transition-colors"
+                          title={`Remove "${c}" tag`}
+                        >
+                          <X className="w-3 h-3" />
+                        </button>
+                      )}
+                    </div>
                   ))}
+
+                  {/* Add New Tag */}
+                  {showNewTagInput ? (
+                    <div className="flex items-center gap-1 bg-white dark:bg-slate-800 p-0.5 rounded-md border border-orange-500 shadow-xs animate-in fade-in">
+                      <input
+                        type="text"
+                        placeholder="Tag name..."
+                        value={newTagText}
+                        onChange={(e) => setNewTagText(e.target.value)}
+                        onKeyDown={(e) => {
+                          if (e.key === "Enter") {
+                            e.preventDefault();
+                            handleAddNewCategory();
+                          } else if (e.key === "Escape") {
+                            setShowNewTagInput(false);
+                            setNewTagText("");
+                          }
+                        }}
+                        className="px-2 py-0.5 text-xs bg-transparent text-gray-800 dark:text-gray-200 w-28 focus:outline-none"
+                        autoFocus
+                      />
+                      <button
+                        type="button"
+                        onClick={handleAddNewCategory}
+                        className="px-2 py-0.5 bg-orange-600 hover:bg-orange-700 text-white rounded text-[11px] font-medium"
+                      >
+                        Add
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => { setShowNewTagInput(false); setNewTagText(""); }}
+                        className="text-gray-400 hover:text-gray-600 dark:hover:text-gray-200 p-0.5"
+                      >
+                        <X className="w-3.5 h-3.5" />
+                      </button>
+                    </div>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={() => setShowNewTagInput(true)}
+                      className="px-2 py-1 rounded-md text-xs font-medium border border-dashed border-gray-300 dark:border-slate-700 text-gray-500 dark:text-gray-400 hover:border-orange-500 hover:text-orange-600 dark:hover:text-orange-400 flex items-center gap-1 transition-colors"
+                      title="Add a custom category tag"
+                    >
+                      <Plus className="w-3 h-3" />
+                      <span>New Tag</span>
+                    </button>
+                  )}
                 </div>
               </div>
 

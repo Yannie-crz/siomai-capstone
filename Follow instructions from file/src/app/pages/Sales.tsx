@@ -272,6 +272,7 @@ export function Sales() {
   const [dispatchNotes, setDispatchNotes] = useState<string | null>(null);
   const [filterDate, setFilterDate] = useState("");
   const [filterDateTo, setFilterDateTo] = useState("");
+  const [selectedCartFilter, setSelectedCartFilter] = useState<string>("all");
   const [selectedTxnIds, setSelectedTxnIds] = useState<Set<number>>(new Set());
   const [selectedReceiptGroup, setSelectedReceiptGroup] = useState<any[] | null>(null);
   const [mobileView, setMobileView] = useState<"cards" | "table">(() => {
@@ -591,7 +592,8 @@ export function Sales() {
     const normalizedDate = dateOnly(t.date);
     const matchFrom = !filterDate || normalizedDate >= filterDate;
     const matchTo = !filterDateTo || normalizedDate <= filterDateTo;
-    return matchSearch && matchFrom && matchTo;
+    const matchCart = selectedCartFilter === "all" || String(t.cartId ?? "") === selectedCartFilter;
+    return matchSearch && matchFrom && matchTo && matchCart;
   });
 
   // Group line items that share the same transactionId into a single transaction.
@@ -779,6 +781,10 @@ export function Sales() {
         const todaySiomaiTxns = visibleTransactions.filter((t) => dateOnly(t.date) === TODAY && (t.productCategory === 'siomai' || t.product.toLowerCase().includes('siomai')));
         const todaySiomaiUnits = todaySiomaiTxns.reduce((s, t) => s + t.quantity, 0);
         const todaySiomaiRevenue = todaySiomaiTxns.reduce((s, t) => s + t.total, 0);
+
+        const todayOtherTxns = visibleTransactions.filter((t) => dateOnly(t.date) === TODAY && t.productCategory !== 'siomai' && !t.product.toLowerCase().includes('siomai'));
+        const todayOtherUnits = todayOtherTxns.reduce((s, t) => s + t.quantity, 0);
+        const todayOtherRevenue = todayOtherTxns.reduce((s, t) => s + t.total, 0);
         return (
           <>
             <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4">
@@ -793,13 +799,31 @@ export function Sales() {
                 </div>
               ))}
             </div>
-            {/* Siomai Sales — compact inline strip */}
-            <div className={`rounded-xl px-4 py-2.5 border flex flex-wrap items-center gap-x-4 gap-y-1.5 ${isDark ? 'bg-slate-800 border-slate-700' : 'bg-orange-50 border-orange-100'}`}>
-              <span className={`text-xs font-bold uppercase tracking-wide ${isDark ? 'text-orange-400' : 'text-orange-600'}`}>Siomai Today</span>
-              <span className={`hidden sm:block h-3.5 w-px ${isDark ? 'bg-slate-600' : 'bg-orange-200'}`} />
-              <span className={`text-sm font-semibold ${isDark ? 'text-white' : 'text-gray-800'}`}>{todaySiomaiUnits} <span className={`text-xs font-normal ${isDark ? 'text-gray-400' : 'text-gray-500'}`}>pcs sold</span></span>
-              <span className={`text-sm font-semibold ${isDark ? 'text-orange-400' : 'text-orange-600'}`}>₱{todaySiomaiRevenue.toLocaleString()} <span className={`text-xs font-normal ${isDark ? 'text-gray-400' : 'text-gray-500'}`}>revenue</span></span>
-              <span className={`text-sm font-semibold ${isDark ? 'text-white' : 'text-gray-800'}`}>{todaySiomaiTxns.length} <span className={`text-xs font-normal ${isDark ? 'text-gray-400' : 'text-gray-500'}`}>transactions</span></span>
+            {/* Sales Breakdown: Dimsum Food vs Drinks & Add-ons */}
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              {/* Siomai Sales Strip */}
+              <div className={`rounded-xl px-4 py-2.5 border flex flex-wrap items-center justify-between gap-2 ${isDark ? 'bg-slate-800/80 border-slate-700' : 'bg-orange-50/70 border-orange-200'}`}>
+                <div className="flex items-center gap-2">
+                  <span className={`text-xs font-bold uppercase tracking-wide ${isDark ? 'text-orange-400' : 'text-orange-600'}`}>🥟 Siomai Dimsum</span>
+                </div>
+                <div className="flex items-center gap-3">
+                  <span className={`text-xs font-medium ${isDark ? 'text-gray-300' : 'text-gray-700'}`}>{todaySiomaiUnits} pcs</span>
+                  <span className={`text-sm font-bold ${isDark ? 'text-orange-400' : 'text-orange-600'}`}>₱{todaySiomaiRevenue.toLocaleString()}</span>
+                  <span className={`text-xs ${isDark ? 'text-gray-500' : 'text-gray-400'}`}>({todaySiomaiTxns.length} txns)</span>
+                </div>
+              </div>
+
+              {/* Drinks & Add-ons Strip */}
+              <div className={`rounded-xl px-4 py-2.5 border flex flex-wrap items-center justify-between gap-2 ${isDark ? 'bg-slate-800/80 border-slate-700' : 'bg-blue-50/70 border-blue-200'}`}>
+                <div className="flex items-center gap-2">
+                  <span className={`text-xs font-bold uppercase tracking-wide ${isDark ? 'text-blue-400' : 'text-blue-600'}`}>🥤 Add-ons & Drinks</span>
+                </div>
+                <div className="flex items-center gap-3">
+                  <span className={`text-xs font-medium ${isDark ? 'text-gray-300' : 'text-gray-700'}`}>{todayOtherUnits} pcs/servings</span>
+                  <span className={`text-sm font-bold ${isDark ? 'text-blue-400' : 'text-blue-600'}`}>₱{todayOtherRevenue.toLocaleString()}</span>
+                  <span className={`text-xs ${isDark ? 'text-gray-500' : 'text-gray-400'}`}>({todayOtherTxns.length} txns)</span>
+                </div>
+              </div>
             </div>
           </>
         );
@@ -949,10 +973,25 @@ export function Sales() {
               onChange={(e) => setFilterDateTo(e.target.value)}
               className="px-3 py-2 rounded-xl border border-gray-200 dark:border-slate-800 bg-gray-50 dark:bg-slate-950 text-sm focus:outline-none focus:ring-2 focus:ring-orange-400"
             />
-            {(filterDate || filterDateTo || search) && (
+            {isAdmin && carts && carts.length > 0 && (
+              <select
+                value={selectedCartFilter}
+                onChange={(e) => setSelectedCartFilter(e.target.value)}
+                className="px-3 py-2 rounded-xl border border-gray-200 dark:border-slate-800 bg-gray-50 dark:bg-slate-950 text-sm focus:outline-none focus:ring-2 focus:ring-orange-400 text-gray-700 dark:text-gray-300 font-medium"
+                title="Filter transactions by individual cart unit"
+              >
+                <option value="all">All Carts ({carts.length})</option>
+                {carts.map((cart: any) => (
+                  <option key={cart.id} value={String(cart.id)}>
+                    {cart.name || `Cart #${cart.id}`}
+                  </option>
+                ))}
+              </select>
+            )}
+            {(filterDate || filterDateTo || search || selectedCartFilter !== "all") && (
               <button
-                onClick={() => { setFilterDate(""); setFilterDateTo(""); setSearch(""); }}
-                className="px-3 py-2 rounded-xl bg-gray-100 dark:bg-slate-800 text-xs text-gray-500 dark:text-gray-400 hover:bg-gray-200"
+                onClick={() => { setFilterDate(""); setFilterDateTo(""); setSearch(""); setSelectedCartFilter("all"); }}
+                className="px-3 py-2 rounded-xl bg-gray-100 dark:bg-slate-800 text-xs text-gray-500 dark:text-gray-400 hover:bg-gray-200 transition-colors"
               >
                 Clear
               </button>

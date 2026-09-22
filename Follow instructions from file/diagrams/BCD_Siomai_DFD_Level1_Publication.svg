@@ -1,0 +1,377 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1020 1480" width="100%" height="100%" style="background-color: #ffffff; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif;">
+  <defs>
+    <!-- Arrowhead Marker -->
+    <marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 1.5 L 8 5 L 0 8.5 z" fill="#0f172a" />
+    </marker>
+  </defs>
+
+  <style>
+    .entity-box { fill: #ffffff; stroke: #0f172a; stroke-width: 1.8; }
+    .entity-title { font-size: 13px; font-weight: 700; fill: #0f172a; text-anchor: middle; }
+    
+    .proc-box { fill: #ffffff; stroke: #0f172a; stroke-width: 1.8; rx: 12; ry: 12; }
+    .proc-header { stroke: #0f172a; stroke-width: 1.5; }
+    .proc-num { font-size: 11px; font-weight: 800; fill: #0f172a; text-anchor: middle; }
+    .proc-label { font-size: 12px; font-weight: 700; fill: #0f172a; text-anchor: middle; }
+    
+    .store-bar { stroke: #0f172a; stroke-width: 1.6; fill: none; }
+    .store-id-rect { fill: #f8fafc; stroke: #0f172a; stroke-width: 1.6; }
+    .store-id-txt { font-size: 11px; font-weight: 800; fill: #0f172a; text-anchor: middle; }
+    .store-name-txt { font-size: 11px; font-weight: 600; fill: #0f172a; text-anchor: start; }
+    
+    .flow-line { fill: none; stroke: #0f172a; stroke-width: 1.4; marker-end: url(#arrow); }
+    .flow-label { font-size: 9.5px; font-weight: 500; fill: #1e293b; background: #ffffff; }
+  </style>
+
+  <!-- ======================================================== -->
+  <!-- 1. EXTERNAL ENTITIES                                     -->
+  <!-- ======================================================== -->
+
+  <!-- Top-Left: Owner/Admin -->
+  <rect x="30" y="45" width="130" height="70" class="entity-box" />
+  <text x="95" y="85" class="entity-title">Owner / Admin</text>
+
+  <!-- Mid-Left: Owner/Admin -->
+  <rect x="30" y="490" width="130" height="70" class="entity-box" />
+  <text x="95" y="530" class="entity-title">Owner / Admin</text>
+
+  <!-- Top-Right: Vendor -->
+  <rect x="850" y="45" width="130" height="70" class="entity-box" />
+  <text x="915" y="85" class="entity-title">Vendor</text>
+
+  <!-- Lower-Right: Vendor -->
+  <rect x="850" y="850" width="130" height="70" class="entity-box" />
+  <text x="915" y="890" class="entity-title">Vendor</text>
+
+
+  <!-- ======================================================== -->
+  <!-- 2. PROCESSES (Center Spine: X = 390, Width = 210)        -->
+  <!-- ======================================================== -->
+
+  <!-- Process 1.0 -->
+  <g id="p1">
+    <rect x="390" y="45" width="210" height="70" class="proc-box" />
+    <line x1="390" y1="67" x2="600" y2="67" class="proc-header" />
+    <text x="495" y="61" class="proc-num">1.0</text>
+    <text x="495" y="88" class="proc-label">User Login &amp;</text>
+    <text x="495" y="103" class="proc-label">Authentication</text>
+  </g>
+
+  <!-- Process 2.0 -->
+  <g id="p2">
+    <rect x="390" y="195" width="210" height="70" class="proc-box" />
+    <line x1="390" y1="217" x2="600" y2="217" class="proc-header" />
+    <text x="495" y="211" class="proc-num">2.0</text>
+    <text x="495" y="238" class="proc-label">Manage User</text>
+    <text x="495" y="253" class="proc-label">Accounts &amp; Roles</text>
+  </g>
+
+  <!-- Process 3.0 -->
+  <g id="p3">
+    <rect x="390" y="340" width="210" height="70" class="proc-box" />
+    <line x1="390" y1="362" x2="600" y2="362" class="proc-header" />
+    <text x="495" y="356" class="proc-num">3.0</text>
+    <text x="495" y="383" class="proc-label">Manage Main</text>
+    <text x="495" y="398" class="proc-label">Inventory &amp; Prices</text>
+  </g>
+
+  <!-- Process 4.0 -->
+  <g id="p4">
+    <rect x="390" y="490" width="210" height="70" class="proc-box" />
+    <line x1="390" y1="512" x2="600" y2="512" class="proc-header" />
+    <text x="495" y="506" class="proc-num">4.0</text>
+    <text x="495" y="533" class="proc-label">Manage Cart Dispatches</text>
+    <text x="495" y="548" class="proc-label">&amp; End-of-Shift</text>
+  </g>
+
+  <!-- Process 5.0 -->
+  <g id="p5">
+    <rect x="390" y="660" width="210" height="70" class="proc-box" />
+    <line x1="390" y1="682" x2="600" y2="682" class="proc-header" />
+    <text x="495" y="676" class="proc-num">5.0</text>
+    <text x="495" y="703" class="proc-label">Record Sales</text>
+    <text x="495" y="718" class="proc-label">&amp; Daily Expenses</text>
+  </g>
+
+  <!-- Process 6.0 -->
+  <g id="p6">
+    <rect x="390" y="850" width="210" height="70" class="proc-box" />
+    <line x1="390" y1="872" x2="600" y2="872" class="proc-header" />
+    <text x="495" y="866" class="proc-num">6.0</text>
+    <text x="495" y="893" class="proc-label">Track Live Cart</text>
+    <text x="495" y="908" class="proc-label">GPS Locations</text>
+  </g>
+
+  <!-- Process 7.0 -->
+  <g id="p7">
+    <rect x="390" y="1080" width="210" height="70" class="proc-box" />
+    <line x1="390" y1="1102" x2="600" y2="1102" class="proc-header" />
+    <text x="495" y="1096" class="proc-num">7.0</text>
+    <text x="495" y="1123" class="proc-label">Generate Reports</text>
+    <text x="495" y="1138" class="proc-label">&amp; Sales Forecasts</text>
+  </g>
+
+
+  <!-- ======================================================== -->
+  <!-- 3. DATA STORES (Simple Everyday Names)                   -->
+  <!-- ======================================================== -->
+
+  <!-- D1: User Accounts -->
+  <g id="d1">
+    <rect x="680" y="125" width="30" height="32" class="store-id-rect" />
+    <path d="M 710 125 L 860 125 M 710 157 L 860 157" class="store-bar" />
+    <text x="695" y="145" class="store-id-txt">D1</text>
+    <text x="722" y="145" class="store-name-txt">User Accounts</text>
+  </g>
+
+  <!-- D2: Main Inventory -->
+  <g id="d2">
+    <rect x="680" y="358" width="30" height="32" class="store-id-rect" />
+    <path d="M 710 358 L 880 358 M 710 390 L 880 390" class="store-bar" />
+    <text x="695" y="378" class="store-id-txt">D2</text>
+    <text x="722" y="378" class="store-name-txt">Main Inventory Records</text>
+  </g>
+
+  <!-- D3: Dispatch Logs -->
+  <g id="d3">
+    <rect x="680" y="508" width="30" height="32" class="store-id-rect" />
+    <path d="M 710 508 L 880 508 M 710 540 L 880 540" class="store-bar" />
+    <text x="695" y="528" class="store-id-txt">D3</text>
+    <text x="722" y="528" class="store-name-txt">Dispatch &amp; Shift Logs</text>
+  </g>
+
+  <!-- D4: Sales Records -->
+  <g id="d4">
+    <rect x="680" y="658" width="30" height="32" class="store-id-rect" />
+    <path d="M 710 658 L 860 658 M 710 690 L 860 690" class="store-bar" />
+    <text x="695" y="678" class="store-id-txt">D4</text>
+    <text x="722" y="678" class="store-name-txt">Sales Records</text>
+  </g>
+
+  <!-- D5: Expense Records -->
+  <g id="d5">
+    <rect x="680" y="708" width="30" height="32" class="store-id-rect" />
+    <path d="M 710 708 L 880 708 M 710 740 L 880 740" class="store-bar" />
+    <text x="695" y="728" class="store-id-txt">D5</text>
+    <text x="722" y="728" class="store-name-txt">Expense Records</text>
+  </g>
+
+  <!-- D6: Location Logs -->
+  <g id="d6">
+    <rect x="680" y="930" width="30" height="32" class="store-id-rect" />
+    <path d="M 710 930 L 890 930 M 710 962 L 890 962" class="store-bar" />
+    <text x="695" y="950" class="store-id-txt">D6</text>
+    <text x="722" y="950" class="store-name-txt">Location History Logs</text>
+  </g>
+
+  <!-- Local References for Process 7.0 -->
+  <g id="d4-ref">
+    <rect x="680" y="1060" width="30" height="28" class="store-id-rect" />
+    <path d="M 710 1060 L 860 1060 M 710 1088 L 860 1088" class="store-bar" />
+    <text x="695" y="1078" class="store-id-txt">D4</text>
+    <text x="722" y="1078" class="store-name-txt">Sales Records</text>
+  </g>
+
+  <g id="d5-ref">
+    <rect x="680" y="1098" width="30" height="28" class="store-id-rect" />
+    <path d="M 710 1098 L 860 1098 M 710 1126 L 860 1126" class="store-bar" />
+    <text x="695" y="1116" class="store-id-txt">D5</text>
+    <text x="722" y="1116" class="store-name-txt">Expense Records</text>
+  </g>
+
+  <g id="d3-ref">
+    <rect x="680" y="1136" width="30" height="28" class="store-id-rect" />
+    <path d="M 710 1136 L 860 1136 M 710 1164 L 860 1164" class="store-bar" />
+    <text x="695" y="1154" class="store-id-txt">D3</text>
+    <text x="722" y="1154" class="store-name-txt">Dispatch Logs</text>
+  </g>
+
+  <g id="d6-ref">
+    <rect x="680" y="1174" width="30" height="28" class="store-id-rect" />
+    <path d="M 710 1174 L 860 1174 M 710 1202 L 860 1202" class="store-bar" />
+    <text x="695" y="1192" class="store-id-txt">D6</text>
+    <text x="722" y="1192" class="store-name-txt">Location History</text>
+  </g>
+
+
+  <!-- ======================================================== -->
+  <!-- 4. DATA FLOWS (SIMPLE PLAIN ENGLISH LABELS)              -->
+  <!-- ======================================================== -->
+
+  <!-- Process 1.0 (Login) -->
+  <!-- Admin -> 1.0 -->
+  <path d="M 160 60 L 390 60" class="flow-line" />
+  <text x="210" y="54" class="flow-label">Login Details (Email, Password)</text>
+
+  <!-- 1.0 -> Admin -->
+  <path d="M 390 80 L 160 80" class="flow-line" />
+  <text x="200" y="74" class="flow-label">Login Success / Error</text>
+
+  <!-- 1.0 -> Admin (Dashboard Access) -->
+  <path d="M 390 100 L 160 100" class="flow-line" />
+  <text x="215" y="95" class="flow-label">Admin Dashboard Access</text>
+
+  <!-- Vendor -> 1.0 -->
+  <path d="M 850 60 L 600 60" class="flow-line" />
+  <text x="680" y="54" class="flow-label">Login Details</text>
+
+  <!-- 1.0 -> Vendor -->
+  <path d="M 600 80 L 850 80" class="flow-line" />
+  <text x="675" y="74" class="flow-label">Login Success / Error</text>
+
+  <!-- 1.0 -> Vendor (POS Access) -->
+  <path d="M 600 100 L 850 100" class="flow-line" />
+  <text x="680" y="95" class="flow-label">Vendor POS Access</text>
+
+  <!-- 1.0 <-> D1 -->
+  <path d="M 525 115 L 525 135 L 680 135" class="flow-line" />
+  <text x="535" y="130" class="flow-label">Check User Password</text>
+
+  <path d="M 680 148 L 470 148 L 470 115" class="flow-line" />
+  <text x="535" y="158" class="flow-label">Saved User Info</text>
+
+
+  <!-- Process 2.0 (User Management) -->
+  <!-- Admin -> 2.0 -->
+  <path d="M 130 115 L 130 215 L 390 215" class="flow-line" />
+  <text x="175" y="209" class="flow-label">Create / Edit User Accounts</text>
+
+  <!-- 2.0 -> Admin -->
+  <path d="M 390 240 L 145 240 L 145 115" class="flow-line" />
+  <text x="175" y="234" class="flow-label">Account Saved Notice</text>
+
+  <!-- 2.0 <-> D1 -->
+  <path d="M 565 195 L 565 155 L 680 155" class="flow-line" />
+  <text x="575" y="175" class="flow-label">Save New User Details</text>
+
+  <!-- 2.0 -> Vendor -->
+  <path d="M 600 230 L 880 230 L 880 115" class="flow-line" />
+  <text x="670" y="224" class="flow-label">Assigned Role &amp; Cart Info</text>
+
+
+  <!-- Process 3.0 (Inventory & Pricing) -->
+  <!-- Admin -> 3.0 -->
+  <path d="M 105 115 L 105 355 L 390 355" class="flow-line" />
+  <text x="150" y="349" class="flow-label">Item Prices, Bundles (3-for-₱20) &amp; New Stock</text>
+
+  <!-- 3.0 -> Admin -->
+  <path d="M 390 380 L 80 380 L 80 115" class="flow-line" />
+  <text x="150" y="374" class="flow-label">Low-Stock Warnings &amp; Total Stock</text>
+
+  <!-- 3.0 <-> D2 -->
+  <path d="M 600 365 L 680 365" class="flow-line" />
+  <text x="610" y="360" class="flow-label">Save Stock Changes</text>
+
+  <path d="M 680 380 L 600 380" class="flow-line" />
+  <text x="610" y="393" class="flow-label">Current Stock Quantities</text>
+
+
+  <!-- Process 4.0 (Dispatch & Shift Reconciliation) -->
+  <!-- Admin -> 4.0 -->
+  <path d="M 160 510 L 390 510" class="flow-line" />
+  <text x="210" y="504" class="flow-label">Approve Cart Dispatch &amp; Give Items</text>
+
+  <!-- 4.0 -> Admin -->
+  <path d="M 390 535 L 160 535" class="flow-line" />
+  <text x="195" y="529" class="flow-label">End Shift Result &amp; Cash Match Check</text>
+
+  <!-- 4.0 <-> D2 (Inventory Flow) -->
+  <path d="M 450 410 L 450 490" class="flow-line" />
+  <text x="350" y="455" class="flow-label">Take Items for Cart</text>
+
+  <path d="M 520 490 L 520 410" class="flow-line" />
+  <text x="525" y="455" class="flow-label">Return Unsold Items to Storage</text>
+
+  <!-- 4.0 <-> D3 -->
+  <path d="M 600 515 L 680 515" class="flow-line" />
+  <text x="610" y="510" class="flow-label">Save Dispatch Record</text>
+
+  <path d="M 680 530 L 600 530" class="flow-line" />
+  <text x="612" y="542" class="flow-label">Active Shift Info</text>
+
+  <!-- 4.0 -> Vendor -->
+  <path d="M 600 545 L 870 545 L 870 850" class="flow-line" />
+  <text x="645" y="560" class="flow-label">Cart Starting Stock List</text>
+
+  <!-- Vendor -> 4.0 -->
+  <path d="M 850 865 L 850 560 L 600 560" class="flow-line" />
+  <text x="645" y="575" class="flow-label">Leftover Stock &amp; Sales Cash Handover</text>
+
+
+  <!-- Process 5.0 (Sales & Expenses) -->
+  <!-- Vendor -> 5.0 -->
+  <path d="M 870 850 L 870 675 L 600 675" class="flow-line" />
+  <text x="675" y="670" class="flow-label">Customer Orders &amp; Cash Received</text>
+
+  <!-- 5.0 -> Vendor -->
+  <path d="M 600 695 L 890 695 L 890 850" class="flow-line" />
+  <text x="670" y="690" class="flow-label">Order Receipt &amp; Cart Stock Deducted</text>
+
+  <!-- 5.0 -> D4 Sales -->
+  <path d="M 600 680 L 680 680" class="flow-line" />
+  <text x="608" y="675" class="flow-label">Save Sales Record</text>
+
+  <!-- Admin -> 5.0 (Expenses) -->
+  <path d="M 115 560 L 115 690 L 390 690" class="flow-line" />
+  <text x="145" y="684" class="flow-label">Enter Expenses (Gas, Ingredients, Supplies)</text>
+
+  <!-- 5.0 -> D5 Expenses -->
+  <path d="M 600 720 L 680 720" class="flow-line" />
+  <text x="608" y="715" class="flow-label">Save Expense Record</text>
+
+  <!-- 5.0 -> Admin -->
+  <path d="M 390 715 L 140 715 L 140 560" class="flow-line" />
+  <text x="175" y="710" class="flow-label">Real-Time Sales Notifications</text>
+
+
+  <!-- Process 6.0 (GPS Tracking) -->
+  <!-- Vendor -> 6.0 -->
+  <path d="M 850 880 L 600 880" class="flow-line" />
+  <text x="635" y="874" class="flow-label">GPS Location (Latitude &amp; Longitude)</text>
+
+  <!-- 6.0 -> D6 Telemetry -->
+  <path d="M 570 920 L 570 945 L 680 945" class="flow-line" />
+  <text x="580" y="940" class="flow-label">Save Cart Route &amp; Time</text>
+
+  <!-- 6.0 -> Admin -->
+  <path d="M 390 890 L 60 890 L 60 560" class="flow-line" />
+  <text x="95" y="884" class="flow-label">Live Map View (Cart Location &amp; Online Status)</text>
+
+
+  <!-- Process 7.0 (Reports & Forecasting) -->
+  <!-- D4 -> 7.0 -->
+  <path d="M 680 1075 L 600 1075 L 600 1090" class="flow-line" />
+  <text x="615" y="1070" class="flow-label">Past Sales Data</text>
+
+  <!-- D5 -> 7.0 -->
+  <path d="M 680 1112 L 600 1112" class="flow-line" />
+  <text x="612" y="1107" class="flow-label">Total Expenses</text>
+
+  <!-- D3 -> 7.0 -->
+  <path d="M 680 1150 L 600 1150 L 600 1130" class="flow-line" />
+  <text x="612" y="1145" class="flow-label">Past Shifts Data</text>
+
+  <!-- D6 -> 7.0 -->
+  <path d="M 680 1188 L 570 1188 L 570 1150" class="flow-line" />
+  <text x="580" y="1182" class="flow-label">Past Travel Routes</text>
+
+  <!-- 7.0 -> Admin -->
+  <path d="M 390 1105 L 90 1105 L 90 560" class="flow-line" />
+  <text x="120" y="1100" class="flow-label">Daily Sales &amp; Net Profit Reports</text>
+
+  <path d="M 390 1130 L 75 1130 L 75 560" class="flow-line" />
+  <text x="110" y="1124" class="flow-label">Cart Route History Table</text>
+
+  <path d="M 390 1155 L 50 1155 L 50 560" class="flow-line" />
+  <text x="95" y="1150" class="flow-label">Future Sales Predictions &amp; Restock Suggestions</text>
+
+
+  <!-- ======================================================== -->
+  <!-- FOOTER                                                   -->
+  <!-- ======================================================== -->
+  <rect x="30" y="1390" width="950" height="55" rx="6" ry="6" fill="#f8fafc" stroke="#94a3b8" stroke-width="1.2" />
+  <text x="45" y="1412" font-size="11px" font-weight="700" fill="#0f172a">FIGURE 3.X: Data Flow Diagram (DFD) Level 1 — BCD Siomai Food Cart Management System</text>
+  <text x="45" y="1430" font-size="9.5px" font-weight="500" fill="#475569">Process: 1.0 Login | 2.0 Accounts | 3.0 Inventory | 4.0 Dispatches | 5.0 Sales &amp; Expenses | 6.0 GPS Tracking | 7.0 Reports</text>
+
+</svg>

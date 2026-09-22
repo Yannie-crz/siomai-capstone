@@ -10,7 +10,10 @@
     "test:whitebox": "node run_whitebox_tests.cjs",
     "test:domain1": "node test_domain1_security.cjs",
     "test:domain2": "node test_domain2_logic.cjs",
-    "test:domain3": "node test_domain3_system.cjs"
+    "test:domain3": "node test_domain3_system.cjs",
+    "cypress:open": "cypress open",
+    "cypress:run": "cypress run",
+    "test:e2e": "cypress run"
   },
   "dependencies": {
     "@emotion/react": "11.14.0",
@@ -76,6 +79,7 @@
   "devDependencies": {
     "@tailwindcss/vite": "4.1.12",
     "@vitejs/plugin-react": "4.7.0",
+    "cypress": "^16.1.0",
     "rollup-plugin-visualizer": "^7.0.1",
     "tailwindcss": "4.1.12",
     "vite": "6.3.5"

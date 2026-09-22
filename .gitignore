@@ -22,6 +22,10 @@ test_domain2_logic.js
 test_domain3_system.js
 whitebox.test.js
 whitebox_test_results.json
+cypress/screenshots/
+cypress/videos/
+*/cypress/screenshots/
+*/cypress/videos/
 
 # --- Microsoft Office, Spreadsheets, Data & Document Files ---
 *.docx

@@ -27,9 +27,9 @@ export function Forecasting() {
 
   const [showAlgorithmChart, setShowAlgorithmChart] = useState<boolean>(() => {
     try {
-      return localStorage.getItem("forecasting_show_algo_chart") !== "false";
+      return localStorage.getItem("forecasting_show_algo_chart") === "true";
     } catch {
-      return true;
+      return false;
     }
   });
 
@@ -45,9 +45,9 @@ export function Forecasting() {
 
   const [showAlgorithmGuide, setShowAlgorithmGuide] = useState<boolean>(() => {
     try {
-      return localStorage.getItem("forecasting_show_algo_guide") !== "false";
+      return localStorage.getItem("forecasting_show_algo_guide") === "true";
     } catch {
-      return true;
+      return false;
     }
   });
 

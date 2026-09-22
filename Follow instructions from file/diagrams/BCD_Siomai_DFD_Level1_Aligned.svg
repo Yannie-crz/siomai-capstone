@@ -1,0 +1,342 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 920 1320" width="100%" height="100%" style="background-color: #ffffff; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;">
+  <defs>
+    <!-- Arrowhead markers -->
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#1e293b" />
+    </marker>
+    <marker id="arrow-blue" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#0284c7" />
+    </marker>
+    
+    <!-- Drop Shadow Filter -->
+    <filter id="shadow" x="-5%" y="-5%" width="110%" height="110%" filterUnits="userSpaceOnUse">
+      <feDropShadow dx="1" dy="2" stdDeviation="2" flood-color="#000000" flood-opacity="0.08" />
+    </filter>
+  </defs>
+
+  <style>
+    .entity-box { fill: #ffffff; stroke: #1e293b; stroke-width: 1.8; filter: url(#shadow); }
+    .entity-text { font-size: 13px; font-weight: 700; fill: #0f172a; text-anchor: middle; }
+    
+    .proc-box { fill: #ffffff; stroke: #1e293b; stroke-width: 1.8; rx: 12; ry: 12; filter: url(#shadow); }
+    .proc-header-line { stroke: #1e293b; stroke-width: 1.5; }
+    .proc-id { font-size: 11px; font-weight: 800; fill: #ea580c; text-anchor: middle; letter-spacing: 0.5px; }
+    .proc-title { font-size: 12px; font-weight: 700; fill: #0f172a; text-anchor: middle; }
+    
+    .store-box { fill: #f8fafc; stroke: #334155; stroke-width: 1.5; }
+    .store-id-box { fill: #f1f5f9; stroke: #334155; stroke-width: 1.5; }
+    .store-id { font-size: 11px; font-weight: 800; fill: #0f172a; text-anchor: middle; }
+    .store-name { font-size: 11px; font-weight: 600; fill: #1e293b; text-anchor: start; }
+    
+    .flow-line { fill: none; stroke: #334155; stroke-width: 1.4; marker-end: url(#arrow); }
+    .flow-text { font-size: 9.5px; font-weight: 500; fill: #334155; }
+    .flow-text-bg { fill: #ffffff; opacity: 0.95; }
+  </style>
+
+  <!-- ======================================================== -->
+  <!-- EXTERNAL ENTITIES                                        -->
+  <!-- ======================================================== -->
+  
+  <!-- Left: Owner/Admin (Top) -->
+  <rect x="25" y="30" width="125" height="48" class="entity-box" />
+  <text x="87.5" y="59" class="entity-text">Owner / Admin</text>
+
+  <!-- Left: Owner/Admin (Middle) -->
+  <rect x="25" y="555" width="125" height="48" class="entity-box" />
+  <text x="87.5" y="584" class="entity-text">Owner / Admin</text>
+
+  <!-- Right: Vendor (Top) -->
+  <rect x="765" y="30" width="130" height="48" class="entity-box" />
+  <text x="830" y="59" class="entity-text">Cart Vendor</text>
+
+  <!-- Right: Vendor (Bottom) -->
+  <rect x="765" y="935" width="130" height="48" class="entity-box" />
+  <text x="830" y="964" class="entity-text">Cart Vendor</text>
+
+
+  <!-- ======================================================== -->
+  <!-- PROCESSES (Center Spine: X = 370, Width = 175)           -->
+  <!-- ======================================================== -->
+
+  <!-- Process 1.0: User Authentication -->
+  <g id="proc-1">
+    <rect x="375" y="20" width="165" height="60" class="proc-box" />
+    <line x1="375" y1="40" x2="540" y2="40" class="proc-header-line" />
+    <text x="457.5" y="34" class="proc-id">1.0</text>
+    <text x="457.5" y="56" class="proc-title">User Authentication &amp;</text>
+    <text x="457.5" y="70" class="proc-title">Access Control</text>
+  </g>
+
+  <!-- Process 2.0: Manage User Accounts -->
+  <g id="proc-2">
+    <rect x="375" y="200" width="165" height="60" class="proc-box" />
+    <line x1="375" y1="220" x2="540" y2="220" class="proc-header-line" />
+    <text x="457.5" y="214" class="proc-id">2.0</text>
+    <text x="457.5" y="236" class="proc-title">Manage User Accounts</text>
+    <text x="457.5" y="250" class="proc-title">&amp; Role Permissions</text>
+  </g>
+
+  <!-- Process 3.0: Commissary Inventory & Pricing -->
+  <g id="proc-3">
+    <rect x="375" y="380" width="165" height="60" class="proc-box" />
+    <line x1="375" y1="400" x2="540" y2="400" class="proc-header-line" />
+    <text x="457.5" y="394" class="proc-id">3.0</text>
+    <text x="457.5" y="416" class="proc-title">Manage Commissary</text>
+    <text x="457.5" y="430" class="proc-title">Inventory &amp; Pricing</text>
+  </g>
+
+  <!-- Process 4.0: Manage Fleet Dispatches & Shifts -->
+  <g id="proc-4">
+    <rect x="375" y="550" width="165" height="60" class="proc-box" />
+    <line x1="375" y1="570" x2="540" y2="570" class="proc-header-line" />
+    <text x="457.5" y="564" class="proc-id">4.0</text>
+    <text x="457.5" y="586" class="proc-title">Manage Fleet Dispatches</text>
+    <text x="457.5" y="600" class="proc-title">&amp; Shift Reconciliation</text>
+  </g>
+
+  <!-- Process 5.0: Mobile POS Sales & Expenses -->
+  <g id="proc-5">
+    <rect x="375" y="730" width="165" height="60" class="proc-box" />
+    <line x1="375" y1="750" x2="540" y2="750" class="proc-header-line" />
+    <text x="457.5" y="744" class="proc-id">5.0</text>
+    <text x="457.5" y="766" class="proc-title">Process Mobile POS</text>
+    <text x="457.5" y="780" class="proc-title">Sales &amp; Expenses</text>
+  </g>
+
+  <!-- Process 6.0: Track GPS Locations & Quadrants -->
+  <g id="proc-6">
+    <rect x="375" y="920" width="165" height="60" class="proc-box" />
+    <line x1="375" y1="940" x2="540" y2="940" class="proc-header-line" />
+    <text x="457.5" y="934" class="proc-id">6.0</text>
+    <text x="457.5" y="956" class="proc-title">Track &amp; Monitor GPS</text>
+    <text x="457.5" y="970" class="proc-title">Fleet Locations (0.01°)</text>
+  </g>
+
+  <!-- Process 7.0: Analytics, Reports & Forecasting -->
+  <g id="proc-7">
+    <rect x="375" y="1120" width="165" height="60" class="proc-box" />
+    <line x1="375" y1="1140" x2="540" y2="1140" class="proc-header-line" />
+    <text x="457.5" y="1134" class="proc-id">7.0</text>
+    <text x="457.5" y="1156" class="proc-title">Generate Analytics,</text>
+    <text x="457.5" y="1170" class="proc-title">Reports &amp; Forecasting</text>
+  </g>
+
+
+  <!-- ======================================================== -->
+  <!-- DATA STORES (Standard Open-Ended Gane & Sarson Boxes)      -->
+  <!-- ======================================================== -->
+
+  <!-- D1: User Profiles & Credentials (users) -->
+  <g id="store-d1">
+    <path d="M 640 135 L 775 135 M 640 165 L 775 165" stroke="#334155" stroke-width="1.8" fill="none" />
+    <rect x="615" y="135" width="25" height="30" class="store-id-box" />
+    <text x="627.5" y="154" class="store-id">D1</text>
+    <text x="648" y="154" class="store-name">User Accounts (users)</text>
+  </g>
+
+  <!-- D2: Commissary Inventory & Catalog (inventory) -->
+  <g id="store-d2">
+    <path d="M 640 405 L 810 405 M 640 435 L 810 435" stroke="#334155" stroke-width="1.8" fill="none" />
+    <rect x="615" y="405" width="25" height="30" class="store-id-box" />
+    <text x="627.5" y="424" class="store-id">D2</text>
+    <text x="648" y="424" class="store-name">Commissary Inventory (inventory)</text>
+  </g>
+
+  <!-- D3: Fleet Dispatch & Shift Records (cart_dispatches) -->
+  <g id="store-d3">
+    <path d="M 640 600 L 815 600 M 640 630 L 815 630" stroke="#334155" stroke-width="1.8" fill="none" />
+    <rect x="615" y="600" width="25" height="30" class="store-id-box" />
+    <text x="627.5" y="619" class="store-id">D3</text>
+    <text x="648" y="619" class="store-name">Dispatch Logs (cart_dispatches)</text>
+  </g>
+
+  <!-- D4: Sales Transactions (sales) -->
+  <g id="store-d4">
+    <path d="M 640 735 L 795 735 M 640 765 L 795 765" stroke="#334155" stroke-width="1.8" fill="none" />
+    <rect x="615" y="735" width="25" height="30" class="store-id-box" />
+    <text x="627.5" y="754" class="store-id">D4</text>
+    <text x="648" y="754" class="store-name">Sales Records (sales)</text>
+  </g>
+
+  <!-- D5: Operational Expenses (expenses) -->
+  <g id="store-d5">
+    <path d="M 640 795 L 795 795 M 640 825 L 795 825" stroke="#334155" stroke-width="1.8" fill="none" />
+    <rect x="615" y="795" width="25" height="30" class="store-id-box" />
+    <text x="627.5" y="814" class="store-id">D5</text>
+    <text x="648" y="814" class="store-name">Operating Expenses (expenses)</text>
+  </g>
+
+  <!-- D6: Fleet Locations & Routes (locations, history) -->
+  <g id="store-d6">
+    <path d="M 640 1025 L 825 1025 M 640 1055 L 825 1055" stroke="#334155" stroke-width="1.8" fill="none" />
+    <rect x="615" y="1025" width="25" height="30" class="store-id-box" />
+    <text x="627.5" y="1044" class="store-id">D6</text>
+    <text x="648" y="1044" class="store-name">GPS Telemetry (location_history)</text>
+  </g>
+
+
+  <!-- ======================================================== -->
+  <!-- DATA FLOWS & LABELS                                      -->
+  <!-- ======================================================== -->
+
+  <!-- Process 1.0 & 2.0 Auth Flows -->
+  <!-- Admin -> 1.0 -->
+  <path d="M 150 40 L 375 40" class="flow-line" />
+  <text x="210" y="34" class="flow-text">Admin Credentials</text>
+
+  <!-- 1.0 -> Admin -->
+  <path d="M 375 60 L 150 60" class="flow-line" />
+  <text x="195" y="54" class="flow-text">Auth Status &amp; JWT</text>
+
+  <!-- Vendor -> 1.0 -->
+  <path d="M 765 40 L 540 40" class="flow-line" />
+  <text x="595" y="34" class="flow-text">Vendor Credentials</text>
+
+  <!-- 1.0 -> Vendor -->
+  <path d="M 540 60 L 765 60" class="flow-line" />
+  <text x="600" y="54" class="flow-text">Auth Status &amp; Role</text>
+
+  <!-- 1.0 <-> D1 User Profiles -->
+  <path d="M 515 80 L 515 145 L 615 145" class="flow-line" />
+  <text x="525" y="140" class="flow-text">Verify Credentials</text>
+  
+  <path d="M 615 155 L 490 155 L 490 80" class="flow-line" />
+  <text x="525" y="168" class="flow-text">Account Record &amp; Salt</text>
+
+  <!-- Admin -> 2.0 (User Management) -->
+  <path d="M 115 78 L 115 220 L 375 220" class="flow-line" />
+  <text x="140" y="214" class="flow-text">User Setup &amp; Role Assignments</text>
+
+  <!-- 2.0 -> Admin -->
+  <path d="M 375 240 L 135 240 L 135 78" class="flow-line" />
+  <text x="140" y="234" class="flow-text">Account Confirmation &amp; Audit Logs</text>
+
+  <!-- 2.0 <-> D1 -->
+  <path d="M 540 220 L 625 220 L 625 165" class="flow-line" />
+  <text x="550" y="214" class="flow-text">Read / Update Profiles</text>
+
+  <!-- 2.0 -> Vendor (Assigned Role / Access) -->
+  <path d="M 540 240 L 820 240 L 820 78" class="flow-line" />
+  <text x="555" y="234" class="flow-text">Assigned Permissions &amp; Cart Mapping</text>
+
+
+  <!-- Process 3.0 Inventory Flows -->
+  <!-- Admin -> 3.0 -->
+  <path d="M 95 78 L 95 395 L 375 395" class="flow-line" />
+  <text x="140" y="390" class="flow-text">Pricing, Promo Rules (3-for-₱20) &amp; Stock Batches</text>
+
+  <!-- 3.0 -> Admin -->
+  <path d="M 375 425 L 75 425 L 75 78" class="flow-line" />
+  <text x="140" y="420" class="flow-text">Real-Time Stock Health &amp; Low-Stock Alerts</text>
+
+  <!-- 3.0 <-> D2 Commissary Inventory -->
+  <path d="M 540 415 L 615 415" class="flow-line" />
+  <text x="550" y="410" class="flow-text">Update Quantities</text>
+
+  <path d="M 615 430 L 540 430" class="flow-line" />
+  <text x="548" y="443" class="flow-text">Current Stock Levels</text>
+
+
+  <!-- Process 4.0 Dispatch & Shift Reconciliation Flows -->
+  <!-- Admin -> 4.0 -->
+  <path d="M 150 570 L 375 570" class="flow-line" />
+  <text x="180" y="564" class="flow-text">Dispatch Approvals &amp; Cart Load-Outs</text>
+
+  <!-- 4.0 -> Admin -->
+  <path d="M 375 590 L 150 590" class="flow-line" />
+  <text x="180" y="584" class="flow-text">Shift Reconciled Status &amp; Cash Variance</text>
+
+  <!-- 4.0 <-> D2 Inventory (Stock Allocation & Restitution) -->
+  <path d="M 470 440 L 470 550" class="flow-line" />
+  <text x="365" y="490" class="flow-text">Allocate Central Stock</text>
+
+  <path d="M 450 550 L 450 440" class="flow-line" />
+  <text x="475" y="490" class="flow-text">Return Unsold Stock</text>
+
+  <!-- 4.0 <-> D3 Dispatch Logs -->
+  <path d="M 540 580 L 615 580 L 615 605" class="flow-line" />
+  <text x="550" y="574" class="flow-text">Create Dispatch Record</text>
+
+  <path d="M 615 620 L 540 620" class="flow-line" />
+  <text x="545" y="633" class="flow-text">Active Shift State &amp; Items</text>
+
+  <!-- 4.0 -> Vendor (Load-out Manifest) -->
+  <path d="M 540 595 L 850 595 L 850 935" class="flow-line" />
+  <text x="640" y="590" class="flow-text">Cart Load-Out Allocation &amp; Starting Manifest</text>
+
+  <!-- Vendor -> 4.0 (End Shift Cash & Returns) -->
+  <path d="M 830 935 L 830 615 L 540 615" class="flow-line" />
+  <text x="640" y="628" class="flow-text">End-of-Shift Stock Count &amp; Cash Remittance</text>
+
+
+  <!-- Process 5.0 Mobile POS Sales & Expenses Flows -->
+  <!-- Vendor -> 5.0 (Sales Entries) -->
+  <path d="M 765 745 L 540 745" class="flow-line" />
+  <text x="580" y="740" class="flow-text">Mobile POS Sales Orders &amp; Cash Tendered</text>
+
+  <!-- 5.0 -> Vendor (Digital Receipt) -->
+  <path d="M 540 765 L 765 765" class="flow-line" />
+  <text x="580" y="760" class="flow-text">Transaction Confirmation &amp; Cart Stock Update</text>
+
+  <!-- 5.0 -> D4 Sales Records -->
+  <path d="M 540 750 L 615 750" class="flow-line" />
+  <text x="550" y="745" class="flow-text">Itemized Sales</text>
+
+  <!-- Admin -> 5.0 (Expenses Logging) -->
+  <path d="M 85 603 L 85 760 L 375 760" class="flow-line" />
+  <text x="120" y="754" class="flow-text">Operating Expenses (Fuel, Commissary, Maintenance)</text>
+
+  <!-- 5.0 -> D5 Operational Expenses -->
+  <path d="M 540 780 L 615 780 L 615 805" class="flow-line" />
+  <text x="548" y="795" class="flow-text">Expense Entry</text>
+
+  <!-- 5.0 -> 4.0 (Sales deduction against shift items) -->
+  <path d="M 457.5 730 L 457.5 610" class="flow-line" />
+  <text x="462" y="675" class="flow-text">Deduct Active Shift Cart Stock</text>
+
+
+  <!-- Process 6.0 Real-time Location Tracking Flows -->
+  <!-- Vendor -> 6.0 (GPS Telemetry) -->
+  <path d="M 765 945 L 540 945" class="flow-line" />
+  <text x="550" y="939" class="flow-text">GPS Coordinates (Lat/Lng) &amp; 0.01° Quadrant Hash</text>
+
+  <!-- 6.0 -> D6 Fleet Locations -->
+  <path d="M 540 965 L 675 965 L 675 1025" class="flow-line" />
+  <text x="550" y="960" class="flow-text">Continuous Spatial Telemetry</text>
+
+  <!-- 6.0 -> Admin (Live Fleet Map) -->
+  <path d="M 375 950 L 65 950 L 65 603" class="flow-line" />
+  <text x="95" y="944" class="flow-text">Live Fleet Map, Heatmaps &amp; 15-Min Heartbeat Status</text>
+
+
+  <!-- Process 7.0 Reports & Forecasting Flows -->
+  <!-- D4 Sales -> 7.0 -->
+  <path d="M 700 765 L 700 1130 L 540 1130" class="flow-line" />
+  <text x="560" y="1124" class="flow-text">Historical Sales Transactions</text>
+
+  <!-- D5 Expenses -> 7.0 -->
+  <path d="M 730 825 L 730 1145 L 540 1145" class="flow-line" />
+  <text x="560" y="1140" class="flow-text">Operating Expenditures</text>
+
+  <!-- D3 Dispatch Logs -> 7.0 -->
+  <path d="M 750 630 L 750 1160 L 540 1160" class="flow-line" />
+  <text x="560" y="1155" class="flow-text">Shift Reconciliation Data &amp; Turnaround</text>
+
+  <!-- D6 Locations -> 7.0 -->
+  <path d="M 675 1055 L 675 1175 L 540 1175" class="flow-line" />
+  <text x="560" y="1170" class="flow-text">Route Deployment Trail &amp; Waypoints</text>
+
+  <!-- 7.0 -> Admin (Reports & Predictions) -->
+  <path d="M 375 1135 L 45 1135 L 45 603" class="flow-line" />
+  <text x="75" y="1129" class="flow-text">Daily Shift Financial Profit Margins &amp; Reconciliation</text>
+
+  <path d="M 375 1155 L 35 1155 L 35 603" class="flow-line" />
+  <text x="65" y="1150" class="flow-text">SMA / ARIMA / SARIMA Demand Forecasts &amp; Restock Projections</text>
+
+  <!-- Title & Legend -->
+  <rect x="25" y="1235" width="870" height="65" rx="8" ry="8" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.2" />
+  <text x="40" y="1255" font-size="12px" font-weight="700" fill="#0f172a">DFD Level 1 System Architecture: Food Cart Sales, Fleet Dispatch &amp; Inventory Management System (BCD Siomai)</text>
+  <text x="40" y="1272" font-size="10px" font-weight="500" fill="#475569">Notation: Gane &amp; Sarson (Rounded Rectangles = Processes, Double Open Bars = Data Stores, Solid Rectangles = External Entities)</text>
+  <text x="40" y="1287" font-size="9.5px" font-weight="500" fill="#64748b">Verified Aligned with Backend REST APIs, PostgreSQL/Supabase Schemas (D1-D6), and Automated White-Box Test Validations (WB-SEC, WB-LOG, WB-SYS)</text>
+
+</svg>
