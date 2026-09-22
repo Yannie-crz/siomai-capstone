@@ -119,15 +119,15 @@ export function Suppliers() {
 
       {/* Low Stock Alert Banner */}
       {lowStockItems.length > 0 && (
-        <div className="bg-amber-50 border border-amber-200 rounded-2xl p-4 flex items-start gap-3">
-          <AlertTriangle className="w-5 h-5 text-amber-500 flex-shrink-0 mt-0.5" />
+        <div className="bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800/60 rounded-2xl p-4 flex items-start gap-3">
+          <AlertTriangle className="w-5 h-5 text-amber-500 dark:text-amber-400 flex-shrink-0 mt-0.5" />
           <div className="flex-1">
-            <p className="text-sm font-semibold text-amber-800">
+            <p className="text-sm font-semibold text-amber-800 dark:text-amber-200">
               {lowStockItems.length} item{lowStockItems.length > 1 ? "s" : ""} need restocking — consider creating a purchase order
             </p>
             <div className="flex flex-wrap gap-2 mt-2">
               {lowStockItems.map((item) => (
-                <span key={item.id} className="px-2 py-0.5 bg-white dark:bg-slate-900 border border-amber-200 text-amber-700 rounded-full text-xs font-medium">
+                <span key={item.id} className="px-2 py-0.5 bg-white dark:bg-slate-900 border border-amber-200 dark:border-amber-800/60 text-amber-700 dark:text-amber-300 rounded-full text-xs font-medium">
                   {item.name} ({item.currentStock} left)
                 </span>
               ))}

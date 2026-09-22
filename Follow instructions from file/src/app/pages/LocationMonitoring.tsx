@@ -357,19 +357,19 @@ const MultiCartMap = ({
           } else if (isHotSpot) {
             strokeColor = "#10b981";
             weight = 3;
-            spotLabel = "🔥 Hot Spot (High Sales)";
+            spotLabel = "Hot Spot (High Sales)";
             badgeBg = "#d1fae5";
             badgeText = "#047857";
           } else if (isWarmSpot) {
             strokeColor = "#f59e0b";
             weight = 2.5;
-            spotLabel = "⚡ Active Selling Zone";
+            spotLabel = "Active Selling Zone";
             badgeBg = "#fef3c7";
             badgeText = "#b45309";
           } else if (isActive) {
             strokeColor = "#06b6d4";
             weight = 2;
-            spotLabel = "🛒 Cart Present";
+            spotLabel = "Cart Present";
             badgeBg = "#cffafe";
             badgeText = "#0e7490";
           }
@@ -1324,21 +1324,21 @@ export function LocationMonitoring() {
                 <Grid3X3 className="w-3.5 h-3.5 text-orange-500" />
                 Grid Borders:
               </span>
-              <span className="inline-flex items-center gap-1 bg-emerald-50/70 dark:bg-emerald-950/40 px-2 py-0.5 rounded-md border border-emerald-200/70 dark:border-emerald-800/60 text-[10.5px] sm:text-[11px]">
+              <span className="inline-flex items-center gap-1.5 bg-emerald-50/70 dark:bg-emerald-950/40 px-2 py-0.5 rounded-md border border-emerald-200/70 dark:border-emerald-800/60 text-[10.5px] sm:text-[11px]">
                 <span className="w-2 h-2 rounded-xs border-2 border-emerald-500 bg-emerald-50 shrink-0" />
-                <span className="font-semibold text-emerald-700 dark:text-emerald-400">🔥 Hot Spot (&ge; ₱1.5k)</span>
+                <span className="font-semibold text-emerald-700 dark:text-emerald-400">Hot Spot (&ge; ₱1.5k)</span>
               </span>
-              <span className="inline-flex items-center gap-1 bg-amber-50/70 dark:bg-amber-950/40 px-2 py-0.5 rounded-md border border-amber-200/70 dark:border-amber-800/60 text-[10.5px] sm:text-[11px]">
+              <span className="inline-flex items-center gap-1.5 bg-amber-50/70 dark:bg-amber-950/40 px-2 py-0.5 rounded-md border border-amber-200/70 dark:border-amber-800/60 text-[10.5px] sm:text-[11px]">
                 <span className="w-2 h-2 rounded-xs border-2 border-amber-500 bg-amber-50 shrink-0" />
-                <span className="font-semibold text-amber-700 dark:text-amber-400">⚡ Active Sales</span>
+                <span className="font-semibold text-amber-700 dark:text-amber-400">Active Sales</span>
               </span>
-              <span className="inline-flex items-center gap-1 bg-cyan-50/70 dark:bg-cyan-950/40 px-2 py-0.5 rounded-md border border-cyan-200/70 dark:border-cyan-800/60 text-[10.5px] sm:text-[11px]">
+              <span className="inline-flex items-center gap-1.5 bg-cyan-50/70 dark:bg-cyan-950/40 px-2 py-0.5 rounded-md border border-cyan-200/70 dark:border-cyan-800/60 text-[10.5px] sm:text-[11px]">
                 <span className="w-2 h-2 rounded-xs border-2 border-cyan-500 bg-cyan-50 shrink-0" />
-                <span className="font-semibold text-cyan-700 dark:text-cyan-400">🛒 Cart Present</span>
+                <span className="font-semibold text-cyan-700 dark:text-cyan-400">Cart Present</span>
               </span>
-              <span className="inline-flex items-center gap-1 bg-gray-50 dark:bg-slate-800/50 px-2 py-0.5 rounded-md border border-gray-200 dark:border-slate-700 text-[10.5px] sm:text-[11px]">
+              <span className="inline-flex items-center gap-1.5 bg-gray-50 dark:bg-slate-800/50 px-2 py-0.5 rounded-md border border-gray-200 dark:border-slate-700 text-[10.5px] sm:text-[11px]">
                 <span className="w-2 h-2 rounded-xs border border-dashed border-gray-400 shrink-0" />
-                <span className="text-gray-500 dark:text-gray-400">Idle / Baseline</span>
+                <span className="font-medium text-gray-500 dark:text-gray-400">Idle / Baseline</span>
               </span>
             </div>
           )}
@@ -1352,7 +1352,7 @@ export function LocationMonitoring() {
             <AlertTriangle className="w-4 h-4 text-amber-600 dark:text-amber-400 flex-shrink-0" />
             <span>{gpsInactivityNotice}</span>
           </div>
-          <button onClick={() => setGpsInactivityNotice(null)} className="text-amber-700 dark:text-amber-300 hover:text-amber-900 text-xs font-bold ml-2">✕</button>
+          <button onClick={() => setGpsInactivityNotice(null)} className="text-amber-700 dark:text-amber-300 hover:text-amber-900 ml-2" aria-label="Close"><X className="w-4 h-4" /></button>
         </div>
       )}
 

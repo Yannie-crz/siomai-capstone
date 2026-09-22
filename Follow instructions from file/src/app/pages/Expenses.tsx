@@ -591,10 +591,10 @@ export function Expenses() {
                         }}
                         className="w-full px-2 py-1.5 rounded-lg border border-rose-200 dark:border-rose-800 bg-white dark:bg-slate-900 text-xs"
                       >
-                        <option value="Expired">🛑 Expired in Storage</option>
-                        <option value="Steamer Overcooked">♨️ Steamer Overcooked</option>
-                        <option value="Customer Return">↩️ Customer Return</option>
-                        <option value="Dropped / Mishandled">📦 Mishandled / Dropped</option>
+                        <option value="Expired">Expired in Storage</option>
+                        <option value="Steamer Overcooked">Steamer Overcooked</option>
+                        <option value="Customer Return">Customer Return</option>
+                        <option value="Dropped / Mishandled">Mishandled / Dropped</option>
                       </select>
                     </div>
                     <div>

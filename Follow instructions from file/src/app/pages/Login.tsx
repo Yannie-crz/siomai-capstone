@@ -1,6 +1,6 @@
 import { useState, useEffect } from "react";
 import { useNavigate } from "react-router";
-import { Eye, EyeOff, Lock, Mail, Shield, ShoppingCart, CheckCircle, Loader2, AlertTriangle } from "lucide-react";
+import { Eye, EyeOff, Lock, Mail, Shield, ShoppingCart, CheckCircle, Loader2, AlertTriangle, X } from "lucide-react";
 import { useApp } from "../context/AppContext";
 
 const API_BASE = import.meta.env.VITE_API_BASE || "http://localhost:4000";
@@ -167,9 +167,10 @@ export function Login() {
                   setSessionExpired(false);
                   sessionStorage.removeItem("session_expired");
                 }}
-                className="text-amber-700 dark:text-amber-300 hover:text-amber-900 font-bold ml-2 text-sm"
+                className="text-amber-700 dark:text-amber-300 hover:text-amber-900 ml-2"
+                aria-label="Close"
               >
-                ✕
+                <X className="w-4 h-4" />
               </button>
             </div>
           )}
@@ -272,8 +273,9 @@ export function Login() {
                 type="button"
                 onClick={() => setForgotModalOpen(false)}
                 className="p-1 rounded-lg text-gray-400 hover:text-gray-600 dark:hover:text-gray-200"
+                aria-label="Close"
               >
-                ✕
+                <X className="w-4 h-4" />
               </button>
             </div>
 

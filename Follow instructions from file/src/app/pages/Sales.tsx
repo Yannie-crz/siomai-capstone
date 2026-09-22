@@ -715,7 +715,7 @@ export function Sales() {
               </p>
             )}
           </div>
-          <button onClick={() => setSaleSuccessToast(null)} className="text-emerald-700 dark:text-emerald-300 hover:text-emerald-900 text-xs font-bold ml-2">✕</button>
+          <button onClick={() => setSaleSuccessToast(null)} className="text-emerald-700 dark:text-emerald-300 hover:text-emerald-900 ml-2" aria-label="Close"><X className="w-4 h-4" /></button>
         </div>
       )}
 
@@ -804,7 +804,7 @@ export function Sales() {
               {/* Siomai Sales Strip */}
               <div className={`rounded-xl px-4 py-2.5 border flex flex-wrap items-center justify-between gap-2 ${isDark ? 'bg-slate-800/80 border-slate-700' : 'bg-orange-50/70 border-orange-200'}`}>
                 <div className="flex items-center gap-2">
-                  <span className={`text-xs font-bold uppercase tracking-wide ${isDark ? 'text-orange-400' : 'text-orange-600'}`}>🥟 Siomai Dimsum</span>
+                  <span className={`text-xs font-bold uppercase tracking-wide ${isDark ? 'text-orange-400' : 'text-orange-600'}`}>Siomai Dimsum</span>
                 </div>
                 <div className="flex items-center gap-3">
                   <span className={`text-xs font-medium ${isDark ? 'text-gray-300' : 'text-gray-700'}`}>{todaySiomaiUnits} pcs</span>
@@ -816,7 +816,7 @@ export function Sales() {
               {/* Drinks & Add-ons Strip */}
               <div className={`rounded-xl px-4 py-2.5 border flex flex-wrap items-center justify-between gap-2 ${isDark ? 'bg-slate-800/80 border-slate-700' : 'bg-blue-50/70 border-blue-200'}`}>
                 <div className="flex items-center gap-2">
-                  <span className={`text-xs font-bold uppercase tracking-wide ${isDark ? 'text-blue-400' : 'text-blue-600'}`}>🥤 Add-ons & Drinks</span>
+                  <span className={`text-xs font-bold uppercase tracking-wide ${isDark ? 'text-blue-400' : 'text-blue-600'}`}>Add-ons & Drinks</span>
                 </div>
                 <div className="flex items-center gap-3">
                   <span className={`text-xs font-medium ${isDark ? 'text-gray-300' : 'text-gray-700'}`}>{todayOtherUnits} pcs/servings</span>

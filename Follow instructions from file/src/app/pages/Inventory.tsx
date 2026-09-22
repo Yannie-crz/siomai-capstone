@@ -794,7 +794,7 @@ export function Inventory() {
                       )}
                       {suggestion && (
                         <p className="text-[11px] font-medium text-amber-600 dark:text-amber-400 mt-1">
-                          ⚡ {suggestion}
+                          {suggestion}
                         </p>
                       )}
                     </div>
@@ -987,13 +987,13 @@ export function Inventory() {
                                     title={`Returned from cart shift: ${returnedMeta.totalReturned} ${item.unit}${returnedMeta.lastCart ? ` from ${returnedMeta.lastCart}` : ''}${returnedMeta.lastDate ? ` on ${returnedMeta.lastDate}` : ''}. Prioritize FIFO dispatch or test freshness.`}
                                   >
                                     <RotateCcw className="w-2.5 h-2.5 text-indigo-500 shrink-0" />
-                                    <span>↩ {returnedMeta.totalReturned} {item.unit} ret.</span>
+                                    <span>{returnedMeta.totalReturned} {item.unit} ret.</span>
                                   </span>
                                 )}
                               </div>
                               {suggestion && (
                                 <p className="text-[10px] font-medium text-amber-600 dark:text-amber-400 mt-0.5 whitespace-nowrap">
-                                  ⚡ {suggestion}
+                                  {suggestion}
                                 </p>
                               )}
                             </>

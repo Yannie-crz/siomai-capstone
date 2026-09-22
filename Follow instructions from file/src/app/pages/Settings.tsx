@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react";
-import { User, Bell, Shield, Store, Save, Eye, EyeOff, Lock, Moon, Sun, UserPlus, Trash2, RotateCcw, Plus, KeyRound, CheckCircle, Loader2, AlertCircle } from "lucide-react";
+import { User, Bell, Shield, Store, Save, Eye, EyeOff, Lock, Moon, Sun, UserPlus, Trash2, RotateCcw, Plus, KeyRound, CheckCircle, Loader2, AlertCircle, X } from "lucide-react";
 import { useApp } from "../context/AppContext";
 
 const API_BASE = import.meta.env.VITE_API_BASE || 'http://localhost:4000';
@@ -1039,8 +1039,9 @@ export function Settings() {
                 type="button"
                 onClick={() => setResetModalOpen(false)}
                 className="p-1 rounded-lg text-gray-400 hover:text-gray-600 dark:hover:text-gray-200"
+                aria-label="Close"
               >
-                ✕
+                <X className="w-4 h-4" />
               </button>
             </div>
 

@@ -13,7 +13,7 @@ import { Separator } from "../components/ui/separator";
 import {
   Package, Truck, ClipboardCheck, AlertTriangle, Plus, Minus,
   CheckCircle, Clock, ArrowRight, Fuel, Flame, ShoppingCart, Trash2,
-  Archive, RotateCcw, Eye, DollarSign, TrendingUp, MapPin, Info, Tag
+  Archive, RotateCcw, Eye, DollarSign, TrendingUp, MapPin, Info, Tag, X
 } from "lucide-react";
 
 type ConsumableRecord = {
@@ -1581,9 +1581,10 @@ export function Dispatch() {
                 <button
                   type="button"
                   onClick={() => setDispatchError(null)}
-                  className="text-red-700 dark:text-red-300 hover:text-red-900 font-bold ml-2 text-sm"
+                  className="text-red-700 dark:text-red-300 hover:text-red-900 ml-2"
+                  aria-label="Close"
                 >
-                  ✕
+                  <X className="w-4 h-4" />
                 </button>
               </div>
             )}
@@ -1744,9 +1745,9 @@ export function Dispatch() {
                 const isFood = (category || 'siomai').toLowerCase().includes('siomai');
                 const isSupplies = ['sauce', 'supplies', 'consumables', 'packaging'].includes((category || '').toLowerCase());
                 const categoryTitle = isFood 
-                  ? "🥟 Salable Dimsum Food (Revenue Generating)" 
+                  ? "Salable Dimsum Food (Revenue Generating)" 
                   : isSupplies 
-                  ? "🥢 Complimentary Supplies & Condiments (Free with Purchase)" 
+                  ? "Complimentary Supplies & Condiments (Free with Purchase)" 
                   : `${category.toUpperCase()} Items`;
 
                 return (
