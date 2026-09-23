@@ -12,6 +12,38 @@ Resolved visual issue where the Active Location banner rendered an empty white r
 
 ---
 
+### [2026-09-23 22:41:46] [CODE] Real-Time Cart Maintenance Notifications, Auto-Docking to BCD Siomai Base, and Dispatch Guards
+Implemented real-time cart maintenance toggle endpoints and socket broadcasts, audio chimes and notifications, Banago base station auto-docking (10.697570, 122.955956) for offline and repair carts, Leaflet Amber Wrench and Parked icons, dispatch exclusion guards, and fleet readiness cards in Dispatch.
+
+**Files Touched:**
+- `HANGELOG.md` (Staged: M)
+- `Follow instructions from file/server/index-sqlite.js` (Staged: M)
+- `Follow instructions from file/server/index.js` (Staged: M)
+- `Follow instructions from file/src/app/context/AppContext.tsx` (Staged: M)
+- `Follow instructions from file/src/app/pages/Dispatch.tsx` (Staged: M)
+- `Follow instructions from file/src/app/pages/LocationMonitoring.tsx` (Staged: M)
+- `Follow instructions from file/src/app/utils/quadrant.ts` (Staged: M)
+- `Follow instructions from file/src/styles/index.css` (Staged: M)
+
+**Deliverables Rebuilt:**
+- `BCD_Siomai_DELIVERABLES_5_TO_9_MASTER.docx` (43 KB, 2026-09-23 21:53:21)
+- `BCD_Siomai_PERT_ANALYSIS_AND_CPM.docx` (769 KB, 2026-09-23 21:52:15)
+- `BCD_Siomai_GANTT_CHART.xlsx` (12 KB, 2026-09-23 12:07:50)
+- `BCD_Siomai_CHAPTER_4_RESULTS_AND_DISCUSSIONS_BLANK.docx` (59 KB, 2026-09-23 11:43:36)
+
+---
+
+### [2026-09-23 12:21:54] [DOCS] Full Generation of Corrected Diagrams and Deliverables 5 to 9
+Generated and aligned all 9 core capstone deliverables: Corrected 9-table ERD (SVG + DrawIO), Corrected Use Case Diagram (SVG + DrawIO), Gantt Chart in Excel (.xlsx), PERT Table in Word (.docx) and 300-DPI Images (.png), 86 Black-Box test cases (Word + Qase CSV), 24 automated White-Box tests (100% passing), and ISO 25010 Compliance Report.
+
+**Deliverables Rebuilt:**
+- `BCD_Siomai_PERT_ANALYSIS_AND_CPM.docx` (37 KB, 2026-09-23 12:11:31)
+- `BCD_Siomai_GANTT_CHART.xlsx` (12 KB, 2026-09-23 12:07:50)
+- `BCD_Siomai_DELIVERABLES_5_TO_9_MASTER.docx` (43 KB, 2026-09-23 11:45:01)
+- `BCD_Siomai_CHAPTER_4_RESULTS_AND_DISCUSSIONS_BLANK.docx` (59 KB, 2026-09-23 11:43:36)
+
+---
+
 ### [2026-09-18 08:21:00] [FEAT/DISPATCH & INVENTORY] Enforce pure Siomai goods inventory and enable full bodega dispatch (Crab, Sharkfin, Japanese, etc.)
 Resolved issue where sauces and non-food supplies cluttered the goods inventory filter bar, and cart dispatch was hardcoded to only 4 templates—preventing Special Crab Siomai, Sharkfin Siomai, and other bodega products from being dispatched to vendor carts:
 - **Pure Siomai Goods Inventory**:

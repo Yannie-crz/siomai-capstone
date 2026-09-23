@@ -13,7 +13,7 @@ import { Separator } from "../components/ui/separator";
 import {
   Package, Truck, ClipboardCheck, AlertTriangle, Plus, Minus,
   CheckCircle, Clock, ArrowRight, Fuel, Flame, ShoppingCart, Trash2,
-  Archive, RotateCcw, Eye, DollarSign, TrendingUp, MapPin, Info, Tag, X
+  Archive, RotateCcw, Eye, DollarSign, TrendingUp, MapPin, Info, Tag, X, Wrench
 } from "lucide-react";
 
 type ConsumableRecord = {
@@ -91,7 +91,7 @@ const DISPATCH_TEMPLATES: DispatchTemplateCategory[] = [
 ];
 
 export function Dispatch() {
-  const { currentUser, isAdmin, inventory, carts, setInventory, expenses, addExpense, sales } = useApp();
+  const { currentUser, isAdmin, inventory, carts, setInventory, expenses, addExpense, sales, maintenanceCartIds, toggleCartMaintenance, isCartInMaintenance } = useApp();
   const [dispatches, setDispatches] = useState<CartDispatch[]>([]);
   const [vendors, setVendors] = useState<Array<{id: number, name: string, email: string}>>([]);
   const [cartUnits, setCartUnits] = useState<Array<{id: number, name: string}>>([]);
@@ -486,6 +486,13 @@ export function Dispatch() {
     }
 
     const selectedCartId = Number(selectedCart);
+    if (isCartInMaintenance(selectedCartId)) {
+      const errMsg = 'Cannot dispatch cart: This cart unit is currently flagged Under Maintenance / In Repair. Please complete repairs and mark it operational before dispatching.';
+      setDispatchError(errMsg);
+      window.alert(errMsg);
+      return;
+    }
+
     if (activeCartIds.has(selectedCartId)) {
       const errMsg = 'This cart is currently assigned to an active dispatch. Please choose an available cart.';
       setDispatchError(errMsg);
@@ -1621,14 +1628,22 @@ export function Dispatch() {
                   <SelectContent>
                     {cartUnits.map(c => {
                       const inUse = activeCartIds.has(Number(c.id));
+                      const inMaint = isCartInMaintenance(Number(c.id));
                       return (
-                        <SelectItem key={c.id} value={c.id.toString()} disabled={inUse}>
-                          {c.name}{inUse ? ' (In Use)' : ''}
+                        <SelectItem key={c.id} value={c.id.toString()} disabled={inUse || inMaint}>
+                          {c.name}
+                          {inMaint ? ' ⚠️ (Under Maintenance — Docked at BCD Siomai)' : inUse ? ' (In Use)' : ''}
                         </SelectItem>
                       );
                     })}
                   </SelectContent>
                 </Select>
+                {selectedCart && isCartInMaintenance(Number(selectedCart)) && (
+                  <p className="text-xs text-amber-600 dark:text-amber-400 flex items-center gap-1 font-semibold mt-1">
+                    <Wrench className="w-3.5 h-3.5" />
+                    This cart is currently under maintenance and cannot be dispatched.
+                  </p>
+                )}
               </div>
 
               {/* Appointed Selling Area & Location Price Mark-Up Form */}
@@ -1955,7 +1970,7 @@ export function Dispatch() {
             
             <DialogFooter>
               <Button variant="outline" onClick={() => setShowNewDispatch(false)}>Cancel</Button>
-              <Button onClick={handleCreateDispatch} disabled={!selectedVendor || !selectedCart || activeCartIds.has(Number(selectedCart))}>
+              <Button onClick={handleCreateDispatch} disabled={!selectedVendor || !selectedCart || activeCartIds.has(Number(selectedCart)) || isCartInMaintenance(Number(selectedCart))}>
                 <Truck className="h-4 w-4 mr-2" />
                 Dispatch Cart
               </Button>
@@ -1966,7 +1981,7 @@ export function Dispatch() {
       </div>
 
       {/* Summary Cards */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
         <Card>
           <CardContent className="pt-6">
             <div className="flex items-center justify-between">
@@ -2011,6 +2026,19 @@ export function Dispatch() {
             </div>
           </CardContent>
         </Card>
+        <Card className={maintenanceCartIds.size > 0 ? "border-amber-300 dark:border-amber-800 bg-amber-50/40 dark:bg-amber-950/20" : ""}>
+          <CardContent className="pt-6">
+            <div className="flex items-center justify-between">
+              <div>
+                <p className="text-sm text-muted-foreground">In Maintenance</p>
+                <p className={`text-2xl font-bold ${maintenanceCartIds.size > 0 ? 'text-amber-600 dark:text-amber-400' : ''}`}>
+                  {maintenanceCartIds.size}
+                </p>
+              </div>
+              <Wrench className={`h-8 w-8 ${maintenanceCartIds.size > 0 ? 'text-amber-500 animate-pulse' : 'text-gray-400'}`} />
+            </div>
+          </CardContent>
+        </Card>
       </div>
 
       {/* Dispatch List */}
@@ -2048,7 +2076,15 @@ export function Dispatch() {
                         <div className="min-w-0">
                           <p className="text-sm font-semibold text-gray-800 dark:text-white truncate">{dispatch.vendorName}</p>
                           <p className="text-xs text-muted-foreground truncate">{dispatch.vendorEmail}</p>
-                          <p className="text-xs text-muted-foreground mt-1">Cart: {dispatch.cartName || '—'}</p>
+                          <p className="text-xs text-muted-foreground mt-1 flex items-center flex-wrap gap-1">
+                            <span>Cart: {dispatch.cartName || '—'}</span>
+                            {dispatch.cartId && isCartInMaintenance(Number(dispatch.cartId)) && (
+                              <span className="inline-flex items-center gap-1 text-[10px] font-bold text-amber-700 bg-amber-100 dark:bg-amber-950 dark:text-amber-300 px-1.5 py-0.5 rounded border border-amber-200 dark:border-amber-800">
+                                <Wrench className="w-2.5 h-2.5 text-amber-500" />
+                                Under Maintenance
+                              </span>
+                            )}
+                          </p>
                           {(() => {
                             const meta = parseDispatchMetadata(dispatch.notes);
                             return (
@@ -2244,7 +2280,15 @@ export function Dispatch() {
                         </div>
                       </TableCell>
                       <TableCell>
-                        <span className="font-semibold text-gray-800 dark:text-gray-200">{dispatch.cartName || '—'}</span>
+                        <div className="flex items-center gap-1.5 flex-wrap">
+                          <span className="font-semibold text-gray-800 dark:text-gray-200">{dispatch.cartName || '—'}</span>
+                          {dispatch.cartId && isCartInMaintenance(Number(dispatch.cartId)) && (
+                            <span className="inline-flex items-center gap-1 text-[10px] font-bold text-amber-700 bg-amber-100 dark:bg-amber-950 dark:text-amber-300 px-1.5 py-0.5 rounded border border-amber-200 dark:border-amber-800">
+                              <Wrench className="w-2.5 h-2.5 text-amber-500" />
+                              Maintenance
+                            </span>
+                          )}
+                        </div>
                         {(() => {
                           const meta = parseDispatchMetadata(dispatch.notes);
                           return (
@@ -2576,6 +2620,128 @@ export function Dispatch() {
           </DialogFooter>
         </DialogContent>
       </Dialog>
+
+      {/* ── Cart Fleet Maintenance & Operational Readiness ── */}
+      <Card className="border border-gray-200 dark:border-slate-800 overflow-hidden shadow-xs">
+        <CardHeader className="bg-gradient-to-r from-amber-50/50 via-orange-50/30 to-transparent dark:from-amber-950/20 dark:via-transparent border-b border-gray-100 dark:border-slate-800">
+          <div className="flex items-center justify-between flex-wrap gap-3">
+            <div>
+              <CardTitle className="flex items-center gap-2 text-base sm:text-lg">
+                <Wrench className="h-5 w-5 text-amber-500" />
+                Cart Fleet Maintenance &amp; Operational Readiness
+              </CardTitle>
+              <CardDescription className="text-xs">
+                Manage cart hardware condition, toggle maintenance status, and monitor docking at <strong>BCD Siomai</strong> (Banago Base Station). Carts under maintenance are automatically locked from new dispatches.
+              </CardDescription>
+            </div>
+            {maintenanceCartIds.size > 0 && (
+              <Badge className="bg-amber-500 text-white flex items-center gap-1.5 px-2.5 py-1 text-xs">
+                <Wrench className="w-3.5 h-3.5" />
+                {maintenanceCartIds.size} {maintenanceCartIds.size === 1 ? 'Cart' : 'Carts'} In Maintenance
+              </Badge>
+            )}
+          </div>
+        </CardHeader>
+        <CardContent className="p-0">
+          <div className="overflow-x-auto">
+            <Table>
+              <TableHeader>
+                <TableRow className="bg-gray-50/80 dark:bg-slate-900/80">
+                  <TableHead className="font-semibold text-xs text-gray-700 dark:text-gray-300">Cart Unit</TableHead>
+                  <TableHead className="font-semibold text-xs text-gray-700 dark:text-gray-300">Hardware &amp; Operational Status</TableHead>
+                  <TableHead className="font-semibold text-xs text-gray-700 dark:text-gray-300">Current Docking / Location</TableHead>
+                  <TableHead className="text-right font-semibold text-xs text-gray-700 dark:text-gray-300 pr-4">Maintenance Action</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {(cartUnits.length > 0 ? cartUnits : carts).map((cartUnit: any) => {
+                  const cartId = Number(cartUnit.id);
+                  const isUnderMaintenance = isCartInMaintenance(cartId);
+                  const isActive = activeCartIds.has(cartId);
+                  const cartName = cartUnit.name || `Cart #${cartId}`;
+
+                  return (
+                    <TableRow key={cartId} className="hover:bg-gray-50/50 dark:hover:bg-slate-800/50">
+                      <TableCell className="py-3">
+                        <div className="flex items-center gap-2.5">
+                          <div className={`w-8 h-8 rounded-lg flex items-center justify-center font-bold text-xs ${
+                            isUnderMaintenance
+                              ? 'bg-amber-100 text-amber-700 dark:bg-amber-950 dark:text-amber-300 border border-amber-300'
+                              : isActive
+                              ? 'bg-blue-100 text-blue-700 dark:bg-blue-950 dark:text-blue-300 border border-blue-300'
+                              : 'bg-emerald-100 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300 border border-emerald-300'
+                          }`}>
+                            {isUnderMaintenance ? <Wrench className="w-4 h-4 text-amber-600" /> : <Truck className="w-4 h-4" />}
+                          </div>
+                          <div>
+                            <p className="font-semibold text-sm text-gray-900 dark:text-white">{cartName}</p>
+                            <p className="text-[11px] text-muted-foreground">ID #{cartId}</p>
+                          </div>
+                        </div>
+                      </TableCell>
+                      <TableCell>
+                        {isUnderMaintenance ? (
+                          <Badge variant="outline" className="bg-amber-50 text-amber-800 dark:bg-amber-950 dark:text-amber-300 border-amber-300 font-semibold text-xs gap-1 py-0.5">
+                            <Wrench className="w-3 h-3 text-amber-500 animate-pulse" />
+                            Under Maintenance / In Repair
+                          </Badge>
+                        ) : isActive ? (
+                          <Badge variant="outline" className="bg-blue-50 text-blue-800 dark:bg-blue-950 dark:text-blue-300 border-blue-300 font-semibold text-xs gap-1 py-0.5">
+                            <Truck className="w-3 h-3 text-blue-500" />
+                            Active on Route
+                          </Badge>
+                        ) : (
+                          <Badge variant="outline" className="bg-emerald-50 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300 border-emerald-300 font-semibold text-xs gap-1 py-0.5">
+                            <CheckCircle className="w-3 h-3 text-emerald-500" />
+                            Operational / Available
+                          </Badge>
+                        )}
+                      </TableCell>
+                      <TableCell>
+                        {isActive ? (
+                          <span className="text-xs text-blue-700 dark:text-blue-400 font-medium flex items-center gap-1">
+                            <MapPin className="w-3.5 h-3.5 text-blue-500 shrink-0" />
+                            Deployed in Field
+                          </span>
+                        ) : (
+                          <span className="text-xs text-gray-700 dark:text-gray-300 font-medium flex items-center gap-1" title="Offline / Maintenance carts auto-dock at BCD Siomai Central Bodega">
+                            <MapPin className="w-3.5 h-3.5 text-orange-500 shrink-0" />
+                            <span>Docked at <strong>BCD Siomai</strong> (Banago)</span>
+                          </span>
+                        )}
+                      </TableCell>
+                      <TableCell className="text-right pr-4">
+                        <Button
+                          size="sm"
+                          variant="outline"
+                          onClick={() => toggleCartMaintenance(cartId, cartName)}
+                          className={`h-8 px-3 text-xs font-semibold inline-flex items-center gap-1.5 transition-colors ${
+                            isUnderMaintenance
+                              ? 'border-emerald-300 text-emerald-700 hover:bg-emerald-50 dark:border-emerald-700 dark:text-emerald-300 dark:hover:bg-emerald-950/40'
+                              : 'border-amber-300 text-amber-700 hover:bg-amber-50 dark:border-amber-700 dark:text-amber-300 dark:hover:bg-amber-950/40'
+                          }`}
+                        >
+                          {isUnderMaintenance ? (
+                            <>
+                              <CheckCircle className="w-3.5 h-3.5 text-emerald-500" />
+                              <span>Mark Operational</span>
+                            </>
+                          ) : (
+                            <>
+                              <Wrench className="w-3.5 h-3.5 text-amber-500" />
+                              <span>Flag for Maintenance</span>
+                            </>
+                          )}
+                        </Button>
+                      </TableCell>
+                    </TableRow>
+                  );
+                })}
+              </TableBody>
+            </Table>
+          </div>
+        </CardContent>
+      </Card>
 
       {/* ── LPG & Consumable Tracker (admin only) ── */}
       <Card>

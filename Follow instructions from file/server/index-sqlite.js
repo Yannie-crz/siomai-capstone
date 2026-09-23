@@ -241,6 +241,39 @@ app.get('/api/carts', (req, res) => {
   });
 });
 
+// Cart Maintenance Tracker
+const sqliteMaintenanceSet = new Set();
+app.get('/api/cart-maintenance', (req, res) => {
+  res.json({ maintenanceCartIds: Array.from(sqliteMaintenanceSet) });
+});
+
+app.post('/api/cart-maintenance/toggle', requireAuth, (req, res) => {
+  const cartId = Number(req.body?.cartId);
+  const cartName = req.body?.cartName || `Cart ${cartId}`;
+  if (!Number.isFinite(cartId)) return res.status(400).json({ error: 'Valid cartId is required' });
+
+  let inMaintenance = false;
+  if (sqliteMaintenanceSet.has(cartId)) {
+    sqliteMaintenanceSet.delete(cartId);
+    inMaintenance = false;
+  } else {
+    sqliteMaintenanceSet.add(cartId);
+    inMaintenance = true;
+  }
+
+  const payload = {
+    maintenanceCartIds: Array.from(sqliteMaintenanceSet),
+    cartId,
+    cartName,
+    inMaintenance,
+    updatedAt: new Date().toISOString(),
+    updatedBy: req.user?.name || 'Administrator',
+  };
+
+  io.emit('cart:maintenance_updated', payload);
+  res.json(payload);
+});
+
 // Protect modifying endpoints with requireAuth
 app.post('/api/inventory', requireAuth, (req, res) => {
   const { name, category, beginningStock, currentStock, reorderLevel, unit, price } = req.body;

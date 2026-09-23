@@ -233,6 +233,7 @@ export interface LandmarkPoint extends LocationPoint {
 }
 
 export const KNOWN_AREA_LABELS: LandmarkPoint[] = [
+  { label: "BCD Siomai (Banago)", lat: 10.697570, lng: 122.955956 },
   { label: "Bacolod Public Plaza", lat: 10.6676, lng: 122.9456 },
   { label: "Bacolod City Government Center", lat: 10.6580, lng: 122.9750 },
   { label: "Capitol Park & Lagoon", lat: 10.6730, lng: 122.9510 },

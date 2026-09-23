@@ -1,0 +1,277 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="1300" height="1200" viewBox="0 0 1300 1200" style="background:#ffffff; font-family:Arial, sans-serif;">
+  <defs>
+    <!-- Crow's foot markers -->
+    <marker id="crow" viewBox="0 0 12 12" refX="10" refY="6" markerWidth="8" markerHeight="8" orient="auto-start-reverse">
+      <path d="M 0 0 L 10 6 L 0 12 M 10 0 L 10 12" fill="none" stroke="#000000" stroke-width="1.5" />
+    </marker>
+    <marker id="one" viewBox="0 0 12 12" refX="2" refY="6" markerWidth="8" markerHeight="8" orient="auto-start-reverse">
+      <line x1="4" y1="0" x2="4" y2="12" stroke="#000000" stroke-width="1.5"/>
+      <line x1="8" y1="0" x2="8" y2="12" stroke="#000000" stroke-width="1.5"/>
+    </marker>
+  </defs>
+
+  <!-- Title -->
+  <text x="650" y="30" text-anchor="middle" font-size="16" font-weight="bold">Entity Relationship Diagram of Food Cart Sales and Inventory System</text>
+
+  <!-- ================= 1. USERS TABLE (TOP CENTER) ================= -->
+  <g id="table-users" transform="translate(390, 60)">
+    <rect width="210" height="280" fill="#ffffff" stroke="#000000" stroke-width="1.5"/>
+    <rect width="210" height="26" fill="#f0f0f0" stroke="#000000" stroke-width="1.5"/>
+    <text x="105" y="18" text-anchor="middle" font-size="12" font-weight="bold">USERS</text>
+    <!-- Fields -->
+    <line x1="32" y1="26" x2="32" y2="280" stroke="#000000" stroke-width="1"/>
+    <text x="8" y="45" font-size="10" font-weight="bold">PK</text>
+    <text x="38" y="45" font-size="10" font-weight="bold" text-decoration="underline">user_id</text>
+    <text x="38" y="66" font-size="10">email</text>
+    <text x="38" y="87" font-size="10">password</text>
+    <text x="38" y="108" font-size="10">role</text>
+    <text x="38" y="129" font-size="10">full_name</text>
+    <text x="38" y="150" font-size="10">phone</text>
+    <text x="38" y="171" font-size="10">vendor_tier</text>
+    <text x="38" y="192" font-size="10">status</text>
+    <text x="38" y="213" font-size="10">last_login</text>
+    <text x="38" y="234" font-size="10">created_at</text>
+    <text x="38" y="255" font-size="10">updated_at</text>
+  </g>
+
+  <!-- ================= 2. EXPENSES TABLE (LEFT TOP) ================= -->
+  <g id="table-expenses" transform="translate(40, 110)">
+    <rect width="210" height="340" fill="#ffffff" stroke="#000000" stroke-width="1.5"/>
+    <rect width="210" height="26" fill="#f0f0f0" stroke="#000000" stroke-width="1.5"/>
+    <text x="105" y="18" text-anchor="middle" font-size="12" font-weight="bold">EXPENSES</text>
+    <line x1="32" y1="26" x2="32" y2="340" stroke="#000000" stroke-width="1"/>
+    <text x="8" y="45" font-size="10" font-weight="bold">PK</text>
+    <text x="38" y="45" font-size="10" font-weight="bold" text-decoration="underline">expense_id</text>
+    <text x="8" y="66" font-size="10" font-weight="bold">FK</text>
+    <text x="38" y="66" font-size="10">vendor_id</text>
+    <text x="38" y="87" font-size="10">category</text>
+    <text x="38" y="108" font-size="10">amount_php</text>
+    <text x="38" y="129" font-size="10">currency</text>
+    <text x="38" y="150" font-size="10">description</text>
+    <text x="38" y="171" font-size="10">receipt_url</text>
+    <text x="38" y="192" font-size="10">receipt_date</text>
+    <text x="38" y="213" font-size="10">approval_status</text>
+    <text x="38" y="234" font-size="10">admin_approver_id</text>
+    <text x="38" y="255" font-size="10">approved_at</text>
+    <text x="38" y="276" font-size="10">reimbursement_date</text>
+    <text x="38" y="297" font-size="10">payment_method</text>
+    <text x="38" y="318" font-size="10">notes</text>
+    <text x="38" y="335" font-size="10">created_at</text>
+  </g>
+
+  <!-- ================= 3. LOCATIONS TABLE (LEFT BOTTOM) ================= -->
+  <g id="table-locations" transform="translate(40, 520)">
+    <rect width="210" height="310" fill="#ffffff" stroke="#000000" stroke-width="1.5"/>
+    <rect width="210" height="26" fill="#f0f0f0" stroke="#000000" stroke-width="1.5"/>
+    <text x="105" y="18" text-anchor="middle" font-size="12" font-weight="bold">LOCATIONS</text>
+    <line x1="32" y1="26" x2="32" y2="310" stroke="#000000" stroke-width="1"/>
+    <text x="8" y="45" font-size="10" font-weight="bold">PK</text>
+    <text x="38" y="45" font-size="10" font-weight="bold" text-decoration="underline">location_id</text>
+    <text x="8" y="66" font-size="10" font-weight="bold">FK</text>
+    <text x="38" y="66" font-size="10">vendor_id</text>
+    <text x="8" y="87" font-size="10" font-weight="bold">FK</text>
+    <text x="38" y="87" font-size="10">cart_id</text>
+    <text x="38" y="108" font-size="10">latitude</text>
+    <text x="38" y="129" font-size="10">longitude</text>
+    <text x="38" y="150" font-size="10">accuracy_meters</text>
+    <text x="38" y="171" font-size="10">altitude_meters</text>
+    <text x="38" y="192" font-size="10">speed_kmh</text>
+    <text x="38" y="213" font-size="10">bearing_degrees</text>
+    <text x="38" y="234" font-size="10">quadrant_code</text>
+    <text x="38" y="255" font-size="10">is_active</text>
+    <text x="38" y="276" font-size="10">timestamp</text>
+    <text x="38" y="295" font-size="10">received_at</text>
+    <text x="38" y="306" font-size="9">sync_status</text>
+  </g>
+
+  <!-- ================= 4. CARTS TABLE (MIDDLE BOTTOM) ================= -->
+  <g id="table-carts" transform="translate(390, 520)">
+    <rect width="210" height="300" fill="#ffffff" stroke="#000000" stroke-width="1.5"/>
+    <rect width="210" height="26" fill="#f0f0f0" stroke="#000000" stroke-width="1.5"/>
+    <text x="105" y="18" text-anchor="middle" font-size="12" font-weight="bold">CARTS</text>
+    <line x1="32" y1="26" x2="32" y2="300" stroke="#000000" stroke-width="1"/>
+    <text x="8" y="45" font-size="10" font-weight="bold">PK</text>
+    <text x="38" y="45" font-size="10" font-weight="bold" text-decoration="underline">cart_id</text>
+    <text x="8" y="66" font-size="10" font-weight="bold">FK</text>
+    <text x="38" y="66" font-size="10">vendor_id</text>
+    <text x="38" y="87" font-size="10">cart_number</text>
+    <text x="38" y="108" font-size="10">cart_name</text>
+    <text x="38" y="129" font-size="10">capacity_items</text>
+    <text x="38" y="150" font-size="10">capacity_weight_kg</text>
+    <text x="38" y="171" font-size="10">current_location_lat</text>
+    <text x="38" y="192" font-size="10">current_location_lng</text>
+    <text x="38" y="213" font-size="10">current_quadrant</text>
+    <text x="38" y="234" font-size="10">status</text>
+    <text x="38" y="255" font-size="10">last_sync</text>
+    <text x="38" y="276" font-size="10">created_at</text>
+    <text x="38" y="295" font-size="10">updated_at</text>
+  </g>
+
+  <!-- ================= 5. SALES TABLE (TOP RIGHT-CENTER) ================= -->
+  <g id="table-sales" transform="translate(680, 60)">
+    <rect width="210" height="320" fill="#ffffff" stroke="#000000" stroke-width="1.5"/>
+    <rect width="210" height="26" fill="#f0f0f0" stroke="#000000" stroke-width="1.5"/>
+    <text x="105" y="18" text-anchor="middle" font-size="12" font-weight="bold">SALES</text>
+    <line x1="32" y1="26" x2="32" y2="320" stroke="#000000" stroke-width="1"/>
+    <text x="8" y="45" font-size="10" font-weight="bold">PK</text>
+    <text x="38" y="45" font-size="10" font-weight="bold" text-decoration="underline">sale_id</text>
+    <text x="8" y="66" font-size="10" font-weight="bold">FK</text>
+    <text x="38" y="66" font-size="10">vendor_id</text>
+    <text x="8" y="87" font-size="10" font-weight="bold">FK</text>
+    <text x="38" y="87" font-size="10">cart_id</text>
+    <text x="8" y="108" font-size="10" font-weight="bold">FK</text>
+    <text x="38" y="108" font-size="10">dispatch_id</text>
+    <text x="8" y="129" font-size="10" font-weight="bold">FK</text>
+    <text x="38" y="129" font-size="10">product_id</text>
+    <text x="38" y="150" font-size="10">quantity_sold</text>
+    <text x="38" y="171" font-size="10">unit_price</text>
+    <text x="38" y="192" font-size="10">total_amount</text>
+    <text x="38" y="213" font-size="10">payment_method</text>
+    <text x="38" y="234" font-size="10">location_lat</text>
+    <text x="38" y="255" font-size="10">location_lng</text>
+    <text x="38" y="276" font-size="10">is_confirmed</text>
+    <text x="38" y="297" font-size="10">notes</text>
+    <text x="38" y="315" font-size="10">created_at</text>
+  </g>
+
+  <!-- ================= 6. INVENTORY TABLE (FAR RIGHT TOP) ================= -->
+  <g id="table-inventory" transform="translate(980, 60)">
+    <rect width="210" height="330" fill="#ffffff" stroke="#000000" stroke-width="1.5"/>
+    <rect width="210" height="26" fill="#f0f0f0" stroke="#000000" stroke-width="1.5"/>
+    <text x="105" y="18" text-anchor="middle" font-size="12" font-weight="bold">INVENTORY</text>
+    <line x1="32" y1="26" x2="32" y2="330" stroke="#000000" stroke-width="1"/>
+    <text x="8" y="45" font-size="10" font-weight="bold">PK</text>
+    <text x="38" y="45" font-size="10" font-weight="bold" text-decoration="underline">product_id</text>
+    <text x="38" y="66" font-size="10">product_code</text>
+    <text x="38" y="87" font-size="10">product_name</text>
+    <text x="38" y="108" font-size="10">description</text>
+    <text x="38" y="129" font-size="10">category</text>
+    <text x="38" y="150" font-size="10">unit</text>
+    <text x="38" y="171" font-size="10">unit_price</text>
+    <text x="38" y="192" font-size="10">cost_price</text>
+    <text x="38" y="213" font-size="10">current_stock</text>
+    <text x="38" y="234" font-size="10">min_stock_threshold</text>
+    <text x="38" y="255" font-size="10">reorder_quantity</text>
+    <text x="38" y="276" font-size="10">status</text>
+    <text x="38" y="297" font-size="10">is_bestseller</text>
+    <text x="38" y="315" font-size="10">created_at</text>
+    <text x="38" y="327" font-size="9">updated_at</text>
+  </g>
+
+  <!-- ================= 7. DISPATCHES TABLE (MIDDLE RIGHT-CENTER) ================= -->
+  <g id="table-dispatches" transform="translate(680, 460)">
+    <rect width="210" height="350" fill="#ffffff" stroke="#000000" stroke-width="1.5"/>
+    <rect width="210" height="26" fill="#f0f0f0" stroke="#000000" stroke-width="1.5"/>
+    <text x="105" y="18" text-anchor="middle" font-size="12" font-weight="bold">DISPATCHES</text>
+    <line x1="32" y1="26" x2="32" y2="350" stroke="#000000" stroke-width="1"/>
+    <text x="8" y="45" font-size="10" font-weight="bold">PK</text>
+    <text x="38" y="45" font-size="10" font-weight="bold" text-decoration="underline">dispatch_id</text>
+    <text x="8" y="66" font-size="10" font-weight="bold">FK</text>
+    <text x="38" y="66" font-size="10">cart_id</text>
+    <text x="8" y="87" font-size="10" font-weight="bold">FK</text>
+    <text x="38" y="87" font-size="10">vendor_id</text>
+    <text x="38" y="108" font-size="10">dispatch_date</text>
+    <text x="38" y="129" font-size="10">dispatch_time</text>
+    <text x="38" y="150" font-size="10">admin_approver_id</text>
+    <text x="38" y="171" font-size="10">status</text>
+    <text x="38" y="192" font-size="10">expected_return_time</text>
+    <text x="38" y="213" font-size="10">actual_return_time</text>
+    <text x="38" y="234" font-size="10">total_expected_revenue</text>
+    <text x="38" y="255" font-size="10">total_actual_revenue</text>
+    <text x="38" y="276" font-size="10">revenue_variance</text>
+    <text x="38" y="297" font-size="10">variance_reason</text>
+    <text x="38" y="318" font-size="10">notes</text>
+    <text x="38" y="335" font-size="10">created_at</text>
+    <text x="38" y="347" font-size="9">updated_at</text>
+  </g>
+
+  <!-- ================= 8. DISPATCH ITEMS TABLE (FAR RIGHT MIDDLE) ================= -->
+  <g id="table-dispatch-items" transform="translate(980, 460)">
+    <rect width="210" height="340" fill="#ffffff" stroke="#000000" stroke-width="1.5"/>
+    <rect width="210" height="26" fill="#f0f0f0" stroke="#000000" stroke-width="1.5"/>
+    <text x="105" y="18" text-anchor="middle" font-size="12" font-weight="bold">DISPATCH ITEMS</text>
+    <line x1="32" y1="26" x2="32" y2="340" stroke="#000000" stroke-width="1"/>
+    <text x="8" y="45" font-size="10" font-weight="bold">PK</text>
+    <text x="38" y="45" font-size="10" font-weight="bold" text-decoration="underline">dispatch_item_id</text>
+    <text x="8" y="66" font-size="10" font-weight="bold">FK</text>
+    <text x="38" y="66" font-size="10">dispatch_id</text>
+    <text x="8" y="87" font-size="10" font-weight="bold">FK</text>
+    <text x="38" y="87" font-size="10">product_id</text>
+    <text x="38" y="108" font-size="10">quantity_loaded</text>
+    <text x="38" y="129" font-size="10">quantity_sold</text>
+    <text x="38" y="150" font-size="10">quantity_returned</text>
+    <text x="38" y="171" font-size="10">quantity_used_personal</text>
+    <text x="38" y="192" font-size="10">quantity_lost</text>
+    <text x="38" y="213" font-size="10">expected_revenue</text>
+    <text x="38" y="234" font-size="10">actual_revenue</text>
+    <text x="38" y="255" font-size="10">discrepancy_qty</text>
+    <text x="38" y="276" font-size="10">reconciliation_status</text>
+    <text x="38" y="297" font-size="10">admin_notes</text>
+    <text x="38" y="318" font-size="10">created_at</text>
+    <text x="38" y="335" font-size="10">updated_at</text>
+  </g>
+
+  <!-- ================= 9. DISPATCH ROUTES TABLE (FAR RIGHT BOTTOM) ================= -->
+  <g id="table-routes" transform="translate(980, 870)">
+    <rect width="210" height="260" fill="#ffffff" stroke="#000000" stroke-width="1.5"/>
+    <rect width="210" height="26" fill="#f0f0f0" stroke="#000000" stroke-width="1.5"/>
+    <text x="105" y="18" text-anchor="middle" font-size="12" font-weight="bold">DISPATCH ROUTES</text>
+    <line x1="32" y1="26" x2="32" y2="260" stroke="#000000" stroke-width="1"/>
+    <text x="8" y="45" font-size="10" font-weight="bold">PK</text>
+    <text x="38" y="45" font-size="10" font-weight="bold" text-decoration="underline">route_id</text>
+    <text x="8" y="66" font-size="10" font-weight="bold">FK</text>
+    <text x="38" y="66" font-size="10">dispatch_id</text>
+    <text x="38" y="87" font-size="10">waypoints</text>
+    <text x="38" y="108" font-size="10">total_distance_km</text>
+    <text x="38" y="129" font-size="10">estimated_duration_minutes</text>
+    <text x="38" y="150" font-size="10">actual_duration_minutes</text>
+    <text x="38" y="171" font-size="10">optimization_score</text>
+    <text x="38" y="192" font-size="10">osrm_provider</text>
+    <text x="38" y="213" font-size="10">optimized_at</text>
+    <text x="38" y="234" font-size="10">created_at</text>
+    <text x="38" y="255" font-size="10">updated_at</text>
+  </g>
+
+  <!-- ================= RELATIONSHIP CONNECTORS (CROW'S FOOT) ================= -->
+
+  <!-- USERS to EXPENSES (1 to Many) -->
+  <path d="M 390 140 L 320 140 L 320 200 L 250 200" fill="none" stroke="#000000" stroke-width="1.5" marker-start="url(#one)" marker-end="url(#crow)"/>
+
+  <!-- USERS to CARTS (1 to Many) -->
+  <path d="M 450 340 L 450 520" fill="none" stroke="#000000" stroke-width="1.5" marker-start="url(#one)" marker-end="url(#crow)"/>
+
+  <!-- USERS to LOCATIONS (1 to Many) -->
+  <path d="M 390 280 L 300 280 L 300 580 L 250 580" fill="none" stroke="#000000" stroke-width="1.5" marker-start="url(#one)" marker-end="url(#crow)"/>
+
+  <!-- USERS to SALES (1 to Many) -->
+  <path d="M 600 120 L 680 120" fill="none" stroke="#000000" stroke-width="1.5" marker-start="url(#one)" marker-end="url(#crow)"/>
+
+  <!-- USERS to DISPATCHES (1 to Many) -->
+  <path d="M 600 240 L 640 240 L 640 500 L 680 500" fill="none" stroke="#000000" stroke-width="1.5" marker-start="url(#one)" marker-end="url(#crow)"/>
+
+  <!-- CARTS to LOCATIONS (1 to Many) -->
+  <path d="M 390 680 L 250 680" fill="none" stroke="#000000" stroke-width="1.5" marker-start="url(#one)" marker-end="url(#crow)"/>
+
+  <!-- CARTS to DISPATCHES (1 to Many) -->
+  <path d="M 600 580 L 680 580" fill="none" stroke="#000000" stroke-width="1.5" marker-start="url(#one)" marker-end="url(#crow)"/>
+
+  <!-- CARTS to SALES (1 to Many) -->
+  <path d="M 600 550 L 660 550 L 660 220 L 680 220" fill="none" stroke="#000000" stroke-width="1.5" marker-start="url(#one)" marker-end="url(#crow)"/>
+
+  <!-- INVENTORY to SALES (1 to Many) -->
+  <path d="M 980 150 L 890 150" fill="none" stroke="#000000" stroke-width="1.5" marker-start="url(#one)" marker-end="url(#crow)"/>
+
+  <!-- INVENTORY to DISPATCH ITEMS (1 to Many) -->
+  <path d="M 1085 390 L 1085 460" fill="none" stroke="#000000" stroke-width="1.5" marker-start="url(#one)" marker-end="url(#crow)"/>
+
+  <!-- DISPATCHES to SALES (1 to Many) -->
+  <path d="M 750 460 L 750 380" fill="none" stroke="#000000" stroke-width="1.5" marker-start="url(#one)" marker-end="url(#crow)"/>
+
+  <!-- DISPATCHES to DISPATCH ITEMS (1 to Many) -->
+  <path d="M 890 520 L 980 520" fill="none" stroke="#000000" stroke-width="1.5" marker-start="url(#one)" marker-end="url(#crow)"/>
+
+  <!-- DISPATCHES to DISPATCH ROUTES (1 to Many) -->
+  <path d="M 785 810 L 785 950 L 980 950" fill="none" stroke="#000000" stroke-width="1.5" marker-start="url(#one)" marker-end="url(#crow)"/>
+
+</svg>

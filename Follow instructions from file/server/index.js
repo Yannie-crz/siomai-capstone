@@ -2005,6 +2005,41 @@ app.delete('/api/cart-consumables/:id', requireAuth, async (req, res) => {
   }
 });
 
+// ---- Cart Maintenance Tracker & Real-Time Sync ----
+const cartMaintenanceSet = new Set();
+
+app.get('/api/cart-maintenance', requireAuth, (req, res) => {
+  res.json({ maintenanceCartIds: Array.from(cartMaintenanceSet) });
+});
+
+app.post('/api/cart-maintenance/toggle', requireAuth, (req, res) => {
+  const cartId = Number(req.body?.cartId);
+  const cartName = req.body?.cartName || `Cart ${cartId}`;
+  if (!Number.isFinite(cartId)) return res.status(400).json({ error: 'Valid cartId is required' });
+
+  let inMaintenance = false;
+  if (cartMaintenanceSet.has(cartId)) {
+    cartMaintenanceSet.delete(cartId);
+    inMaintenance = false;
+  } else {
+    cartMaintenanceSet.add(cartId);
+    inMaintenance = true;
+  }
+
+  const payload = {
+    maintenanceCartIds: Array.from(cartMaintenanceSet),
+    cartId,
+    cartName,
+    inMaintenance,
+    updatedAt: new Date().toISOString(),
+    updatedBy: req.user?.name || 'Administrator',
+  };
+
+  emitToAuth('cart:maintenance_updated', payload);
+  io.emit('cart:maintenance_updated', payload);
+  res.json(payload);
+});
+
 // Get all dispatches (admin sees all, vendor sees own)
 app.get('/api/dispatches', requireAuth, async (req, res) => {
   try {

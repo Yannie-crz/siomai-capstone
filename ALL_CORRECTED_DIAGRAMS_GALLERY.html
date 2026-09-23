@@ -1,0 +1,459 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>BCD Siomai Capstone - Master Diagrams Gallery</title>
+  <style>
+    :root {
+      --primary: #1e3a8a;
+      --primary-light: #3b82f6;
+      --bg: #f8fafc;
+      --card-bg: #ffffff;
+      --text: #0f172a;
+      --border: #e2e8f0;
+      --accent: #10b981;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; }
+    body { background-color: var(--bg); color: var(--text); padding: 24px; }
+    .header { background: #ffffff; padding: 24px; border-radius: 12px; box-shadow: 0 4px 6px -1px rgba(0,0,0,0.05); margin-bottom: 24px; border-left: 6px solid var(--primary); }
+    .header h1 { font-size: 22px; color: var(--primary); margin-bottom: 6px; }
+    .header p { color: #64748b; font-size: 14px; line-height: 1.5; }
+    .nav-tabs { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 20px; }
+    .nav-tab { padding: 10px 18px; background: #ffffff; border: 1px solid var(--border); border-radius: 8px; font-size: 13px; font-weight: 600; cursor: pointer; transition: all 0.2s; color: #475569; }
+    .nav-tab:hover { background: #f1f5f9; color: var(--primary); }
+    .nav-tab.active { background: var(--primary); color: #ffffff; border-color: var(--primary); box-shadow: 0 2px 4px rgba(30,58,138,0.2); }
+    .tab-content { display: none; }
+    .tab-content.active { display: block; animation: fadeIn 0.3s ease-in-out; }
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
+    .diagram-card { background: #ffffff; border-radius: 12px; padding: 24px; box-shadow: 0 4px 12px rgba(0,0,0,0.06); border: 1px solid var(--border); }
+    .card-meta { display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid var(--border); padding-bottom: 16px; margin-bottom: 20px; }
+    .card-title { font-size: 18px; font-weight: bold; color: var(--primary); }
+    .card-actions a { display: inline-block; padding: 6px 14px; background: #f1f5f9; color: var(--primary); font-size: 12px; font-weight: 600; text-decoration: none; border-radius: 6px; margin-left: 8px; border: 1px solid var(--border); }
+    .card-actions a:hover { background: var(--primary-light); color: #ffffff; }
+    .notes-box { background: #f0fdf4; border-left: 4px solid var(--accent); padding: 14px 18px; border-radius: 6px; margin-bottom: 20px; font-size: 13px; color: #166534; line-height: 1.6; }
+    .notes-box strong { color: #14532d; }
+    .img-container { width: 100%; overflow-x: auto; background: #ffffff; padding: 16px; border: 1px solid var(--border); border-radius: 8px; text-align: center; }
+    .img-container svg, .img-container img { max-width: 100%; height: auto; display: inline-block; }
+    table.data-table { width: 100%; border-collapse: collapse; margin-top: 16px; font-size: 13px; }
+    table.data-table th, table.data-table td { border: 1px solid var(--border); padding: 10px 14px; text-align: left; }
+    table.data-table th { background: #f8fafc; font-weight: 600; color: #334155; }
+    table.data-table tr:hover { background: #f1f5f9; }
+    .badge { display: inline-block; padding: 2px 8px; font-size: 11px; font-weight: bold; border-radius: 4px; }
+    .badge-pk { background: #fee2e2; color: #991b1b; }
+    .badge-fk { background: #e0e7ff; color: #3730a3; }
+    .badge-fixed { background: #dcfce7; color: #166534; }
+  </style>
+</head>
+<body>
+
+  <div class="header">
+    <h1>Carlos Hilado Memorial State University &bull; College of Computer Studies</h1>
+    <p><strong>Thesis Title:</strong> Food Cart Sales and Inventory System with Demand Forecasting and Geospatial Fleet Tracking (BCD Siomai)</p>
+    <p>Official Diagram Repository verified against Chapter 3 Manuscript and Image 1 & 2 references.</p>
+  </div>
+
+  <div class="nav-tabs">
+    <button class="nav-tab active" onclick="showTab('tab-erd')">1. Fig 8: ERD (9 Tables)</button>
+    <button class="nav-tab" onclick="showTab('tab-usecase')">2. Fig 9: Use Case Diagram</button>
+    <button class="nav-tab" onclick="showTab('tab-op')">3. Fig 2: Operational Framework</button>
+    <button class="nav-tab" onclick="showTab('tab-dfd0')">4. Fig 3: DFD Context (L0)</button>
+    <button class="nav-tab" onclick="showTab('tab-dfd1')">5. Fig 4: DFD Level 1</button>
+    <button class="nav-tab" onclick="showTab('tab-pert')">6. PERT Network & CPM</button>
+  </div>
+
+  <!-- TAB 1: ERD -->
+  <div id="tab-erd" class="tab-content active">
+    <div class="diagram-card">
+      <div class="card-meta">
+        <div>
+          <div class="card-title">Figure 8. Entity Relationship Diagram (ERD)</div>
+          <div style="font-size:12px; color:#64748b; margin-top:4px;">Crow's Foot Notation &bull; 9 Relational Tables &bull; Strictly 1:1 Aligned with Data Dictionary (Tables 13&ndash;21)</div>
+        </div>
+        <div class="card-actions">
+          <a href="BCD_Siomai_ERD_CORRECTED.svg" target="_blank">Open Full SVG</a>
+          <a href="BCD_Siomai_ERD_CORRECTED.drawio" download>Download Draw.io XML</a>
+        </div>
+      </div>
+      <div class="notes-box">
+        <strong>&check; Verified 100% Matching Image 1 &amp; Chapter 3 Text:</strong>
+        Exactly 9 tables: <code>USERS</code>, <code>EXPENSES</code>, <code>LOCATIONS</code>, <code>CARTS</code>, <code>SALES</code>, <code>INVENTORY</code>, <code>DISPATCHES</code>, <code>DISPATCH ITEMS</code>, <code>DISPATCH ROUTES</code>.
+        Foreign key cascades and primary keys strictly match the 103 attributes defined in Data Dictionary Section 3.7.
+      </div>
+      <div class="img-container">
+        <object data="BCD_Siomai_ERD_CORRECTED.svg" type="image/svg+xml" style="width:100%; min-height:850px;"></object>
+      </div>
+    </div>
+  </div>
+
+  <!-- TAB 2: USE CASE -->
+  <div id="tab-usecase" class="tab-content">
+    <div class="diagram-card">
+      <div class="card-meta">
+        <div>
+          <div class="card-title">Figure 9. UML Use Case Diagram (Corrected)</div>
+          <div style="font-size:12px; color:#64748b; margin-top:4px;">Actors: Vendor (Left) and Owner/Admin (Right) &bull; Standard UML Notation</div>
+        </div>
+        <div class="card-actions">
+          <a href="BCD_Siomai_UseCases_CORRECTED.svg" target="_blank">Open Full SVG</a>
+          <a href="BCD_Siomai_UseCases_CORRECTED.drawio" download>Download Draw.io XML</a>
+        </div>
+      </div>
+      <div class="notes-box">
+        <strong>&check; Key Fixes Applied to Image 2:</strong>
+        <ul style="margin-left: 20px; margin-top: 6px;">
+          <li><span class="badge badge-fixed">FIX 1</span> Disconnected Vendor actor from <em>"Manage &amp; Approve Dispatches"</em> (in line with thesis text p. 56, only Owner/Admin approves inventory releases).</li>
+          <li><span class="badge badge-fixed">FIX 2</span> Removed illegal vertical chained <code>&lt;&lt;include&gt;&gt;</code> arrows between Map, Alerts, and Reports. They now operate as independent Owner/Admin functions.</li>
+          <li><span class="badge badge-fixed">FIX 3</span> Added <strong>"View Sales Demand Forecasting"</strong> and <strong>"Record Daily Expenses"</strong> to the Owner/Admin role for full scope alignment.</li>
+        </ul>
+      </div>
+      <div class="img-container">
+        <object data="BCD_Siomai_UseCases_CORRECTED.svg" type="image/svg+xml" style="width:100%; min-height:850px;"></object>
+      </div>
+    </div>
+  </div>
+
+  <!-- TAB 3: OPERATIONAL FRAMEWORK -->
+  <div id="tab-op" class="tab-content">
+    <div class="diagram-card">
+      <div class="card-meta">
+        <div>
+          <div class="card-title">Figure 2. Operational Framework</div>
+          <div style="font-size:12px; color:#64748b; margin-top:4px;">3-Tier Cloud Ecosystem: Owner/Admin (Desktop) &bull; Cloud Backend &bull; Vendor (Mobile POS)</div>
+        </div>
+        <div class="card-actions">
+          <a href="BCD_Siomai_Operational_Framework.drawio" download>Download Draw.io XML</a>
+        </div>
+      </div>
+      <div class="notes-box">
+        <strong>Thesis Section 3.2 Alignment (Page 44):</strong>
+        Illustrates the continuous read-write data cycle between field vendors and centralized management through the Cloud database.
+      </div>
+      <div style="padding: 20px; background: #f8fafc; border: 1px solid var(--border); border-radius: 8px;">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>Layer / Component</th>
+              <th>Hardware / Platform</th>
+              <th>Core Responsibilities</th>
+              <th>Data Streams</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>Top Tier: Owner/Admin</strong></td>
+              <td>Desktop Web Browser (1920x1080)</td>
+              <td>User role management, inventory purchasing, price rules, dispatch approvals, live geospatial fleet monitoring, sales reporting.</td>
+              <td>&rarr; Dispatches &amp; Price Catalog<br>&larr; Sales Metrics, Alerts &amp; GPS Telemetry</td>
+            </tr>
+            <tr>
+              <td><strong>Middle Tier: Cloud Engine</strong></td>
+              <td>Node.js Express / PostgreSQL / Hostinger VPS</td>
+              <td>JWT token authentication, geospatial quadrant indexing (0.01&deg;), 3-day moving average demand forecasting, inventory threshold checker.</td>
+              <td>&harr; Read/Write Operations to Central Database</td>
+            </tr>
+            <tr>
+              <td><strong>Bottom Tier: Field Vendor</strong></td>
+              <td>Mobile Smartphone (PWA / Touch POS)</td>
+              <td>Offline-first sales entry, receipt generation (OR-YYYYMMDD-XXXX), GPS breadcrumb streaming, end-of-shift cash &amp; stock return.</td>
+              <td>&rarr; Sales Logs &amp; GPS Coordinates (Lat/Lng)<br>&larr; Approved Morning Dispatches &amp; Routes</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- TAB 4: DFD LEVEL 0 -->
+  <div id="tab-dfd0" class="tab-content">
+    <div class="diagram-card">
+      <div class="card-meta">
+        <div>
+          <div class="card-title">Figure 3. Context Diagram (Level 0 DFD)</div>
+          <div style="font-size:12px; color:#64748b; margin-top:4px;">Thesis Section 3.3.1 (Page 45) &bull; System Boundary and External Entities</div>
+        </div>
+      </div>
+      <div class="notes-box">
+        <strong>Process 0.0: Food Cart Sales and Inventory System</strong><br>
+        Direct boundary interaction between the system and its two human external entities: <strong>Owner/Admin</strong> and <strong>Vendor</strong>.
+      </div>
+      <div style="padding:20px; background:#ffffff; border:1px solid var(--border); border-radius:8px;">
+        <svg viewBox="0 0 900 400" width="100%" height="350" xmlns="http://www.w3.org/2000/svg">
+          <rect x="50" y="140" width="140" height="80" rx="4" fill="#ffffff" stroke="#000000" stroke-width="2"/>
+          <text x="120" y="185" text-anchor="middle" font-size="14" font-weight="bold">VENDOR</text>
+
+          <circle cx="450" cy="180" r="90" fill="#ffffff" stroke="#000000" stroke-width="2"/>
+          <text x="450" y="165" text-anchor="middle" font-size="12" font-weight="bold">0.0</text>
+          <text x="450" y="182" text-anchor="middle" font-size="12" font-weight="bold">Food Cart Sales &amp;</text>
+          <text x="450" y="198" text-anchor="middle" font-size="12" font-weight="bold">Inventory System</text>
+
+          <rect x="710" y="140" width="140" height="80" rx="4" fill="#ffffff" stroke="#000000" stroke-width="2"/>
+          <text x="780" y="185" text-anchor="middle" font-size="14" font-weight="bold">OWNER / ADMIN</text>
+
+          <!-- Arrows Vendor -> System -->
+          <line x1="190" y1="160" x2="360" y2="160" stroke="#000000" stroke-width="1.5" marker-end="url(#arrow)"/>
+          <text x="275" y="152" text-anchor="middle" font-size="10">Login, Sales Entries, GPS Telemetry</text>
+
+          <line x1="360" y1="200" x2="190" y2="200" stroke="#000000" stroke-width="1.5" marker-end="url(#arrow)"/>
+          <text x="275" y="215" text-anchor="middle" font-size="10">Load-out Details, Shift Confirmation</text>
+
+          <!-- Arrows Admin -> System -->
+          <line x1="710" y1="160" x2="540" y2="160" stroke="#000000" stroke-width="1.5" marker-end="url(#arrow)"/>
+          <text x="625" y="152" text-anchor="middle" font-size="10">Catalog Rules, User Roles, Approvals</text>
+
+          <line x1="540" y1="200" x2="710" y2="200" stroke="#000000" stroke-width="1.5" marker-end="url(#arrow)"/>
+          <text x="625" y="215" text-anchor="middle" font-size="10">Live Map, Alerts, Financial Reports</text>
+
+          <defs>
+            <marker id="arrow" viewBox="0 0 10 10" refX="10" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+              <path d="M 0 1 L 10 5 L 0 9 z" fill="#000000"/>
+            </marker>
+          </defs>
+        </svg>
+      </div>
+    </div>
+  </div>
+
+  <!-- TAB 5: DFD LEVEL 1 -->
+  <div id="tab-dfd1" class="tab-content">
+    <div class="diagram-card">
+      <div class="card-meta">
+        <div>
+          <div class="card-title">Figure 4. Level 1 Data Flow Diagram</div>
+          <div style="font-size:12px; color:#64748b; margin-top:4px;">Processes 1.0 to 7.0 &bull; Data Stores D1 to D7 &bull; Thesis Section 3.3.2 (Page 46)</div>
+        </div>
+        <div class="card-actions">
+          <a href="BCD_Siomai_DFD_Level1_CLEAR.drawio" download>Download Draw.io XML</a>
+        </div>
+      </div>
+      <div class="notes-box">
+        <strong>Processes Aligned with Chapter 3:</strong><br>
+        1.0 User Authentication &bull; 2.0 Manage User Accounts &bull; 3.0 Sales &amp; Inventory Updates &bull; 4.0 Manage Dispatches &bull; 5.0 Transactions &bull; 6.0 Track &amp; Monitor Locations &bull; 7.0 Generate Reports &amp; Forecasting.
+      </div>
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th>Process ID</th>
+            <th>Process Name</th>
+            <th>Primary Actor</th>
+            <th>Connected Data Stores</th>
+            <th>Output / Effect</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><strong>1.0</strong></td>
+            <td>User Authentication</td>
+            <td>Admin, Vendor</td>
+            <td>D1: User Profiles</td>
+            <td>Validated Session / JWT Token</td>
+          </tr>
+          <tr>
+            <td><strong>2.0</strong></td>
+            <td>Manage User Accounts</td>
+            <td>Owner/Admin</td>
+            <td>D1: User Profiles</td>
+            <td>Vendor Profile Setup &amp; Account Status</td>
+          </tr>
+          <tr>
+            <td><strong>3.0</strong></td>
+            <td>Sales &amp; Inventory Updates</td>
+            <td>Owner/Admin</td>
+            <td>D2: Sales &amp; Inventory Records</td>
+            <td>Catalog Pricing &amp; Stock Reorder Thresholds</td>
+          </tr>
+          <tr>
+            <td><strong>4.0</strong></td>
+            <td>Manage Dispatches</td>
+            <td>Owner/Admin</td>
+            <td>D3: Dispatch Logs</td>
+            <td>Morning Cart Stock Load-out &amp; Route Assignment</td>
+          </tr>
+          <tr>
+            <td><strong>5.0</strong></td>
+            <td>Transactions</td>
+            <td>Vendor</td>
+            <td>D6: Transaction Details, D7: Transaction Summary</td>
+            <td>Receipt Generation, Daily Sales Batch Totals</td>
+          </tr>
+          <tr>
+            <td><strong>6.0</strong></td>
+            <td>Track &amp; Monitor Locations</td>
+            <td>Vendor, Admin</td>
+            <td>D4: Route Cache, D5: Historical Deployment Logs</td>
+            <td>Live Map Pins, Spatial Quadrant Indexing</td>
+          </tr>
+          <tr>
+            <td><strong>7.0</strong></td>
+            <td>Generate Reports &amp; Forecasting</td>
+            <td>Owner/Admin</td>
+            <td>D2, D3, D5</td>
+            <td>3-Day Moving Average Forecasts, Net Revenue</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- TAB 6: PERT & CPM -->
+  <div id="tab-pert" class="tab-content">
+    <div class="diagram-card">
+      <div class="card-meta">
+        <div>
+          <div class="card-title">Program Evaluation and Review Technique (PERT) &amp; Critical Path</div>
+          <div style="font-size:12px; color:#64748b; margin-top:4px;">Thesis Section 3.10 &bull; Critical Path Duration: 24 Weeks (~6 Months / 1 Semester)</div>
+        </div>
+        <div class="card-actions">
+          <a href="Siomai_Files/BCD_Siomai_PERT_CPM_AON_Network.svg" target="_blank">Open Vector SVG</a>
+          <a href="Siomai_Files/BCD_Siomai_PERT_CPM_AON_Network.drawio" download>Download Draw.io XML</a>
+          <a href="Siomai_Files/BCD_Siomai_PERT_CPM_AON_Network.png" target="_blank">High-Res PNG</a>
+        </div>
+      </div>
+      <div class="notes-box">
+        <strong>Critical Path (Duration: Exactly 24 Weeks &bull; Aligned 1:1 with Gantt Schedule):</strong><br>
+        A (Requirements) &rarr; B (Architecture) &rarr; C (Database Design) &rarr; E (Backend API) &rarr; G (Forecasting Algorithm) &rarr; H (System Integration) &rarr; I (Testing &amp; QA) &rarr; J (Deployment &amp; Defense).<br>
+        <span style="color:#0f172a; font-weight:normal;">Non-Critical Activities: Task D (Frontend POS, Slack = 6 wks), Task F (Leaflet Map, Slack = 1 wk). All values presented in exact whole integers (no decimals).</span>
+      </div>
+      <div class="img-container" style="margin-bottom:20px;">
+        <img src="Siomai_Files/BCD_Siomai_PERT_CPM_AON_Network.png" alt="PERT CPM AON Network Diagram" style="width:100%; height:auto; border-radius:8px;">
+      </div>
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th>Task ID</th>
+            <th>Description</th>
+            <th>Predecessors</th>
+            <th>Optimistic (a)</th>
+            <th>Likely (m)</th>
+            <th>Pessimistic (b)</th>
+            <th>Expected Time (TE)</th>
+            <th>Slack (Float)</th>
+            <th>Critical Path?</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr style="background:#fef2f2; font-weight:bold;">
+            <td>A</td>
+            <td>Requirements Elicitation &amp; Field Interviews</td>
+            <td>None</td>
+            <td>2</td>
+            <td>3</td>
+            <td>4</td>
+            <td>3 wks</td>
+            <td>0 wks</td>
+            <td>&check; CRITICAL</td>
+          </tr>
+          <tr style="background:#fef2f2; font-weight:bold;">
+            <td>B</td>
+            <td>System Architecture &amp; UML Design</td>
+            <td>A</td>
+            <td>1</td>
+            <td>2</td>
+            <td>3</td>
+            <td>2 wks</td>
+            <td>0 wks</td>
+            <td>&check; CRITICAL</td>
+          </tr>
+          <tr style="background:#fef2f2; font-weight:bold;">
+            <td>C</td>
+            <td>Relational Database Modeling &amp; DDL</td>
+            <td>B</td>
+            <td>1</td>
+            <td>2</td>
+            <td>3</td>
+            <td>2 wks</td>
+            <td>0 wks</td>
+            <td>&check; CRITICAL</td>
+          </tr>
+          <tr>
+            <td>D</td>
+            <td>Frontend Dashboard &amp; Mobile POS UI</td>
+            <td>C</td>
+            <td>3</td>
+            <td>4</td>
+            <td>5</td>
+            <td>4 wks</td>
+            <td>6 wks</td>
+            <td>Non-Critical (Slack: 6 wks)</td>
+          </tr>
+          <tr style="background:#fef2f2; font-weight:bold;">
+            <td>E</td>
+            <td>Backend API &amp; GPS Telemetry Engine</td>
+            <td>C</td>
+            <td>4</td>
+            <td>6</td>
+            <td>8</td>
+            <td>6 wks</td>
+            <td>0 wks</td>
+            <td>&check; CRITICAL</td>
+          </tr>
+          <tr>
+            <td>F</td>
+            <td>Leaflet Map Integration &amp; Quadrant Indexing</td>
+            <td>E</td>
+            <td>2</td>
+            <td>3</td>
+            <td>4</td>
+            <td>3 wks</td>
+            <td>1 wk</td>
+            <td>Non-Critical (Slack: 1 wk)</td>
+          </tr>
+          <tr style="background:#fef2f2; font-weight:bold;">
+            <td>G</td>
+            <td>Sales Demand Forecasting Algorithms</td>
+            <td>E</td>
+            <td>3</td>
+            <td>4</td>
+            <td>5</td>
+            <td>4 wks</td>
+            <td>0 wks</td>
+            <td>&check; CRITICAL</td>
+          </tr>
+          <tr style="background:#fef2f2; font-weight:bold;">
+            <td>H</td>
+            <td>Full System Integration (Frontend + Backend)</td>
+            <td>D, F, G</td>
+            <td>1</td>
+            <td>2</td>
+            <td>3</td>
+            <td>2 wks</td>
+            <td>0 wks</td>
+            <td>&check; CRITICAL</td>
+          </tr>
+          <tr style="background:#fef2f2; font-weight:bold;">
+            <td>I</td>
+            <td>Alpha/Beta Testing &amp; ISO 25010 Evaluation</td>
+            <td>H</td>
+            <td>2</td>
+            <td>3</td>
+            <td>4</td>
+            <td>3 wks</td>
+            <td>0 wks</td>
+            <td>&check; CRITICAL</td>
+          </tr>
+          <tr style="background:#fef2f2; font-weight:bold;">
+            <td>J</td>
+            <td>Hostinger Deployment &amp; Final Oral Defense</td>
+            <td>I</td>
+            <td>1</td>
+            <td>2</td>
+            <td>3</td>
+            <td>2 wks</td>
+            <td>0 wks</td>
+            <td>&check; CRITICAL</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <script>
+    function showTab(tabId) {
+      document.querySelectorAll('.tab-content').forEach(el => el.classList.remove('active'));
+      document.querySelectorAll('.nav-tab').forEach(el => el.classList.remove('active'));
+      document.getElementById(tabId).classList.add('active');
+      event.currentTarget.classList.add('active');
+    }
+  </script>
+</body>
+</html>

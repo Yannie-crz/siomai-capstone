@@ -168,6 +168,9 @@ type AppContextType = {
   markAllNotificationsRead: () => void;
   passwordResetRequests: Array<{ id: string; userId: number; userName: string; userEmail: string; phone?: string; requestedAt: string; status: string }>;
   refreshPasswordResetRequests: () => void;
+  maintenanceCartIds: Set<number>;
+  toggleCartMaintenance: (cartId: number, cartName?: string) => Promise<void>;
+  isCartInMaintenance: (cartId: number | null | undefined) => boolean;
 };
 
 const AppContext = createContext<AppContextType | null>(null);
@@ -198,6 +201,13 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const [expenses, setExpenses] = useState<ExpenseRecord[]>([]);
   const [locationHistory, setLocationHistory] = useState<LocationRecord[]>([]);
   const [carts, setCarts] = useState<any[]>([]);
+  const [maintenanceCartIds, setMaintenanceCartIds] = useState<Set<number>>(() => {
+    try {
+      const saved = localStorage.getItem("bcd_cart_maintenance_ids");
+      if (saved) return new Set(JSON.parse(saved).map(Number));
+    } catch (_) {}
+    return new Set<number>();
+  });
   const [notifications, setNotifications] = useState<Array<{ id: string; type: string; text: string; time?: string; readAt?: string }>>([]);
   const [passwordResetRequests, setPasswordResetRequests] = useState<any[]>([]);
 
@@ -263,6 +273,54 @@ export function AppProvider({ children }: { children: ReactNode }) {
     const now = new Date().toISOString();
     setNotifications((prev) => prev.map((n) => (n.readAt ? n : { ...n, readAt: now })));
   };
+
+  const isCartInMaintenance = useCallback((cartId: number | null | undefined) => {
+    if (!cartId) return false;
+    return maintenanceCartIds.has(Number(cartId));
+  }, [maintenanceCartIds]);
+
+  const toggleCartMaintenance = useCallback(async (cartId: number, cartName?: string) => {
+    const numId = Number(cartId);
+    if (!Number.isFinite(numId)) return;
+
+    const resolvedName = cartName || `Cart ${numId}`;
+    const willBeMaintenance = !maintenanceCartIds.has(numId);
+
+    setMaintenanceCartIds((prev) => {
+      const next = new Set(prev);
+      if (next.has(numId)) next.delete(numId);
+      else next.add(numId);
+      try {
+        localStorage.setItem("bcd_cart_maintenance_ids", JSON.stringify([...next]));
+      } catch (_) {}
+      return next;
+    });
+
+    if (willBeMaintenance) {
+      addNotification({
+        id: `maint-${numId}-${Date.now()}`,
+        type: 'danger',
+        text: `⚠️ ${resolvedName} marked as UNDER MAINTENANCE (Repairs needed)`,
+      });
+    } else {
+      addNotification({
+        id: `service-${numId}-${Date.now()}`,
+        type: 'success',
+        text: `✅ ${resolvedName} repairs completed — marked REPAIRED & READY for service`,
+      });
+    }
+
+    try {
+      await fetch(`${API_BASE}/api/cart-maintenance/toggle`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        credentials: 'include',
+        body: JSON.stringify({ cartId: numId, cartName: resolvedName }),
+      });
+    } catch (err) {
+      console.warn('[AppContext] Failed to sync cart maintenance to server:', err);
+    }
+  }, [maintenanceCartIds, addNotification]);
 
   useEffect(() => {
     try {
@@ -555,6 +613,44 @@ export function AppProvider({ children }: { children: ReactNode }) {
           text: notif.text,
           time: notif.time || new Date().toISOString(),
         });
+      }
+    });
+
+    // Fetch initial cart maintenance state
+    fetch(`${API_BASE}/api/cart-maintenance`, { credentials: 'include' })
+      .then((r) => r.ok ? r.json() : null)
+      .then((data) => {
+        if (data && Array.isArray(data.maintenanceCartIds)) {
+          setMaintenanceCartIds(new Set(data.maintenanceCartIds.map(Number)));
+          try {
+            localStorage.setItem("bcd_cart_maintenance_ids", JSON.stringify(data.maintenanceCartIds.map(Number)));
+          } catch (_) {}
+        }
+      })
+      .catch(() => {});
+
+    socket.on("cart:maintenance_updated", (payload: any) => {
+      if (payload && Array.isArray(payload.maintenanceCartIds)) {
+        setMaintenanceCartIds(new Set(payload.maintenanceCartIds.map(Number)));
+        try {
+          localStorage.setItem("bcd_cart_maintenance_ids", JSON.stringify(payload.maintenanceCartIds.map(Number)));
+        } catch (_) {}
+
+        if (payload.cartId) {
+          if (payload.inMaintenance) {
+            addNotification({
+              id: `maint-remote-${payload.cartId}-${Date.now()}`,
+              type: 'danger',
+              text: `⚠️ ${payload.cartName || `Cart ${payload.cartId}`} marked UNDER MAINTENANCE by ${payload.updatedBy || 'Central Admin'}`,
+            });
+          } else {
+            addNotification({
+              id: `service-remote-${payload.cartId}-${Date.now()}`,
+              type: 'success',
+              text: `✅ ${payload.cartName || `Cart ${payload.cartId}`} marked REPAIRED & READY for service`,
+            });
+          }
+        }
       }
     });
 
@@ -996,6 +1092,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
         todaySales, todayExpenses, todayTransactions, lowStockItems, activeLocation,
         notifications, addNotification, markAllNotificationsRead,
         passwordResetRequests, refreshPasswordResetRequests,
+        maintenanceCartIds, toggleCartMaintenance, isCartInMaintenance,
       }}
     >
       {children}

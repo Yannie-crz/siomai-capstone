@@ -55,14 +55,25 @@ const OSMMap = ({
   );
 };
 
+export const BODEGA_BASE_COORDS = {
+  lat: 10.697570,
+  lng: 122.955956,
+  name: "BCD Siomai",
+  subtitle: "Central Commissary & Bodega Depot",
+  address: "Banago, Bacolod City",
+};
+
 interface CartMapLocation {
   lat: number;
   lng: number;
   label: string;
   id?: number;
+  cartId?: number;
   cartName?: string;
   vendorName?: string;
   online?: boolean;
+  isMaintenance?: boolean;
+  isDockedAtBodega?: boolean;
   status?: string;
   lastSeen?: string;
   quadrantLabel?: string;
@@ -70,38 +81,107 @@ interface CartMapLocation {
   locationText?: string;
 }
 
-function createCartMarkerIcon(L: any, isOnline: boolean) {
-  const primaryColor = isOnline ? "#10b981" : "#64748b";
-  const stopColor = isOnline ? "#059669" : "#475569";
-  const pulseHtml = isOnline ? `<div class="cart-pin-pulse-ring"></div>` : "";
-  const shadowColor = isOnline ? "rgba(5, 150, 105, 0.35)" : "rgba(0, 0, 0, 0.28)";
-
+function createBodegaMarkerIcon(L: any) {
   const svgHtml = `
-    <div class="cart-pin-wrapper ${isOnline ? "cart-pin-active" : "cart-pin-inactive"}">
-      ${pulseHtml}
-      <svg width="44" height="52" viewBox="0 0 44 52" fill="none" xmlns="http://www.w3.org/2000/svg">
+    <div class="cart-pin-wrapper" style="width: 50px; height: 58px;">
+      <div class="cart-pin-pulse-ring" style="background: rgba(234, 88, 12, 0.45); top: 5px; left: 10px; width: 30px; height: 30px;"></div>
+      <svg width="50" height="58" viewBox="0 0 50 58" fill="none" xmlns="http://www.w3.org/2000/svg">
         <defs>
-          <linearGradient id="pinGrad_${isOnline ? "on" : "off"}" x1="22" y1="2" x2="22" y2="50" gradientUnits="userSpaceOnUse">
-            <stop stop-color="${primaryColor}"/>
-            <stop offset="1" stop-color="${stopColor}"/>
+          <linearGradient id="bodegaGrad" x1="25" y1="2" x2="25" y2="56" gradientUnits="userSpaceOnUse">
+            <stop stop-color="#ea580c"/>
+            <stop offset="1" stop-color="#c2410c"/>
           </linearGradient>
-          <filter id="pinShadow_${isOnline ? "on" : "off"}" x="0" y="0" width="44" height="56" filterUnits="userSpaceOnUse">
-            <feDropShadow dx="0" dy="4" stdDeviation="3.5" flood-color="${shadowColor}" flood-opacity="0.35"/>
+          <filter id="bodegaShadow" x="0" y="0" width="50" height="62" filterUnits="userSpaceOnUse">
+            <feDropShadow dx="0" dy="4" stdDeviation="4" flood-color="rgba(194, 65, 12, 0.45)" flood-opacity="0.45"/>
           </filter>
         </defs>
-        <path d="M22 2C12.6 2 5 9.6 5 19C5 31.5 22 50 22 50C22 50 39 31.5 39 19C39 9.6 31.4 2 22 2Z" fill="url(#pinGrad_${isOnline ? "on" : "off"})" filter="url(#pinShadow_${isOnline ? "on" : "off"})"/>
-        <circle cx="22" cy="18" r="13" fill="${isOnline ? "#ffffff" : "#f8fafc"}"/>
-        <g transform="translate(13,9) scale(0.75)" stroke="${primaryColor}" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">
-          <path d="M2.05 2.05h2l2.66 12.42A2 2 0 0 0 8.71 16h9.58a2 2 0 0 0 1.95-1.57l1.65-7.43H5.12" fill="none"/>
+        <path d="M25 2C14.5 2 6 10.5 6 21C6 35 25 56 25 56C25 56 44 35 44 21C44 10.5 35.5 2 25 2Z" fill="url(#bodegaGrad)" filter="url(#bodegaShadow)"/>
+        <circle cx="25" cy="20" r="14.5" fill="#ffffff"/>
+        <!-- Warehouse / Depot Building Icon with BCD -->
+        <g transform="translate(15,10) scale(0.85)" stroke="#ea580c" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" fill="none">
+          <path d="M3 9l9-6 9 6v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V9z" />
+          <polyline points="9 21 9 12 15 12 15 21" />
         </g>
-        <circle cx="19" cy="24.75" r="1.6" fill="${primaryColor}"/>
-        <circle cx="27.25" cy="24.75" r="1.6" fill="${primaryColor}"/>
       </svg>
     </div>
   `;
 
   return L.divIcon({
-    className: "cart-pin-marker",
+    className: "cart-pin-marker bodega-depot-marker",
+    html: svgHtml,
+    iconSize: [50, 58],
+    iconAnchor: [25, 56],
+    popupAnchor: [0, -54],
+    tooltipAnchor: [0, -54],
+  });
+}
+
+function createCartMarkerIcon(L: any, isOnline: boolean, isMaintenance?: boolean, isDocked?: boolean) {
+  let primaryColor = isOnline ? "#10b981" : "#64748b";
+  let stopColor = isOnline ? "#059669" : "#475569";
+  let pulseHtml = isOnline ? `<div class="cart-pin-pulse-ring"></div>` : "";
+  let shadowColor = isOnline ? "rgba(5, 150, 105, 0.35)" : "rgba(0, 0, 0, 0.28)";
+
+  if (isMaintenance) {
+    primaryColor = "#f59e0b";
+    stopColor = "#d97706";
+    pulseHtml = `<div class="cart-pin-maintenance-pulse-ring"></div>`;
+    shadowColor = "rgba(217, 119, 6, 0.4)";
+  } else if (isDocked) {
+    primaryColor = "#6366f1";
+    stopColor = "#4338ca";
+    pulseHtml = `<div class="cart-pin-bodega-pulse-ring"></div>`;
+    shadowColor = "rgba(79, 70, 229, 0.35)";
+  }
+
+  const gradId = isMaintenance ? "maint" : isDocked ? "docked" : isOnline ? "on" : "off";
+
+  let innerIconSvg = "";
+  if (isMaintenance) {
+    innerIconSvg = `
+      <g transform="translate(13,9) scale(0.75)" stroke="#b45309" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" fill="none">
+        <path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z" />
+      </g>
+    `;
+  } else if (isDocked) {
+    innerIconSvg = `
+      <g transform="translate(14,9) scale(0.75)" stroke="#4338ca" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" fill="none">
+        <path d="M4 3h6a4 4 0 0 1 0 8H4V3z" />
+        <line x1="4" y1="3" x2="4" y2="20" />
+      </g>
+    `;
+  } else {
+    innerIconSvg = `
+      <g transform="translate(13,9) scale(0.75)" stroke="${primaryColor}" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M2.05 2.05h2l2.66 12.42A2 2 0 0 0 8.71 16h9.58a2 2 0 0 0 1.95-1.57l1.65-7.43H5.12" fill="none"/>
+      </g>
+      <circle cx="19" cy="24.75" r="1.6" fill="${primaryColor}"/>
+      <circle cx="27.25" cy="24.75" r="1.6" fill="${primaryColor}"/>
+    `;
+  }
+
+  const svgHtml = `
+    <div class="cart-pin-wrapper ${isMaintenance ? "cart-pin-maintenance" : isDocked ? "cart-pin-docked" : isOnline ? "cart-pin-active" : "cart-pin-inactive"}">
+      ${pulseHtml}
+      <svg width="44" height="52" viewBox="0 0 44 52" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <defs>
+          <linearGradient id="pinGrad_${gradId}" x1="22" y1="2" x2="22" y2="50" gradientUnits="userSpaceOnUse">
+            <stop stop-color="${primaryColor}"/>
+            <stop offset="1" stop-color="${stopColor}"/>
+          </linearGradient>
+          <filter id="pinShadow_${gradId}" x="0" y="0" width="44" height="56" filterUnits="userSpaceOnUse">
+            <feDropShadow dx="0" dy="4" stdDeviation="3.5" flood-color="${shadowColor}" flood-opacity="0.35"/>
+          </filter>
+        </defs>
+        <path d="M22 2C12.6 2 5 9.6 5 19C5 31.5 22 50 22 50C22 50 39 31.5 39 19C39 9.6 31.4 2 22 2Z" fill="url(#pinGrad_${gradId})" filter="url(#pinShadow_${gradId})"/>
+        <circle cx="22" cy="18" r="13" fill="#ffffff"/>
+        ${innerIconSvg}
+      </svg>
+    </div>
+  `;
+
+  return L.divIcon({
+    className: `cart-pin-marker ${isMaintenance ? "maint-pin" : isDocked ? "docked-pin" : ""}`,
     html: svgHtml,
     iconSize: [44, 52],
     iconAnchor: [22, 50],
@@ -110,20 +190,34 @@ function createCartMarkerIcon(L: any, isOnline: boolean) {
   });
 }
 
-
 function buildCartTooltipHtml(loc: CartMapLocation) {
   const isOnline = Boolean(loc.online ?? (loc.status === "active"));
+  const isMaint = Boolean(loc.isMaintenance);
+  const isDocked = Boolean(loc.isDockedAtBodega);
   const cartTitle = loc.cartName || loc.label?.split(" - ")[0] || "Food Cart";
   const vendorName = loc.vendorName || (loc.label?.includes(" - ") ? loc.label.split(" - ")[1] : "Assigned Vendor");
   const locText = loc.locationText || `${loc.lat.toFixed(4)}° N, ${loc.lng.toFixed(4)}° E`;
   const timeStr = formatCartLastSeen(loc.lastSeen);
 
+  let badgeClass = "badge-offline";
+  let badgeLabel = "Offline";
+  if (isMaint) {
+    badgeClass = "badge-maintenance";
+    badgeLabel = "In Maintenance";
+  } else if (isDocked) {
+    badgeClass = "badge-bodega";
+    badgeLabel = "Parked at BCD Siomai";
+  } else if (isOnline) {
+    badgeClass = "badge-online";
+    badgeLabel = "Active on Route";
+  }
+
   return `
     <div class="cart-map-hover-card">
       <div class="cart-tooltip-header">
         <span class="cart-tooltip-title">${cartTitle}</span>
-        <span class="cart-tooltip-badge ${isOnline ? "badge-online" : "badge-offline"}">
-          <span class="pulse-dot"></span>${isOnline ? "Active" : "Offline"}
+        <span class="cart-tooltip-badge ${badgeClass}">
+          <span class="pulse-dot"></span>${badgeLabel}
         </span>
       </div>
       <div class="cart-tooltip-vendor">${vendorName}</div>
@@ -132,6 +226,15 @@ function buildCartTooltipHtml(loc: CartMapLocation) {
           <span class="cart-tooltip-label">Location:</span>
           <span class="cart-tooltip-val">${locText}</span>
         </div>
+        ${isMaint ? `
+        <div class="cart-tooltip-row">
+          <span class="cart-tooltip-label">Status:</span>
+          <span class="cart-tooltip-val" style="color:#d97706;font-weight:700;">⚠️ Repairs / Maintenance Needed</span>
+        </div>` : isDocked ? `
+        <div class="cart-tooltip-row">
+          <span class="cart-tooltip-label">Depot:</span>
+          <span class="cart-tooltip-val" style="color:#4f46e5;font-weight:600;">BCD Siomai (Off-Duty)</span>
+        </div>` : ""}
         ${loc.quadrantLabel ? `
         <div class="cart-tooltip-row">
           <span class="cart-tooltip-label">Area:</span>
@@ -173,6 +276,7 @@ const MultiCartMap = ({
   const gridLayerRef = useRef<any>(null);
   const cartMarkersLayerRef = useRef<any>(null);
   const txnPointsLayerRef = useRef<any>(null);
+  const bodegaLayerRef = useRef<any>(null);
   const hasFittedBoundsRef = useRef<boolean>(false);
   const [leafletLoaded, setLeafletLoaded] = useState(() => Boolean((window as any).L));
 
@@ -218,7 +322,7 @@ const MultiCartMap = ({
     );
     const initialCenter = validLocs.length > 0
       ? [validLocs[0].lat, validLocs[0].lng]
-      : [10.6676, 122.9456];
+      : [BODEGA_BASE_COORDS.lat, BODEGA_BASE_COORDS.lng];
 
     const map = L.map(mapRef.current, {
       zoomControl: false,
@@ -236,6 +340,7 @@ const MultiCartMap = ({
     gridLayerRef.current = L.layerGroup().addTo(map);
     cartMarkersLayerRef.current = L.layerGroup().addTo(map);
     txnPointsLayerRef.current = L.layerGroup().addTo(map);
+    bodegaLayerRef.current = L.layerGroup().addTo(map);
 
     const handleClosePopups = () => {
       map.closePopup();
@@ -272,6 +377,10 @@ const MultiCartMap = ({
       if (txnPointsLayerRef.current) {
         txnPointsLayerRef.current.clearLayers();
         txnPointsLayerRef.current = null;
+      }
+      if (bodegaLayerRef.current) {
+        bodegaLayerRef.current.clearLayers();
+        bodegaLayerRef.current = null;
       }
       map.remove();
       mapInstanceRef.current = null;
@@ -422,10 +531,89 @@ const MultiCartMap = ({
 
     // Update Cart Markers
     cartMarkersLayerRef.current.clearLayers();
+    if (bodegaLayerRef.current) {
+      bodegaLayerRef.current.clearLayers();
+    } else {
+      bodegaLayerRef.current = L.layerGroup().addTo(map);
+    }
+
+    // 1. Permanent BCD Siomai Bodega Base Station Marker
+    const dockedCount = validLocations.filter((l) => l.isDockedAtBodega).length;
+    const maintCount = validLocations.filter((l) => l.isMaintenance).length;
+
+    const bodegaMarker = L.marker([BODEGA_BASE_COORDS.lat, BODEGA_BASE_COORDS.lng], {
+      title: BODEGA_BASE_COORDS.name,
+      icon: createBodegaMarkerIcon(L),
+      zIndexOffset: 600,
+    }).addTo(bodegaLayerRef.current);
+
+    bodegaMarker.bindTooltip(`
+      <div class="cart-map-hover-card" style="border-left: 4px solid #ea580c;">
+        <div class="cart-tooltip-header">
+          <span class="cart-tooltip-title" style="color: #ea580c; font-size: 14px;">🏢 ${BODEGA_BASE_COORDS.name}</span>
+          <span class="cart-tooltip-badge" style="background: #fff7ed; color: #ea580c; border: 1px solid #fdba74;">
+            Main Base
+          </span>
+        </div>
+        <div class="cart-tooltip-vendor">${BODEGA_BASE_COORDS.subtitle}</div>
+        <div class="cart-tooltip-meta">
+          <div class="cart-tooltip-row">
+            <span class="cart-tooltip-label">Address:</span>
+            <span class="cart-tooltip-val">${BODEGA_BASE_COORDS.address}</span>
+          </div>
+          <div class="cart-tooltip-row">
+            <span class="cart-tooltip-label">Coordinates:</span>
+            <span class="cart-tooltip-val">${BODEGA_BASE_COORDS.lat.toFixed(6)}° N, ${BODEGA_BASE_COORDS.lng.toFixed(6)}° E</span>
+          </div>
+          <div class="cart-tooltip-row">
+            <span class="cart-tooltip-label">Docked Carts:</span>
+            <span class="cart-tooltip-val" style="color: #4f46e5; font-weight: 700;">${dockedCount} Parked</span>
+          </div>
+          ${maintCount > 0 ? `
+          <div class="cart-tooltip-row">
+            <span class="cart-tooltip-label">Maintenance:</span>
+            <span class="cart-tooltip-val" style="color: #d97706; font-weight: 700;">⚠️ ${maintCount} Under Repair</span>
+          </div>` : ""}
+        </div>
+      </div>
+    `, {
+      direction: "top",
+      offset: [0, -52],
+      opacity: 1,
+      className: "cart-status-leaflet-tooltip",
+    });
+
+    bodegaMarker.bindPopup(`
+      <div style="font-size: 12px; min-width: 210px; max-width: 280px; padding: 2px;">
+        <p style="font-weight: bold; margin: 0; color: #ea580c; font-size: 13px;">🏢 ${BODEGA_BASE_COORDS.name}</p>
+        <p style="margin: 2px 0 6px 0; color: #64748b; font-size: 11px;">${BODEGA_BASE_COORDS.subtitle}</p>
+        <div style="display: inline-block; font-size: 10px; font-weight: 600; padding: 2px 8px; border-radius: 999px; background: #fff7ed; color: #c2410c; border: 1px solid #fed7aa; margin-bottom: 6px;">
+          📍 ${BODEGA_BASE_COORDS.address} (${BODEGA_BASE_COORDS.lat.toFixed(4)}° N, ${BODEGA_BASE_COORDS.lng.toFixed(4)}° E)
+        </div>
+        <p style="margin: 2px 0 0 0; color: #475569; font-size: 11px;">Primary hub where food carts load siomai inventory at start of shift and park overnight after shift closing.</p>
+        <div style="margin-top: 8px; padding: 6px 8px; background: #f8fafc; border-radius: 6px; border: 1px solid #e2e8f0; font-size: 11px;">
+          <div style="display: flex; justify-content: space-between; margin-bottom: 2px;">
+            <span style="color: #64748b;">Parked Fleet:</span>
+            <strong style="color: #4f46e5;">${dockedCount} carts</strong>
+          </div>
+          <div style="display: flex; justify-content: space-between;">
+            <span style="color: #64748b;">Under Repair:</span>
+            <strong style="color: ${maintCount > 0 ? '#d97706' : '#10b981'};">${maintCount} carts</strong>
+          </div>
+        </div>
+      </div>
+    `, {
+      maxWidth: 290,
+      minWidth: 200,
+    });
+
+    // 2. Render Cart Markers
     const markers: any[] = [];
     validLocations.forEach((loc) => {
       const isOnline = Boolean(loc.online ?? (loc.status === "active"));
-      const icon = createCartMarkerIcon(L, isOnline);
+      const isMaint = Boolean(loc.isMaintenance);
+      const isDocked = Boolean(loc.isDockedAtBodega);
+      const icon = createCartMarkerIcon(L, isOnline, isMaint, isDocked);
       const marker = L.marker([loc.lat, loc.lng], { title: loc.label, icon }).addTo(cartMarkersLayerRef.current);
 
       marker.bindTooltip(buildCartTooltipHtml(loc), {
@@ -437,20 +625,29 @@ const MultiCartMap = ({
 
       const popupLastSeen = formatCartLastSeen(loc.lastSeen);
       marker.bindPopup(`
-        <div style="font-size: 12px; min-width: 170px; max-width: 250px; padding: 2px;">
+        <div style="font-size: 12px; min-width: 180px; max-width: 260px; padding: 2px;">
           <p style="font-weight: bold; margin: 0; color: #0f172a; word-break: break-word;">${loc.cartName || loc.label}</p>
           <p style="margin: 2px 0 6px 0; color: #64748b; font-size: 11px; word-break: break-word;">Vendor: ${loc.vendorName || "Assigned Vendor"}</p>
-          <div style="display: inline-block; font-size: 10px; font-weight: 600; padding: 2px 8px; border-radius: 999px; background: ${isOnline ? "#ecfdf5" : "#f1f5f9"}; color: ${isOnline ? "#059669" : "#64748b"}; border: 1px solid ${isOnline ? "#a7f3d0" : "#cbd5e1"}; margin-bottom: 6px;">
-            ${isOnline ? "● ACTIVE / ONLINE" : "○ INACTIVE / OFFLINE"}
+          <div style="display: inline-block; font-size: 10px; font-weight: 600; padding: 2px 8px; border-radius: 999px; background: ${isMaint ? "#fffbeb" : isDocked ? "#eef2ff" : isOnline ? "#ecfdf5" : "#f1f5f9"}; color: ${isMaint ? "#b45309" : isDocked ? "#4338ca" : isOnline ? "#059669" : "#64748b"}; border: 1px solid ${isMaint ? "#fde68a" : isDocked ? "#c7d2fe" : isOnline ? "#a7f3d0" : "#cbd5e1"}; margin-bottom: 6px;">
+            ${isMaint ? "⚠️ UNDER MAINTENANCE" : isDocked ? "🅿️ PARKED AT BCD SIOMAI (OFF-DUTY)" : isOnline ? "● ACTIVE ON ROUTE" : "○ INACTIVE / OFFLINE"}
           </div>
           <p style="margin: 2px 0 0 0; color: #475569; font-size: 11px;">${loc.lat.toFixed(4)}° N, ${loc.lng.toFixed(4)}° E</p>
           ${loc.quadrantLabel ? `<p style="margin: 2px 0 0 0; color: #ea580c; font-weight: 600; font-size: 11px; word-break: break-word;">Area: ${loc.quadrantLabel}</p>` : ""}
-          ${popupLastSeen ? `<p style="margin: 2px 0 0 0; color: #64748b; font-size: 11px; word-break: break-word;">Last Seen: <strong>${popupLastSeen}</strong></p>` : ""}
+          ${popupLastSeen ? `<p style="margin: 2px 0 0 0; color: #64748b; font-size: 11px; word-break: break-word;">Status Note: <strong>${popupLastSeen}</strong></p>` : ""}
+          ${loc.cartId ? `
+          <button 
+            type="button" 
+            onclick="window.dispatchEvent(new CustomEvent('toggleCartMaintenanceQuick', { detail: { cartId: ${loc.cartId} } }))" 
+            style="margin-top: 6px; width: 100%; padding: 6px 8px; font-size: 11px; font-weight: 600; color: ${isMaint ? '#15803d' : '#b45309'}; background: ${isMaint ? '#dcfce7' : '#fef3c7'}; border: 1px solid ${isMaint ? '#86efac' : '#fde68a'}; border-radius: 6px; cursor: pointer;"
+          >
+            ${isMaint ? '✓ Mark as Repaired & Ready' : '⚠️ Report Cart Maintenance'}
+          </button>
+          ` : ""}
           ${loc.id ? `
           <button 
             type="button" 
             onclick="window.dispatchEvent(new CustomEvent('openCartRoute', { detail: { vendorId: ${loc.id} } }))" 
-            style="margin-top: 8px; width: 100%; padding: 6px 8px; font-size: 11px; font-weight: 600; color: #fff; background: #ea580c; border: none; border-radius: 6px; cursor: pointer;"
+            style="margin-top: 6px; width: 100%; padding: 6px 8px; font-size: 11px; font-weight: 600; color: #fff; background: #ea580c; border: none; border-radius: 6px; cursor: pointer;"
           >
             View Route History
           </button>
@@ -522,7 +719,7 @@ const MultiCartMap = ({
 };
 
 export function LocationMonitoring() {
-  const { locationHistory, addLocation, activeLocation, currentUser, carts, isAdmin, isVendor, sales } = useApp();
+  const { locationHistory, addLocation, activeLocation, currentUser, carts, isAdmin, isVendor, sales, maintenanceCartIds, toggleCartMaintenance, isCartInMaintenance } = useApp();
 
   // Stably sort carts deterministically by assigned cart ID, then vendor ID
   const sortedCarts = useMemo(() => {
@@ -556,7 +753,7 @@ export function LocationMonitoring() {
   });
   const [showQuadrantGrid, setShowQuadrantGrid] = useState(true);
   const [selectedQuadrantFilter, setSelectedQuadrantFilter] = useState<string>("all");
-  const [cartStatusFilter, setCartStatusFilter] = useState<"all" | "online" | "offline">("all");
+  const [cartStatusFilter, setCartStatusFilter] = useState<"all" | "online" | "offline" | "maintenance">("all");
   const [selectedCartIndicator, setSelectedCartIndicator] = useState<string>("all");
   const [isDark, setIsDark] = useState(false);
   const [isReplayingTransactions, setIsReplayingTransactions] = useState(false);
@@ -575,23 +772,22 @@ export function LocationMonitoring() {
   });
   const [selectedCartForRoute, setSelectedCartForRoute] = useState<any>(null);
   const [showRouteModal, setShowRouteModal] = useState(false);
-  const [maintenanceCartIds, setMaintenanceCartIds] = useState<Set<number>>(() => {
-    try {
-      const saved = localStorage.getItem("bcd_cart_maintenance_ids");
-      if (saved) return new Set(JSON.parse(saved));
-    } catch (_) {}
-    return new Set<number>();
-  });
 
-  const toggleCartMaintenance = (cartId: number) => {
-    setMaintenanceCartIds((prev) => {
-      const next = new Set(prev);
-      if (next.has(cartId)) next.delete(cartId);
-      else next.add(cartId);
-      localStorage.setItem("bcd_cart_maintenance_ids", JSON.stringify([...next]));
-      return next;
-    });
-  };
+  const maintenanceCount = useMemo(() => {
+    return sortedCarts.filter((c: any) => isCartInMaintenance(Number(c.assignedCartId))).length;
+  }, [sortedCarts, isCartInMaintenance]);
+
+  useEffect(() => {
+    const handleQuickMaint = (e: any) => {
+      const cartId = Number(e?.detail?.cartId);
+      if (cartId) {
+        const cartItem = sortedCarts.find((c: any) => Number(c.assignedCartId) === cartId);
+        toggleCartMaintenance(cartId, cartItem?.assignedCartName || `Cart ${cartId}`);
+      }
+    };
+    window.addEventListener('toggleCartMaintenanceQuick', handleQuickMaint);
+    return () => window.removeEventListener('toggleCartMaintenanceQuick', handleQuickMaint);
+  }, [sortedCarts, toggleCartMaintenance]);
 
   useEffect(() => {
     const handleOpenRoute = (e: any) => {
@@ -891,44 +1087,66 @@ export function LocationMonitoring() {
     () =>
       isAdmin
         ? sortedCarts
-            .map((cart: any) => {
-              const coords = parseCoords(cart.lastLocation?.coordinates);
-              if (!coords) return null;
+            .map((cart: any, idx: number) => {
+              const online = isCartOnline(cart);
+              const isLocActive = cart.lastLocation?.status === "active";
+              const isActive = online && isLocActive;
+              const cartId = cart.assignedCartId ? Number(cart.assignedCartId) : undefined;
+              const isMaint = isCartInMaintenance(cartId);
+              const isShiftReturned = cart.dispatchStatus === 'returned' || cart.dispatchStatus === 'reconciled' || !cart.isActiveDispatched;
+              const isDocked = !isActive || isShiftReturned;
+
+              let finalLat = BODEGA_BASE_COORDS.lat;
+              let finalLng = BODEGA_BASE_COORDS.lng;
+
+              if (isActive && cart.lastLocation?.coordinates) {
+                const parsed = parseCoords(cart.lastLocation.coordinates);
+                if (parsed) {
+                  finalLat = parsed.lat;
+                  finalLng = parsed.lng;
+                }
+              } else {
+                // Docked parking bay radial offset around BCD Siomai (Banago)
+                const angle = (idx * (2 * Math.PI / Math.max(sortedCarts.length, 3))) + Math.PI / 4;
+                const radiusLat = 0.00035; // ~35 meters
+                const radiusLng = 0.00045; // ~45 meters
+                finalLat = BODEGA_BASE_COORDS.lat + Math.sin(angle) * radiusLat;
+                finalLng = BODEGA_BASE_COORDS.lng + Math.cos(angle) * radiusLng;
+              }
+
               const cartLabel =
                 cart.assignedCartName ||
                 (cart.assignedCartId ? `Cart ${cart.assignedCartId}` : `Cart (Vendor ${cart.vendorId})`);
               const vendorLabel = cart.vendorName || "Unknown Vendor";
-              const online = isCartOnline(cart);
-              const isLocActive = cart.lastLocation?.status === "active";
-              const isActive = online && isLocActive;
               const lastSeen = getCartLastSeen(cart);
-              const quadrantLabel = cart.lastLocation
-                ? getQuadrantLabelWithCoords(cart.lastLocation.quadrantKey, coords.lat, coords.lng)
-                : "Unknown";
+              const quadrantLabel = isDocked
+                ? "Banago (BCD Siomai)"
+                : (cart.lastLocation ? getQuadrantLabelWithCoords(cart.lastLocation.quadrantKey, finalLat, finalLng) : "Downtown");
               const sales = Number(cart.lastLocation?.sales || 0);
+
               return {
-                lat: coords.lat,
-                lng: coords.lng,
+                lat: finalLat,
+                lng: finalLng,
                 label: `${cartLabel} - ${vendorLabel}`,
                 id: cart.vendorId,
+                cartId: cartId,
                 cartName: cartLabel,
                 vendorName: vendorLabel,
                 online: isActive,
-                status: cart.lastLocation?.status || (isActive ? "active" : "inactive"),
-                lastSeen: lastSeen,
+                isMaintenance: isMaint,
+                isDockedAtBodega: isDocked,
+                status: isMaint ? "maintenance" : isDocked ? "docked" : (isActive ? "active" : "inactive"),
+                lastSeen: isDocked ? "Parked at BCD Siomai (End of Shift)" : lastSeen,
                 quadrantLabel: quadrantLabel,
                 sales: sales,
-                locationText: resolveLocationName(
-                  cart.lastLocation?.location,
-                  coords.lat,
-                  coords.lng,
-                  cart.lastLocation?.quadrantKey
-                ),
+                locationText: isDocked
+                  ? `BCD Siomai (${BODEGA_BASE_COORDS.address}) - Parked Off-Duty`
+                  : resolveLocationName(cart.lastLocation?.location, finalLat, finalLng, cart.lastLocation?.quadrantKey),
               };
             })
             .filter(Boolean) as Array<CartMapLocation>
         : [],
-    [isAdmin, sortedCarts]
+    [isAdmin, sortedCarts, isCartInMaintenance]
   );
 
   const filteredCartLocations = useMemo(
@@ -945,6 +1163,9 @@ export function LocationMonitoring() {
           return false;
         }
         if (cartStatusFilter === "offline" && loc.online) {
+          return false;
+        }
+        if (cartStatusFilter === "maintenance" && !loc.isMaintenance) {
           return false;
         }
         return true;
@@ -1003,8 +1224,10 @@ export function LocationMonitoring() {
     () =>
       sortedCarts.filter((cart: any) => {
         const isOnline = isCartOnline(cart);
+        const isMaint = isCartInMaintenance(Number(cart.assignedCartId));
         if (cartStatusFilter === "online" && !isOnline) return false;
         if (cartStatusFilter === "offline" && isOnline) return false;
+        if (cartStatusFilter === "maintenance" && !isMaint) return false;
         if (selectedQuadrantFilter !== "all") {
           const cartLoc = cart.lastLocation;
           if (!cartLoc) return false;
@@ -1020,7 +1243,7 @@ export function LocationMonitoring() {
         }
         return true;
       }),
-    [sortedCarts, cartStatusFilter, selectedQuadrantFilter]
+    [sortedCarts, cartStatusFilter, selectedQuadrantFilter, isCartInMaintenance]
   );
 
   const displayedIndicatorCarts = useMemo(() => {
@@ -1078,29 +1301,31 @@ export function LocationMonitoring() {
   );
 
   const vendorCartLocations = useMemo(() => {
-    if (!hasLocation) return [];
+    const isOnline = isGpsEnabled;
+    const finalLat = isOnline ? mapLat : BODEGA_BASE_COORDS.lat;
+    const finalLng = isOnline ? mapLng : BODEGA_BASE_COORDS.lng;
     return [{
-      lat: mapLat,
-      lng: mapLng,
+      lat: finalLat,
+      lng: finalLng,
       label: mapLabel,
       id: currentUser?.id,
       cartName: "My Food Cart",
       vendorName: currentUser?.name || "Vendor",
-      online: isGpsEnabled,
-      status: isGpsEnabled ? "active" : "inactive",
+      online: isOnline,
+      isDockedAtBodega: !isOnline,
+      status: isOnline ? "active" : "docked",
       lastSeen: activeLocation?.updatedAt || activeLocation?.date || "",
-      quadrantLabel: getQuadrantLabelWithCoords(activeLocation?.quadrantKey, mapLat, mapLng),
+      quadrantLabel: isOnline ? getQuadrantLabelWithCoords(activeLocation?.quadrantKey, mapLat, mapLng) : "Banago (BCD Siomai)",
       sales: Number(activeLocation?.sales || 0),
-      locationText: getDisplayLocationName(activeLocation),
+      locationText: isOnline ? getDisplayLocationName(activeLocation) : "BCD Siomai (Banago) - Parked Off-Duty",
     }];
   }, [
-    hasLocation,
+    isGpsEnabled,
     mapLat,
     mapLng,
     mapLabel,
     currentUser?.id,
     currentUser?.name,
-    isGpsEnabled,
     activeLocation?.updatedAt,
     activeLocation?.date,
     activeLocation?.quadrantKey,
@@ -1277,6 +1502,20 @@ export function LocationMonitoring() {
                 >
                   <span className="w-1.5 h-1.5 rounded-full bg-gray-400" />
                   Offline Only
+                </button>
+                <button
+                  type="button"
+                  data-testid="filter-status-maintenance-header"
+                  onClick={() => setCartStatusFilter("maintenance")}
+                  className={`inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-lg transition-colors ${
+                    cartStatusFilter === "maintenance"
+                      ? "bg-white dark:bg-slate-900 text-amber-700 dark:text-amber-400 shadow-xs"
+                      : "text-gray-500 dark:text-gray-400 hover:text-amber-600 dark:hover:text-amber-400"
+                  }`}
+                  title="In Maintenance Only"
+                >
+                  <Wrench className="w-3 h-3 text-amber-500" />
+                  Maintenance{maintenanceCount > 0 ? ` (${maintenanceCount})` : ''}
                 </button>
               </div>
             </div>
@@ -1486,22 +1725,22 @@ export function LocationMonitoring() {
                       {cart.assignedCartId && (
                         <button
                           type="button"
-                          onClick={() => toggleCartMaintenance(Number(cart.assignedCartId))}
+                          onClick={() => toggleCartMaintenance(Number(cart.assignedCartId), cart.assignedCartName || `Cart ${cart.assignedCartId}`)}
                           className={`inline-flex items-center justify-center gap-1 px-2.5 py-1 rounded-full text-xs font-semibold border transition-colors shrink-0 ${
-                            maintenanceCartIds.has(Number(cart.assignedCartId))
+                            isCartInMaintenance(Number(cart.assignedCartId))
                               ? "bg-amber-100 hover:bg-amber-200 text-amber-800 border-amber-300 dark:bg-amber-950/80 dark:text-amber-200 dark:border-amber-700"
                               : "bg-gray-50 hover:bg-gray-100 text-gray-600 border-gray-200 dark:bg-slate-800 dark:text-gray-300 dark:border-slate-700"
                           }`}
-                          title={maintenanceCartIds.has(Number(cart.assignedCartId)) ? "Mark Cart as Repaired / Ready" : "Report Cart Maintenance (Repair needed)"}
+                          title={isCartInMaintenance(Number(cart.assignedCartId)) ? "Mark Cart as Repaired / Ready" : "Report Cart Maintenance (Repair needed)"}
                         >
                           <Wrench className="w-3 h-3 text-amber-500 shrink-0" />
-                          <span>{maintenanceCartIds.has(Number(cart.assignedCartId)) ? "In Service" : "Service"}</span>
+                          <span>{isCartInMaintenance(Number(cart.assignedCartId)) ? "In Service" : "Service"}</span>
                         </button>
                       )}
                       <span
-                        title={maintenanceCartIds.has(Number(cart.assignedCartId)) ? "Cart In Maintenance / Under Repair" : statusLabel}
+                        title={isCartInMaintenance(Number(cart.assignedCartId)) ? "Cart In Maintenance / Under Repair" : statusLabel}
                         className={`inline-flex items-center justify-center gap-1.5 w-[140px] px-2.5 py-1 rounded-full text-xs font-medium shrink-0 text-center ${
-                          maintenanceCartIds.has(Number(cart.assignedCartId))
+                          isCartInMaintenance(Number(cart.assignedCartId))
                             ? isDark ? "bg-amber-950/70 text-amber-400 border border-amber-800" : "bg-amber-50 text-amber-700 border border-amber-200"
                             : online
                               ? isDark ? "bg-slate-800 text-green-400" : "bg-green-50 text-green-700"
@@ -1511,7 +1750,7 @@ export function LocationMonitoring() {
                         }`}
                       >
                         <div className={`w-1.5 h-1.5 rounded-full shrink-0 ${
-                          maintenanceCartIds.has(Number(cart.assignedCartId))
+                          isCartInMaintenance(Number(cart.assignedCartId))
                             ? "bg-amber-500 animate-pulse"
                             : online
                               ? "bg-green-500 animate-pulse"
@@ -1520,7 +1759,7 @@ export function LocationMonitoring() {
                                 : "bg-gray-400"
                         }`} />
                         <span className="truncate">
-                          {maintenanceCartIds.has(Number(cart.assignedCartId)) ? "In Maintenance" : statusLabel}
+                          {isCartInMaintenance(Number(cart.assignedCartId)) ? "In Maintenance" : statusLabel}
                         </span>
                       </span>
                     </div>
@@ -1619,6 +1858,20 @@ export function LocationMonitoring() {
                   >
                     <span className="w-1.5 h-1.5 rounded-full bg-gray-400" />
                     Offline Only
+                  </button>
+                  <button
+                    type="button"
+                    data-testid="filter-status-maintenance-map"
+                    onClick={() => setCartStatusFilter("maintenance")}
+                    className={`inline-flex items-center gap-1.5 px-2.5 py-1 text-xs font-semibold rounded-lg transition-colors ${
+                      cartStatusFilter === "maintenance"
+                        ? "bg-white dark:bg-slate-900 text-amber-700 dark:text-amber-400 shadow-xs"
+                        : "text-gray-500 dark:text-gray-400 hover:text-amber-600 dark:hover:text-amber-400"
+                    }`}
+                    title="In Maintenance Only"
+                  >
+                    <Wrench className="w-3 h-3 text-amber-500" />
+                    Maintenance{maintenanceCount > 0 ? ` (${maintenanceCount})` : ''}
                   </button>
                 </div>
               )}
