@@ -1023,7 +1023,7 @@ export function Sales() {
                     />
                   </th>
                 )}
-                {["Receipt #", "Date", "Items Purchased", "Total Amount", "Actions"].map((h) => (
+                {["Receipt #", "Date", "Items Purchased", "Actions"].map((h) => (
                   <th
                     key={h}
                     className={`${h === "Actions" ? "text-center w-36" : "text-left"} px-4 py-3 text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wide whitespace-nowrap`}
@@ -1036,7 +1036,7 @@ export function Sales() {
             <tbody className="divide-y divide-gray-50">
               {filtered.length === 0 ? (
                 <tr>
-                  <td colSpan={isAdmin ? 6 : 5} className="px-4 py-10 text-center text-sm text-gray-400 dark:text-gray-500">
+                  <td colSpan={isAdmin ? 5 : 4} className="px-4 py-10 text-center text-sm text-gray-400 dark:text-gray-500">
                     No transactions found. Record your first sale!
                   </td>
                 </tr>
@@ -1093,13 +1093,6 @@ export function Sales() {
                             <ChevronDown className={`w-3.5 h-3.5 transition-transform duration-200 ${isExpanded ? 'rotate-180' : ''}`} />
                           </button>
                         </td>
-                        <td className={`px-4 py-3 text-sm font-bold ${isDark ? 'text-orange-400' : 'text-orange-600'} whitespace-nowrap`}>
-                          {isExpanded ? (
-                            `₱${groupTotal.toLocaleString()}`
-                          ) : (
-                            <span className="text-xs font-normal text-gray-400 dark:text-gray-500 italic">Expand to view</span>
-                          )}
-                        </td>
                         <td className="px-4 py-3 text-center whitespace-nowrap">
                           <div className="inline-flex items-center gap-1.5 justify-center">
                             <button
@@ -1127,7 +1120,7 @@ export function Sales() {
                       {/* Collapsible Dropdown Details Row */}
                       {isExpanded && (
                         <tr className={`${isDark ? 'bg-slate-900/60' : 'bg-orange-50/20'} border-b border-gray-100 dark:border-slate-800`}>
-                          <td colSpan={isAdmin ? 6 : 5} className="px-4 py-3 sm:px-6">
+                          <td colSpan={isAdmin ? 5 : 4} className="px-4 py-3 sm:px-6">
                             <div className={`rounded-xl border p-4 ${isDark ? 'bg-slate-950 border-slate-800' : 'bg-white border-orange-200/80 shadow-xs'}`}>
                               <div className="flex items-center justify-between pb-2 mb-3 border-b border-gray-100 dark:border-slate-800 text-xs font-bold text-gray-700 dark:text-gray-300">
                                 <span className="flex items-center gap-1.5">
