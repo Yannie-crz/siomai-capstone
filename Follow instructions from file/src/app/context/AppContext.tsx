@@ -499,8 +499,6 @@ export function AppProvider({ children }: { children: ReactNode }) {
         }
         return [mapped, ...prev];
       });
-      // Only show notification for other users' updates (not own updates which were handled by HTTP)
-      addNotification({ id: `loc-${mapped.id}-${Date.now()}`, type: 'location', text: `Location updated: ${mapped.location}` });
       // refresh carts list so admin sees path updates
       refreshCarts();
     });

@@ -992,11 +992,12 @@ export function LocationMonitoring() {
 
             const last = lastPushedCoordsRef.current;
             const now = Date.now();
-            const movedDist = last ? getDistanceMeters(last.lat, last.lng, nextLat, nextLng) : 999;
-            const timeDiff = last ? (now - last.time) : 999999;
+            // Push update to server ONLY if vendor actually moved >= 25 meters (accounting for GPS jitter)
+            // Or if stationary, send a light heartbeat at most once every 5 minutes to keep active status fresh
+            const hasMovedSignificantly = movedDist >= 25;
+            const isHeartbeatInterval = timeDiff >= 5 * 60 * 1000;
 
-            // Push update to server if vendor moved >= 15 meters OR after 30 seconds interval
-            if (movedDist >= 15 || timeDiff >= 30000) {
+            if (hasMovedSignificantly || isHeartbeatInterval) {
               lastPushedCoordsRef.current = { lat: nextLat, lng: nextLng, time: now };
               const area = resolveLocationName(null, nextLat, nextLng);
               await addLocation({
