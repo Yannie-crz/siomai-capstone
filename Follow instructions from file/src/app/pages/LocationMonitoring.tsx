@@ -263,6 +263,7 @@ const MultiCartMap = ({
   replayStep,
   height = "h-72",
   focusedQuadrant,
+  isVendorView = false,
 }: {
   locations: Array<CartMapLocation>;
   showGrid: boolean;
@@ -270,6 +271,7 @@ const MultiCartMap = ({
   replayStep?: number;
   height?: string;
   focusedQuadrant?: string | null;
+  isVendorView?: boolean;
 }) => {
   const mapRef = useRef<HTMLDivElement>(null);
   const mapInstanceRef = useRef<any>(null);
@@ -689,13 +691,32 @@ const MultiCartMap = ({
       `);
     });
 
-    // Initial fitBounds only once when markers first arrive
-    if (!hasFittedBoundsRef.current && markers.length > 0) {
+    // Viewport positioning:
+    // In Vendor view, smoothly follow and center the vendor's cart marker whenever coordinates update!
+    if (isVendorView && validLocations.length > 0) {
+      const activeLoc = validLocations[0];
+      if (activeLoc.online) {
+        map.setView([activeLoc.lat, activeLoc.lng], Math.max(map.getZoom(), 16), { animate: true });
+      } else {
+        map.setView([activeLoc.lat, activeLoc.lng], 15);
+      }
+    } else if (!hasFittedBoundsRef.current && markers.length > 0) {
       hasFittedBoundsRef.current = true;
       const group = L.featureGroup(markers);
       map.fitBounds(group.getBounds().pad(0.1));
     }
-  }, [locations, showGrid, transactionPoints, replayStep, focusedQuadrant, leafletLoaded]);
+  }, [locations, showGrid, transactionPoints, replayStep, focusedQuadrant, leafletLoaded, isVendorView]);
+
+  // Recenter map on cart listener
+  useEffect(() => {
+    const handleRecenter = (e: any) => {
+      if (e?.detail?.lat && e?.detail?.lng && mapInstanceRef.current) {
+        mapInstanceRef.current.flyTo([e.detail.lat, e.detail.lng], 16, { animate: true });
+      }
+    };
+    window.addEventListener("recenterMapOnCart", handleRecenter);
+    return () => window.removeEventListener("recenterMapOnCart", handleRecenter);
+  }, []);
 
   // 4. Fly to quadrant if focused
   useEffect(() => {
@@ -747,6 +768,18 @@ export function LocationMonitoring() {
   const [liveCoords, setLiveCoords] = useState<{ lat: number; lng: number } | null>(null);
   const [isToggling, setIsToggling] = useState(false);
   const [gpsError, setGpsError] = useState<string | null>(null);
+  const watchIdRef = useRef<number | null>(null);
+  const lastPushedCoordsRef = useRef<{ lat: number; lng: number; time: number } | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (watchIdRef.current !== null && typeof navigator !== "undefined" && navigator.geolocation) {
+        navigator.geolocation.clearWatch(watchIdRef.current);
+        watchIdRef.current = null;
+      }
+    };
+  }, []);
+
   const [mobileView, setMobileView] = useState<"cards" | "table">(() => {
     if (typeof window === "undefined") return "cards";
     return (localStorage.getItem("bcd_mobile_view") as "cards" | "table") || "cards";
@@ -891,18 +924,31 @@ export function LocationMonitoring() {
   const isGenericPlaceholder = (locStr?: string | null) =>
     !locStr || ["live gps", "offline", "unknown", "unknown location"].includes(locStr.trim().toLowerCase());
 
+  const getDistanceMeters = (lat1: number, lon1: number, lat2: number, lon2: number) => {
+    const R = 6371e3;
+    const φ1 = (lat1 * Math.PI) / 180;
+    const φ2 = (lat2 * Math.PI) / 180;
+    const Δφ = ((lat2 - lat1) * Math.PI) / 180;
+    const Δλ = ((lon2 - lon1) * Math.PI) / 180;
+    const a = Math.sin(Δφ / 2) * Math.sin(Δφ / 2) +
+              Math.cos(φ1) * Math.cos(φ2) *
+              Math.sin(Δλ / 2) * Math.sin(Δλ / 2);
+    const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+    return R * c;
+  };
+
   const enableTracking = async () => {
     if (isToggling) return;
     setIsToggling(true);
     setGpsError(null);
     
     try {
-      // Try to get actual GPS position
+      // 1. Initial immediate GPS fix
       const position = await new Promise<GeolocationPosition>((resolve, reject) => {
         navigator.geolocation?.getCurrentPosition(resolve, reject, {
-          timeout: 8000,
+          timeout: 10000,
           enableHighAccuracy: true,
-          maximumAge: 15000,
+          maximumAge: 5000,
         });
       }).catch(() => null);
       
@@ -915,6 +961,7 @@ export function LocationMonitoring() {
       const lng = position.coords.longitude;
       setLiveCoords({ lat, lng });
       const resolvedArea = resolveLocationName(null, lat, lng);
+      lastPushedCoordsRef.current = { lat, lng, time: Date.now() };
       
       await addLocation({ 
         userId: currentUser?.id, 
@@ -925,6 +972,50 @@ export function LocationMonitoring() {
         sales: 0, 
         status: 'active' 
       });
+
+      // Dispatch recenter immediately to pan map directly to the vendor's acquired coordinates
+      window.dispatchEvent(new CustomEvent('recenterMapOnCart', { detail: { lat, lng } }));
+
+      // 2. Clear any lingering previous watch
+      if (watchIdRef.current !== null && typeof navigator !== "undefined" && navigator.geolocation) {
+        navigator.geolocation.clearWatch(watchIdRef.current);
+        watchIdRef.current = null;
+      }
+
+      // 3. Start continuous real-time watchPosition so cart follows vendor as they physically move
+      if (typeof navigator !== "undefined" && navigator.geolocation) {
+        watchIdRef.current = navigator.geolocation.watchPosition(
+          async (pos) => {
+            const nextLat = pos.coords.latitude;
+            const nextLng = pos.coords.longitude;
+            setLiveCoords({ lat: nextLat, lng: nextLng });
+
+            const last = lastPushedCoordsRef.current;
+            const now = Date.now();
+            const movedDist = last ? getDistanceMeters(last.lat, last.lng, nextLat, nextLng) : 999;
+            const timeDiff = last ? (now - last.time) : 999999;
+
+            // Push update to server if vendor moved >= 15 meters OR after 30 seconds interval
+            if (movedDist >= 15 || timeDiff >= 30000) {
+              lastPushedCoordsRef.current = { lat: nextLat, lng: nextLng, time: now };
+              const area = resolveLocationName(null, nextLat, nextLng);
+              await addLocation({
+                userId: currentUser?.id,
+                lat: nextLat,
+                lng: nextLng,
+                location: area || 'Bacolod Route',
+                coordinates: `${nextLat},${nextLng}`,
+                sales: Number(activeLocation?.sales || 0),
+                status: 'active',
+              });
+            }
+          },
+          (err) => {
+            console.warn('[GPS Watch] Continuous position notice:', err.message);
+          },
+          { enableHighAccuracy: true, maximumAge: 10000, timeout: 20000 }
+        );
+      }
     } catch (e) {
       console.error('Enable tracking error:', e);
     } finally {
@@ -937,6 +1028,12 @@ export function LocationMonitoring() {
     setIsToggling(true);
     setLiveCoords(null);
     setGpsError(null);
+
+    if (watchIdRef.current !== null && typeof navigator !== "undefined" && navigator.geolocation) {
+      navigator.geolocation.clearWatch(watchIdRef.current);
+      watchIdRef.current = null;
+    }
+    lastPushedCoordsRef.current = null;
 
     try {
       // Set location status to inactive in Supabase
@@ -1093,8 +1190,8 @@ export function LocationMonitoring() {
               const isActive = online && isLocActive;
               const cartId = cart.assignedCartId ? Number(cart.assignedCartId) : undefined;
               const isMaint = isCartInMaintenance(cartId);
-              const isShiftReturned = cart.dispatchStatus === 'returned' || cart.dispatchStatus === 'reconciled' || !cart.isActiveDispatched;
-              const isDocked = !isActive || isShiftReturned;
+              // A cart is docked at BCD Siomai bodega only if it is offline or returned and NOT actively broadcasting in the field
+              const isDocked = !isActive && !isMaint;
 
               let finalLat = BODEGA_BASE_COORDS.lat;
               let finalLng = BODEGA_BASE_COORDS.lng;
@@ -1941,6 +2038,7 @@ export function LocationMonitoring() {
             <MultiCartMap
               locations={vendorCartLocations}
               showGrid={false}
+              isVendorView={true}
               height="h-[420px] sm:h-[520px]"
             />
           ) : (
@@ -1951,12 +2049,28 @@ export function LocationMonitoring() {
           )}
 
           {!isAdmin && liveCoords && (
-            <div className={`mt-3 px-3 py-2 ${isDark ? 'bg-slate-800 border-slate-700' : 'bg-green-50 border-green-100'} rounded-xl border flex items-center gap-2`}>
-              <Navigation className="w-4 h-4 text-green-500 flex-shrink-0" />
-              <div>
-                <p className={`text-xs font-medium ${isDark ? 'text-green-400' : 'text-green-700'}`}>GPS Location Acquired</p>
-                <p className={`text-xs ${isDark ? 'text-green-400' : 'text-green-600'}`}>{liveCoords.lat.toFixed(6)}° N, {liveCoords.lng.toFixed(6)}° E</p>
+            <div className={`mt-3 px-3.5 py-2.5 ${isDark ? 'bg-slate-800 border-slate-700' : 'bg-green-50 border-green-100'} rounded-xl border flex flex-col sm:flex-row sm:items-center justify-between gap-2.5`}>
+              <div className="flex items-center gap-2">
+                <Navigation className="w-4 h-4 text-green-500 flex-shrink-0 animate-pulse" />
+                <div>
+                  <p className={`text-xs font-semibold ${isDark ? 'text-green-400' : 'text-green-700'}`}>GPS Location Acquired (Live)</p>
+                  <p className={`text-xs ${isDark ? 'text-green-400' : 'text-green-600'}`}>{liveCoords.lat.toFixed(6)}° N, {liveCoords.lng.toFixed(6)}° E</p>
+                </div>
               </div>
+              <button
+                type="button"
+                onClick={() => {
+                  window.dispatchEvent(new CustomEvent('recenterMapOnCart', { detail: { lat: liveCoords.lat, lng: liveCoords.lng } }));
+                }}
+                className={`self-start sm:self-center px-3 py-1.5 rounded-lg text-xs font-semibold flex items-center gap-1.5 shadow-xs transition-all cursor-pointer ${
+                  isDark 
+                    ? 'bg-slate-700 hover:bg-slate-600 text-green-300 border border-slate-600' 
+                    : 'bg-white hover:bg-green-100/60 text-green-700 border border-green-200'
+                }`}
+              >
+                <span>🎯</span>
+                <span>Center on My Cart</span>
+              </button>
             </div>
           )}
         </div>

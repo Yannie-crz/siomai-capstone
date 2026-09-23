@@ -97,9 +97,7 @@ export function Sales() {
   const [showForm, setShowForm] = useState(false);
   const [dispatchStatus, setDispatchStatus] = useState<string | null>(null);
   const [showOnlyRecent, setShowOnlyRecent] = useState(true);
-  const [showRecentTrendsOnly, setShowRecentTrendsOnly] = useState(true);
   const RECENT_TXN_LIMIT = 15;
-  const RECENT_TREND_LIMIT = 7;
   const [isDark, setIsDark] = useState(false);
   const [cart, setCart] = useState<CartItem[]>([]);
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -638,27 +636,6 @@ export function Sales() {
     .reduce((s, t) => s + t.total, 0);
   const todayTxnCount = visibleTransactions.filter((t) => dateOnly(t.date) === TODAY).length;
 
-  const dailySalesHistory = Object.entries(
-    transactions.reduce((acc: Record<string, { transactions: number; quantity: number; gross: number }>, txn) => {
-      const day = dateOnly(txn.date);
-      if (!day) return acc;
-      if (!acc[day]) {
-        acc[day] = { transactions: 0, quantity: 0, gross: 0 };
-      }
-      acc[day].transactions += 1;
-      acc[day].quantity += txn.quantity;
-      acc[day].gross += txn.total;
-      return acc;
-    }, {})
-  )
-    .sort(([a], [b]) => (a < b ? 1 : -1))
-    .map(([date, summary]) => ({
-      date,
-      transactions: summary.transactions,
-      quantity: summary.quantity,
-      gross: summary.gross,
-      averageSale: summary.transactions > 0 ? summary.gross / summary.transactions : 0,
-    }));
 
   const toggleAddOn = (id: number) => {
     setSelectedAddOns((prev) => prev.includes(id) ? prev.filter((a) => a !== id) : [...prev, id]);
@@ -790,151 +767,18 @@ export function Sales() {
       })()}
 
       {/* Stats */}
-      {(() => {
-        const todaySiomaiTxns = visibleTransactions.filter((t) => dateOnly(t.date) === TODAY && (t.productCategory === 'siomai' || t.product.toLowerCase().includes('siomai')));
-        const todaySiomaiUnits = todaySiomaiTxns.reduce((s, t) => s + t.quantity, 0);
-        const todaySiomaiRevenue = todaySiomaiTxns.reduce((s, t) => s + t.total, 0);
-
-        const todayOtherTxns = visibleTransactions.filter((t) => dateOnly(t.date) === TODAY && t.productCategory !== 'siomai' && !t.product.toLowerCase().includes('siomai'));
-        const todayOtherUnits = todayOtherTxns.reduce((s, t) => s + t.quantity, 0);
-        const todayOtherRevenue = todayOtherTxns.reduce((s, t) => s + t.total, 0);
-        return (
-          <>
-            <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4">
-              {[
-                { label: "Today's Revenue", value: `₱${todaySales.toLocaleString()}`, lightBg: "bg-orange-50", darkBg: isDark ? "bg-slate-800" : "", color: isDark ? "text-orange-400" : "text-orange-600" },
-                { label: "Transactions Today", value: todayTxnCount, lightBg: "bg-blue-50", darkBg: isDark ? "bg-slate-800" : "", color: isDark ? "text-blue-400" : "text-blue-600" },
-                { label: "Cash Sales", value: `₱${todayCashSales.toLocaleString()}`, lightBg: "bg-green-50", darkBg: isDark ? "bg-slate-800" : "", color: isDark ? "text-green-400" : "text-green-600" },
-              ].map((s) => (
-                <div key={s.label} className={`${isDark ? s.darkBg : s.lightBg} rounded-2xl p-4 border ${isDark ? 'border-slate-700' : 'border-gray-100'}`}>
-                  <p className={`text-xl font-bold ${s.color}`}>{s.value}</p>
-                  <p className={`text-sm ${isDark ? 'text-gray-400' : 'text-gray-500'} mt-0.5`}>{s.label}</p>
-                </div>
-              ))}
-            </div>
-            {/* Sales Breakdown: Dimsum Food vs Drinks & Add-ons */}
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              {/* Siomai Sales Strip */}
-              <div className={`rounded-xl px-4 py-2.5 border flex flex-wrap items-center justify-between gap-2 ${isDark ? 'bg-slate-800/80 border-slate-700' : 'bg-orange-50/70 border-orange-200'}`}>
-                <div className="flex items-center gap-2">
-                  <span className={`text-xs font-bold uppercase tracking-wide ${isDark ? 'text-orange-400' : 'text-orange-600'}`}>Siomai Dimsum</span>
-                </div>
-                <div className="flex items-center gap-3">
-                  <span className={`text-xs font-medium ${isDark ? 'text-gray-300' : 'text-gray-700'}`}>{todaySiomaiUnits} pcs</span>
-                  <span className={`text-sm font-bold ${isDark ? 'text-orange-400' : 'text-orange-600'}`}>₱{todaySiomaiRevenue.toLocaleString()}</span>
-                  <span className={`text-xs ${isDark ? 'text-gray-500' : 'text-gray-400'}`}>({todaySiomaiTxns.length} txns)</span>
-                </div>
-              </div>
-
-              {/* Drinks & Add-ons Strip */}
-              <div className={`rounded-xl px-4 py-2.5 border flex flex-wrap items-center justify-between gap-2 ${isDark ? 'bg-slate-800/80 border-slate-700' : 'bg-blue-50/70 border-blue-200'}`}>
-                <div className="flex items-center gap-2">
-                  <span className={`text-xs font-bold uppercase tracking-wide ${isDark ? 'text-blue-400' : 'text-blue-600'}`}>Add-ons & Drinks</span>
-                </div>
-                <div className="flex items-center gap-3">
-                  <span className={`text-xs font-medium ${isDark ? 'text-gray-300' : 'text-gray-700'}`}>{todayOtherUnits} pcs/servings</span>
-                  <span className={`text-sm font-bold ${isDark ? 'text-blue-400' : 'text-blue-600'}`}>₱{todayOtherRevenue.toLocaleString()}</span>
-                  <span className={`text-xs ${isDark ? 'text-gray-500' : 'text-gray-400'}`}>({todayOtherTxns.length} txns)</span>
-                </div>
-              </div>
-            </div>
-          </>
-        );
-      })()}
-
-      {/* Admin Sales DTR-like History */}
-      {isAdmin && (
-        <div className="bg-white dark:bg-slate-900 rounded-xl border border-gray-200 dark:border-slate-800 overflow-hidden">
-          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 p-4 border-b border-gray-100 dark:border-slate-800">
-            <div>
-              <h3 className="font-semibold text-gray-800 dark:text-white text-sm">Sales History Reference (Daily Trend)</h3>
-              <p className="text-xs text-gray-400 dark:text-gray-500">
-                {showRecentTrendsOnly ? `Showing past ${Math.min(RECENT_TREND_LIMIT, dailySalesHistory.length)} days` : `Showing all ${dailySalesHistory.length} days`}
-              </p>
-            </div>
-            {dailySalesHistory.length > RECENT_TREND_LIMIT && (
-              <button
-                type="button"
-                onClick={() => setShowRecentTrendsOnly(!showRecentTrendsOnly)}
-                className="self-start sm:self-center px-2.5 py-1 text-xs font-medium rounded-lg border border-gray-200 dark:border-slate-700 hover:bg-gray-100 dark:hover:bg-slate-800 text-gray-600 dark:text-gray-300 transition-colors"
-              >
-                {showRecentTrendsOnly ? `Show All (${dailySalesHistory.length} Days)` : `Show Recent (${RECENT_TREND_LIMIT} Days)`}
-              </button>
-            )}
+      <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4">
+        {[
+          { label: "Today's Revenue", value: `₱${todaySales.toLocaleString()}`, lightBg: "bg-orange-50", darkBg: isDark ? "bg-slate-800" : "", color: isDark ? "text-orange-400" : "text-orange-600" },
+          { label: "Transactions Today", value: todayTxnCount, lightBg: "bg-blue-50", darkBg: isDark ? "bg-slate-800" : "", color: isDark ? "text-blue-400" : "text-blue-600" },
+          { label: "Cash Sales", value: `₱${todayCashSales.toLocaleString()}`, lightBg: "bg-green-50", darkBg: isDark ? "bg-slate-800" : "", color: isDark ? "text-green-400" : "text-green-600" },
+        ].map((s) => (
+          <div key={s.label} className={`${isDark ? s.darkBg : s.lightBg} rounded-2xl p-4 border ${isDark ? 'border-slate-700' : 'border-gray-100'}`}>
+            <p className={`text-xl font-bold ${s.color}`}>{s.value}</p>
+            <p className={`text-sm ${isDark ? 'text-gray-400' : 'text-gray-500'} mt-0.5`}>{s.label}</p>
           </div>
-          {dailySalesHistory.length === 0 && (
-            <div className="md:hidden px-4 py-8 text-center text-sm text-gray-400 dark:text-gray-500">
-              No sales trend data yet.
-            </div>
-          )}
-          {dailySalesHistory.length > 0 && (
-            <div className={mobileView === "cards" ? "md:hidden p-4 space-y-3" : "hidden"}>
-              {(showRecentTrendsOnly ? dailySalesHistory.slice(0, RECENT_TREND_LIMIT) : dailySalesHistory).map((day) => (
-                <div key={day.date} className="rounded-2xl border border-gray-100 dark:border-slate-800 bg-gray-50 dark:bg-slate-950 p-4">
-                  <div className="flex items-start justify-between gap-3">
-                    <div>
-                      <p className="text-sm font-semibold text-gray-800 dark:text-white">{day.date}</p>
-                      <p className="text-xs text-gray-400 dark:text-gray-500">{day.transactions} transactions</p>
-                    </div>
-                    <div className="text-right">
-                      <p className={`text-sm font-bold ${isDark ? 'text-orange-400' : 'text-orange-600'}`}>₱{day.gross.toLocaleString()}</p>
-                      <p className="text-xs text-gray-500 dark:text-gray-400">Avg ₱{Math.round(day.averageSale).toLocaleString()}</p>
-                    </div>
-                  </div>
-                  <div className="mt-3 grid grid-cols-2 gap-2 text-xs text-gray-500 dark:text-gray-400">
-                    <div className="rounded-lg bg-white dark:bg-slate-900 border border-gray-100 dark:border-slate-800 p-2">
-                      <p className="text-[11px]">Items Sold</p>
-                      <p className="text-sm text-gray-800 dark:text-white">{day.quantity}</p>
-                    </div>
-                    <div className="rounded-lg bg-white dark:bg-slate-900 border border-gray-100 dark:border-slate-800 p-2">
-                      <p className="text-[11px]">Gross Sales</p>
-                      <p className="text-sm text-gray-800 dark:text-white">₱{day.gross.toLocaleString()}</p>
-                    </div>
-                  </div>
-                </div>
-              ))}
-            </div>
-          )}
-          <div className={`${mobileView === "table" ? "block" : "hidden"} md:block overflow-x-auto`}>
-            <table className="w-full">
-              <thead>
-                <tr className="border-b border-gray-100 dark:border-slate-800 bg-gray-50 dark:bg-slate-950">
-                  {[
-                    "Date",
-                    "Transactions",
-                    "Items Sold",
-                    "Gross Sales",
-                    "Avg Sale",
-                  ].map((h) => (
-                    <th key={h} className="text-left px-4 py-3 text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wide whitespace-nowrap">
-                      {h}
-                    </th>
-                  ))}
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-gray-50">
-                {dailySalesHistory.length === 0 ? (
-                  <tr>
-                    <td colSpan={5} className="px-4 py-8 text-center text-sm text-gray-400 dark:text-gray-500">
-                      No sales trend data yet.
-                    </td>
-                  </tr>
-                ) : (
-                  (showRecentTrendsOnly ? dailySalesHistory.slice(0, RECENT_TREND_LIMIT) : dailySalesHistory).map((day) => (
-                    <tr key={day.date} className="hover:bg-gray-50 dark:hover:bg-slate-800 dark:bg-slate-950 transition-colors">
-                      <td className="px-4 py-3 text-sm text-gray-600 dark:text-gray-400">{day.date}</td>
-                      <td className="px-4 py-3 text-sm text-gray-600 dark:text-gray-400">{day.transactions}</td>
-                      <td className="px-4 py-3 text-sm text-gray-600 dark:text-gray-400">{day.quantity}</td>
-                      <td className={`px-4 py-3 text-sm font-semibold ${isDark ? 'text-orange-400' : 'text-orange-600'}`}>₱{day.gross.toLocaleString()}</td>
-                      <td className="px-4 py-3 text-sm text-gray-600 dark:text-gray-400">₱{Math.round(day.averageSale).toLocaleString()}</td>
-                    </tr>
-                  ))
-                )}
-              </tbody>
-            </table>
-          </div>
-        </div>
-      )}
+        ))}
+      </div>
 
       {/* Filters - Date filters only for Admin */}
       <div className="bg-white dark:bg-slate-900 rounded-xl p-4 border border-gray-200 dark:border-slate-800">

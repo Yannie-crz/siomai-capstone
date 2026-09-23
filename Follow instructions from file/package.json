@@ -6,6 +6,13 @@
   "scripts": {
     "build": "vite build",
     "dev": "vite",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "test:ui": "vitest --ui",
+    "test:coverage": "vitest run --coverage",
+    "test:domain1:vitest": "vitest run tests/whitebox/domain1-security.test.ts",
+    "test:domain2:vitest": "vitest run tests/whitebox/domain2-logic.test.ts",
+    "test:domain3:vitest": "vitest run tests/whitebox/domain3-system.test.ts",
     "test:server": "npm --prefix server test",
     "test:whitebox": "node run_whitebox_tests.cjs",
     "test:domain1": "node test_domain1_security.cjs",
@@ -78,11 +85,18 @@
   },
   "devDependencies": {
     "@tailwindcss/vite": "4.1.12",
+    "@types/bcryptjs": "^2.4.6",
+    "@types/jsonwebtoken": "^9.0.10",
     "@vitejs/plugin-react": "4.7.0",
+    "@vitest/coverage-v8": "^3.2.7",
+    "@vitest/ui": "^3.2.7",
+    "bcryptjs": "^3.0.3",
     "cypress": "^16.1.0",
+    "jsonwebtoken": "^9.0.3",
     "rollup-plugin-visualizer": "^7.0.1",
     "tailwindcss": "4.1.12",
-    "vite": "6.3.5"
+    "vite": "6.3.5",
+    "vitest": "^3.2.7"
   },
   "peerDependencies": {
     "react": "18.3.1",

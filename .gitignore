@@ -26,6 +26,8 @@ cypress/screenshots/
 cypress/videos/
 */cypress/screenshots/
 */cypress/videos/
+coverage/
+*/coverage/
 
 # --- Microsoft Office, Spreadsheets, Data & Document Files ---
 *.docx
