@@ -190,7 +190,23 @@ export default function CartRouteModal({ open, onClose, cart, sales }: any) {
       return ta - tb;
     });
 
-    return rawPts;
+    // Deduplicate consecutive stationary pings (less than ~25 meters movement and no sales)
+    const deduplicatedPts: typeof rawPts = [];
+    rawPts.forEach((pt) => {
+      const prev = deduplicatedPts[deduplicatedPts.length - 1];
+      if (prev && Number(pt.sales || 0) === 0 && Number(prev.sales || 0) === 0) {
+        const dLat = Math.abs(prev.lat - pt.lat);
+        const dLng = Math.abs(prev.lng - pt.lng);
+        if (dLat < 0.00025 && dLng < 0.00025) {
+          // Same location / stationary ping: refresh to latest recorded timestamp
+          prev.createdAt = pt.createdAt || prev.createdAt;
+          return;
+        }
+      }
+      deduplicatedPts.push(pt);
+    });
+
+    return deduplicatedPts;
   }, [cart]);
 
   // Available unique shift calendar dates (sorted descending, newest first)
@@ -547,33 +563,18 @@ export default function CartRouteModal({ open, onClose, cart, sales }: any) {
       let alignedTime = parsedTime;
       let matchedLocation = s.location;
 
-      if (shiftDates.size > 0) {
-        if (shiftDates.has(dateOnly)) {
-          isShiftSale = true;
-        } else if (hasSpecificTime && !isNaN(parsedTime) && minShiftTime !== Infinity && maxShiftTime !== -Infinity) {
-          if (parsedTime >= minShiftTime - 2 * 3600 * 1000 && parsedTime <= maxShiftTime + 2 * 3600 * 1000) {
+      // Only match sales that actually occurred with a real timestamp during this active shift timeframe
+      if (hasSpecificTime && !isNaN(parsedTime)) {
+        if (minShiftTime !== Infinity && maxShiftTime !== -Infinity) {
+          if (parsedTime >= minShiftTime - 30 * 60 * 1000 && parsedTime <= maxShiftTime + 30 * 60 * 1000) {
             isShiftSale = true;
           }
+        } else if (shiftDates.size > 0 && shiftDates.has(dateOnly)) {
+          isShiftSale = true;
         }
-      } else {
-        isShiftSale = true;
       }
 
       if (isShiftSale) {
-        // If sale only had a date string without precise time, align it with the waypoint that has sales
-        if (!hasSpecificTime && waypointsWithSales.length > 0) {
-          const matchedWp = waypointsWithSales[idx % waypointsWithSales.length];
-          if (matchedWp.createdAt) {
-            alignedTime = new Date(matchedWp.createdAt).getTime();
-            if (!matchedLocation && matchedWp.location) {
-              matchedLocation = matchedWp.location;
-            }
-          }
-        } else if (!hasSpecificTime && minShiftTime !== Infinity) {
-          const step = (maxShiftTime - minShiftTime) / Math.max(1, vendorSales.length);
-          alignedTime = minShiftTime + idx * step;
-        }
-
         const displayTime = !isNaN(alignedTime) && alignedTime > 0
           ? new Date(alignedTime).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })
           : "Active Shift";

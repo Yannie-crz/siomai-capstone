@@ -259,6 +259,8 @@ export const KNOWN_AREA_LABELS: LandmarkPoint[] = [
   { label: "Punta Taytay Coastal / Beach", lat: 10.5950, lng: 122.9080 },
   { label: "Estefania Commercial Area", lat: 10.6720, lng: 122.9850 },
   { label: "Granada Area", lat: 10.6800, lng: 123.0100 },
+  { label: "Talisay (Zone 2 / Fisheries Ave)", lat: 10.7412, lng: 122.9678 },
+  { label: "Talisay Elementary School Area", lat: 10.7405, lng: 122.9685 },
   { label: "Talisay City Plaza Area", lat: 10.7483, lng: 122.9801 },
   { label: "Silay City Heritage Zone", lat: 10.7990, lng: 122.9740 },
   { label: "E.B. Magalona Area", lat: 10.8800, lng: 122.9750 },
@@ -277,14 +279,14 @@ export function getNearestAreaLabel(point: LocationPoint): string {
     .sort((a, b) => a.distance - b.distance)[0];
 
   if (nearest && nearest.distance <= 1.8) return nearest.label;
-  if (nearest && nearest.distance <= 8) return nearest.label;
+  if (nearest && nearest.distance <= 4.0) return nearest.label;
 
   if (point.lat < 10.64) return "Bago Area";
   if (point.lat < 10.70) return "Bacolod South";
-  if (point.lat < 10.76) return "Bacolod Central";
-  if (point.lat < 10.80) return "Bacolod North";
-  if (point.lat < 10.84) return "Talisay City Area";
-  if (point.lat < 10.88) return "Silay City Area";
+  if (point.lat < 10.73) return "Bacolod Central";
+  if (point.lat < 10.78) return "Talisay City Area";
+  if (point.lat < 10.84) return "Silay City Area";
+  if (point.lat < 10.88) return "E.B. Magalona Area";
   return "Victorias City Area";
 }
 
