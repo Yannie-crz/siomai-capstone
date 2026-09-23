@@ -936,14 +936,6 @@ export function Sales() {
                         <span>{group.length} item{group.length !== 1 ? 's' : ''}</span>
                         <ChevronDown className={`w-3.5 h-3.5 transition-transform duration-200 ${isExpanded ? 'rotate-180' : ''}`} />
                       </button>
-                      <button
-                        type="button"
-                        onClick={() => setSelectedReceiptGroup(group)}
-                        className="p-1.5 rounded-lg bg-white dark:bg-slate-900 text-gray-600 dark:text-gray-300 hover:text-orange-600 border border-gray-200 dark:border-slate-700 shadow-xs transition-colors"
-                        title="View Customer Order Details & Receipt"
-                      >
-                        <Eye className="w-4 h-4 text-orange-600 dark:text-orange-400" />
-                      </button>
                     </div>
                   </div>
                   {/* Collapsible Line items */}
@@ -1023,10 +1015,10 @@ export function Sales() {
                     />
                   </th>
                 )}
-                {["Receipt #", "Date", "Items Purchased", "Actions"].map((h) => (
+                {["Receipt #", "Date", "Items Purchased", ...(isAdmin ? ["Actions"] : [])].map((h) => (
                   <th
                     key={h}
-                    className={`${h === "Actions" ? "text-center w-36" : "text-left"} px-4 py-3 text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wide whitespace-nowrap`}
+                    className={`${h === "Actions" ? "text-center w-28" : "text-left"} px-4 py-3 text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wide whitespace-nowrap`}
                   >
                     {h}
                   </th>
@@ -1036,7 +1028,7 @@ export function Sales() {
             <tbody className="divide-y divide-gray-50">
               {filtered.length === 0 ? (
                 <tr>
-                  <td colSpan={isAdmin ? 5 : 4} className="px-4 py-10 text-center text-sm text-gray-400 dark:text-gray-500">
+                  <td colSpan={isAdmin ? 5 : 3} className="px-4 py-10 text-center text-sm text-gray-400 dark:text-gray-500">
                     No transactions found. Record your first sale!
                   </td>
                 </tr>
@@ -1093,34 +1085,24 @@ export function Sales() {
                             <ChevronDown className={`w-3.5 h-3.5 transition-transform duration-200 ${isExpanded ? 'rotate-180' : ''}`} />
                           </button>
                         </td>
-                        <td className="px-4 py-3 text-center whitespace-nowrap">
-                          <div className="inline-flex items-center gap-1.5 justify-center">
+                        {isAdmin && (
+                          <td className="px-4 py-3 text-center whitespace-nowrap">
                             <button
                               type="button"
-                              onClick={() => setSelectedReceiptGroup(group)}
-                              className="h-7 px-2.5 inline-flex items-center gap-1 text-xs font-medium rounded-lg border border-orange-200 bg-orange-50 text-orange-700 hover:bg-orange-100 dark:border-slate-700 dark:bg-slate-800 dark:text-orange-400 transition-colors"
-                              title="Inspect Customer Order & View Receipt"
+                              onClick={() => handleDeleteGroup(group)}
+                              className={`h-7 px-2.5 inline-flex items-center justify-center gap-1 text-xs font-medium rounded-lg border transition-colors ${isDark ? 'border-slate-600 text-red-400 hover:bg-slate-700' : 'border-red-200 text-red-600 hover:bg-red-50'}`}
+                              title="Delete entire transaction"
                             >
-                              <Eye className="w-3.5 h-3.5" />
-                              <span>View</span>
+                              <Trash2 className="w-3.5 h-3.5" />
+                              <span>Delete</span>
                             </button>
-                            {isAdmin && (
-                              <button
-                                type="button"
-                                onClick={() => handleDeleteGroup(group)}
-                                className={`h-7 px-2 inline-flex items-center justify-center text-xs font-medium rounded-lg border transition-colors ${isDark ? 'border-slate-600 text-red-400 hover:bg-slate-700' : 'border-red-200 text-red-600 hover:bg-red-50'}`}
-                                title="Delete entire transaction"
-                              >
-                                <Trash2 className="w-3.5 h-3.5" />
-                              </button>
-                            )}
-                          </div>
-                        </td>
+                          </td>
+                        )}
                       </tr>
                       {/* Collapsible Dropdown Details Row */}
                       {isExpanded && (
                         <tr className={`${isDark ? 'bg-slate-900/60' : 'bg-orange-50/20'} border-b border-gray-100 dark:border-slate-800`}>
-                          <td colSpan={isAdmin ? 5 : 4} className="px-4 py-3 sm:px-6">
+                          <td colSpan={isAdmin ? 5 : 3} className="px-4 py-3 sm:px-6">
                             <div className={`rounded-xl border p-4 ${isDark ? 'bg-slate-950 border-slate-800' : 'bg-white border-orange-200/80 shadow-xs'}`}>
                               <div className="flex items-center justify-between pb-2 mb-3 border-b border-gray-100 dark:border-slate-800 text-xs font-bold text-gray-700 dark:text-gray-300">
                                 <span className="flex items-center gap-1.5">
