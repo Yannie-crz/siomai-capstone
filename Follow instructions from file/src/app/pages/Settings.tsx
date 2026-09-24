@@ -54,7 +54,11 @@ export function Settings() {
     e.preventDefault();
     if (!selectedVendorToReset) return;
     if (vendorNewPassword.length < 6) {
-      setResetError("Password must be at least 6 characters");
+      setResetError("Password too short: must be at least 6 characters");
+      return;
+    }
+    if (!/\d/.test(vendorNewPassword)) {
+      setResetError("Password must contain at least one number (e.g. 123)");
       return;
     }
     setResetLoading(true);
@@ -244,11 +248,15 @@ export function Settings() {
       return;
     }
     if (password.newPass.length < 6) {
-      setSaveError("New password must be at least 6 characters");
+      setSaveError("Password too short: must be at least 6 characters");
       return;
     }
     if (!/\d/.test(password.newPass)) {
-      setSaveError("New password must contain at least one number (e.g. 123)");
+      setSaveError("Password must contain at least one number (e.g. 123)");
+      return;
+    }
+    if (!/[a-zA-Z]/.test(password.newPass)) {
+      setSaveError("Password must contain at least one letter");
       return;
     }
     try {
@@ -332,7 +340,7 @@ export function Settings() {
       return;
     }
     if (passwordValue.length < 6) {
-      setVendorError("Password must be at least 6 characters");
+      setVendorError("Password too short: must be at least 6 characters");
       return;
     }
     if (!/\d/.test(passwordValue)) {
@@ -747,20 +755,59 @@ export function Settings() {
                     onChange={(e) => setNewVendor({ ...newVendor, phone: e.target.value })}
                     className={`px-3 py-2.5 rounded-xl border ${isDark ? 'border-slate-800 bg-slate-800 text-white placeholder-gray-400' : 'border-gray-200 bg-gray-50 text-gray-800'} text-sm focus:outline-none focus:ring-2 focus:ring-orange-500`}
                   />
-                  <input
-                    type="password"
-                    placeholder="Password (min 8 characters)"
-                    value={newVendor.password}
-                    onChange={(e) => setNewVendor({ ...newVendor, password: e.target.value })}
-                    className={`px-3 py-2.5 rounded-xl border ${isDark ? 'border-slate-800 bg-slate-800 text-white placeholder-gray-400' : 'border-gray-200 bg-gray-50 text-gray-800'} text-sm focus:outline-none focus:ring-2 focus:ring-orange-500`}
-                  />
-                  <input
-                    type="password"
-                    placeholder="Confirm Password"
-                    value={newVendor.passwordConfirm}
-                    onChange={(e) => setNewVendor({ ...newVendor, passwordConfirm: e.target.value })}
-                    className={`px-3 py-2.5 rounded-xl border ${isDark ? 'border-slate-800 bg-slate-800 text-white placeholder-gray-400' : 'border-gray-200 bg-gray-50 text-gray-800'} text-sm focus:outline-none focus:ring-2 focus:ring-orange-500`}
-                  />
+                  <div className="md:col-span-2 p-3 rounded-xl border border-orange-200 dark:border-orange-800/60 bg-orange-50/60 dark:bg-orange-950/40 text-xs text-gray-700 dark:text-gray-300 space-y-1">
+                    <span className="font-semibold text-orange-700 dark:text-orange-400 flex items-center gap-1.5">
+                      <KeyRound className="w-3.5 h-3.5 text-orange-500" />
+                      Password should consist of:
+                    </span>
+                    <p className="text-[11px] text-gray-600 dark:text-gray-400">
+                      Minimum 6 characters (8+ recommended) and at least one number (0–9).
+                    </p>
+                  </div>
+                  <div>
+                    <input
+                      type="password"
+                      placeholder="Password (min 6 characters)"
+                      value={newVendor.password}
+                      onChange={(e) => setNewVendor({ ...newVendor, password: e.target.value })}
+                      className={`w-full px-3 py-2.5 rounded-xl border ${
+                        newVendor.password.length > 0 && newVendor.password.length < 6
+                          ? 'border-rose-400 dark:border-rose-500'
+                          : isDark ? 'border-slate-800 bg-slate-800 text-white placeholder-gray-400' : 'border-gray-200 bg-gray-50 text-gray-800'
+                      } text-sm focus:outline-none focus:ring-2 focus:ring-orange-500`}
+                    />
+                    {newVendor.password.length > 0 && newVendor.password.length < 6 && (
+                      <p className="text-xs text-rose-500 dark:text-rose-400 mt-1 flex items-center gap-1 font-medium animate-in fade-in">
+                        <AlertCircle className="w-3.5 h-3.5 shrink-0" />
+                        <span>Password too short (minimum 6 characters required)</span>
+                      </p>
+                    )}
+                    {newVendor.password.length >= 6 && !/\d/.test(newVendor.password) && (
+                      <p className="text-xs text-amber-600 dark:text-amber-400 mt-1 flex items-center gap-1 font-medium animate-in fade-in">
+                        <AlertCircle className="w-3.5 h-3.5 shrink-0" />
+                        <span>Password must contain at least one number</span>
+                      </p>
+                    )}
+                  </div>
+                  <div>
+                    <input
+                      type="password"
+                      placeholder="Confirm Password"
+                      value={newVendor.passwordConfirm}
+                      onChange={(e) => setNewVendor({ ...newVendor, passwordConfirm: e.target.value })}
+                      className={`w-full px-3 py-2.5 rounded-xl border ${
+                        newVendor.passwordConfirm.length > 0 && newVendor.password !== newVendor.passwordConfirm
+                          ? 'border-rose-400 dark:border-rose-500'
+                          : isDark ? 'border-slate-800 bg-slate-800 text-white placeholder-gray-400' : 'border-gray-200 bg-gray-50 text-gray-800'
+                      } text-sm focus:outline-none focus:ring-2 focus:ring-orange-500`}
+                    />
+                    {newVendor.passwordConfirm.length > 0 && newVendor.password !== newVendor.passwordConfirm && (
+                      <p className="text-xs text-rose-500 dark:text-rose-400 mt-1 flex items-center gap-1 font-medium animate-in fade-in">
+                        <AlertCircle className="w-3.5 h-3.5 shrink-0" />
+                        <span>Passwords do not match</span>
+                      </p>
+                    )}
+                  </div>
                 </div>
                 <button
                   onClick={handleCreateVendor}
@@ -1083,6 +1130,40 @@ export function Settings() {
             <div className={`${isDark ? 'bg-slate-900 border-slate-800' : 'bg-white border-gray-100'} rounded-2xl p-4 sm:p-6 shadow-sm border space-y-5`}>
               <h3 className={`font-semibold ${isDark ? 'text-white border-slate-800' : 'text-gray-800 border-gray-100'} pb-3 border-b`}>Security Settings</h3>
 
+              {/* Password Requirement Notice */}
+              <div className={`p-4 rounded-xl border ${isDark ? 'bg-slate-800/70 border-slate-700' : 'bg-orange-50/70 border-orange-200/80'} text-xs space-y-2`}>
+                <div className="flex items-center gap-2 font-semibold text-orange-700 dark:text-orange-400">
+                  <KeyRound className="w-4 h-4 shrink-0 text-orange-500" />
+                  <span>Password should consist of:</span>
+                </div>
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 pt-1">
+                  <div className={`flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border text-[11px] transition-all ${
+                    password.newPass.length >= 6 
+                      ? 'bg-emerald-50 dark:bg-emerald-950/40 border-emerald-300 dark:border-emerald-800 text-emerald-700 dark:text-emerald-300 font-semibold' 
+                      : isDark ? 'bg-slate-900/60 border-slate-700 text-gray-400' : 'bg-white/80 border-gray-200 text-gray-600'
+                  }`}>
+                    <span className="text-xs">{password.newPass.length >= 6 ? "✓" : "○"}</span>
+                    <span>Min. 6 characters</span>
+                  </div>
+                  <div className={`flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border text-[11px] transition-all ${
+                    /\d/.test(password.newPass) 
+                      ? 'bg-emerald-50 dark:bg-emerald-950/40 border-emerald-300 dark:border-emerald-800 text-emerald-700 dark:text-emerald-300 font-semibold' 
+                      : isDark ? 'bg-slate-900/60 border-slate-700 text-gray-400' : 'bg-white/80 border-gray-200 text-gray-600'
+                  }`}>
+                    <span className="text-xs">{/\d/.test(password.newPass) ? "✓" : "○"}</span>
+                    <span>At least 1 number (0–9)</span>
+                  </div>
+                  <div className={`flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border text-[11px] transition-all ${
+                    /[a-zA-Z]/.test(password.newPass) 
+                      ? 'bg-emerald-50 dark:bg-emerald-950/40 border-emerald-300 dark:border-emerald-800 text-emerald-700 dark:text-emerald-300 font-semibold' 
+                      : isDark ? 'bg-slate-900/60 border-slate-700 text-gray-400' : 'bg-white/80 border-gray-200 text-gray-600'
+                  }`}>
+                    <span className="text-xs">{/[a-zA-Z]/.test(password.newPass) ? "✓" : "○"}</span>
+                    <span>At least 1 letter (a–z)</span>
+                  </div>
+                </div>
+              </div>
+
               <div className="space-y-4">
                 <div>
                   <label className={`text-sm font-medium ${isDark ? 'text-gray-400' : 'text-gray-600'} block mb-1`}>Current Password</label>
@@ -1094,26 +1175,73 @@ export function Settings() {
                 <div>
                   <label className={`text-sm font-medium ${isDark ? 'text-gray-400' : 'text-gray-600'} block mb-1`}>New Password</label>
                   <div className="relative">
-                    <input type={showPassword ? "text" : "password"} placeholder="Enter new password"
+                    <input type={showPassword ? "text" : "password"} placeholder="Enter new password (min 6 characters)"
                       value={password.newPass}
                       onChange={(e) => setPassword({ ...password, newPass: e.target.value })}
-                      className={`w-full px-3 py-2.5 pr-10 rounded-xl border ${isDark ? 'border-slate-800 bg-slate-800 text-white placeholder-gray-400' : 'border-gray-200 bg-gray-50 text-gray-800'} text-sm focus:outline-none focus:ring-2 ${isDark ? 'focus:ring-orange-500' : 'focus:ring-orange-400'}`} />
+                      className={`w-full px-3 py-2.5 pr-10 rounded-xl border ${
+                        password.newPass.length > 0 && password.newPass.length < 6
+                          ? 'border-rose-400 dark:border-rose-500/80 focus:ring-rose-500'
+                          : isDark ? 'border-slate-800 bg-slate-800 text-white placeholder-gray-400' : 'border-gray-200 bg-gray-50 text-gray-800'
+                      } text-sm focus:outline-none focus:ring-2 ${isDark ? 'focus:ring-orange-500' : 'focus:ring-orange-400'}`} />
                     <button type="button" onClick={() => setShowPassword(!showPassword)}
                       className={`absolute right-3 top-1/2 -translate-y-1/2 ${isDark ? 'text-gray-500 hover:text-gray-400' : 'text-gray-400 hover:text-gray-600'}`}>
                       {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
                     </button>
                   </div>
+
+                  {/* Real-time Dynamic Notices for New Password */}
+                  {password.newPass.length > 0 && password.newPass.length < 6 && (
+                    <p className="text-xs text-rose-500 dark:text-rose-400 mt-1.5 flex items-center gap-1.5 font-medium animate-in fade-in">
+                      <AlertCircle className="w-3.5 h-3.5 shrink-0" />
+                      <span>Password too short — must be at least 6 characters</span>
+                    </p>
+                  )}
+                  {password.newPass.length >= 6 && !/\d/.test(password.newPass) && (
+                    <p className="text-xs text-amber-600 dark:text-amber-400 mt-1.5 flex items-center gap-1.5 font-medium animate-in fade-in">
+                      <AlertCircle className="w-3.5 h-3.5 shrink-0" />
+                      <span>Password must contain at least one number (e.g. 123)</span>
+                    </p>
+                  )}
+                  {password.newPass.length >= 6 && !/[a-zA-Z]/.test(password.newPass) && (
+                    <p className="text-xs text-amber-600 dark:text-amber-400 mt-1.5 flex items-center gap-1.5 font-medium animate-in fade-in">
+                      <AlertCircle className="w-3.5 h-3.5 shrink-0" />
+                      <span>Password must contain at least one letter</span>
+                    </p>
+                  )}
+                  {password.newPass.length >= 6 && /\d/.test(password.newPass) && /[a-zA-Z]/.test(password.newPass) && (
+                    <p className="text-xs text-emerald-600 dark:text-emerald-400 mt-1.5 flex items-center gap-1.5 font-medium animate-in fade-in">
+                      <CheckCircle className="w-3.5 h-3.5 shrink-0" />
+                      <span>Password meets all security requirements</span>
+                    </p>
+                  )}
                 </div>
                 <div>
                   <label className={`text-sm font-medium ${isDark ? 'text-gray-400' : 'text-gray-600'} block mb-1`}>Confirm New Password</label>
                   <input type="password" placeholder="Confirm new password"
                     value={password.confirm}
                     onChange={(e) => setPassword({ ...password, confirm: e.target.value })}
-                    className={`w-full px-3 py-2.5 rounded-xl border ${isDark ? 'border-slate-800 bg-slate-800 text-white placeholder-gray-400' : 'border-gray-200 bg-gray-50 text-gray-800'} text-sm focus:outline-none focus:ring-2 ${isDark ? 'focus:ring-orange-500' : 'focus:ring-orange-400'}`} />
+                    className={`w-full px-3 py-2.5 rounded-xl border ${
+                      password.confirm.length > 0 && password.newPass !== password.confirm
+                        ? 'border-rose-400 dark:border-rose-500/80 focus:ring-rose-500'
+                        : isDark ? 'border-slate-800 bg-slate-800 text-white placeholder-gray-400' : 'border-gray-200 bg-gray-50 text-gray-800'
+                    } text-sm focus:outline-none focus:ring-2 ${isDark ? 'focus:ring-orange-500' : 'focus:ring-orange-400'}`} />
+
+                  {password.confirm.length > 0 && password.newPass !== password.confirm && (
+                    <p className="text-xs text-rose-500 dark:text-rose-400 mt-1.5 flex items-center gap-1.5 font-medium animate-in fade-in">
+                      <AlertCircle className="w-3.5 h-3.5 shrink-0" />
+                      <span>Passwords do not match</span>
+                    </p>
+                  )}
+                  {password.confirm.length > 0 && password.newPass === password.confirm && password.newPass.length >= 6 && (
+                    <p className="text-xs text-emerald-600 dark:text-emerald-400 mt-1.5 flex items-center gap-1.5 font-medium animate-in fade-in">
+                      <CheckCircle className="w-3.5 h-3.5 shrink-0" />
+                      <span>Passwords match</span>
+                    </p>
+                  )}
                 </div>
               </div>
               <button onClick={handleSavePassword}
-                className={`flex items-center gap-2 px-5 py-2.5 ${isDark ? 'bg-orange-600 hover:bg-orange-700' : 'bg-orange-500 hover:bg-orange-600'} text-white rounded-xl text-sm font-medium transition-colors`}>
+                className={`flex items-center gap-2 px-5 py-2.5 ${isDark ? 'bg-orange-600 hover:bg-orange-700' : 'bg-orange-500 hover:bg-orange-600'} text-white rounded-xl text-sm font-medium transition-colors cursor-pointer`}>
                 <Save className="w-4 h-4" /> Update Password
               </button>
             </div>
@@ -1181,6 +1309,30 @@ export function Settings() {
             )}
 
             <form onSubmit={handleAdminResetPassword} className="space-y-4">
+              {/* Notice of requirements */}
+              <div className="p-3 rounded-lg border border-orange-200 dark:border-orange-800/60 bg-orange-50/60 dark:bg-orange-950/40 text-xs text-gray-700 dark:text-gray-300 space-y-1.5">
+                <span className="font-semibold text-orange-700 dark:text-orange-400 flex items-center gap-1.5">
+                  <KeyRound className="w-3.5 h-3.5 text-orange-500" />
+                  Password should consist of:
+                </span>
+                <div className="flex flex-wrap gap-2 text-[11px] text-gray-600 dark:text-gray-300">
+                  <span className={`px-2 py-0.5 rounded-md border flex items-center gap-1 ${
+                    vendorNewPassword.length >= 6 
+                      ? 'bg-emerald-50 dark:bg-emerald-950/40 border-emerald-300 dark:border-emerald-800 text-emerald-700 dark:text-emerald-300 font-medium' 
+                      : 'bg-white dark:bg-slate-800 border-gray-200 dark:border-slate-700 text-gray-500'
+                  }`}>
+                    {vendorNewPassword.length >= 6 ? "✓" : "○"} Min. 6 characters
+                  </span>
+                  <span className={`px-2 py-0.5 rounded-md border flex items-center gap-1 ${
+                    /\d/.test(vendorNewPassword) 
+                      ? 'bg-emerald-50 dark:bg-emerald-950/40 border-emerald-300 dark:border-emerald-800 text-emerald-700 dark:text-emerald-300 font-medium' 
+                      : 'bg-white dark:bg-slate-800 border-gray-200 dark:border-slate-700 text-gray-500'
+                  }`}>
+                    {/\d/.test(vendorNewPassword) ? "✓" : "○"} At least 1 number
+                  </span>
+                </div>
+              </div>
+
               <div>
                 <div className="flex items-center justify-between mb-1">
                   <label className="text-xs font-semibold text-gray-700 dark:text-gray-300">
@@ -1189,7 +1341,7 @@ export function Settings() {
                   <button
                     type="button"
                     onClick={() => setVendorNewPassword("vendor123")}
-                    className="text-[11px] text-orange-600 dark:text-orange-400 hover:text-orange-700 font-medium"
+                    className="text-[11px] text-orange-600 dark:text-orange-400 hover:text-orange-700 font-medium cursor-pointer"
                   >
                     Use default: vendor123
                   </button>
@@ -1200,7 +1352,11 @@ export function Settings() {
                     value={vendorNewPassword}
                     onChange={(e) => setVendorNewPassword(e.target.value)}
                     placeholder="Enter new password (min 6 chars)"
-                    className="w-full pl-3 pr-10 py-2 rounded-lg border border-gray-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm text-gray-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-orange-500"
+                    className={`w-full pl-3 pr-10 py-2 rounded-lg border ${
+                      vendorNewPassword.length > 0 && vendorNewPassword.length < 6
+                        ? 'border-rose-400 dark:border-rose-500'
+                        : 'border-gray-200 dark:border-slate-700'
+                    } bg-white dark:bg-slate-800 text-sm text-gray-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-orange-500`}
                     required
                   />
                   <button
@@ -1211,7 +1367,26 @@ export function Settings() {
                     {showVendorNewPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
                   </button>
                 </div>
-                <p className="text-[11px] text-gray-500 dark:text-gray-400 mt-1">Minimum 6 characters. Provide this new password to the vendor.</p>
+
+                {/* Real-time Dynamic Notices */}
+                {vendorNewPassword.length > 0 && vendorNewPassword.length < 6 && (
+                  <p className="text-[11px] text-rose-500 dark:text-rose-400 mt-1 flex items-center gap-1 font-medium animate-in fade-in">
+                    <AlertCircle className="w-3 h-3 shrink-0" />
+                    <span>Password too short — minimum 6 characters required</span>
+                  </p>
+                )}
+                {vendorNewPassword.length >= 6 && !/\d/.test(vendorNewPassword) && (
+                  <p className="text-[11px] text-amber-600 dark:text-amber-400 mt-1 flex items-center gap-1 font-medium animate-in fade-in">
+                    <AlertCircle className="w-3 h-3 shrink-0" />
+                    <span>Password must contain at least one number</span>
+                  </p>
+                )}
+                {vendorNewPassword.length >= 6 && /\d/.test(vendorNewPassword) && (
+                  <p className="text-[11px] text-emerald-600 dark:text-emerald-400 mt-1 flex items-center gap-1 font-medium animate-in fade-in">
+                    <CheckCircle className="w-3 h-3 shrink-0" />
+                    <span>Password meets requirements. Provide this password to the vendor.</span>
+                  </p>
+                )}
               </div>
 
               <div className="flex gap-2 pt-2">
