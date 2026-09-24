@@ -64,45 +64,42 @@ export const BODEGA_BASE_COORDS = {
 };
 
 /**
- * Calculates non-overlapping concentric parking bay coordinates for docked carts around BCD Siomai Bodega Depot
+ * Calculates compact spiderfy fan-out coordinates around BCD Siomai Bodega Depot
  */
-export function getDockedCartCoords(dockedIndex: number, totalDocked: number) {
+export function getSpiderfiedCoords(dockedIndex: number, totalDocked: number) {
   if (totalDocked <= 1) {
     return {
-      lat: BODEGA_BASE_COORDS.lat + 0.00065,
-      lng: BODEGA_BASE_COORDS.lng + 0.00085,
+      lat: BODEGA_BASE_COORDS.lat + 0.00035,
+      lng: BODEGA_BASE_COORDS.lng + 0.00045,
     };
   }
 
-  // Tier 1 (Inner ring): up to 6 carts
-  // Tier 2 (Middle ring): up to 10 carts (indices 6 to 15)
-  // Tier 3 (Outer ring): carts > 16
-  if (totalDocked <= 6 || dockedIndex < 6) {
-    const tier1Count = Math.min(totalDocked, 6);
-    const angle = (dockedIndex * (2 * Math.PI / tier1Count)) + Math.PI / 6;
-    const radiusLat = 0.00065; // ~72 meters
-    const radiusLng = 0.00085; // ~90 meters
+  // Up to 8 carts: single neat ring right around the depot lot
+  if (totalDocked <= 8) {
+    const angle = (dockedIndex * (2 * Math.PI / totalDocked)) + Math.PI / 4;
+    const radiusLat = 0.00038; // ~40m
+    const radiusLng = 0.00048; // ~50m
     return {
       lat: BODEGA_BASE_COORDS.lat + Math.sin(angle) * radiusLat,
       lng: BODEGA_BASE_COORDS.lng + Math.cos(angle) * radiusLng,
     };
-  } else if (dockedIndex < 16) {
-    const tier2Index = dockedIndex - 6;
-    const tier2Count = Math.min(totalDocked - 6, 10);
-    // Stagger angle by adding Math.PI / 10 so outer pins sit comfortably between inner pins
-    const angle = (tier2Index * (2 * Math.PI / tier2Count)) + Math.PI / 10;
-    const radiusLat = 0.00115; // ~128 meters
-    const radiusLng = 0.00150; // ~160 meters
+  }
+
+  // More than 8 carts: 2 compact concentric rings with staggered angles
+  if (dockedIndex < 6) {
+    const angle = (dockedIndex * (2 * Math.PI / 6)) + Math.PI / 6;
+    const radiusLat = 0.00036; // ~38m
+    const radiusLng = 0.00046; // ~48m
     return {
       lat: BODEGA_BASE_COORDS.lat + Math.sin(angle) * radiusLat,
       lng: BODEGA_BASE_COORDS.lng + Math.cos(angle) * radiusLng,
     };
   } else {
-    const tier3Index = dockedIndex - 16;
-    const tier3Count = Math.max(totalDocked - 16, 1);
-    const angle = (tier3Index * (2 * Math.PI / tier3Count)) + Math.PI / 8;
-    const radiusLat = 0.00165; // ~183 meters
-    const radiusLng = 0.00215; // ~230 meters
+    const outerCount = totalDocked - 6;
+    const outerIndex = dockedIndex - 6;
+    const angle = (outerIndex * (2 * Math.PI / outerCount)) + Math.PI / 10;
+    const radiusLat = 0.00060; // ~65m
+    const radiusLng = 0.00075; // ~80m
     return {
       lat: BODEGA_BASE_COORDS.lat + Math.sin(angle) * radiusLat,
       lng: BODEGA_BASE_COORDS.lng + Math.cos(angle) * radiusLng,
@@ -128,9 +125,9 @@ interface CartMapLocation {
   locationText?: string;
 }
 
-function createBodegaMarkerIcon(L: any) {
+function createBodegaMarkerIcon(L: any, dockedCount: number = 0, isSpiderfied: boolean = false) {
   const svgHtml = `
-    <div class="cart-pin-wrapper" style="width: 50px; height: 58px;">
+    <div class="cart-pin-wrapper bodega-depot-wrapper" style="width: 50px; height: 58px; position: relative;">
       <div class="cart-pin-pulse-ring" style="background: rgba(234, 88, 12, 0.45); top: 5px; left: 10px; width: 30px; height: 30px;"></div>
       <svg width="50" height="58" viewBox="0 0 50 58" fill="none" xmlns="http://www.w3.org/2000/svg">
         <defs>
@@ -150,13 +147,20 @@ function createBodegaMarkerIcon(L: any) {
           <polyline points="9 21 9 12 15 12 15 21" />
         </g>
       </svg>
+      ${dockedCount > 0 ? `
+        <div class="bodega-docked-pill ${isSpiderfied ? 'spiderfied' : ''}" title="${isSpiderfied ? 'Click to collapse parked fleet' : 'Click to fan out parked fleet (Spiderfy)'}">
+          <span style="font-size: 9px;">🅿️</span>
+          <span>${dockedCount}</span>
+          <span style="font-size: 8px; opacity: 0.85;">${isSpiderfied ? '✕' : '▾'}</span>
+        </div>
+      ` : ''}
     </div>
   `;
 
   return L.divIcon({
     className: "cart-pin-marker bodega-depot-marker",
     html: svgHtml,
-    iconSize: [50, 58],
+    iconSize: [50, 68],
     iconAnchor: [25, 56],
     popupAnchor: [0, -54],
     tooltipAnchor: [0, -54],
@@ -296,30 +300,44 @@ function buildCartTooltipHtml(loc: CartMapLocation) {
 // Multi-marker map for showing all carts with dynamic status pins and hover cards
 const MultiCartMap = ({
   locations,
+  allFleetLocations,
   showGrid,
   transactionPoints = [],
   replayStep,
   height = "h-72",
   focusedQuadrant,
   isVendorView = false,
+  cartStatusFilter = "all",
 }: {
   locations: Array<CartMapLocation>;
+  allFleetLocations?: Array<CartMapLocation>;
   showGrid: boolean;
   transactionPoints?: Array<{ lat: number; lng: number; label: string; sales: number; at: string }>;
   replayStep?: number;
   height?: string;
   focusedQuadrant?: string | null;
   isVendorView?: boolean;
+  cartStatusFilter?: "all" | "online" | "offline" | "maintenance";
 }) => {
   const mapRef = useRef<HTMLDivElement>(null);
   const mapInstanceRef = useRef<any>(null);
   const gridLayerRef = useRef<any>(null);
   const cartMarkersLayerRef = useRef<any>(null);
+  const spiderLegsLayerRef = useRef<any>(null);
   const txnPointsLayerRef = useRef<any>(null);
   const bodegaLayerRef = useRef<any>(null);
   const hasFittedBoundsRef = useRef<boolean>(false);
   const hasCenteredVendorRef = useRef<boolean>(false);
   const [leafletLoaded, setLeafletLoaded] = useState(() => Boolean((window as any).L));
+  const [isBodegaSpiderfied, setIsBodegaSpiderfied] = useState<boolean>(() => cartStatusFilter === "offline");
+
+  useEffect(() => {
+    if (cartStatusFilter === "offline") {
+      setIsBodegaSpiderfied(true);
+    } else {
+      setIsBodegaSpiderfied(false);
+    }
+  }, [cartStatusFilter]);
 
   // 1. Ensure Leaflet CSS and JS are loaded into window
   useEffect(() => {
@@ -380,13 +398,26 @@ const MultiCartMap = ({
 
     gridLayerRef.current = L.layerGroup().addTo(map);
     cartMarkersLayerRef.current = L.layerGroup().addTo(map);
+    spiderLegsLayerRef.current = L.layerGroup().addTo(map);
     txnPointsLayerRef.current = L.layerGroup().addTo(map);
     bodegaLayerRef.current = L.layerGroup().addTo(map);
 
     const handleClosePopups = () => {
       map.closePopup();
     };
+    const handleToggleSpiderfy = () => {
+      setIsBodegaSpiderfied((prev) => !prev);
+    };
+
     window.addEventListener("closeMapPopups", handleClosePopups);
+    window.addEventListener("toggleBodegaSpiderfy", handleToggleSpiderfy);
+
+    // Clicking map background collapses spiderfy
+    map.on("click", (e: any) => {
+      if (!e.originalEvent?.defaultPrevented) {
+        setIsBodegaSpiderfied(false);
+      }
+    });
 
     // Dismiss open popups and tooltips immediately when user drags/pans the map with mouse
     map.on("dragstart", () => {
@@ -407,6 +438,7 @@ const MultiCartMap = ({
     return () => {
       clearTimeout(resizeTimer);
       window.removeEventListener("closeMapPopups", handleClosePopups);
+      window.removeEventListener("toggleBodegaSpiderfy", handleToggleSpiderfy);
       if (gridLayerRef.current) {
         gridLayerRef.current.clearLayers();
         gridLayerRef.current = null;
@@ -414,6 +446,10 @@ const MultiCartMap = ({
       if (cartMarkersLayerRef.current) {
         cartMarkersLayerRef.current.clearLayers();
         cartMarkersLayerRef.current = null;
+      }
+      if (spiderLegsLayerRef.current) {
+        spiderLegsLayerRef.current.clearLayers();
+        spiderLegsLayerRef.current = null;
       }
       if (txnPointsLayerRef.current) {
         txnPointsLayerRef.current.clearLayers();
@@ -573,24 +609,39 @@ const MultiCartMap = ({
 
     // Update Cart Markers
     cartMarkersLayerRef.current.clearLayers();
+    if (spiderLegsLayerRef.current) {
+      spiderLegsLayerRef.current.clearLayers();
+    }
     if (bodegaLayerRef.current) {
       bodegaLayerRef.current.clearLayers();
     } else {
       bodegaLayerRef.current = L.layerGroup().addTo(map);
     }
 
-    // 1. Permanent BCD Siomai Bodega Base Station Marker
-    const dockedCount = validLocations.filter((l) => l.isDockedAtBodega).length;
-    const maintCount = validLocations.filter((l) => l.isMaintenance).length;
+    // Separate active/field carts from parked bodega carts
+    const allCartsPool = allFleetLocations && allFleetLocations.length > 0 ? allFleetLocations : validLocations;
+    const totalFleetDocked = allCartsPool.filter((l) => l.isDockedAtBodega && !isVendorView).length;
+    const dockedLocations = validLocations.filter((l) => l.isDockedAtBodega && !isVendorView);
+    const activeLocations = validLocations.filter((l) => !l.isDockedAtBodega || isVendorView);
+    const dockedCount = totalFleetDocked;
+    const maintCount = allCartsPool.filter((l) => l.isMaintenance).length;
 
+    // 1. Permanent BCD Siomai Bodega Base Station Marker
     const bodegaMarker = L.marker([BODEGA_BASE_COORDS.lat, BODEGA_BASE_COORDS.lng], {
       title: BODEGA_BASE_COORDS.name,
-      icon: createBodegaMarkerIcon(L),
+      icon: createBodegaMarkerIcon(L, dockedCount, isBodegaSpiderfied),
       zIndexOffset: 600,
     }).addTo(bodegaLayerRef.current);
 
+    bodegaMarker.on("click", (e: any) => {
+      L.DomEvent.stopPropagation(e);
+      if (dockedCount > 0) {
+        setIsBodegaSpiderfied((prev) => !prev);
+      }
+    });
+
     bodegaMarker.bindTooltip(`
-      <div class="cart-map-hover-card" style="border-left: 4px solid #ea580c;">
+      <div class="cart-map-hover-card" style="border-left: 4px solid #ea580c; min-width: 250px;">
         <div class="cart-tooltip-header">
           <span class="cart-tooltip-title" style="color: #ea580c; font-size: 14px;">🏢 ${BODEGA_BASE_COORDS.name}</span>
           <span class="cart-tooltip-badge" style="background: #fff7ed; color: #ea580c; border: 1px solid #fdba74;">
@@ -608,13 +659,17 @@ const MultiCartMap = ({
             <span class="cart-tooltip-val">${BODEGA_BASE_COORDS.lat.toFixed(6)}° N, ${BODEGA_BASE_COORDS.lng.toFixed(6)}° E</span>
           </div>
           <div class="cart-tooltip-row">
-            <span class="cart-tooltip-label">Parked Carts:</span>
-            <span class="cart-tooltip-val" style="color: #64748b; font-weight: 700;">${dockedCount} Offline</span>
+            <span class="cart-tooltip-label">Parked Fleet:</span>
+            <span class="cart-tooltip-val" style="color: #64748b; font-weight: 700;">${dockedCount} Carts Offline</span>
           </div>
           ${maintCount > 0 ? `
           <div class="cart-tooltip-row">
             <span class="cart-tooltip-label">Maintenance:</span>
             <span class="cart-tooltip-val" style="color: #d97706; font-weight: 700;">⚠️ ${maintCount} Under Repair</span>
+          </div>` : ""}
+          ${dockedCount > 0 ? `
+          <div style="margin-top: 6px; padding-top: 6px; border-top: 1px dashed rgba(226, 232, 240, 0.9); font-size: 11px; color: #ea580c; font-weight: 600; text-align: center;">
+            ${isBodegaSpiderfied ? "✕ Click marker to collapse fleet" : `👆 Click marker to fan out ${dockedCount} carts (Spiderfy)`}
           </div>` : ""}
         </div>
       </div>
@@ -626,7 +681,7 @@ const MultiCartMap = ({
     });
 
     bodegaMarker.bindPopup(`
-      <div style="font-size: 12px; min-width: 210px; max-width: 280px; padding: 2px;">
+      <div style="font-size: 12px; min-width: 220px; max-width: 290px; padding: 2px;">
         <p style="font-weight: bold; margin: 0; color: #ea580c; font-size: 13px;">🏢 ${BODEGA_BASE_COORDS.name}</p>
         <p style="margin: 2px 0 6px 0; color: #64748b; font-size: 11px;">${BODEGA_BASE_COORDS.subtitle}</p>
         <div style="display: inline-block; font-size: 10px; font-weight: 600; padding: 2px 8px; border-radius: 999px; background: #fff7ed; color: #c2410c; border: 1px solid #fed7aa; margin-bottom: 6px;">
@@ -643,15 +698,24 @@ const MultiCartMap = ({
             <strong style="color: ${maintCount > 0 ? '#d97706' : '#10b981'};">${maintCount} carts</strong>
           </div>
         </div>
+        ${dockedCount > 0 ? `
+        <button 
+          type="button" 
+          onclick="window.dispatchEvent(new CustomEvent('toggleBodegaSpiderfy'))" 
+          style="margin-top: 8px; width: 100%; padding: 6px 8px; font-size: 11px; font-weight: 600; color: #fff; background: #ea580c; border: none; border-radius: 6px; cursor: pointer;"
+        >
+          ${isBodegaSpiderfied ? "✕ Collapse Parked Fleet" : `▾ Fan Out ${dockedCount} Parked Carts`}
+        </button>
+        ` : ""}
       </div>
     `, {
       maxWidth: 290,
-      minWidth: 200,
+      minWidth: 210,
     });
 
-    // 2. Render Cart Markers
+    // 2. Render Active & Field Cart Markers (always visible on street locations)
     const markers: any[] = [];
-    validLocations.forEach((loc) => {
+    activeLocations.forEach((loc) => {
       const isOnline = Boolean(loc.online ?? (loc.status === "active"));
       const isMaint = Boolean(loc.isMaintenance);
       const isDocked = Boolean(loc.isDockedAtBodega);
@@ -705,6 +769,77 @@ const MultiCartMap = ({
       markers.push(marker);
     });
 
+    // 3. Render Spiderfied Docked Carts (ONLY when user explicitly clicked the depot or filter is 'offline')
+    if (isBodegaSpiderfied && !isVendorView && spiderLegsLayerRef.current) {
+      dockedLocations.forEach((loc, idx) => {
+        const spiderCoord = getSpiderfiedCoords(idx, dockedLocations.length);
+
+        // Draw dotted connector line from the central Bodega Depot to the fanned-out cart
+        L.polyline(
+          [[BODEGA_BASE_COORDS.lat, BODEGA_BASE_COORDS.lng], [spiderCoord.lat, spiderCoord.lng]],
+          {
+            color: "#ea580c",
+            weight: 1.5,
+            dashArray: "4, 4",
+            opacity: 0.75,
+            className: "spiderfy-connector-leg",
+          }
+        ).addTo(spiderLegsLayerRef.current);
+
+        const icon = createCartMarkerIcon(L, false, false, true);
+        const marker = L.marker([spiderCoord.lat, spiderCoord.lng], {
+          title: loc.label,
+          icon,
+          zIndexOffset: 500,
+        }).addTo(cartMarkersLayerRef.current);
+
+        marker.bindTooltip(buildCartTooltipHtml(loc), {
+          direction: "top",
+          offset: [0, -38],
+          opacity: 1,
+          className: "cart-status-leaflet-tooltip",
+        });
+
+        const popupLastSeen = formatCartLastSeen(loc.lastSeen);
+        marker.bindPopup(`
+          <div style="font-size: 12px; min-width: 180px; max-width: 260px; padding: 2px;">
+            <p style="font-weight: bold; margin: 0; color: #0f172a; word-break: break-word;">${loc.cartName || loc.label}</p>
+            <p style="margin: 2px 0 6px 0; color: #64748b; font-size: 11px; word-break: break-word;">Vendor: ${loc.vendorName || "Assigned Vendor"}</p>
+            <div style="display: inline-block; font-size: 10px; font-weight: 600; padding: 2px 8px; border-radius: 999px; background: #f1f5f9; color: #64748b; border: 1px solid #cbd5e1; margin-bottom: 6px;">
+              ○ OFFLINE (PARKED AT DEPOT)
+            </div>
+            <p style="margin: 2px 0 0 0; color: #475569; font-size: 11px;">📍 BCD Siomai Depot (Banago)</p>
+            ${popupLastSeen ? `<p style="margin: 2px 0 0 0; color: #64748b; font-size: 11px; word-break: break-word;">Status Note: <strong>${popupLastSeen}</strong></p>` : ""}
+            ${loc.cartId ? `
+            <button 
+              type="button" 
+              onclick="window.dispatchEvent(new CustomEvent('toggleCartMaintenanceQuick', { detail: { cartId: ${loc.cartId} } }))" 
+              style="margin-top: 6px; width: 100%; padding: 6px 8px; font-size: 11px; font-weight: 600; color: #b45309; background: #fef3c7; border: 1px solid #fde68a; border-radius: 6px; cursor: pointer;"
+            >
+              ⚠️ Report Cart Maintenance
+            </button>
+            ` : ""}
+            ${loc.id ? `
+            <button 
+              type="button" 
+              onclick="window.dispatchEvent(new CustomEvent('openCartRoute', { detail: { vendorId: ${loc.id} } }))" 
+              style="margin-top: 6px; width: 100%; padding: 6px 8px; font-size: 11px; font-weight: 600; color: #fff; background: #ea580c; border: none; border-radius: 6px; cursor: pointer;"
+            >
+              View Route History
+            </button>
+            ` : ""}
+          </div>
+        `, {
+          maxWidth: 280,
+          minWidth: 190,
+          autoPan: true,
+          autoPanPadding: [20, 20],
+          autoPanPaddingTopLeft: [20, 20],
+        });
+        markers.push(marker);
+      });
+    }
+
     // Update Transaction Points
     txnPointsLayerRef.current.clearLayers();
     const visiblePoints = validTransactionPoints.slice(
@@ -732,9 +867,6 @@ const MultiCartMap = ({
     });
 
     // Viewport positioning:
-    // In Vendor view, center on the cart marker ONCE upon initial valid location acquisition.
-    // Subsequent movements are controlled by the user, who can pan freely around the map
-    // and tap "Center on My Cart" to smoothly fly back whenever they choose.
     if (isVendorView && validLocations.length > 0) {
       if (!hasCenteredVendorRef.current) {
         hasCenteredVendorRef.current = true;
@@ -750,7 +882,7 @@ const MultiCartMap = ({
       const group = L.featureGroup(markers);
       map.fitBounds(group.getBounds().pad(0.1));
     }
-  }, [locations, showGrid, transactionPoints, replayStep, focusedQuadrant, leafletLoaded, isVendorView]);
+  }, [locations, showGrid, transactionPoints, replayStep, focusedQuadrant, leafletLoaded, isVendorView, isBodegaSpiderfied, allFleetLocations]);
 
   // Recenter map on cart listener
   useEffect(() => {
@@ -775,12 +907,35 @@ const MultiCartMap = ({
     }
   }, [focusedQuadrant]);
 
+  const currentDockedCount = (allFleetLocations || locations).filter((l) => l.isDockedAtBodega && !isVendorView).length;
+
   return (
-    <div 
-      ref={mapRef}
-      className={`${height} rounded-2xl overflow-hidden border border-gray-200 dark:border-slate-800 bg-gray-100 dark:bg-slate-800`}
-      style={{ minHeight: "400px" }}
-    />
+    <div className="relative w-full">
+      {isBodegaSpiderfied && currentDockedCount > 0 && !isVendorView && (
+        <div className="absolute top-3 left-1/2 -translate-x-1/2 z-[400] bg-white/95 dark:bg-slate-900/95 backdrop-blur-md border border-orange-300 dark:border-orange-800 shadow-md px-3.5 py-1.5 rounded-full flex items-center gap-2 text-xs animate-in fade-in zoom-in-95 duration-150">
+          <span className="w-2 h-2 rounded-full bg-orange-500 animate-pulse flex-shrink-0" />
+          <span className="font-semibold text-gray-800 dark:text-gray-100">
+            Bodega Fleet: <span className="text-orange-600 dark:text-orange-400 font-bold">{currentDockedCount} Parked Carts</span> Expanded
+          </span>
+          <button
+            type="button"
+            onClick={(e) => {
+              e.stopPropagation();
+              setIsBodegaSpiderfied(false);
+            }}
+            className="ml-1.5 px-2 py-0.5 rounded-md bg-orange-100 hover:bg-orange-200 dark:bg-orange-950 dark:hover:bg-orange-900 text-orange-700 dark:text-orange-300 text-[11px] font-bold transition-colors cursor-pointer"
+            title="Collapse parked fleet into Bodega Depot"
+          >
+            ✕ Collapse
+          </button>
+        </div>
+      )}
+      <div 
+        ref={mapRef}
+        className={`${height} rounded-2xl overflow-hidden border border-gray-200 dark:border-slate-800 bg-gray-100 dark:bg-slate-800`}
+        style={{ minHeight: "400px" }}
+      />
+    </div>
   );
 };
 
@@ -1230,17 +1385,6 @@ export function LocationMonitoring() {
     () => {
       if (!isAdmin) return [];
 
-      const totalDocked = sortedCarts.filter((cart: any) => {
-        const online = isCartOnline(cart);
-        const isLocActive = cart.lastLocation?.status === "active";
-        const isActive = online && isLocActive;
-        const cartId = cart.assignedCartId ? Number(cart.assignedCartId) : undefined;
-        const isMaint = isCartInMaintenance(cartId);
-        return !isActive && !isMaint;
-      }).length;
-
-      let dockedIndex = 0;
-
       return sortedCarts
         .map((cart: any) => {
           const online = isCartOnline(cart);
@@ -1260,12 +1404,6 @@ export function LocationMonitoring() {
               finalLat = parsed.lat;
               finalLng = parsed.lng;
             }
-          } else {
-            // Multi-tier concentric parking bays around BCD Siomai (Banago)
-            const coords = getDockedCartCoords(dockedIndex, totalDocked);
-            finalLat = coords.lat;
-            finalLng = coords.lng;
-            dockedIndex++;
           }
 
           const cartLabel =
@@ -2066,11 +2204,13 @@ export function LocationMonitoring() {
               <div className="relative">
                 <MultiCartMap
                   locations={filteredCartLocations}
+                  allFleetLocations={activeCartLocations}
                   showGrid={showQuadrantGrid}
                   transactionPoints={recentTransactionPoints}
                   replayStep={isReplayingTransactions ? transactionReplayStep : recentTransactionPoints.length}
                   height="h-[420px] sm:h-[520px]"
                   focusedQuadrant={selectedQuadrantFilter}
+                  cartStatusFilter={cartStatusFilter}
                 />
                 {selectedQuadrantFilter !== "all" && filteredCartLocations.length === 0 && (
                   <div className="absolute top-3 left-14 z-[400] bg-white/95 dark:bg-slate-900/95 backdrop-blur-xs px-3.5 py-1.5 rounded-xl border border-gray-200 dark:border-slate-800 shadow-md text-xs font-semibold text-gray-700 dark:text-gray-300 flex items-center gap-2">
