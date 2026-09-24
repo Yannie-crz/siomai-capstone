@@ -498,19 +498,6 @@ export function Forecasting() {
           <p className="text-sm text-gray-400 dark:text-gray-500">Trend-based demand prediction and restock planning</p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
-          <button
-            type="button"
-            onClick={toggleShowArimaSarima}
-            className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold border transition-all ${
-              showArimaSarima
-                ? "bg-white dark:bg-slate-800 border-gray-200 dark:border-slate-700 text-gray-700 dark:text-gray-300 hover:border-orange-300 shadow-xs"
-                : "bg-orange-50 dark:bg-orange-950/40 border-orange-200 dark:border-orange-800 text-orange-700 dark:text-orange-300"
-            }`}
-            title={showArimaSarima ? "Click to hide ARIMA and SARIMA sections" : "Click to show ARIMA and SARIMA sections"}
-          >
-            {showArimaSarima ? <EyeOff className="w-3.5 h-3.5 text-gray-500" /> : <Eye className="w-3.5 h-3.5 text-orange-600 dark:text-orange-400" />}
-            <span>{showArimaSarima ? "Hide ARIMA & SARIMA" : "Show ARIMA & SARIMA"}</span>
-          </button>
           <div className="flex items-center gap-2 px-3 py-1.5 bg-orange-50 dark:bg-slate-800 border border-orange-100 dark:border-slate-700 rounded-xl">
             <Brain className="w-3.5 h-3.5 text-orange-500" />
             <span className="text-xs text-orange-700 dark:text-orange-400 font-medium">Predictive Trend Insight</span>
