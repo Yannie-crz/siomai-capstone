@@ -280,6 +280,7 @@ const MultiCartMap = ({
   const txnPointsLayerRef = useRef<any>(null);
   const bodegaLayerRef = useRef<any>(null);
   const hasFittedBoundsRef = useRef<boolean>(false);
+  const hasCenteredVendorRef = useRef<boolean>(false);
   const [leafletLoaded, setLeafletLoaded] = useState(() => Boolean((window as any).L));
 
   // 1. Ensure Leaflet CSS and JS are loaded into window
@@ -387,6 +388,7 @@ const MultiCartMap = ({
       map.remove();
       mapInstanceRef.current = null;
       hasFittedBoundsRef.current = false;
+      hasCenteredVendorRef.current = false;
     };
   }, [leafletLoaded]);
 
@@ -692,13 +694,18 @@ const MultiCartMap = ({
     });
 
     // Viewport positioning:
-    // In Vendor view, smoothly follow and center the vendor's cart marker whenever coordinates update!
+    // In Vendor view, center on the cart marker ONCE upon initial valid location acquisition.
+    // Subsequent movements are controlled by the user, who can pan freely around the map
+    // and tap "Center on My Cart" to smoothly fly back whenever they choose.
     if (isVendorView && validLocations.length > 0) {
-      const activeLoc = validLocations[0];
-      if (activeLoc.online) {
-        map.setView([activeLoc.lat, activeLoc.lng], Math.max(map.getZoom(), 16), { animate: true });
-      } else {
-        map.setView([activeLoc.lat, activeLoc.lng], 15);
+      if (!hasCenteredVendorRef.current) {
+        hasCenteredVendorRef.current = true;
+        const activeLoc = validLocations[0];
+        if (activeLoc.online) {
+          map.setView([activeLoc.lat, activeLoc.lng], Math.max(map.getZoom(), 16), { animate: true });
+        } else {
+          map.setView([activeLoc.lat, activeLoc.lng], 15);
+        }
       }
     } else if (!hasFittedBoundsRef.current && markers.length > 0) {
       hasFittedBoundsRef.current = true;
@@ -2061,7 +2068,9 @@ export function LocationMonitoring() {
               <button
                 type="button"
                 onClick={() => {
-                  window.dispatchEvent(new CustomEvent('recenterMapOnCart', { detail: { lat: liveCoords.lat, lng: liveCoords.lng } }));
+                  const targetLat = liveCoords?.lat ?? (isGpsEnabled ? mapLat : BODEGA_BASE_COORDS.lat);
+                  const targetLng = liveCoords?.lng ?? (isGpsEnabled ? mapLng : BODEGA_BASE_COORDS.lng);
+                  window.dispatchEvent(new CustomEvent('recenterMapOnCart', { detail: { lat: targetLat, lng: targetLng } }));
                 }}
                 className={`self-start sm:self-center px-3 py-1.5 rounded-lg text-xs font-semibold flex items-center gap-1.5 shadow-xs transition-all cursor-pointer ${
                   isDark 
