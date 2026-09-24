@@ -949,11 +949,11 @@ app.get('/api/carts', requireAuth, async (req, res) => {
     const results = (allVendors || []).map(v => {
       const activeDispatch = activeDispatchByVendor[v.id] || null;
       const latestDispatch = latestDispatchByVendor[v.id] || null;
-      const resolvedCartId = activeDispatch?.cartId || latestDispatch?.cartId || null;
-      const resolvedCartName = activeDispatch?.cartName || latestDispatch?.cartName || null;
+      const resolvedCartId = activeDispatch?.cartId || (latestDispatch?.status === 'dispatched' ? latestDispatch?.cartId : null);
+      const resolvedCartName = activeDispatch?.cartName || (latestDispatch?.status === 'dispatched' ? latestDispatch?.cartName : null);
       return {
-        id: resolvedCartId || v.id,
-        name: resolvedCartName || (resolvedCartId ? `Cart ${resolvedCartId}` : `Cart (Vendor #${v.id})`),
+        id: resolvedCartId || null,
+        name: resolvedCartName || null,
         vendorId: v.id,
         vendorName: v.name,
         email: v.email,

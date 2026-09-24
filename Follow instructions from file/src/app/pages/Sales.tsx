@@ -598,15 +598,56 @@ export function Sales() {
     }
   };
 
+  // Distinct food cart fleet units for the sales filter (deduplicated by cart ID and sorted numerically)
+  const cartFilterOptions = useMemo(() => {
+    const map = new Map<number, { id: number; name: string; vendorName?: string; vendorId?: number }>();
+
+    // 1. Collect carts with active dispatches
+    (carts || []).forEach((c: any) => {
+      const cId = Number(c.assignedCartId);
+      if (cId && !isNaN(cId) && cId > 0) {
+        const existing = map.get(cId);
+        if (!existing || c.isActiveDispatched) {
+          map.set(cId, {
+            id: cId,
+            name: c.assignedCartName || `Cart ${cId}`,
+            vendorName: c.vendorName || undefined,
+            vendorId: Number(c.vendorId) || undefined,
+          });
+        }
+      }
+    });
+
+    // 2. Also ensure any carts recorded in visibleTransactions are present
+    (visibleTransactions || []).forEach((t: any) => {
+      const cId = Number(t.cartId);
+      if (cId && !isNaN(cId) && cId > 0 && !map.has(cId)) {
+        map.set(cId, {
+          id: cId,
+          name: `Cart ${cId}`,
+        });
+      }
+    });
+
+    // Sort numerically by cart ID: Cart 1, Cart 2, Cart 3, Cart 4, Cart 5...
+    return Array.from(map.values()).sort((a, b) => a.id - b.id);
+  }, [carts, visibleTransactions]);
+
   const filtered = visibleTransactions.filter((t) => {
     const matchSearch = t.product.toLowerCase().includes(search.toLowerCase());
     const normalizedDate = dateOnly(t.date);
     const matchFrom = !filterDate || normalizedDate >= filterDate;
     const matchTo = !filterDateTo || normalizedDate <= filterDateTo;
-    const matchCart =
-      selectedCartFilter === "all" ||
-      String(t.cartId ?? "") === selectedCartFilter ||
-      String(t.userId ?? "") === selectedCartFilter;
+    
+    let matchCart = selectedCartFilter === "all";
+    if (!matchCart) {
+      const targetCartId = Number(selectedCartFilter);
+      const selectedOption = cartFilterOptions.find((opt) => opt.id === targetCartId);
+      const matchesCartId = Number(t.cartId) === targetCartId;
+      const matchesVendorId = Boolean(selectedOption?.vendorId && Number(t.userId) === selectedOption.vendorId);
+      matchCart = matchesCartId || matchesVendorId;
+    }
+
     return matchSearch && matchFrom && matchTo && matchCart;
   });
 
@@ -833,27 +874,19 @@ export function Sales() {
               onChange={(e) => setFilterDateTo(e.target.value)}
               className="px-3 py-2 rounded-xl border border-gray-200 dark:border-slate-800 bg-gray-50 dark:bg-slate-950 text-sm focus:outline-none focus:ring-2 focus:ring-orange-400"
             />
-            {isAdmin && carts && carts.length > 0 && (
+            {isAdmin && cartFilterOptions.length > 0 && (
               <select
                 value={selectedCartFilter}
                 onChange={(e) => setSelectedCartFilter(e.target.value)}
                 className="px-3 py-2 rounded-xl border border-gray-200 dark:border-slate-800 bg-gray-50 dark:bg-slate-950 text-sm focus:outline-none focus:ring-2 focus:ring-orange-400 text-gray-700 dark:text-gray-300 font-medium"
                 title="Filter transactions by individual cart unit"
               >
-                <option value="all">All Carts ({carts.length})</option>
-                {carts.map((cart: any) => {
-                  const cartVal = String(cart.assignedCartId || cart.vendorId || cart.id);
-                  const cartLabel =
-                    cart.assignedCartName ||
-                    cart.name ||
-                    (cart.assignedCartId ? `Cart ${cart.assignedCartId}` : `Cart (Vendor #${cart.vendorId})`);
-                  const vendorInfo = cart.vendorName ? ` · ${cart.vendorName}` : "";
-                  return (
-                    <option key={`${cart.vendorId || cartVal}`} value={cartVal}>
-                      {cartLabel}{vendorInfo}
-                    </option>
-                  );
-                })}
+                <option value="all">All Carts ({cartFilterOptions.length})</option>
+                {cartFilterOptions.map((opt) => (
+                  <option key={opt.id} value={String(opt.id)}>
+                    {opt.name}{opt.vendorName ? ` · ${opt.vendorName}` : ""}
+                  </option>
+                ))}
               </select>
             )}
             {(filterDate || filterDateTo || search || selectedCartFilter !== "all") && (
