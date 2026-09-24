@@ -116,7 +116,7 @@ function createBodegaMarkerIcon(L: any) {
   });
 }
 
-function createCartMarkerIcon(L: any, isOnline: boolean, isMaintenance?: boolean, isDocked?: boolean) {
+function createCartMarkerIcon(L: any, isOnline: boolean, isMaintenance?: boolean, _isDocked?: boolean) {
   let primaryColor = isOnline ? "#10b981" : "#64748b";
   let stopColor = isOnline ? "#059669" : "#475569";
   let pulseHtml = isOnline ? `<div class="cart-pin-pulse-ring"></div>` : "";
@@ -127,27 +127,15 @@ function createCartMarkerIcon(L: any, isOnline: boolean, isMaintenance?: boolean
     stopColor = "#d97706";
     pulseHtml = `<div class="cart-pin-maintenance-pulse-ring"></div>`;
     shadowColor = "rgba(217, 119, 6, 0.4)";
-  } else if (isDocked) {
-    primaryColor = "#6366f1";
-    stopColor = "#4338ca";
-    pulseHtml = `<div class="cart-pin-bodega-pulse-ring"></div>`;
-    shadowColor = "rgba(79, 70, 229, 0.35)";
   }
 
-  const gradId = isMaintenance ? "maint" : isDocked ? "docked" : isOnline ? "on" : "off";
+  const gradId = isMaintenance ? "maint" : isOnline ? "on" : "off";
 
   let innerIconSvg = "";
   if (isMaintenance) {
     innerIconSvg = `
       <g transform="translate(13,9) scale(0.75)" stroke="#b45309" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" fill="none">
         <path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z" />
-      </g>
-    `;
-  } else if (isDocked) {
-    innerIconSvg = `
-      <g transform="translate(14,9) scale(0.75)" stroke="#4338ca" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" fill="none">
-        <path d="M4 3h6a4 4 0 0 1 0 8H4V3z" />
-        <line x1="4" y1="3" x2="4" y2="20" />
       </g>
     `;
   } else {
@@ -161,7 +149,7 @@ function createCartMarkerIcon(L: any, isOnline: boolean, isMaintenance?: boolean
   }
 
   const svgHtml = `
-    <div class="cart-pin-wrapper ${isMaintenance ? "cart-pin-maintenance" : isDocked ? "cart-pin-docked" : isOnline ? "cart-pin-active" : "cart-pin-inactive"}">
+    <div class="cart-pin-wrapper ${isMaintenance ? "cart-pin-maintenance" : isOnline ? "cart-pin-active" : "cart-pin-inactive"}">
       ${pulseHtml}
       <svg width="44" height="52" viewBox="0 0 44 52" fill="none" xmlns="http://www.w3.org/2000/svg">
         <defs>
@@ -181,7 +169,7 @@ function createCartMarkerIcon(L: any, isOnline: boolean, isMaintenance?: boolean
   `;
 
   return L.divIcon({
-    className: `cart-pin-marker ${isMaintenance ? "maint-pin" : isDocked ? "docked-pin" : ""}`,
+    className: `cart-pin-marker ${isMaintenance ? "maint-pin" : ""}`,
     html: svgHtml,
     iconSize: [44, 52],
     iconAnchor: [22, 50],
@@ -205,8 +193,8 @@ function buildCartTooltipHtml(loc: CartMapLocation) {
     badgeClass = "badge-maintenance";
     badgeLabel = "In Maintenance";
   } else if (isDocked) {
-    badgeClass = "badge-bodega";
-    badgeLabel = "Parked at BCD Siomai";
+    badgeClass = "badge-offline";
+    badgeLabel = "Offline (Parked)";
   } else if (isOnline) {
     badgeClass = "badge-online";
     badgeLabel = "Active on Route";
@@ -232,8 +220,8 @@ function buildCartTooltipHtml(loc: CartMapLocation) {
           <span class="cart-tooltip-val" style="color:#d97706;font-weight:700;">⚠️ Repairs / Maintenance Needed</span>
         </div>` : isDocked ? `
         <div class="cart-tooltip-row">
-          <span class="cart-tooltip-label">Depot:</span>
-          <span class="cart-tooltip-val" style="color:#4f46e5;font-weight:600;">BCD Siomai (Off-Duty)</span>
+          <span class="cart-tooltip-label">Status:</span>
+          <span class="cart-tooltip-val" style="color:#64748b;font-weight:600;">Offline (Parked at Depot)</span>
         </div>` : ""}
         ${loc.quadrantLabel ? `
         <div class="cart-tooltip-row">
@@ -570,8 +558,8 @@ const MultiCartMap = ({
             <span class="cart-tooltip-val">${BODEGA_BASE_COORDS.lat.toFixed(6)}° N, ${BODEGA_BASE_COORDS.lng.toFixed(6)}° E</span>
           </div>
           <div class="cart-tooltip-row">
-            <span class="cart-tooltip-label">Docked Carts:</span>
-            <span class="cart-tooltip-val" style="color: #4f46e5; font-weight: 700;">${dockedCount} Parked</span>
+            <span class="cart-tooltip-label">Parked Carts:</span>
+            <span class="cart-tooltip-val" style="color: #64748b; font-weight: 700;">${dockedCount} Offline</span>
           </div>
           ${maintCount > 0 ? `
           <div class="cart-tooltip-row">
@@ -598,7 +586,7 @@ const MultiCartMap = ({
         <div style="margin-top: 8px; padding: 6px 8px; background: #f8fafc; border-radius: 6px; border: 1px solid #e2e8f0; font-size: 11px;">
           <div style="display: flex; justify-content: space-between; margin-bottom: 2px;">
             <span style="color: #64748b;">Parked Fleet:</span>
-            <strong style="color: #4f46e5;">${dockedCount} carts</strong>
+            <strong style="color: #64748b;">${dockedCount} carts</strong>
           </div>
           <div style="display: flex; justify-content: space-between;">
             <span style="color: #64748b;">Under Repair:</span>
@@ -632,8 +620,8 @@ const MultiCartMap = ({
         <div style="font-size: 12px; min-width: 180px; max-width: 260px; padding: 2px;">
           <p style="font-weight: bold; margin: 0; color: #0f172a; word-break: break-word;">${loc.cartName || loc.label}</p>
           <p style="margin: 2px 0 6px 0; color: #64748b; font-size: 11px; word-break: break-word;">Vendor: ${loc.vendorName || "Assigned Vendor"}</p>
-          <div style="display: inline-block; font-size: 10px; font-weight: 600; padding: 2px 8px; border-radius: 999px; background: ${isMaint ? "#fffbeb" : isDocked ? "#eef2ff" : isOnline ? "#ecfdf5" : "#f1f5f9"}; color: ${isMaint ? "#b45309" : isDocked ? "#4338ca" : isOnline ? "#059669" : "#64748b"}; border: 1px solid ${isMaint ? "#fde68a" : isDocked ? "#c7d2fe" : isOnline ? "#a7f3d0" : "#cbd5e1"}; margin-bottom: 6px;">
-            ${isMaint ? "⚠️ UNDER MAINTENANCE" : isDocked ? "🅿️ PARKED AT BCD SIOMAI (OFF-DUTY)" : isOnline ? "● ACTIVE ON ROUTE" : "○ INACTIVE / OFFLINE"}
+          <div style="display: inline-block; font-size: 10px; font-weight: 600; padding: 2px 8px; border-radius: 999px; background: ${isMaint ? "#fffbeb" : isOnline ? "#ecfdf5" : "#f1f5f9"}; color: ${isMaint ? "#b45309" : isOnline ? "#059669" : "#64748b"}; border: 1px solid ${isMaint ? "#fde68a" : isOnline ? "#a7f3d0" : "#cbd5e1"}; margin-bottom: 6px;">
+            ${isMaint ? "⚠️ UNDER MAINTENANCE" : isOnline ? "● ACTIVE ON ROUTE" : isDocked ? "○ OFFLINE (PARKED)" : "○ INACTIVE / OFFLINE"}
           </div>
           <p style="margin: 2px 0 0 0; color: #475569; font-size: 11px;">${loc.lat.toFixed(4)}° N, ${loc.lng.toFixed(4)}° E</p>
           ${loc.quadrantLabel ? `<p style="margin: 2px 0 0 0; color: #ea580c; font-weight: 600; font-size: 11px; word-break: break-word;">Area: ${loc.quadrantLabel}</p>` : ""}
