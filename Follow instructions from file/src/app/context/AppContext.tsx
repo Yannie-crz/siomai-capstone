@@ -254,12 +254,16 @@ export function AppProvider({ children }: { children: ReactNode }) {
       if (prev.some((item) => item.id === n.id)) {
         return prev;
       }
-      // 2. Deduplicate identical text within 10 seconds
+      // 2. Deduplicate identical text or same core cart action within 6 seconds
       const isRecentDuplicate = prev.some((item) => {
-        if (item.text !== n.text) return false;
         if (!item.time) return true;
         const diffMs = Math.abs(Date.now() - new Date(item.time).getTime());
-        return diffMs < 10000;
+        if (diffMs > 6000) return false;
+        if (item.text === n.text) return true;
+        // Catch close variants like "Cart X marked UNDER MAINTENANCE..."
+        const itemCore = item.text.replace(/by .*$/, '').trim();
+        const nCore = n.text.replace(/by .*$/, '').trim();
+        return itemCore === nCore;
       });
       if (isRecentDuplicate) {
         return prev;
@@ -284,7 +288,6 @@ export function AppProvider({ children }: { children: ReactNode }) {
     if (!Number.isFinite(numId)) return;
 
     const resolvedName = cartName || `Cart ${numId}`;
-    const willBeMaintenance = !maintenanceCartIds.has(numId);
 
     setMaintenanceCartIds((prev) => {
       const next = new Set(prev);
@@ -296,20 +299,6 @@ export function AppProvider({ children }: { children: ReactNode }) {
       return next;
     });
 
-    if (willBeMaintenance) {
-      addNotification({
-        id: `maint-${numId}-${Date.now()}`,
-        type: 'danger',
-        text: `⚠️ ${resolvedName} marked as UNDER MAINTENANCE (Repairs needed)`,
-      });
-    } else {
-      addNotification({
-        id: `service-${numId}-${Date.now()}`,
-        type: 'success',
-        text: `✅ ${resolvedName} repairs completed — marked REPAIRED & READY for service`,
-      });
-    }
-
     try {
       await fetch(`${API_BASE}/api/cart-maintenance/toggle`, {
         method: 'POST',
@@ -320,7 +309,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
     } catch (err) {
       console.warn('[AppContext] Failed to sync cart maintenance to server:', err);
     }
-  }, [maintenanceCartIds, addNotification]);
+  }, []);
 
   useEffect(() => {
     try {
@@ -510,11 +499,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
         if (exists) return prev;
         return [mapped, ...prev].slice(0, 250);
       });
-      addNotification({
-        id: `location-sale-${mapped.id}`,
-        type: 'sales',
-        text: `Live sale ping: ${mapped.location} ₱${mapped.sales.toLocaleString()}`,
-      });
+      // Routine sale location pings update map history silently without spamming admin notifications
     });
 
     socket.on('dispatch:created', refreshCarts);
@@ -553,16 +538,14 @@ export function AppProvider({ children }: { children: ReactNode }) {
       setInventory(Array.isArray(rows) ? rows.map(normalizeInventoryItem) : []);
     });
 
-    // sales
+    // sales (real-time live dashboard sync without notification bell flooding)
     socket.on('sales:created', (row) => {
       const normalized = normalizeSaleItem(row);
       if (!normalized) return;
       setSales((prev) => [normalized, ...prev]);
-      addNotification({ id: `sale-${normalized.id}`, type: 'sales', text: `Sale recorded: ${normalized.product} x${normalized.quantity}` });
     });
     socket.on('sales:deleted', ({ id }) => {
       setSales((prev) => prev.filter((s) => s.id !== id));
-      addNotification({ id: `sale-deleted-${id}`, type: 'sales', text: `Sale removed (id:${id})` });
     });
 
     // expenses

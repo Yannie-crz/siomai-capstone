@@ -2037,7 +2037,6 @@ app.post('/api/cart-maintenance/toggle', requireAuth, (req, res) => {
     updatedBy: req.user?.name || 'Administrator',
   };
 
-  emitToAuth('cart:maintenance_updated', payload);
   io.emit('cart:maintenance_updated', payload);
   res.json(payload);
 });
