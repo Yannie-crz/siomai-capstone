@@ -1,4 +1,4 @@
-import React, { useMemo, useState, useEffect } from "react";
+import React, { useMemo, useState, useEffect, useCallback } from "react";
 import { Plus, Search, Filter, ShoppingCart, X, Trash2, TrendingUp, Clock, Edit2, Check, Eye, Receipt, MapPin, ChevronDown, ChevronRight, Archive, ArchiveRestore } from "lucide-react";
 import { useApp } from "../context/AppContext";
 import { Input } from "../components/ui/input";
@@ -105,6 +105,7 @@ export function Sales() {
   const [activeCartId, setActiveCartId] = useState<number | null>(null);
   const [activeCartName, setActiveCartName] = useState<string | null>(null);
   const [vendorDispatchItems, setVendorDispatchItems] = useState<VendorDispatchItem[]>([]);
+  const [latestGpsCoords, setLatestGpsCoords] = useState<{ lat: number; lng: number } | null>(null);
 
   // Add-ons state with local storage persistence and inventory synchronization
   const [addOnList, setAddOnList] = useState<AddOnItem[]>(() => {
@@ -348,6 +349,37 @@ export function Sales() {
       });
   }, [isVendor, carts, transactions]);
 
+  // Automatically activate and ping GPS when vendor is on Sales page with an active dispatched cart
+  const pingLiveGps = useCallback(() => {
+    if (!isVendor || !currentUser?.id || !activeCartId) return;
+    if (typeof navigator === "undefined" || !navigator.geolocation) return;
+
+    navigator.geolocation.getCurrentPosition(
+      (pos) => {
+        const lat = pos.coords.latitude;
+        const lng = pos.coords.longitude;
+        setLatestGpsCoords({ lat, lng });
+        addLocation({
+          userId: currentUser.id,
+          date: TODAY,
+          lat,
+          lng,
+          location: "Live POS",
+          coordinates: `${lat},${lng}`,
+          status: "active",
+        } as any).catch(() => {});
+      },
+      (err) => {
+        console.warn("[sales] auto GPS ping warning:", err.message);
+      },
+      { enableHighAccuracy: true, timeout: 8000, maximumAge: 15000 }
+    );
+  }, [isVendor, currentUser?.id, activeCartId, addLocation, TODAY]);
+
+  useEffect(() => {
+    pingLiveGps();
+  }, [pingLiveGps]);
+
   const dispatchMeta = useMemo(() => {
     if (!dispatchNotes) return { area: null, markup: null };
     const areaMatch = dispatchNotes.match(/\[Area:\s*([^\]]+)\]/i);
@@ -483,15 +515,15 @@ export function Sales() {
 
   const cartTotal = cart.reduce((s, i) => s + i.total, 0);
 
-  const refreshGpsBeforeSale = async (): Promise<boolean> => {
-    if (!isVendor) return true;
+  const refreshGpsBeforeSale = async (): Promise<{ lat: number; lng: number } | null> => {
+    if (!isVendor) return null;
     if (!currentUser?.id) {
       window.alert("Please sign in again before recording a sale.");
-      return false;
+      return null;
     }
     if (!navigator.geolocation) {
       window.alert("GPS is not available in this browser. Please use a GPS-enabled device before recording sales.");
-      return false;
+      return null;
     }
 
     setGpsInProgress(true);
@@ -500,29 +532,30 @@ export function Sales() {
         navigator.geolocation.getCurrentPosition(resolve, reject, {
           timeout: 10000,
           enableHighAccuracy: true,
-          maximumAge: 60000,
+          maximumAge: 10000,
         });
       });
       const lat = position.coords.latitude;
       const lng = position.coords.longitude;
+      setLatestGpsCoords({ lat, lng });
       const saved = await addLocation({
         userId: currentUser.id,
         date: TODAY,
         lat,
         lng,
-        location: "Live GPS",
+        location: "Live POS",
         coordinates: `${lat},${lng}`,
         sales: activeLocation?.sales,
         status: "active",
       } as any);
       if (!saved) {
         window.alert("Could not save GPS location. Check your connection and try again.");
-        return false;
+        return null;
       }
-      return true;
+      return { lat, lng };
     } catch (e) {
       window.alert("Please allow GPS access so this sale can be assigned to the correct area.");
-      return false;
+      return null;
     } finally {
       setGpsInProgress(false);
     }
@@ -541,8 +574,10 @@ export function Sales() {
     }
     setIsSubmitting(true);
     try {
-      const hasGps = await refreshGpsBeforeSale();
-      if (!hasGps) return;
+      const gpsResult = await refreshGpsBeforeSale();
+      if (isVendor && !gpsResult) return;
+      const saleLat = gpsResult?.lat ?? latestGpsCoords?.lat ?? null;
+      const saleLng = gpsResult?.lng ?? latestGpsCoords?.lng ?? null;
 
       // Generate continuous sequential receipt ID: OR-YYYYMMDD-XXXX
       const dateKey = TODAY.replace(/-/g, "");
@@ -562,6 +597,9 @@ export function Sales() {
         paymentType: "cash",
         cartId: activeCartId,
         productCategory: item.category ?? null,
+        lat: saleLat,
+        lng: saleLng,
+        coordinates: saleLat && saleLng ? `${saleLat},${saleLng}` : null,
       }));
       const numCash = Number(cashReceived) || 0;
       const changeDue = numCash >= cartTotal ? numCash - cartTotal : 0;
@@ -572,9 +610,31 @@ export function Sales() {
         setCashReceived("");
         setShowForm(false);
         setSaleSuccessToast({
-          message: `Sale recorded successfully! Total: ₱${totalRecorded}`,
+          message: `Sale recorded successfully! Total: ₱${totalRecorded} (📍 Live GPS Ping Broadcasted to Owner)`,
           change: numCash >= totalRecorded && numCash > 0 ? changeDue : undefined,
         });
+
+        // Trigger immediate background GPS verification ping to update owner map
+        if (typeof navigator !== "undefined" && navigator.geolocation && currentUser?.id) {
+          navigator.geolocation.getCurrentPosition(
+            (pos) => {
+              const pLat = pos.coords.latitude;
+              const pLng = pos.coords.longitude;
+              setLatestGpsCoords({ lat: pLat, lng: pLng });
+              addLocation({
+                userId: currentUser.id,
+                date: TODAY,
+                lat: pLat,
+                lng: pLng,
+                location: "Transaction Completed",
+                coordinates: `${pLat},${pLng}`,
+                status: "active",
+              } as any).catch(() => {});
+            },
+            () => {},
+            { enableHighAccuracy: true, timeout: 6000, maximumAge: 0 }
+          );
+        }
         return;
       }
 
@@ -768,7 +828,10 @@ export function Sales() {
           <p className="text-sm text-gray-400 dark:text-gray-500">Record and track daily transactions</p>
         </div>
         <button
-          onClick={() => setShowForm(true)}
+          onClick={() => {
+            setShowForm(true);
+            pingLiveGps();
+          }}
           disabled={!canVendorRecordSales}
           className="flex w-full sm:w-auto items-center justify-center gap-2 bg-orange-600 hover:bg-orange-700 text-white px-4 py-2 rounded-lg text-sm font-semibold transition-colors"
         >
@@ -816,6 +879,28 @@ export function Sales() {
               {dispatchMeta.markup} Active
             </span>
           )}
+        </div>
+      )}
+
+      {isVendor && activeCartId && (
+        <div className="rounded-xl border border-emerald-300 dark:border-emerald-800 bg-emerald-50/80 dark:bg-emerald-950/40 p-3 text-xs text-emerald-900 dark:text-emerald-200 flex items-center justify-between gap-2 shadow-xs">
+          <div className="flex items-center gap-2.5">
+            <span className="relative flex h-2.5 w-2.5 shrink-0">
+              <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
+              <span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-emerald-500"></span>
+            </span>
+            <div>
+              <p className="font-bold text-emerald-950 dark:text-emerald-100">
+                GPS Route Tracking Active
+              </p>
+              <p className="text-[11px] text-emerald-700 dark:text-emerald-300 mt-0.5">
+                Location automatically pings the fleet map on every sale so commissary management sees real-time route activity.
+              </p>
+            </div>
+          </div>
+          <span className="px-2.5 py-1 rounded-full text-[10px] font-bold bg-emerald-200 text-emerald-900 dark:bg-emerald-900 dark:text-emerald-100 border border-emerald-300 dark:border-emerald-700 shrink-0">
+            Live Ping
+          </span>
         </div>
       )}
 

@@ -20,6 +20,23 @@ Eliminated destructive permanent delete actions from the Transaction Records tab
 
 ---
 
+### [2026-09-25 06:29:32] [CODE] Fixed Multi-Item Order ID Grouping, Mobile Overlap, and Auto-GPS Pinging
+Fixed order separation bug in server/index.js and AppContext.tsx to preserve transaction_id. Resolved mobile overlap on Dispatch.tsx End-of-Shift button. Implemented automatic GPS tracking activation on sales and live location pings upon sale completion.
+
+**Files Touched:**
+- `Follow instructions from file/server/index.js` (Staged: M)
+- `Follow instructions from file/src/app/context/AppContext.tsx` (Staged: M)
+- `Follow instructions from file/src/app/pages/Dispatch.tsx` (Staged: M)
+- `Follow instructions from file/src/app/pages/Sales.tsx` (Staged: M)
+
+**Deliverables Rebuilt:**
+- `BCD_Siomai_SYSTEM_REVISIONS_COMPLIANCE.docx` (2691 KB, 2026-09-24 14:52:14)
+- `BCD_Siomai_USER_MANUAL.docx` (39 KB, 2026-09-23 23:09:30)
+- `BCD_Siomai_DELIVERABLES_5_TO_9_MASTER.docx` (43 KB, 2026-09-23 21:53:21)
+- `BCD_Siomai_PERT_ANALYSIS_AND_CPM.docx` (769 KB, 2026-09-23 21:52:15)
+
+---
+
 ### [2026-09-24 21:20:00] [UX/MINIMALISM] Unified Bodega Base Dropbar with Minimalist System Design
 Refactored the Bodega Base Fleet dropbar drawer and map trigger pill to achieve 100% design uniformity with the top filter bar and application aesthetics:
 - **Segmented Control Alignment**:

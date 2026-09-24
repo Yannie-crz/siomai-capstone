@@ -1229,7 +1229,7 @@ export function Dispatch() {
 
               <Separator className="my-4" />
 
-              <div className="flex justify-between items-center">
+              <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
                 <div>
                   <p className="text-sm text-muted-foreground">Expected Revenue</p>
                   <p className="text-xl font-bold">₱{getDispatchTotals(myDispatch).expectedRevenue.toLocaleString()}</p>
@@ -1237,9 +1237,9 @@ export function Dispatch() {
                 {myDispatch.status === 'dispatched' && (
                   <Button
                     onClick={() => openReturnDialogForDispatch(myDispatch)}
-                    className="bg-orange-600 hover:bg-orange-700 text-white"
+                    className="w-full sm:w-auto bg-orange-600 hover:bg-orange-700 text-white"
                   >
-                    <ClipboardCheck className="h-4 w-4 mr-2" />
+                    <ClipboardCheck className="h-4 w-4 mr-2 shrink-0" />
                     End-of-Shift / Record Returns
                   </Button>
                 )}
@@ -1247,9 +1247,9 @@ export function Dispatch() {
                   <Button
                     variant="outline"
                     onClick={() => openReturnDialogForDispatch(myDispatch)}
-                    className="border-amber-300 text-amber-700 dark:text-amber-300 hover:bg-amber-50"
+                    className="w-full sm:w-auto border-amber-300 text-amber-700 dark:text-amber-300 hover:bg-amber-50"
                   >
-                    <ClipboardCheck className="h-4 w-4 mr-2" />
+                    <ClipboardCheck className="h-4 w-4 mr-2 shrink-0" />
                     Update Return Counts
                   </Button>
                 )}

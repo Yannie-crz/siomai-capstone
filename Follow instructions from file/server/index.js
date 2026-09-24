@@ -1319,7 +1319,7 @@ app.get('/api/sales', requireAuth, async (req, res) => {
 });
 
 app.post('/api/sales', requireAuth, async (req, res) => {
-  const { date, product, quantity, unitPrice, total, paymentType, userId, cartId, inventoryId, transactionId, productCategory } = req.body;
+  const { date, product, quantity, unitPrice, total, paymentType, userId, cartId, inventoryId, transactionId, productCategory, lat: bodyLat, lng: bodyLng, coordinates: bodyCoordinates } = req.body;
   try {
     const MAX_QTY = 200;
     const MAX_UNIT_PRICE = 10000;
@@ -1512,22 +1512,66 @@ app.post('/api/sales', requireAuth, async (req, res) => {
       }
     }
 
-    const { data: locRow, error: locErr } = await supabase
+    let { data: locRow, error: locErr } = await supabase
       .from('locations')
       .select('id, lat, lng, location, coordinates, sales, status, quadrant_key, updated_at')
       .eq('user_id', resolvedUserId)
       .maybeSingle();
     if (locErr) throw locErr;
 
-    const hasCoords = Boolean(locRow?.coordinates)
+    const hasLivePayloadCoords = Number.isFinite(Number(bodyLat)) && Number.isFinite(Number(bodyLng));
+    const effectiveLat = hasLivePayloadCoords ? Number(bodyLat) : (locRow ? Number(locRow.lat) : null);
+    const effectiveLng = hasLivePayloadCoords ? Number(bodyLng) : (locRow ? Number(locRow.lng) : null);
+    const effectiveCoords = bodyCoordinates || (effectiveLat && effectiveLng ? `${effectiveLat},${effectiveLng}` : locRow?.coordinates);
+    const effectiveQuadrant = (effectiveLat && effectiveLng) ? getQuadrantKey(effectiveLat, effectiveLng) : locRow?.quadrant_key;
+
+    // If live GPS coordinates were provided with the sale payload, automatically activate or update location
+    if (hasLivePayloadCoords) {
+      const pingNow = new Date().toISOString();
+      if (locRow?.id) {
+        const { data: updatedLoc } = await supabase
+          .from('locations')
+          .update({
+            lat: effectiveLat,
+            lng: effectiveLng,
+            coordinates: effectiveCoords,
+            quadrant_key: effectiveQuadrant,
+            status: 'active',
+            updated_at: pingNow,
+          })
+          .eq('id', locRow.id)
+          .select()
+          .single();
+        if (updatedLoc) locRow = updatedLoc;
+      } else {
+        const { data: createdLoc } = await supabase
+          .from('locations')
+          .insert({
+            user_id: resolvedUserId,
+            lat: effectiveLat,
+            lng: effectiveLng,
+            location: 'Live Sales Point',
+            coordinates: effectiveCoords,
+            sales: 0,
+            status: 'active',
+            quadrant_key: effectiveQuadrant,
+            updated_at: pingNow,
+          })
+          .select()
+          .single();
+        if (createdLoc) locRow = createdLoc;
+      }
+    }
+
+    const hasCoords = (Boolean(locRow?.coordinates)
       && Number.isFinite(Number(locRow?.lat))
-      && Number.isFinite(Number(locRow?.lng));
+      && Number.isFinite(Number(locRow?.lng))) || hasLivePayloadCoords;
     if (req.user.role !== 'admin' && !hasCoords) {
       return res.status(400).json({ error: 'GPS must be enabled before recording sales' });
     }
     const gpsUpdatedAt = locRow?.updated_at ? new Date(locRow.updated_at).getTime() : NaN;
-    // If updated_at is absent (row predates this feature), skip freshness check rather than blocking all sales
-    const hasFreshGps = !Number.isFinite(gpsUpdatedAt) || (Date.now() - gpsUpdatedAt) <= GPS_MAX_AGE_MS;
+    // If updated_at is absent or live coordinates were supplied with the sale, skip freshness guard
+    const hasFreshGps = hasLivePayloadCoords || !Number.isFinite(gpsUpdatedAt) || (Date.now() - gpsUpdatedAt) <= GPS_MAX_AGE_MS;
     if (req.user.role !== 'admin' && !hasFreshGps) {
       return res.status(400).json({ error: 'Please refresh GPS before recording sales' });
     }
@@ -1549,33 +1593,38 @@ app.post('/api/sales', requireAuth, async (req, res) => {
       return res.status(429).json({ error: `Daily sales limit reached (${MAX_DAILY_SALES})` });
     }
 
+    const baseSalesPayload = {
+      date: date || new Date().toISOString(),
+      product: resolvedProductName,
+      quantity,
+      unit_price: effectiveUnitPrice,
+      total,
+      payment_type: paymentType,
+      user_id: resolvedUserId,
+      transaction_id: transactionId || null,
+    };
+
     let insertResult = await supabase
       .from('sales')
-      .insert({
-        date: date || new Date().toISOString(),
-        product: resolvedProductName, quantity,
-        unit_price: effectiveUnitPrice,
-        total,
-        payment_type: paymentType,
-        user_id: resolvedUserId,
-        transaction_id: transactionId || null,
-        product_category: productCategory || null,
-      })
+      .insert(productCategory ? { ...baseSalesPayload, product_category: productCategory } : baseSalesPayload)
       .select()
       .single();
 
-    // Retry without optional columns if they don't exist yet (migration not run)
-    if (insertResult.error?.message?.includes('transaction_id') || insertResult.error?.message?.includes('product_category')) {
+    // Retry preserving transaction_id if product_category column does not exist
+    if (insertResult.error?.message?.includes('product_category')) {
       insertResult = await supabase
         .from('sales')
-        .insert({
-          date: date || new Date().toISOString(),
-          product: resolvedProductName, quantity,
-          unit_price: effectiveUnitPrice,
-          total,
-          payment_type: paymentType,
-          user_id: resolvedUserId,
-        })
+        .insert(baseSalesPayload)
+        .select()
+        .single();
+    }
+
+    // Only drop transaction_id if the transaction_id column itself does not exist in schema
+    if (insertResult.error?.message?.includes('transaction_id')) {
+      const { transaction_id: _droppedTxnId, ...fallbackPayload } = baseSalesPayload;
+      insertResult = await supabase
+        .from('sales')
+        .insert(fallbackPayload)
         .select()
         .single();
     }
@@ -1599,25 +1648,38 @@ app.post('/api/sales', requireAuth, async (req, res) => {
       }
     }
 
-    // Update current location sales for this user (for revenue-by-location)
+    // Update current location sales for this user (for revenue-by-location and live fleet mapping)
     if (locRow?.id) {
       const nextSales = Number(locRow.sales || 0) + Number(total || 0);
       const locUpdatedAt = new Date().toISOString();
+      const locLat = effectiveLat || locRow.lat;
+      const locLng = effectiveLng || locRow.lng;
+      const locCoords = effectiveCoords || locRow.coordinates;
+      const locQuad = effectiveQuadrant || locRow.quadrant_key;
+
       await supabase
         .from('locations')
-        .update({ sales: nextSales, status: 'active', updated_at: locUpdatedAt })
+        .update({
+          lat: locLat,
+          lng: locLng,
+          coordinates: locCoords,
+          quadrant_key: locQuad,
+          sales: nextSales,
+          status: 'active',
+          updated_at: locUpdatedAt
+        })
         .eq('id', locRow.id);
 
       emitToUserAndAdmin(resolvedUserId, 'location:update', {
         id: locRow.id,
         userId: resolvedUserId,
-        lat: locRow.lat,
-        lng: locRow.lng,
-        location: locRow.location,
-        coordinates: locRow.coordinates,
+        lat: locLat,
+        lng: locLng,
+        location: locRow.location || 'Live Sales Point',
+        coordinates: locCoords,
         sales: nextSales,
         status: 'active',
-        quadrantKey: locRow.quadrant_key,
+        quadrantKey: locQuad,
         updatedAt: locUpdatedAt,
       });
 
@@ -1626,13 +1688,13 @@ app.post('/api/sales', requireAuth, async (req, res) => {
         .from('location_history')
         .insert({
           user_id: resolvedUserId,
-          lat: locRow.lat,
-          lng: locRow.lng,
-          location: locRow.location,
-          coordinates: locRow.coordinates,
+          lat: locLat,
+          lng: locLng,
+          location: locRow.location || 'Live Sales Point',
+          coordinates: locCoords,
           sales: Number(total || 0),
           status: 'active',
-          quadrant_key: locRow.quadrant_key,
+          quadrant_key: locQuad,
           created_at: historyCreatedAt,
         })
         .select('id, created_at')
@@ -1643,13 +1705,13 @@ app.post('/api/sales', requireAuth, async (req, res) => {
         emitToUserAndAdmin(resolvedUserId, 'location:sale', {
           id: `sale-${histData?.id || data.id}`,
           userId: resolvedUserId,
-          lat: locRow.lat,
-          lng: locRow.lng,
-          location: locRow.location,
-          coordinates: locRow.coordinates,
+          lat: locLat,
+          lng: locLng,
+          location: locRow.location || 'Live Sales Point',
+          coordinates: locCoords,
           sales: Number(total || 0),
           status: 'active',
-          quadrantKey: locRow.quadrant_key,
+          quadrantKey: locQuad,
           updatedAt: histData?.created_at || historyCreatedAt,
           recordType: 'sale',
         });

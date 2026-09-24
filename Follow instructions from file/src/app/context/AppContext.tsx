@@ -931,14 +931,15 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const addSales = async (txns: SaleTransaction[]) => {
     const errors: string[] = [];
     let success = 0;
-    const transactionId = `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 7)}`;
+    const fallbackBatchTxnId = `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 7)}`;
 
     for (const txn of txns) {
       try {
+        const resolvedTxnId = txn.transactionId || fallbackBatchTxnId;
         const res = await fetch(`${API_BASE}/api/sales`, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ ...txn, userId: currentUser?.id, cartId: txn.cartId, transactionId }),
+          body: JSON.stringify({ ...txn, userId: currentUser?.id, cartId: txn.cartId, transactionId: resolvedTxnId }),
           credentials: 'include',
         });
         if (!res.ok) {
