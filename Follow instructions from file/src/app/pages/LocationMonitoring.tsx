@@ -2241,6 +2241,7 @@ export function LocationMonitoring() {
                 const isDispatched = Boolean(cart.isActiveDispatched) || cart.dispatchStatus === "dispatched";
                 const isMaint = isCartInMaintenance(Number(cart.assignedCartId || cart.id));
                 const isDocked = !isDispatched && !isMaint;
+                const hasAssignedCart = Boolean(cart.assignedCartId);
                 const quadrantLabel = cartLoc
                   ? getQuadrantLabelWithCoords(cartLoc.quadrantKey, cartLoc.lat, cartLoc.lng)
                   : isDocked
