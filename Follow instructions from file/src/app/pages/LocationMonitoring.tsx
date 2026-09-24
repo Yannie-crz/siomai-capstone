@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef, useCallback, useMemo } from "react";
-import { MapPin, Navigation, Clock, Plus, X, ExternalLink, Grid3X3, AlertTriangle, ChevronDown, ChevronUp, Wrench, Search, CheckCircle2 } from "lucide-react";
+import { MapPin, Navigation, Clock, Plus, X, ExternalLink, Grid3X3, AlertTriangle, ChevronDown, ChevronUp, Wrench, Search, CheckCircle2, Warehouse, ShoppingCart } from "lucide-react";
 import L from "leaflet";
 import "leaflet/dist/leaflet.css";
 import { useApp } from "../context/AppContext";
@@ -901,38 +901,38 @@ const MultiCartMap = ({
             e.stopPropagation();
             setIsBodegaDropbarOpen(true);
           }}
-          className="absolute top-3 right-3 z-[400] bg-white/95 dark:bg-slate-900/95 backdrop-blur-md border border-orange-300/80 dark:border-orange-800 shadow-md px-3.5 py-1.5 rounded-full flex items-center gap-2 text-xs font-semibold text-gray-700 dark:text-gray-200 hover:bg-orange-50 dark:hover:bg-slate-800 transition-all cursor-pointer group"
-          title="Click to see what carts are parked inside the main base"
+          className="absolute top-3 right-3 z-[400] bg-white/95 dark:bg-slate-900/95 backdrop-blur-md border border-gray-200/90 dark:border-slate-800 shadow-sm px-3.5 py-1.5 rounded-xl flex items-center gap-2 text-xs font-medium text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-slate-800 transition-all cursor-pointer group"
+          title="Click to view parked carts inside the main commissary base"
         >
-          <span className="w-2 h-2 rounded-full bg-orange-500 animate-pulse flex-shrink-0" />
-          <span>Bodega Base: <strong className="text-orange-600 dark:text-orange-400 font-bold">{dockedFleet.length} Carts Parked</strong></span>
-          <ChevronDown className="w-3.5 h-3.5 text-orange-500 group-hover:translate-y-0.5 transition-transform" />
+          <span className="w-1.5 h-1.5 rounded-full bg-slate-400 dark:bg-slate-500" />
+          <span>Bodega Base <span className="text-gray-400 dark:text-gray-500 font-normal">·</span> <strong className="font-semibold text-gray-900 dark:text-white">{dockedFleet.length} Docked</strong></span>
+          <ChevronDown className="w-3.5 h-3.5 text-gray-400 group-hover:text-gray-600 dark:group-hover:text-gray-200 transition-colors" />
         </button>
       )}
 
       {/* Bodega Depot Parked Fleet Dropbar Drawer */}
       {isBodegaDropbarOpen && dockedFleet.length > 0 && !isVendorView && (
         <div 
-          className="absolute top-3 right-3 z-[1000] w-[calc(100%-24px)] sm:w-96 max-h-[470px] bg-white/95 dark:bg-slate-900/95 backdrop-blur-md border border-orange-300 dark:border-orange-900/60 rounded-2xl shadow-2xl flex flex-col overflow-hidden animate-in fade-in slide-in-from-top-3 duration-200"
+          className="absolute top-3 right-3 z-[1000] w-[calc(100%-24px)] sm:w-96 max-h-[470px] bg-white/98 dark:bg-slate-900/98 backdrop-blur-md border border-gray-200 dark:border-slate-800 rounded-2xl shadow-xl flex flex-col overflow-hidden animate-in fade-in slide-in-from-top-2 duration-150"
           onClick={(e) => e.stopPropagation()}
         >
           {/* Header */}
-          <div className="p-3.5 bg-gradient-to-r from-orange-500/15 via-amber-500/5 to-transparent border-b border-orange-100 dark:border-slate-800 flex items-center justify-between gap-2">
+          <div className="p-3.5 border-b border-gray-100 dark:border-slate-800 flex items-center justify-between gap-2">
             <div className="flex items-center gap-2.5 min-w-0">
-              <div className="w-8 h-8 rounded-xl bg-orange-500 text-white flex items-center justify-center font-bold text-sm shadow-xs shrink-0">
-                🏢
+              <div className="w-8 h-8 rounded-xl bg-gray-100 dark:bg-slate-800 border border-gray-200/70 dark:border-slate-700/70 flex items-center justify-center shrink-0">
+                <Warehouse className="w-4 h-4 text-gray-700 dark:text-gray-300" />
               </div>
               <div className="min-w-0">
                 <div className="flex items-center gap-1.5">
-                  <h4 className="text-xs font-bold text-gray-900 dark:text-white truncate">
+                  <h4 className="text-xs font-semibold text-gray-900 dark:text-white truncate">
                     Bodega Base Fleet
                   </h4>
-                  <span className="px-1.5 py-0.5 rounded-full bg-orange-100 dark:bg-orange-950 text-orange-700 dark:text-orange-300 text-[10px] font-bold shrink-0">
-                    {dockedFleet.length} Inside
+                  <span className="px-2 py-0.5 rounded-full bg-gray-100 dark:bg-slate-800 text-gray-600 dark:text-gray-400 text-[10px] font-medium shrink-0">
+                    {dockedFleet.length} docked
                   </span>
                 </div>
-                <p className="text-[10px] text-gray-500 dark:text-gray-400 truncate">
-                  Banago Commissary & Overnight Fleet Dock
+                <p className="text-[11px] text-gray-500 dark:text-gray-400 truncate">
+                  Banago Commissary & Overnight Depot
                 </p>
               </div>
             </div>
@@ -949,16 +949,16 @@ const MultiCartMap = ({
             </button>
           </div>
 
-          {/* Search & Filter Tabs */}
-          <div className="p-2.5 border-b border-gray-100 dark:border-slate-800 space-y-2 bg-gray-50/60 dark:bg-slate-900/60">
+          {/* Search & Segmented Filter Tabs */}
+          <div className="p-3 border-b border-gray-100 dark:border-slate-800 space-y-2.5 bg-gray-50/50 dark:bg-slate-900/50">
             <div className="relative">
               <Search className="w-3.5 h-3.5 text-gray-400 absolute left-2.5 top-1/2 -translate-y-1/2" />
               <input
                 type="text"
                 value={dropbarSearch}
                 onChange={(e) => setDropbarSearch(e.target.value)}
-                placeholder="Search cart (e.g. Cart 5) or vendor..."
-                className="w-full pl-8 pr-7 py-1.5 text-xs rounded-xl border border-gray-200 dark:border-slate-800 bg-white dark:bg-slate-950 text-gray-800 dark:text-gray-100 placeholder:text-gray-400 focus:outline-none focus:ring-1 focus:ring-orange-500"
+                placeholder="Search cart or vendor..."
+                className="w-full pl-8 pr-7 py-1.5 text-xs rounded-xl border border-gray-200 dark:border-slate-800 bg-white dark:bg-slate-950 text-gray-800 dark:text-gray-100 placeholder:text-gray-400 focus:outline-none focus:ring-1 focus:ring-gray-300 dark:focus:ring-slate-700"
               />
               {dropbarSearch && (
                 <button
@@ -971,14 +971,15 @@ const MultiCartMap = ({
               )}
             </div>
 
-            <div className="flex items-center gap-1.5 text-[10px]">
+            {/* Segmented Control - Uniform with top map filter pills */}
+            <div className="flex items-center gap-1 bg-gray-100 dark:bg-slate-800 p-1 rounded-xl">
               <button
                 type="button"
                 onClick={() => setDropbarTab("all")}
-                className={`px-2 py-0.5 rounded-lg font-semibold transition-colors cursor-pointer ${
+                className={`flex-1 py-1 text-xs font-semibold rounded-lg transition-colors cursor-pointer text-center ${
                   dropbarTab === "all"
-                    ? "bg-orange-500 text-white"
-                    : "bg-gray-200/70 dark:bg-slate-800 text-gray-600 dark:text-gray-300 hover:bg-gray-300 dark:hover:bg-slate-700"
+                    ? "bg-white dark:bg-slate-900 text-gray-800 dark:text-white shadow-xs"
+                    : "text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-200"
                 }`}
               >
                 All ({dockedFleet.length})
@@ -986,60 +987,66 @@ const MultiCartMap = ({
               <button
                 type="button"
                 onClick={() => setDropbarTab("ready")}
-                className={`px-2 py-0.5 rounded-lg font-semibold transition-colors cursor-pointer ${
+                className={`flex-1 inline-flex items-center justify-center gap-1.5 py-1 text-xs font-semibold rounded-lg transition-colors cursor-pointer text-center ${
                   dropbarTab === "ready"
-                    ? "bg-green-600 text-white"
-                    : "bg-gray-200/70 dark:bg-slate-800 text-gray-600 dark:text-gray-300 hover:bg-gray-300 dark:hover:bg-slate-700"
+                    ? "bg-white dark:bg-slate-900 text-green-700 dark:text-green-400 shadow-xs"
+                    : "text-gray-500 dark:text-gray-400 hover:text-green-600 dark:hover:text-green-400"
                 }`}
               >
+                <span className="w-1.5 h-1.5 rounded-full bg-green-500" />
                 Ready ({readyCount})
               </button>
               <button
                 type="button"
                 onClick={() => setDropbarTab("maintenance")}
-                className={`px-2 py-0.5 rounded-lg font-semibold transition-colors cursor-pointer ${
+                className={`flex-1 inline-flex items-center justify-center gap-1.5 py-1 text-xs font-semibold rounded-lg transition-colors cursor-pointer text-center ${
                   dropbarTab === "maintenance"
-                    ? "bg-amber-600 text-white"
-                    : "bg-gray-200/70 dark:bg-slate-800 text-gray-600 dark:text-gray-300 hover:bg-gray-300 dark:hover:bg-slate-700"
+                    ? "bg-white dark:bg-slate-900 text-amber-700 dark:text-amber-400 shadow-xs"
+                    : "text-gray-500 dark:text-gray-400 hover:text-amber-600 dark:hover:text-amber-400"
                 }`}
               >
-                Under Repair ({maintCount})
+                <Wrench className="w-3 h-3 text-amber-500" />
+                Repair ({maintCount})
               </button>
             </div>
           </div>
 
           {/* Scrollable Cart List */}
-          <div className="overflow-y-auto flex-1 max-h-[260px] p-2 space-y-1 divide-y divide-gray-100 dark:divide-slate-800/60">
+          <div className="overflow-y-auto flex-1 max-h-[260px] p-2 space-y-1">
             {filteredDockedFleet.map((c) => (
               <div 
                 key={c.cartId || c.label} 
-                className="pt-1.5 first:pt-0 flex items-center justify-between gap-2 p-1.5 rounded-xl hover:bg-orange-50/70 dark:hover:bg-slate-800/60 transition-colors"
+                className={`flex items-center justify-between gap-2 px-2.5 py-2 rounded-xl transition-colors ${
+                  c.isMaintenance 
+                    ? "bg-amber-50/50 dark:bg-amber-950/20 border border-amber-200/50 dark:border-amber-800/40"
+                    : "hover:bg-gray-50 dark:hover:bg-slate-800/50"
+                }`}
               >
-                <div className="flex items-center gap-2 min-w-0">
-                  <div className={`w-7 h-7 rounded-lg flex items-center justify-center text-[12px] font-bold shrink-0 ${
+                <div className="flex items-center gap-2.5 min-w-0">
+                  <div className={`w-7 h-7 rounded-lg flex items-center justify-center text-xs font-semibold shrink-0 ${
                     c.isMaintenance 
-                      ? "bg-amber-100 dark:bg-amber-950/60 text-amber-700 dark:text-amber-300 border border-amber-300 dark:border-amber-800" 
-                      : "bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-slate-700"
+                      ? "bg-amber-100 dark:bg-amber-950 text-amber-700 dark:text-amber-400" 
+                      : "bg-gray-100 dark:bg-slate-800 text-gray-500 dark:text-gray-400"
                   }`}>
-                    🛒
+                    {c.isMaintenance ? <Wrench className="w-3.5 h-3.5 text-amber-600 dark:text-amber-400" /> : <ShoppingCart className="w-3.5 h-3.5 text-gray-500 dark:text-gray-400" />}
                   </div>
                   <div className="min-w-0">
                     <div className="flex items-center gap-1.5">
-                      <span className="text-xs font-bold text-gray-800 dark:text-gray-100 truncate">
+                      <span className="text-xs font-semibold text-gray-800 dark:text-gray-100 truncate">
                         {c.cartName || c.label?.split(" - ")[0]}
                       </span>
                       {c.isMaintenance ? (
-                        <span className="px-1.5 py-0.2 rounded text-[9px] font-bold bg-amber-100 text-amber-800 dark:bg-amber-950 dark:text-amber-300">
+                        <span className="px-1.5 py-0.2 rounded text-[9px] font-semibold bg-amber-100 text-amber-800 dark:bg-amber-950 dark:text-amber-300">
                           Repair
                         </span>
                       ) : (
-                        <span className="px-1.5 py-0.2 rounded text-[9px] font-medium bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-400">
-                          Docked
+                        <span className="text-[10px] text-gray-400 dark:text-gray-500 font-normal">
+                          · Docked
                         </span>
                       )}
                     </div>
-                    <p className="text-[10px] text-gray-400 dark:text-gray-500 truncate">
-                      {c.vendorName || "Unassigned (At Depot)"}
+                    <p className="text-[11px] text-gray-400 dark:text-gray-500 truncate">
+                      {c.vendorName || "Unassigned"}
                     </p>
                   </div>
                 </div>
@@ -1048,29 +1055,32 @@ const MultiCartMap = ({
                   <button
                     type="button"
                     onClick={() => window.dispatchEvent(new CustomEvent('toggleCartMaintenanceQuick', { detail: { cartId: c.cartId } }))}
-                    className={`px-2 py-1 rounded-lg text-[10px] font-semibold shrink-0 transition-colors cursor-pointer border ${
+                    className={`px-2.5 py-1 rounded-lg text-[10px] font-medium shrink-0 transition-all cursor-pointer ${
                       c.isMaintenance
-                        ? "bg-green-50 text-green-700 border-green-200 hover:bg-green-100 dark:bg-green-950 dark:text-green-300 dark:border-green-800"
-                        : "bg-amber-50 text-amber-700 border-amber-200 hover:bg-amber-100 dark:bg-amber-950 dark:text-amber-300 dark:border-amber-800"
+                        ? "bg-green-50 text-green-700 dark:bg-green-950/70 dark:text-green-300 border border-green-200 dark:border-green-800 hover:bg-green-100"
+                        : "text-gray-400 hover:text-gray-700 dark:hover:text-gray-200 hover:bg-gray-100 dark:hover:bg-slate-800"
                     }`}
-                    title={c.isMaintenance ? "Mark as Repaired & Ready" : "Report Maintenance"}
+                    title={c.isMaintenance ? "Mark as Repaired & Ready" : "Report for Maintenance"}
                   >
-                    {c.isMaintenance ? "✓ Repaired" : "⚠️ Maint"}
+                    {c.isMaintenance ? "Mark Ready" : "Maint"}
                   </button>
                 )}
               </div>
             ))}
             {filteredDockedFleet.length === 0 && (
-              <div className="py-6 text-center text-xs text-gray-400 dark:text-gray-500">
+              <div className="py-8 text-center text-xs text-gray-400 dark:text-gray-500">
                 No parked carts match the filter.
               </div>
             )}
           </div>
 
           {/* Dropbar Footer */}
-          <div className="p-2 px-3 bg-gray-50/80 dark:bg-slate-950/80 border-t border-gray-100 dark:border-slate-800 text-[10px] text-gray-500 dark:text-gray-400 flex items-center justify-between">
-            <span>🅿️ Banago Central Commissary</span>
-            <span className="font-semibold text-orange-600 dark:text-orange-400">Off-Duty Fleet Dock</span>
+          <div className="px-3.5 py-2.5 bg-gray-50/70 dark:bg-slate-950/70 border-t border-gray-100 dark:border-slate-800 text-[11px] text-gray-500 dark:text-gray-400 flex items-center justify-between">
+            <span className="flex items-center gap-1.5">
+              <span className="w-1.5 h-1.5 rounded-full bg-slate-400" />
+              Banago Central Commissary
+            </span>
+            <span className="text-gray-400 dark:text-gray-500 text-[10px]">Overnight Fleet Depot</span>
           </div>
         </div>
       )}

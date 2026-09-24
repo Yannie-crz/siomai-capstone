@@ -2,6 +2,24 @@
 
 All modifications, document builds, and system updates are tracked chronologically below.
 
+### [2026-09-24 21:20:00] [UX/MINIMALISM] Unified Bodega Base Dropbar with Minimalist System Design
+Refactored the Bodega Base Fleet dropbar drawer and map trigger pill to achieve 100% design uniformity with the top filter bar and application aesthetics:
+- **Segmented Control Alignment**:
+  - Replaced the high-contrast orange filter buttons with the system-standard segmented pill control (`bg-gray-100 dark:bg-slate-800 p-1 rounded-xl` with `bg-white dark:bg-slate-900 shadow-xs` for the active tab).
+  - Added subtle status indicator dots matching the top map filter pills (`🟢 Ready`, `🔧 Repair`).
+- **Eliminated Visual Clutter in Cart Roster**:
+  - Replaced 31 repeating high-contrast yellow `⚠️ Maint` buttons with clean, unobtrusive hover actions (`Maint` text button), preserving prominence exclusively for carts genuinely undergoing maintenance (`Mark Ready`).
+  - Swapped raw emoji blocks (`🏢`, `🛒`) with crisp vector Lucide icons (`Warehouse`, `ShoppingCart`, `Wrench`).
+  - Streamlined typography and subtitle labels (`· Docked` subtle status indicator).
+- **Harmonized Borders & Backgrounds**:
+  - Removed the loud orange card border (`border-orange-300`) and gradient header; replaced with neutral, sleek borders (`border-gray-200 dark:border-slate-800`) and clean backdrop blur (`bg-white/98 dark:bg-slate-900/98`).
+  - Aligned the map trigger pill to the same minimalist rounded-xl style.
+
+**Files Touched:**
+- `Follow instructions from file/src/app/pages/LocationMonitoring.tsx`
+
+---
+
 ### [2026-09-24 21:15:00] [UX/TABLE] Cleaned Up Deployment History Table & Coordinates Formatting
 Cleaned up the Location History data table and mobile cards in Location Monitoring:
 - **GPS Coordinates Formatting**:
