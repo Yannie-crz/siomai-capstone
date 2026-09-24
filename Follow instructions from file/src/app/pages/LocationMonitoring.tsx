@@ -1,10 +1,33 @@
-import { useState, useEffect, useRef, useCallback, useMemo } from "react";
+import React, { useState, useEffect, useRef, useCallback, useMemo } from "react";
 import { MapPin, Navigation, Clock, Plus, X, ExternalLink, Grid3X3, AlertTriangle, ChevronDown, ChevronUp, Wrench } from "lucide-react";
+import L from "leaflet";
+import "leaflet/dist/leaflet.css";
 import { useApp } from "../context/AppContext";
 import { getQuadrantKey, getQuadrantBounds, GRID_CONFIG, getQuadrantLabel, resolveLocationName, BACOLOD_LANDMARKS, KNOWN_AREA_LABELS, parseQuadrantKey, getNearestAreaLabel, formatQuadrantCode, formatQuadrantTag, formatQuadrantWithLandmark, isLandmassQuadrant } from "../utils/quadrant";
 import { CART_ONLINE_THRESHOLD_MINUTES, getCartLastSeen, isCartOnline, getCartRelativeTime, formatCartLastSeen } from "../data/cartStatus";
 import CartRouteModal from "../components/CartRouteModal";
 // Using real data from Supabase only - no mock data fallback
+
+// Ensure global window.L is unified with bundled Leaflet instance
+if (typeof window !== "undefined") {
+  (window as any).L = L;
+  // Guard against Leaflet bounds clipping edge-case when renderer bounds are not yet populated
+  if ((L as any)?.Bounds?.prototype) {
+    const origIntersects = (L as any).Bounds.prototype.intersects;
+    (L as any).Bounds.prototype.intersects = function (b: any) {
+      if (!b) return false;
+      try {
+        const bounds = (L as any).toBounds ? (L as any).toBounds(b) : b;
+        if (!bounds || !bounds.min || !bounds.max || !this.min || !this.max) {
+          return false;
+        }
+        return origIntersects.call(this, bounds);
+      } catch {
+        return false;
+      }
+    };
+  }
+}
 
 const OSMMap = ({
   lat,
@@ -297,6 +320,41 @@ function buildCartTooltipHtml(loc: CartMapLocation) {
   `;
 }
 
+// Boundary to prevent any Leaflet rendering issue from crashing entire React page
+class MapErrorBoundary extends React.Component<{ children: React.ReactNode }, { hasError: boolean; errorMsg: string }> {
+  constructor(props: { children: React.ReactNode }) {
+    super(props);
+    this.state = { hasError: false, errorMsg: "" };
+  }
+  static getDerivedStateFromError(error: Error) {
+    return { hasError: true, errorMsg: error?.message || "Map render error" };
+  }
+  componentDidCatch(error: Error, errorInfo: React.ErrorInfo) {
+    console.error("Map render caught by MapErrorBoundary:", error, errorInfo);
+  }
+  render() {
+    if (this.state.hasError) {
+      return (
+        <div className="h-[420px] sm:h-[520px] rounded-2xl border border-orange-200 dark:border-orange-900/40 bg-orange-50/50 dark:bg-slate-900 p-6 flex flex-col items-center justify-center text-center gap-3">
+          <AlertTriangle className="w-10 h-10 text-orange-500 animate-pulse" />
+          <h3 className="text-base font-bold text-gray-800 dark:text-white">Map View Recovery</h3>
+          <p className="text-xs text-gray-500 dark:text-gray-400 max-w-md">
+            The map coordinate renderer was refreshed. Click below to reload the interactive map.
+          </p>
+          <button
+            type="button"
+            onClick={() => this.setState({ hasError: false, errorMsg: "" })}
+            className="px-4 py-2 bg-orange-500 hover:bg-orange-600 text-white rounded-xl text-xs font-semibold shadow-xs cursor-pointer transition-colors"
+          >
+            Reload Interactive Map
+          </button>
+        </div>
+      );
+    }
+    return this.props.children;
+  }
+}
+
 // Multi-marker map for showing all carts with dynamic status pins and hover cards
 const MultiCartMap = ({
   locations,
@@ -328,7 +386,6 @@ const MultiCartMap = ({
   const bodegaLayerRef = useRef<any>(null);
   const hasFittedBoundsRef = useRef<boolean>(false);
   const hasCenteredVendorRef = useRef<boolean>(false);
-  const [leafletLoaded, setLeafletLoaded] = useState(() => Boolean((window as any).L));
   const [isBodegaSpiderfied, setIsBodegaSpiderfied] = useState<boolean>(() => cartStatusFilter === "offline");
 
   useEffect(() => {
@@ -339,40 +396,9 @@ const MultiCartMap = ({
     }
   }, [cartStatusFilter]);
 
-  // 1. Ensure Leaflet CSS and JS are loaded into window
+  // Initialize Leaflet map instance ONCE on mount
   useEffect(() => {
-    if ((window as any).L) {
-      setLeafletLoaded(true);
-      return;
-    }
-
-    if (!document.querySelector('link[href*="leaflet.min.css"]')) {
-      const link = document.createElement("link");
-      link.rel = "stylesheet";
-      link.href = "https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css";
-      document.head.appendChild(link);
-    }
-
-    if (!document.querySelector('script[src*="leaflet.min.js"]')) {
-      const script = document.createElement("script");
-      script.src = "https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js";
-      script.async = true;
-      script.onload = () => setLeafletLoaded(true);
-      document.head.appendChild(script);
-    } else {
-      const pollTimer = setInterval(() => {
-        if ((window as any).L) {
-          setLeafletLoaded(true);
-          clearInterval(pollTimer);
-        }
-      }, 50);
-      return () => clearInterval(pollTimer);
-    }
-  }, []);
-
-  // 2. Initialize Leaflet map instance ONCE on mount
-  useEffect(() => {
-    if (!leafletLoaded || !mapRef.current || mapInstanceRef.current) return;
+    if (!mapRef.current || mapInstanceRef.current) return;
     const L = (window as any).L;
     if (!L) return;
 
@@ -464,13 +490,12 @@ const MultiCartMap = ({
       hasFittedBoundsRef.current = false;
       hasCenteredVendorRef.current = false;
     };
-  }, [leafletLoaded]);
+  }, []);
 
-  // 3. Dynamic layer updates in-place without destroying the map
+  // Dynamic layer updates in-place without destroying the map
   useEffect(() => {
     const map = mapInstanceRef.current;
-    const L = (window as any).L;
-    if (!map || !L || !gridLayerRef.current || !cartMarkersLayerRef.current || !txnPointsLayerRef.current) return;
+    if (!map || !gridLayerRef.current || !cartMarkersLayerRef.current || !txnPointsLayerRef.current) return;
 
     const validLocations = locations.filter((loc) =>
       Number.isFinite(Number(loc.lat)) && Number.isFinite(Number(loc.lng))
@@ -775,16 +800,22 @@ const MultiCartMap = ({
         const spiderCoord = getSpiderfiedCoords(idx, dockedLocations.length);
 
         // Draw dotted connector line from the central Bodega Depot to the fanned-out cart
-        L.polyline(
-          [[BODEGA_BASE_COORDS.lat, BODEGA_BASE_COORDS.lng], [spiderCoord.lat, spiderCoord.lng]],
-          {
-            color: "#ea580c",
-            weight: 1.5,
-            dashArray: "4, 4",
-            opacity: 0.75,
-            className: "spiderfy-connector-leg",
-          }
-        ).addTo(spiderLegsLayerRef.current);
+        try {
+          L.polyline(
+            [[BODEGA_BASE_COORDS.lat, BODEGA_BASE_COORDS.lng], [spiderCoord.lat, spiderCoord.lng]],
+            {
+              color: "#ea580c",
+              weight: 1.5,
+              dashArray: "4, 4",
+              opacity: 0.75,
+              className: "spiderfy-connector-leg",
+              noClip: true, // Prevents bounds clipping calculation
+              interactive: false,
+            }
+          ).addTo(spiderLegsLayerRef.current);
+        } catch (polyErr) {
+          console.warn("Spider leg polyline render skipped:", polyErr);
+        }
 
         const icon = createCartMarkerIcon(L, false, false, true);
         const marker = L.marker([spiderCoord.lat, spiderCoord.lng], {
@@ -882,7 +913,7 @@ const MultiCartMap = ({
       const group = L.featureGroup(markers);
       map.fitBounds(group.getBounds().pad(0.1));
     }
-  }, [locations, showGrid, transactionPoints, replayStep, focusedQuadrant, leafletLoaded, isVendorView, isBodegaSpiderfied, allFleetLocations]);
+  }, [locations, showGrid, transactionPoints, replayStep, focusedQuadrant, isVendorView, isBodegaSpiderfied, allFleetLocations]);
 
   // Recenter map on cart listener
   useEffect(() => {
@@ -2263,16 +2294,18 @@ export function LocationMonitoring() {
           {isAdmin ? (
             activeCartLocations.length > 0 ? (
               <div className="relative">
-                <MultiCartMap
-                  locations={filteredCartLocations}
-                  allFleetLocations={activeCartLocations}
-                  showGrid={showQuadrantGrid}
-                  transactionPoints={recentTransactionPoints}
-                  replayStep={isReplayingTransactions ? transactionReplayStep : recentTransactionPoints.length}
-                  height="h-[420px] sm:h-[520px]"
-                  focusedQuadrant={selectedQuadrantFilter}
-                  cartStatusFilter={cartStatusFilter}
-                />
+                <MapErrorBoundary>
+                  <MultiCartMap
+                    locations={filteredCartLocations}
+                    allFleetLocations={activeCartLocations}
+                    showGrid={showQuadrantGrid}
+                    transactionPoints={recentTransactionPoints}
+                    replayStep={isReplayingTransactions ? transactionReplayStep : recentTransactionPoints.length}
+                    height="h-[420px] sm:h-[520px]"
+                    focusedQuadrant={selectedQuadrantFilter}
+                    cartStatusFilter={cartStatusFilter}
+                  />
+                </MapErrorBoundary>
                 {selectedQuadrantFilter !== "all" && filteredCartLocations.length === 0 && (
                   <div className="absolute top-3 left-14 z-[400] bg-white/95 dark:bg-slate-900/95 backdrop-blur-xs px-3.5 py-1.5 rounded-xl border border-gray-200 dark:border-slate-800 shadow-md text-xs font-semibold text-gray-700 dark:text-gray-300 flex items-center gap-2">
                     <span className="w-2 h-2 rounded-full bg-orange-500 animate-pulse" />
@@ -2293,12 +2326,14 @@ export function LocationMonitoring() {
               </div>
             )
           ) : hasLocation && vendorAssignedCart ? (
-            <MultiCartMap
-              locations={vendorCartLocations}
-              showGrid={false}
-              isVendorView={true}
-              height="h-[420px] sm:h-[520px]"
-            />
+            <MapErrorBoundary>
+              <MultiCartMap
+                locations={vendorCartLocations}
+                showGrid={false}
+                isVendorView={true}
+                height="h-[420px] sm:h-[520px]"
+              />
+            </MapErrorBoundary>
           ) : (
             <div className="h-[420px] sm:h-[520px] rounded-2xl border-2 border-dashed border-gray-200 dark:border-slate-800 bg-gray-50 dark:bg-slate-950 flex flex-col items-center justify-center gap-3">
               <MapPin className="w-10 h-10 text-gray-300" />

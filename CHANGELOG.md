@@ -2,6 +2,22 @@
 
 All modifications, document builds, and system updates are tracked chronologically below.
 
+### [2026-09-24 15:15:00] [BUGFIX/MAP] Fixed 'Cannot read properties of undefined (reading x)' When Checking Parked Carts
+Resolved fatal Leaflet runtime error occurring when clicking the Bodega Depot marker or filtering by offline parked carts:
+- **Root Cause**:
+  1. Dual-instance conflict between bundled `vendor-leaflet` and legacy CDN `leaflet.min.js`, causing vector layers (`L.polyline`) to reference incompatible renderer instances across prototypes.
+  2. Leaflet's `_clipPoints` accessing `this._renderer._bounds.min.x` before renderer bounds were ready during spiderfy fan-out line drawing.
+- **Solution & Hardening**:
+  - **Unified Leaflet Runtime**: Directly imported `L` from `leaflet` and `leaflet/dist/leaflet.css` in `LocationMonitoring.tsx`, eliminating all external CDN script loading and cross-instance collisions.
+  - **Bounds Clipping Guard**: Monkey-patched `L.Bounds.prototype.intersects` to safely return `false` if target bounds or `min`/`max` coordinates are undefined, preventing uncaught `TypeError` crashes.
+  - **Safe Polyline Options**: Added `noClip: true` and `interactive: false` to the spiderfy connector legs, bypassing unnecessary bounds clipping computations and wrapping in a `try...catch` block.
+  - **Resilient UI Error Boundary**: Created and wrapped `<MultiCartMap>` inside `MapErrorBoundary` to catch any unforeseen canvas/SVG rendering glitches with an in-place recovery button instead of crashing the React application.
+
+**Files Touched:**
+- `Follow instructions from file/src/app/pages/LocationMonitoring.tsx`
+
+---
+
 ### [2026-09-24 14:55:00] [DOC/COMPLIANCE] Generated Official System Revisions Compliance Document (Word .docx)
 Generated the official Carlos Hilado Memorial State University (CHMSU) compliance document deliverable:
 - **File**: `Siomai_Files/BCD_Siomai_SYSTEM_REVISIONS_COMPLIANCE.docx` (2.63 MB).
