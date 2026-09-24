@@ -1245,6 +1245,17 @@ export function LocationMonitoring() {
     return null;
   };
 
+  const formatCoordinatesDisplay = (coordsInput: any): string => {
+    const parsed = parseCoords(coordsInput);
+    if (!parsed) {
+      if (typeof coordsInput === "string" && coordsInput.trim()) {
+        return coordsInput.length > 25 ? `${coordsInput.slice(0, 22)}...` : coordsInput;
+      }
+      return "Coordinates pending";
+    }
+    return `${parsed.lat.toFixed(4)}° N, ${parsed.lng.toFixed(4)}° E`;
+  };
+
   const getDisplayLocationName = (loc: any): string => {
     if (!loc) return "Bacolod Central";
     try {
@@ -2279,7 +2290,10 @@ export function LocationMonitoring() {
             <p className="font-semibold">
               Currently Deployed: {getDisplayLocationName(activeLocation)}
             </p>
-            <p className="text-sm text-orange-100">{activeLocation.coordinates}</p>
+            <p className="text-xs text-orange-100/90 font-mono mt-0.5 flex items-center gap-1.5">
+              <Navigation className="w-3 h-3 text-orange-200 flex-shrink-0" />
+              <span>{formatCoordinatesDisplay(activeLocation.coordinates)}</span>
+            </p>
             {/* Grid Zone Indicator */}
             <div className="flex items-center gap-1.5 mt-1">
               <Grid3X3 className="w-3.5 h-3.5 text-orange-200" />
@@ -2505,44 +2519,42 @@ export function LocationMonitoring() {
             {displayLocationHistory.map((loc) => {
               const online = isLocationOnline(loc);
               const resolvedLoc = getDisplayLocationName(loc);
-              const isGeneric = isGenericPlaceholder(loc.location);
               return (
               <div
                 key={loc.id}
-                className={`rounded-2xl border border-gray-100 dark:border-slate-800 p-4 ${online ? isDark ? "bg-slate-800/50" : "bg-orange-50/40" : isDark ? "bg-slate-950" : "bg-gray-50"}`}
+                className={`rounded-2xl border border-gray-100 dark:border-slate-800 p-4 transition-all ${
+                  online
+                    ? isDark ? "bg-slate-800/50 border-orange-500/20" : "bg-orange-50/40 border-orange-200/50"
+                    : isDark ? "bg-slate-950" : "bg-gray-50/60"
+                }`}
                 onClick={() => setSelectedLoc(selectedLoc?.id === loc.id ? null : loc)}
               >
                 <div className="flex items-start justify-between gap-3">
-                  <div className="min-w-0">
+                  <div className="min-w-0 flex-1">
                     {isAdmin && (
-                      <p className="text-[11px] text-gray-500 dark:text-gray-400 mb-0.5 truncate">{loc.vendorName || "Unknown vendor"}</p>
+                      <p className="text-[11px] font-medium text-gray-500 dark:text-gray-400 mb-0.5 truncate">
+                        {loc.vendorName || "Unknown vendor"}
+                        {loc.cartName ? ` · ${loc.cartName}` : ""}
+                      </p>
                     )}
-                    {isAdmin && loc.cartName && (
-                      <p className="text-[11px] text-gray-500 dark:text-gray-400 mb-0.5 truncate">{loc.cartName}</p>
-                    )}
-                    <div className="flex items-center gap-1.5 flex-wrap">
-                      <p className="text-sm font-semibold text-gray-800 dark:text-white truncate">{resolvedLoc}</p>
-                      {isGeneric && (
-                        <span className={`text-[10px] px-1.5 py-0.5 rounded font-medium ${
-                          online
-                            ? isDark ? "bg-slate-800 text-green-400" : "bg-green-50 text-green-700"
-                            : isDark ? "bg-slate-800 text-gray-400" : "bg-gray-100 text-gray-500"
-                        }`}>
-                          {online ? "Live GPS" : "Offline"}
-                        </span>
-                      )}
+                    <p className="text-sm font-semibold text-gray-800 dark:text-white truncate">{resolvedLoc}</p>
+                    <p className="text-xs text-gray-400 dark:text-gray-500 mt-0.5">{new Date(loc.date).toLocaleDateString()}</p>
+                    <div className="mt-2">
+                      <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-white dark:bg-slate-800/90 border border-gray-200/70 dark:border-slate-700/80 text-[11px] font-mono text-gray-600 dark:text-gray-300">
+                        <Navigation className="w-2.5 h-2.5 text-orange-500 flex-shrink-0" />
+                        {formatCoordinatesDisplay(loc.coordinates)}
+                      </span>
                     </div>
-                    <p className="text-xs text-gray-400 dark:text-gray-500">{new Date(loc.date).toLocaleDateString()}</p>
-                    <p className="text-xs text-gray-400 dark:text-gray-500 mt-1 font-mono truncate">{loc.coordinates}</p>
                   </div>
-                  <div className="text-right">
-                    <p className="text-sm font-bold text-orange-600">₱{loc.sales.toLocaleString()}</p>
-                    <span className={`mt-1 inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-medium ${
-                      online ? isDark ? "bg-slate-800 text-green-400" : "bg-green-50 text-green-700" : "bg-gray-100 dark:bg-slate-800 text-gray-500 dark:text-gray-400"
+                  <div className="text-right flex-shrink-0">
+                    <p className="text-sm font-bold text-orange-600 dark:text-orange-400">₱{Number(loc.sales || 0).toLocaleString()}</p>
+                    <span className={`mt-2 inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium whitespace-nowrap ${
+                      online
+                        ? isDark ? "bg-green-950/60 text-green-400 border border-green-800/60" : "bg-green-50 text-green-700 border border-green-200"
+                        : isDark ? "bg-slate-800 text-slate-400 border border-slate-700" : "bg-gray-100 text-gray-600 border border-gray-200"
                     }`}>
-                      {online && <div className="w-1.5 h-1.5 rounded-full bg-green-500 animate-pulse" />}
-                      <Clock className="w-3 h-3" />
-                      {online ? "Active" : "Inactive"}
+                      {online ? <div className="w-1.5 h-1.5 rounded-full bg-green-500 animate-pulse" /> : <Clock className="w-3 h-3 text-gray-400" />}
+                      <span>{online ? "Active" : "Inactive"}</span>
                     </span>
                   </div>
                 </div>
@@ -2552,17 +2564,27 @@ export function LocationMonitoring() {
           </div>
         )}
         <div className={`${mobileView === "table" ? "block" : "hidden"} md:block overflow-x-auto`}>
-          <table className="w-full min-w-[800px]">
+          <table className="w-full text-left border-collapse min-w-[760px]">
             <thead>
-              <tr className="bg-gray-50 dark:bg-slate-950 border-b border-gray-100 dark:border-slate-800">
-                {["Date", "Location", "Coordinates", "Sales", "Status"].map((h) => (
-                  <th key={h} className="text-left px-4 py-3 text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wide whitespace-nowrap">
-                    {h}
-                  </th>
-                ))}
+              <tr className="bg-gray-50/80 dark:bg-slate-950 border-b border-gray-100 dark:border-slate-800">
+                <th className="w-28 px-4 py-3 text-left text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wider whitespace-nowrap">
+                  Date
+                </th>
+                <th className="px-4 py-3 text-left text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wider">
+                  Location & Cart
+                </th>
+                <th className="w-56 px-4 py-3 text-left text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wider whitespace-nowrap">
+                  Coordinates
+                </th>
+                <th className="w-28 px-4 py-3 text-right text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wider whitespace-nowrap">
+                  Sales
+                </th>
+                <th className="w-32 px-4 py-3 text-center text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wider whitespace-nowrap">
+                  Status
+                </th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-gray-50">
+            <tbody className="divide-y divide-gray-100 dark:divide-slate-800/80">
               {displayLocationHistory.length === 0 ? (
                 <tr>
                   <td colSpan={5} className="px-4 py-10 text-center text-sm text-gray-400 dark:text-gray-500">
@@ -2573,47 +2595,77 @@ export function LocationMonitoring() {
                 displayLocationHistory.map((loc) => {
                   const online = isLocationOnline(loc);
                   const resolvedLoc = getDisplayLocationName(loc);
-                  const isGeneric = isGenericPlaceholder(loc.location);
                   return (
                   <tr
                     key={loc.id}
-                    className={`hover:bg-gray-50 dark:hover:bg-slate-800 dark:bg-slate-950 transition-colors ${online ? isDark ? "bg-slate-800/30" : "bg-orange-50/30" : ""}`}
+                    className={`hover:bg-gray-50/70 dark:hover:bg-slate-800/50 dark:bg-slate-950 transition-colors ${
+                      online ? (isDark ? "bg-slate-800/30" : "bg-orange-50/30") : ""
+                    }`}
                   >
-                    <td className="px-4 py-3 text-sm text-gray-500 dark:text-gray-400">{new Date(loc.date).toLocaleDateString()}</td>
-                    <td className="px-4 py-3">
-                      <div className="flex items-center gap-2">
-                        <MapPin className={`w-4 h-4 flex-shrink-0 ${online ? "text-orange-500" : "text-gray-400 dark:text-gray-500"}`} />
-                        <div>
-                          <div className="flex items-center gap-2 flex-wrap">
-                            <span className="text-sm font-medium text-gray-800 dark:text-white">{resolvedLoc}</span>
-                            {isGeneric && (
-                              <span className={`text-[10px] px-1.5 py-0.5 rounded font-medium ${
-                                online
-                                  ? isDark ? "bg-slate-800 text-green-400" : "bg-green-50 text-green-700"
-                                  : isDark ? "bg-slate-800 text-gray-400" : "bg-gray-100 text-gray-500"
-                              }`}>
-                                {online ? "Live GPS" : "Offline"}
-                              </span>
-                            )}
-                          </div>
+                    <td className="w-28 px-4 py-3.5 text-sm text-gray-600 dark:text-gray-400 whitespace-nowrap font-medium">
+                      {new Date(loc.date).toLocaleDateString()}
+                    </td>
+                    <td className="px-4 py-3.5">
+                      <div className="flex items-start gap-2.5">
+                        <div
+                          className={`p-1.5 rounded-lg flex-shrink-0 mt-0.5 ${
+                            online
+                              ? "bg-orange-100/70 dark:bg-orange-950/50 text-orange-600 dark:text-orange-400"
+                              : "bg-gray-100 dark:bg-slate-800 text-gray-400 dark:text-gray-500"
+                          }`}
+                        >
+                          <MapPin className="w-3.5 h-3.5" />
+                        </div>
+                        <div className="min-w-0">
+                          <p className="text-sm font-semibold text-gray-800 dark:text-white truncate">
+                            {resolvedLoc}
+                          </p>
                           {isAdmin && (
-                            <p className="text-xs text-gray-400 dark:text-gray-500">
-                              {loc.vendorName || "Unknown vendor"}
-                              {loc.cartName ? ` · ${loc.cartName}` : ""}
+                            <p className="text-xs text-gray-400 dark:text-gray-500 flex items-center gap-1.5 mt-0.5">
+                              <span>{loc.vendorName || "Unknown vendor"}</span>
+                              {loc.cartName && (
+                                <>
+                                  <span className="text-gray-300 dark:text-slate-600">·</span>
+                                  <span className="font-medium text-gray-600 dark:text-slate-300">{loc.cartName}</span>
+                                </>
+                              )}
                             </p>
                           )}
                         </div>
                       </div>
                     </td>
-                    <td className="px-4 py-3 text-xs text-gray-400 dark:text-gray-500 font-mono">{loc.coordinates}</td>
-                    <td className="px-4 py-3 text-sm font-semibold text-orange-600">₱{loc.sales.toLocaleString()}</td>
-                    <td className="px-4 py-3">
-                      <span className={`flex items-center gap-1 w-fit px-2.5 py-1 rounded-full text-xs font-medium ${
-                        online ? isDark ? "bg-slate-800 text-green-400" : "bg-green-50 text-green-700" : "bg-gray-100 dark:bg-slate-800 text-gray-500 dark:text-gray-400"
-                      }`}>
-                        {online && <div className="w-1.5 h-1.5 rounded-full bg-green-500 animate-pulse" />}
-                        <Clock className="w-3 h-3" />
-                        {online ? "Active" : "Inactive"}
+                    <td className="w-56 px-4 py-3.5 whitespace-nowrap">
+                      <span
+                        title={typeof loc.coordinates === "string" ? loc.coordinates : undefined}
+                        className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-gray-50 dark:bg-slate-800/80 border border-gray-200/70 dark:border-slate-700/80 text-xs font-mono text-gray-600 dark:text-gray-300"
+                      >
+                        <Navigation className="w-3 h-3 text-orange-500 flex-shrink-0" />
+                        {formatCoordinatesDisplay(loc.coordinates)}
+                      </span>
+                    </td>
+                    <td className="w-28 px-4 py-3.5 text-right whitespace-nowrap">
+                      <span className="text-sm font-bold text-orange-600 dark:text-orange-400">
+                        ₱{Number(loc.sales || 0).toLocaleString()}
+                      </span>
+                    </td>
+                    <td className="w-32 px-4 py-3.5 text-center whitespace-nowrap">
+                      <span
+                        className={`inline-flex items-center justify-center gap-1.5 px-3 py-1 rounded-full text-xs font-medium whitespace-nowrap ${
+                          online
+                            ? isDark
+                              ? "bg-green-950/60 text-green-400 border border-green-800/60"
+                              : "bg-green-50 text-green-700 border border-green-200"
+                            : isDark
+                              ? "bg-slate-800 text-slate-400 border border-slate-700"
+                              : "bg-gray-100 text-gray-600 border border-gray-200"
+                        }`}
+                      >
+                        {online ? (
+                          <div className="w-1.5 h-1.5 rounded-full bg-green-500 animate-pulse" />
+                        ) : (
+                          <Clock className="w-3 h-3 text-gray-400" />
+                        )}
+                        <span>{online ? "Active" : "Inactive"}</span>
                       </span>
                     </td>
                   </tr>

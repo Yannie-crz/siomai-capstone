@@ -2,6 +2,27 @@
 
 All modifications, document builds, and system updates are tracked chronologically below.
 
+### [2026-09-24 21:15:00] [UX/TABLE] Cleaned Up Deployment History Table & Coordinates Formatting
+Cleaned up the Location History data table and mobile cards in Location Monitoring:
+- **GPS Coordinates Formatting**:
+  - Replaced sprawling raw 16-decimal float strings (e.g. `10.744671864043609,122.96305731881476`) with clean, compact 4-decimal directional formatting (e.g. `10.7447° N, 122.9631° E`).
+  - Styled coordinates inside an elegant monospace badge with a subtle navigation icon and native tooltip preserving full-precision coordinate history on hover.
+- **Table Proportions & Alignment**:
+  - Implemented explicit column sizing (`Date: w-28`, `Location & Cart: auto`, `Coordinates: w-56`, `Sales: w-28 text-right`, `Status: w-32 text-center`).
+  - Eliminated awkward gaping spaces between columns and prevented table drifting on ultra-wide screens.
+  - Aligned Sales column and currency headers to the right (`₱20.00`).
+- **Eliminated Duplicate Status Badging**:
+  - Removed confusing inline `[Offline]` / `[Live GPS]` tag crowding the location name; status is now clearly and exclusively displayed in the dedicated Status column.
+- **Fixed Truncated Status Badge**:
+  - Added `whitespace-nowrap` to the Status pill to prevent badge truncation (`Inactiv...`).
+- **Synchronized Active Banner & Mobile Cards**:
+  - Applied the clean coordinates badge and streamlined typography to the Active Location Banner and mobile responsive card view.
+
+**Files Touched:**
+- `Follow instructions from file/src/app/pages/LocationMonitoring.tsx`
+
+---
+
 ### [2026-09-24 21:05:00] [UX/MAP] Replaced Spiderfy Pin Scatter with Sleek Bodega Depot Parked Fleet Dropbar
 Replaced the crowded 31-pin concentric spiderfy scatter on the map with an interactive, responsive floating **Dropbar** panel:
 - **Clean Map Geometry**: Eliminated all 31 fanned-out pins and orange dashed connector lines radiating across Banago streets (Santa Clara Ave). The map remains completely clean and uncluttered.
