@@ -603,7 +603,10 @@ export function Sales() {
     const normalizedDate = dateOnly(t.date);
     const matchFrom = !filterDate || normalizedDate >= filterDate;
     const matchTo = !filterDateTo || normalizedDate <= filterDateTo;
-    const matchCart = selectedCartFilter === "all" || String(t.cartId ?? "") === selectedCartFilter;
+    const matchCart =
+      selectedCartFilter === "all" ||
+      String(t.cartId ?? "") === selectedCartFilter ||
+      String(t.userId ?? "") === selectedCartFilter;
     return matchSearch && matchFrom && matchTo && matchCart;
   });
 
@@ -838,11 +841,19 @@ export function Sales() {
                 title="Filter transactions by individual cart unit"
               >
                 <option value="all">All Carts ({carts.length})</option>
-                {carts.map((cart: any) => (
-                  <option key={cart.id} value={String(cart.id)}>
-                    {cart.name || `Cart #${cart.id}`}
-                  </option>
-                ))}
+                {carts.map((cart: any) => {
+                  const cartVal = String(cart.assignedCartId || cart.vendorId || cart.id);
+                  const cartLabel =
+                    cart.assignedCartName ||
+                    cart.name ||
+                    (cart.assignedCartId ? `Cart ${cart.assignedCartId}` : `Cart (Vendor #${cart.vendorId})`);
+                  const vendorInfo = cart.vendorName ? ` · ${cart.vendorName}` : "";
+                  return (
+                    <option key={`${cart.vendorId || cartVal}`} value={cartVal}>
+                      {cartLabel}{vendorInfo}
+                    </option>
+                  );
+                })}
               </select>
             )}
             {(filterDate || filterDateTo || search || selectedCartFilter !== "all") && (

@@ -952,6 +952,8 @@ app.get('/api/carts', requireAuth, async (req, res) => {
       const resolvedCartId = activeDispatch?.cartId || latestDispatch?.cartId || null;
       const resolvedCartName = activeDispatch?.cartName || latestDispatch?.cartName || null;
       return {
+        id: resolvedCartId || v.id,
+        name: resolvedCartName || (resolvedCartId ? `Cart ${resolvedCartId}` : `Cart (Vendor #${v.id})`),
         vendorId: v.id,
         vendorName: v.name,
         email: v.email,
