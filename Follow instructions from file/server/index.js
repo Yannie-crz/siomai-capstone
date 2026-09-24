@@ -2708,6 +2708,16 @@ app.put('/api/dispatches/:id/return', requireAuth, async (req, res) => {
       }))
     };
     
+    // Mark vendor location status inactive upon shift return
+    try {
+      await supabase
+        .from('locations')
+        .update({ status: 'inactive', updated_at: new Date().toISOString() })
+        .eq('user_id', updated.vendor_id);
+    } catch (locErr) {
+      console.warn('[dispatch:return] Failed to set location to inactive:', locErr?.message);
+    }
+    
     emitToUserAndAdmin(updated.vendor_id, 'dispatch:returned', result);
     res.json(result);
   } catch (err) {
