@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef, useCallback, useMemo } from "react";
-import { MapPin, Navigation, Clock, Plus, X, ExternalLink, Grid3X3, AlertTriangle, ChevronDown, ChevronUp, Wrench } from "lucide-react";
+import { MapPin, Navigation, Clock, Plus, X, ExternalLink, Grid3X3, AlertTriangle, ChevronDown, ChevronUp, Wrench, Search, CheckCircle2 } from "lucide-react";
 import L from "leaflet";
 import "leaflet/dist/leaflet.css";
 import { useApp } from "../context/AppContext";
@@ -148,7 +148,7 @@ interface CartMapLocation {
   locationText?: string;
 }
 
-function createBodegaMarkerIcon(L: any, dockedCount: number = 0, isSpiderfied: boolean = false) {
+function createBodegaMarkerIcon(L: any, dockedCount: number = 0, isDropbarOpen: boolean = false) {
   const svgHtml = `
     <div class="cart-pin-wrapper bodega-depot-wrapper" style="width: 50px; height: 58px; position: relative;">
       <div class="cart-pin-pulse-ring" style="background: rgba(234, 88, 12, 0.45); top: 5px; left: 10px; width: 30px; height: 30px;"></div>
@@ -171,10 +171,10 @@ function createBodegaMarkerIcon(L: any, dockedCount: number = 0, isSpiderfied: b
         </g>
       </svg>
       ${dockedCount > 0 ? `
-        <div class="bodega-docked-pill ${isSpiderfied ? 'spiderfied' : ''}" title="${isSpiderfied ? 'Click to collapse parked fleet' : 'Click to fan out parked fleet (Spiderfy)'}">
+        <div class="bodega-docked-pill ${isDropbarOpen ? 'spiderfied' : ''}" title="${isDropbarOpen ? 'Click to close parked fleet dropbar' : 'Click to view parked fleet inside base (Dropbar)'}">
           <span style="font-size: 9px;">🅿️</span>
           <span>${dockedCount}</span>
-          <span style="font-size: 8px; opacity: 0.85;">${isSpiderfied ? '✕' : '▾'}</span>
+          <span style="font-size: 8px; opacity: 0.85;">${isDropbarOpen ? '✕' : '▾'}</span>
         </div>
       ` : ''}
     </div>
@@ -386,13 +386,15 @@ const MultiCartMap = ({
   const bodegaLayerRef = useRef<any>(null);
   const hasFittedBoundsRef = useRef<boolean>(false);
   const hasCenteredVendorRef = useRef<boolean>(false);
-  const [isBodegaSpiderfied, setIsBodegaSpiderfied] = useState<boolean>(() => cartStatusFilter === "offline");
+  const [isBodegaDropbarOpen, setIsBodegaDropbarOpen] = useState<boolean>(() => cartStatusFilter === "offline");
+  const [dropbarSearch, setDropbarSearch] = useState<string>("");
+  const [dropbarTab, setDropbarTab] = useState<"all" | "ready" | "maintenance">("all");
 
   useEffect(() => {
     if (cartStatusFilter === "offline") {
-      setIsBodegaSpiderfied(true);
+      setIsBodegaDropbarOpen(true);
     } else {
-      setIsBodegaSpiderfied(false);
+      setIsBodegaDropbarOpen(false);
     }
   }, [cartStatusFilter]);
 
@@ -431,17 +433,18 @@ const MultiCartMap = ({
     const handleClosePopups = () => {
       map.closePopup();
     };
-    const handleToggleSpiderfy = () => {
-      setIsBodegaSpiderfied((prev) => !prev);
+    const handleToggleDropbar = () => {
+      setIsBodegaDropbarOpen((prev) => !prev);
     };
 
     window.addEventListener("closeMapPopups", handleClosePopups);
-    window.addEventListener("toggleBodegaSpiderfy", handleToggleSpiderfy);
+    window.addEventListener("toggleBodegaSpiderfy", handleToggleDropbar);
+    window.addEventListener("toggleBodegaDropbar", handleToggleDropbar);
 
-    // Clicking map background collapses spiderfy
+    // Clicking map background collapses dropbar
     map.on("click", (e: any) => {
       if (!e.originalEvent?.defaultPrevented) {
-        setIsBodegaSpiderfied(false);
+        setIsBodegaDropbarOpen(false);
       }
     });
 
@@ -464,7 +467,8 @@ const MultiCartMap = ({
     return () => {
       clearTimeout(resizeTimer);
       window.removeEventListener("closeMapPopups", handleClosePopups);
-      window.removeEventListener("toggleBodegaSpiderfy", handleToggleSpiderfy);
+      window.removeEventListener("toggleBodegaSpiderfy", handleToggleDropbar);
+      window.removeEventListener("toggleBodegaDropbar", handleToggleDropbar);
       if (gridLayerRef.current) {
         gridLayerRef.current.clearLayers();
         gridLayerRef.current = null;
@@ -654,14 +658,14 @@ const MultiCartMap = ({
     // 1. Permanent BCD Siomai Bodega Base Station Marker
     const bodegaMarker = L.marker([BODEGA_BASE_COORDS.lat, BODEGA_BASE_COORDS.lng], {
       title: BODEGA_BASE_COORDS.name,
-      icon: createBodegaMarkerIcon(L, dockedCount, isBodegaSpiderfied),
+      icon: createBodegaMarkerIcon(L, dockedCount, isBodegaDropbarOpen),
       zIndexOffset: 600,
     }).addTo(bodegaLayerRef.current);
 
     bodegaMarker.on("click", (e: any) => {
       L.DomEvent.stopPropagation(e);
       if (dockedCount > 0) {
-        setIsBodegaSpiderfied((prev) => !prev);
+        setIsBodegaDropbarOpen((prev) => !prev);
       }
     });
 
@@ -694,7 +698,7 @@ const MultiCartMap = ({
           </div>` : ""}
           ${dockedCount > 0 ? `
           <div style="margin-top: 6px; padding-top: 6px; border-top: 1px dashed rgba(226, 232, 240, 0.9); font-size: 11px; color: #ea580c; font-weight: 600; text-align: center;">
-            ${isBodegaSpiderfied ? "✕ Click marker to collapse fleet" : `👆 Click marker to fan out ${dockedCount} carts (Spiderfy)`}
+            ${isBodegaDropbarOpen ? "✕ Click marker to close parked fleet dropbar" : `👆 Click marker to open dropbar with ${dockedCount} parked carts`}
           </div>` : ""}
         </div>
       </div>
@@ -726,10 +730,10 @@ const MultiCartMap = ({
         ${dockedCount > 0 ? `
         <button 
           type="button" 
-          onclick="window.dispatchEvent(new CustomEvent('toggleBodegaSpiderfy'))" 
+          onclick="window.dispatchEvent(new CustomEvent('toggleBodegaDropbar'))" 
           style="margin-top: 8px; width: 100%; padding: 6px 8px; font-size: 11px; font-weight: 600; color: #fff; background: #ea580c; border: none; border-radius: 6px; cursor: pointer;"
         >
-          ${isBodegaSpiderfied ? "✕ Collapse Parked Fleet" : `▾ Fan Out ${dockedCount} Parked Carts`}
+          ${isBodegaDropbarOpen ? "✕ Close Fleet Dropbar" : `📋 View ${dockedCount} Carts Inside Base`}
         </button>
         ` : ""}
       </div>
@@ -794,82 +798,8 @@ const MultiCartMap = ({
       markers.push(marker);
     });
 
-    // 3. Render Spiderfied Docked Carts (ONLY when user explicitly clicked the depot or filter is 'offline')
-    if (isBodegaSpiderfied && !isVendorView && spiderLegsLayerRef.current) {
-      dockedLocations.forEach((loc, idx) => {
-        const spiderCoord = getSpiderfiedCoords(idx, dockedLocations.length);
-
-        // Draw dotted connector line from the central Bodega Depot to the fanned-out cart
-        try {
-          L.polyline(
-            [[BODEGA_BASE_COORDS.lat, BODEGA_BASE_COORDS.lng], [spiderCoord.lat, spiderCoord.lng]],
-            {
-              color: "#ea580c",
-              weight: 1.5,
-              dashArray: "4, 4",
-              opacity: 0.75,
-              className: "spiderfy-connector-leg",
-              noClip: true, // Prevents bounds clipping calculation
-              interactive: false,
-            }
-          ).addTo(spiderLegsLayerRef.current);
-        } catch (polyErr) {
-          console.warn("Spider leg polyline render skipped:", polyErr);
-        }
-
-        const icon = createCartMarkerIcon(L, false, false, true);
-        const marker = L.marker([spiderCoord.lat, spiderCoord.lng], {
-          title: loc.label,
-          icon,
-          zIndexOffset: 500,
-        }).addTo(cartMarkersLayerRef.current);
-
-        marker.bindTooltip(buildCartTooltipHtml(loc), {
-          direction: "top",
-          offset: [0, -38],
-          opacity: 1,
-          className: "cart-status-leaflet-tooltip",
-        });
-
-        const popupLastSeen = formatCartLastSeen(loc.lastSeen);
-        marker.bindPopup(`
-          <div style="font-size: 12px; min-width: 180px; max-width: 260px; padding: 2px;">
-            <p style="font-weight: bold; margin: 0; color: #0f172a; word-break: break-word;">${loc.cartName || loc.label}</p>
-            <p style="margin: 2px 0 6px 0; color: #64748b; font-size: 11px; word-break: break-word;">Vendor: ${loc.vendorName || "Assigned Vendor"}</p>
-            <div style="display: inline-block; font-size: 10px; font-weight: 600; padding: 2px 8px; border-radius: 999px; background: #f1f5f9; color: #64748b; border: 1px solid #cbd5e1; margin-bottom: 6px;">
-              ○ OFFLINE (PARKED AT DEPOT)
-            </div>
-            <p style="margin: 2px 0 0 0; color: #475569; font-size: 11px;">📍 BCD Siomai Depot (Banago)</p>
-            ${popupLastSeen ? `<p style="margin: 2px 0 0 0; color: #64748b; font-size: 11px; word-break: break-word;">Status Note: <strong>${popupLastSeen}</strong></p>` : ""}
-            ${loc.cartId ? `
-            <button 
-              type="button" 
-              onclick="window.dispatchEvent(new CustomEvent('toggleCartMaintenanceQuick', { detail: { cartId: ${loc.cartId} } }))" 
-              style="margin-top: 6px; width: 100%; padding: 6px 8px; font-size: 11px; font-weight: 600; color: #b45309; background: #fef3c7; border: 1px solid #fde68a; border-radius: 6px; cursor: pointer;"
-            >
-              ⚠️ Report Cart Maintenance
-            </button>
-            ` : ""}
-            ${loc.id ? `
-            <button 
-              type="button" 
-              onclick="window.dispatchEvent(new CustomEvent('openCartRoute', { detail: { vendorId: ${loc.id} } }))" 
-              style="margin-top: 6px; width: 100%; padding: 6px 8px; font-size: 11px; font-weight: 600; color: #fff; background: #ea580c; border: none; border-radius: 6px; cursor: pointer;"
-            >
-              View Route History
-            </button>
-            ` : ""}
-          </div>
-        `, {
-          maxWidth: 280,
-          minWidth: 190,
-          autoPan: true,
-          autoPanPadding: [20, 20],
-          autoPanPaddingTopLeft: [20, 20],
-        });
-        markers.push(marker);
-      });
-    }
+    // 3. Parked carts are cleanly listed inside the interactive Bodega Depot Dropbar overlay
+    // (eliminates circular street pin clutter)
 
     // Update Transaction Points
     txnPointsLayerRef.current.clearLayers();
@@ -913,7 +843,7 @@ const MultiCartMap = ({
       const group = L.featureGroup(markers);
       map.fitBounds(group.getBounds().pad(0.1));
     }
-  }, [locations, showGrid, transactionPoints, replayStep, focusedQuadrant, isVendorView, isBodegaSpiderfied, allFleetLocations]);
+  }, [locations, showGrid, transactionPoints, replayStep, focusedQuadrant, isVendorView, isBodegaDropbarOpen, allFleetLocations]);
 
   // Recenter map on cart listener
   useEffect(() => {
@@ -938,29 +868,213 @@ const MultiCartMap = ({
     }
   }, [focusedQuadrant]);
 
-  const currentDockedCount = (allFleetLocations || locations).filter((l) => l.isDockedAtBodega && !isVendorView).length;
+  const dockedFleet = useMemo(() => {
+    const pool = allFleetLocations && allFleetLocations.length > 0 ? allFleetLocations : locations;
+    return pool.filter((l) => l.isDockedAtBodega && !isVendorView);
+  }, [allFleetLocations, locations, isVendorView]);
+
+  const filteredDockedFleet = useMemo(() => {
+    return dockedFleet.filter((c) => {
+      if (dropbarTab === "ready" && c.isMaintenance) return false;
+      if (dropbarTab === "maintenance" && !c.isMaintenance) return false;
+      if (dropbarSearch.trim()) {
+        const q = dropbarSearch.toLowerCase();
+        const matchName = (c.cartName || c.label || "").toLowerCase().includes(q);
+        const matchVendor = (c.vendorName || "").toLowerCase().includes(q);
+        const matchId = String(c.cartId || "").includes(q);
+        return matchName || matchVendor || matchId;
+      }
+      return true;
+    });
+  }, [dockedFleet, dropbarTab, dropbarSearch]);
+
+  const readyCount = useMemo(() => dockedFleet.filter((c) => !c.isMaintenance).length, [dockedFleet]);
+  const maintCount = useMemo(() => dockedFleet.filter((c) => c.isMaintenance).length, [dockedFleet]);
 
   return (
     <div className="relative w-full">
-      {isBodegaSpiderfied && currentDockedCount > 0 && !isVendorView && (
-        <div className="absolute top-3 left-1/2 -translate-x-1/2 z-[400] bg-white/95 dark:bg-slate-900/95 backdrop-blur-md border border-orange-300 dark:border-orange-800 shadow-md px-3.5 py-1.5 rounded-full flex items-center gap-2 text-xs animate-in fade-in zoom-in-95 duration-150">
+      {/* Quick toggle pill when dropbar is closed */}
+      {!isBodegaDropbarOpen && dockedFleet.length > 0 && !isVendorView && (
+        <button
+          type="button"
+          onClick={(e) => {
+            e.stopPropagation();
+            setIsBodegaDropbarOpen(true);
+          }}
+          className="absolute top-3 right-3 z-[400] bg-white/95 dark:bg-slate-900/95 backdrop-blur-md border border-orange-300/80 dark:border-orange-800 shadow-md px-3.5 py-1.5 rounded-full flex items-center gap-2 text-xs font-semibold text-gray-700 dark:text-gray-200 hover:bg-orange-50 dark:hover:bg-slate-800 transition-all cursor-pointer group"
+          title="Click to see what carts are parked inside the main base"
+        >
           <span className="w-2 h-2 rounded-full bg-orange-500 animate-pulse flex-shrink-0" />
-          <span className="font-semibold text-gray-800 dark:text-gray-100">
-            Bodega Fleet: <span className="text-orange-600 dark:text-orange-400 font-bold">{currentDockedCount} Parked Carts</span> Expanded
-          </span>
-          <button
-            type="button"
-            onClick={(e) => {
-              e.stopPropagation();
-              setIsBodegaSpiderfied(false);
-            }}
-            className="ml-1.5 px-2 py-0.5 rounded-md bg-orange-100 hover:bg-orange-200 dark:bg-orange-950 dark:hover:bg-orange-900 text-orange-700 dark:text-orange-300 text-[11px] font-bold transition-colors cursor-pointer"
-            title="Collapse parked fleet into Bodega Depot"
-          >
-            ✕ Collapse
-          </button>
+          <span>Bodega Base: <strong className="text-orange-600 dark:text-orange-400 font-bold">{dockedFleet.length} Carts Parked</strong></span>
+          <ChevronDown className="w-3.5 h-3.5 text-orange-500 group-hover:translate-y-0.5 transition-transform" />
+        </button>
+      )}
+
+      {/* Bodega Depot Parked Fleet Dropbar Drawer */}
+      {isBodegaDropbarOpen && dockedFleet.length > 0 && !isVendorView && (
+        <div 
+          className="absolute top-3 right-3 z-[1000] w-[calc(100%-24px)] sm:w-96 max-h-[470px] bg-white/95 dark:bg-slate-900/95 backdrop-blur-md border border-orange-300 dark:border-orange-900/60 rounded-2xl shadow-2xl flex flex-col overflow-hidden animate-in fade-in slide-in-from-top-3 duration-200"
+          onClick={(e) => e.stopPropagation()}
+        >
+          {/* Header */}
+          <div className="p-3.5 bg-gradient-to-r from-orange-500/15 via-amber-500/5 to-transparent border-b border-orange-100 dark:border-slate-800 flex items-center justify-between gap-2">
+            <div className="flex items-center gap-2.5 min-w-0">
+              <div className="w-8 h-8 rounded-xl bg-orange-500 text-white flex items-center justify-center font-bold text-sm shadow-xs shrink-0">
+                🏢
+              </div>
+              <div className="min-w-0">
+                <div className="flex items-center gap-1.5">
+                  <h4 className="text-xs font-bold text-gray-900 dark:text-white truncate">
+                    Bodega Base Fleet
+                  </h4>
+                  <span className="px-1.5 py-0.5 rounded-full bg-orange-100 dark:bg-orange-950 text-orange-700 dark:text-orange-300 text-[10px] font-bold shrink-0">
+                    {dockedFleet.length} Inside
+                  </span>
+                </div>
+                <p className="text-[10px] text-gray-500 dark:text-gray-400 truncate">
+                  Banago Commissary & Overnight Fleet Dock
+                </p>
+              </div>
+            </div>
+            <button
+              type="button"
+              onClick={(e) => {
+                e.stopPropagation();
+                setIsBodegaDropbarOpen(false);
+              }}
+              className="p-1 rounded-lg text-gray-400 hover:text-gray-600 dark:hover:text-gray-200 hover:bg-gray-100 dark:hover:bg-slate-800 transition-colors cursor-pointer"
+              title="Close Dropbar"
+            >
+              <X className="w-4 h-4" />
+            </button>
+          </div>
+
+          {/* Search & Filter Tabs */}
+          <div className="p-2.5 border-b border-gray-100 dark:border-slate-800 space-y-2 bg-gray-50/60 dark:bg-slate-900/60">
+            <div className="relative">
+              <Search className="w-3.5 h-3.5 text-gray-400 absolute left-2.5 top-1/2 -translate-y-1/2" />
+              <input
+                type="text"
+                value={dropbarSearch}
+                onChange={(e) => setDropbarSearch(e.target.value)}
+                placeholder="Search cart (e.g. Cart 5) or vendor..."
+                className="w-full pl-8 pr-7 py-1.5 text-xs rounded-xl border border-gray-200 dark:border-slate-800 bg-white dark:bg-slate-950 text-gray-800 dark:text-gray-100 placeholder:text-gray-400 focus:outline-none focus:ring-1 focus:ring-orange-500"
+              />
+              {dropbarSearch && (
+                <button
+                  type="button"
+                  onClick={() => setDropbarSearch("")}
+                  className="absolute right-2.5 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600 text-xs"
+                >
+                  ✕
+                </button>
+              )}
+            </div>
+
+            <div className="flex items-center gap-1.5 text-[10px]">
+              <button
+                type="button"
+                onClick={() => setDropbarTab("all")}
+                className={`px-2 py-0.5 rounded-lg font-semibold transition-colors cursor-pointer ${
+                  dropbarTab === "all"
+                    ? "bg-orange-500 text-white"
+                    : "bg-gray-200/70 dark:bg-slate-800 text-gray-600 dark:text-gray-300 hover:bg-gray-300 dark:hover:bg-slate-700"
+                }`}
+              >
+                All ({dockedFleet.length})
+              </button>
+              <button
+                type="button"
+                onClick={() => setDropbarTab("ready")}
+                className={`px-2 py-0.5 rounded-lg font-semibold transition-colors cursor-pointer ${
+                  dropbarTab === "ready"
+                    ? "bg-green-600 text-white"
+                    : "bg-gray-200/70 dark:bg-slate-800 text-gray-600 dark:text-gray-300 hover:bg-gray-300 dark:hover:bg-slate-700"
+                }`}
+              >
+                Ready ({readyCount})
+              </button>
+              <button
+                type="button"
+                onClick={() => setDropbarTab("maintenance")}
+                className={`px-2 py-0.5 rounded-lg font-semibold transition-colors cursor-pointer ${
+                  dropbarTab === "maintenance"
+                    ? "bg-amber-600 text-white"
+                    : "bg-gray-200/70 dark:bg-slate-800 text-gray-600 dark:text-gray-300 hover:bg-gray-300 dark:hover:bg-slate-700"
+                }`}
+              >
+                Under Repair ({maintCount})
+              </button>
+            </div>
+          </div>
+
+          {/* Scrollable Cart List */}
+          <div className="overflow-y-auto flex-1 max-h-[260px] p-2 space-y-1 divide-y divide-gray-100 dark:divide-slate-800/60">
+            {filteredDockedFleet.map((c) => (
+              <div 
+                key={c.cartId || c.label} 
+                className="pt-1.5 first:pt-0 flex items-center justify-between gap-2 p-1.5 rounded-xl hover:bg-orange-50/70 dark:hover:bg-slate-800/60 transition-colors"
+              >
+                <div className="flex items-center gap-2 min-w-0">
+                  <div className={`w-7 h-7 rounded-lg flex items-center justify-center text-[12px] font-bold shrink-0 ${
+                    c.isMaintenance 
+                      ? "bg-amber-100 dark:bg-amber-950/60 text-amber-700 dark:text-amber-300 border border-amber-300 dark:border-amber-800" 
+                      : "bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-slate-700"
+                  }`}>
+                    🛒
+                  </div>
+                  <div className="min-w-0">
+                    <div className="flex items-center gap-1.5">
+                      <span className="text-xs font-bold text-gray-800 dark:text-gray-100 truncate">
+                        {c.cartName || c.label?.split(" - ")[0]}
+                      </span>
+                      {c.isMaintenance ? (
+                        <span className="px-1.5 py-0.2 rounded text-[9px] font-bold bg-amber-100 text-amber-800 dark:bg-amber-950 dark:text-amber-300">
+                          Repair
+                        </span>
+                      ) : (
+                        <span className="px-1.5 py-0.2 rounded text-[9px] font-medium bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-400">
+                          Docked
+                        </span>
+                      )}
+                    </div>
+                    <p className="text-[10px] text-gray-400 dark:text-gray-500 truncate">
+                      {c.vendorName || "Unassigned (At Depot)"}
+                    </p>
+                  </div>
+                </div>
+
+                {c.cartId && (
+                  <button
+                    type="button"
+                    onClick={() => window.dispatchEvent(new CustomEvent('toggleCartMaintenanceQuick', { detail: { cartId: c.cartId } }))}
+                    className={`px-2 py-1 rounded-lg text-[10px] font-semibold shrink-0 transition-colors cursor-pointer border ${
+                      c.isMaintenance
+                        ? "bg-green-50 text-green-700 border-green-200 hover:bg-green-100 dark:bg-green-950 dark:text-green-300 dark:border-green-800"
+                        : "bg-amber-50 text-amber-700 border-amber-200 hover:bg-amber-100 dark:bg-amber-950 dark:text-amber-300 dark:border-amber-800"
+                    }`}
+                    title={c.isMaintenance ? "Mark as Repaired & Ready" : "Report Maintenance"}
+                  >
+                    {c.isMaintenance ? "✓ Repaired" : "⚠️ Maint"}
+                  </button>
+                )}
+              </div>
+            ))}
+            {filteredDockedFleet.length === 0 && (
+              <div className="py-6 text-center text-xs text-gray-400 dark:text-gray-500">
+                No parked carts match the filter.
+              </div>
+            )}
+          </div>
+
+          {/* Dropbar Footer */}
+          <div className="p-2 px-3 bg-gray-50/80 dark:bg-slate-950/80 border-t border-gray-100 dark:border-slate-800 text-[10px] text-gray-500 dark:text-gray-400 flex items-center justify-between">
+            <span>🅿️ Banago Central Commissary</span>
+            <span className="font-semibold text-orange-600 dark:text-orange-400">Off-Duty Fleet Dock</span>
+          </div>
         </div>
       )}
+
       <div 
         ref={mapRef}
         className={`${height} rounded-2xl overflow-hidden border border-gray-200 dark:border-slate-800 bg-gray-100 dark:bg-slate-800`}

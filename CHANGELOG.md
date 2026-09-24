@@ -2,6 +2,23 @@
 
 All modifications, document builds, and system updates are tracked chronologically below.
 
+### [2026-09-24 21:05:00] [UX/MAP] Replaced Spiderfy Pin Scatter with Sleek Bodega Depot Parked Fleet Dropbar
+Replaced the crowded 31-pin concentric spiderfy scatter on the map with an interactive, responsive floating **Dropbar** panel:
+- **Clean Map Geometry**: Eliminated all 31 fanned-out pins and orange dashed connector lines radiating across Banago streets (Santa Clara Ave). The map remains completely clean and uncluttered.
+- **Interactive Main Base Dropbar Drawer**:
+  - Clicking the Bodega Depot marker on the map (or the `🅿️ 31 ▾` counter pill, or the popup button) opens a floating dropbar panel (`z-[1000]`).
+  - **Header**: Warehouse icon, title `Bodega Base Fleet`, `[count] Inside` badge, and quick `✕` close button.
+  - **Instant Search**: Real-time filtering by cart name (e.g. `Cart 5`) or assigned vendor.
+  - **Filter Chips**: 1-click toggling between `All`, `Ready`, and `Under Repair` fleet counts.
+  - **Roster Cards**: Smooth scrollable list displaying cart identifiers, vendor assignments, parked badges, and 1-click maintenance toggle actions (`⚠️ Report Maint` / `✓ Mark Ready`).
+  - **Footer**: Summarizes commissary off-duty depot status.
+- **Smooth Map Interactions**: Clicking outside on the map background or clicking the Bodega Depot pin smoothly toggles/closes the dropbar without page reloads.
+
+**Files Touched:**
+- `Follow instructions from file/src/app/pages/LocationMonitoring.tsx`
+
+---
+
 ### [2026-09-24 15:15:00] [BUGFIX/MAP] Fixed 'Cannot read properties of undefined (reading x)' When Checking Parked Carts
 Resolved fatal Leaflet runtime error occurring when clicking the Bodega Depot marker or filtering by offline parked carts:
 - **Root Cause**:
