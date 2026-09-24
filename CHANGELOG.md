@@ -2,6 +2,48 @@
 
 All modifications, document builds, and system updates are tracked chronologically below.
 
+### [2026-09-24 14:10:00] [COMPLIANCE/CHMSU] Official Capstone Defense Revisions Compliance Matrix & Screenshot Mapping
+Audited and structured the 15 official panel recommendations from the oral defense sheet into the CHMSU B. System Revisions matrix format:
+- **Scope Covered**:
+  - **Inventory (Items 1–5)**: Manufacturing date, expiration/best before date, category isolation (siomai vs add-ons/drinks), date released tracking, activation/deactivation toggle (eliminated delete button), and dynamic "Expiring Soon" shelf life flags.
+  - **Sales (Items 6–7)**: Cart-specific sales filtering/tracking in transactions and strict separation of siomai sales from condiments and drinks.
+  - **Cart Dispatch & Management (Items 8–14)**: Bulk pack vs individual piece (pcs) selling units, separation of condiments/toothpicks from food items, dispatch departure timestamps and item counts, dispatch frequency monitoring, remaining siomai dispatch history, per-pack cart identification, and automated end-of-shift unsold inventory return & reconciliation workflow.
+  - **Forecasting (Item 15)**: Dynamic 3-outcome recommendation engine ("Increase by 10%", "Maintain", or "Decrease") based on 7-day sales velocity.
+- **Evidence Mapping**: Mapped each of the 15 items to its specific live application screen, filter, and UI state for evidence screenshot capture.
+- **Status**: All 15 panel recommendations verified as fully complied with and functioning in the codebase.
+
+---
+
+### [2026-09-24 11:15:00] [CODE/BACKEND] True Cart-Centric Fleet Architecture, Phantom Cart Elimination & Unassigned Vendor Guard
+Resolved fundamental disconnect between physical cart assets and vendor accounts:
+- **Cart-Centric Fleet Architecture**: Refactored `/api/carts` in `server/index.js` to query the physical `carts` table (`Cart 1` through `Cart 31`) rather than the 15 vendor user accounts.
+- **Depot Fleet Count Accuracy**: Aligned the Bodega Depot counter (`🅿️ [count] ▾`) with the total 31-cart fleet. The 5 actively dispatched carts on route are tracked live in the field, while the 26 off-duty/undispatched carts are accurately grouped at the Bodega Depot.
+- **Eliminated Phantom Carts**: Removed the `Cart (Vendor ${cart.vendorId})` fallback in `LocationMonitoring.tsx`. Unassigned carts are clearly displayed with their real asset names (e.g. `Cart 6`) and labeled `Unassigned (Parked at Depot)`.
+- **Vendor Cart Assignment Guard**:
+  - When a vendor without an active cart dispatch logs in, an informational amber banner alerts them that no cart is assigned for the shift.
+  - The "Enable GPS" button is disabled with label `"No Cart Dispatched"`.
+  - The vendor map displays an empty state explaining that cart tracking requires an active dispatch from an administrator.
+  - When an admin dispatches a cart (e.g., `Cart 4`), the vendor screen displays a green dispatch card and enables `"Enable Cart 4 GPS"`.
+
+**Files Touched:**
+- `Follow instructions from file/server/index.js`
+- `Follow instructions from file/src/app/pages/LocationMonitoring.tsx`
+
+---
+
+### [2026-09-24 10:05:00] [CODE/MAP] Interactive Spiderfy on Bodega Depot Marker (Eliminated Neighborhood Pin Scatter)
+Eliminated scattered cart pins across Banago residential streets (Santa Clara, San Gregorio, and San Sebastian Avenues):
+- **Zero Street Scatter by Default**: All parked/offline carts are collapsed directly into the central Bodega Depot pin.
+- **Interactive Fleet Pill Badge**: Added a counter pill (`🅿️ [count] ▾`) to the Bodega marker showing the exact count of parked carts.
+- **On-Demand Fan-Out**: Clicking the Bodega pin (or filtering by "Offline Only") spiderfies the parked carts in a compact radius ($38\text{m} - 65\text{m}$) within the depot lot, drawing animated dotted orange connector leg lines back to the hub.
+- **1-Click Collapse**: Clicking the depot pin, clicking the map background, or clicking the floating `[✕ Collapse]` badge collapses the fleet back into the depot pin.
+
+**Files Touched:**
+- `Follow instructions from file/src/app/pages/LocationMonitoring.tsx`
+- `Follow instructions from file/src/styles/index.css`
+
+---
+
 ### [2026-09-18 08:28:00] [UI/LOCATION] Fix invisible MapPin icon on Active Location banner (white-on-white bug)
 Resolved visual issue where the Active Location banner rendered an empty white rounded box:
 - **Root Cause**: The container used `text-white` on an orange-to-red gradient, while the icon badge box had `bg-white`. The child `<MapPin className="w-6 h-6" />` inherited `currentColor` (`white`), causing a white SVG to render on a white background—making the icon completely invisible.
