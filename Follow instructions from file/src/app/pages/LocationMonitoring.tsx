@@ -269,7 +269,7 @@ function buildCartTooltipHtml(loc: CartMapLocation) {
   const timeStr = formatCartLastSeen(loc.lastSeen);
 
   let badgeClass = "badge-offline";
-  let badgeLabel = "Offline";
+  let badgeLabel = "Offline (Last Seen)";
   if (isMaint) {
     badgeClass = "badge-maintenance";
     badgeLabel = "In Maintenance";
@@ -764,7 +764,7 @@ const MultiCartMap = ({
           <p style="font-weight: bold; margin: 0; color: #0f172a; word-break: break-word;">${loc.cartName || loc.label}</p>
           <p style="margin: 2px 0 6px 0; color: #64748b; font-size: 11px; word-break: break-word;">Vendor: ${loc.vendorName || "Assigned Vendor"}</p>
           <div style="display: inline-block; font-size: 10px; font-weight: 600; padding: 2px 8px; border-radius: 999px; background: ${isMaint ? "#fffbeb" : isOnline ? "#ecfdf5" : "#f1f5f9"}; color: ${isMaint ? "#b45309" : isOnline ? "#059669" : "#64748b"}; border: 1px solid ${isMaint ? "#fde68a" : isOnline ? "#a7f3d0" : "#cbd5e1"}; margin-bottom: 6px;">
-            ${isMaint ? "⚠️ UNDER MAINTENANCE" : isOnline ? "● ACTIVE ON ROUTE" : isDocked ? "○ OFFLINE (PARKED)" : "○ INACTIVE / OFFLINE"}
+            ${isMaint ? "⚠️ UNDER MAINTENANCE" : isOnline ? "● ACTIVE ON ROUTE" : isDocked ? "○ OFFLINE (PARKED AT DEPOT)" : "○ OFFLINE (LAST SEEN ON ROUTE)"}
           </div>
           <p style="margin: 2px 0 0 0; color: #475569; font-size: 11px;">${loc.lat.toFixed(4)}° N, ${loc.lng.toFixed(4)}° E</p>
           ${loc.quadrantLabel ? `<p style="margin: 2px 0 0 0; color: #ea580c; font-weight: 600; font-size: 11px; word-break: break-word;">Area: ${loc.quadrantLabel}</p>` : ""}
@@ -1569,18 +1569,52 @@ export function LocationMonitoring() {
           const isActive = online && isLocActive;
           const cartId = Number(cart.assignedCartId || cart.id || 0);
           const isMaint = isCartInMaintenance(cartId);
-          // A cart is docked at BCD Siomai bodega only if it is offline or returned and NOT actively broadcasting in the field
-          const isDocked = !isActive && !isMaint;
+
+          // Cart is on field dispatch if it has an active dispatch record
+          const isDispatched = Boolean(cart.isActiveDispatched) || cart.dispatchStatus === "dispatched";
+
+          // Carts ONLY dock at the depot if NOT actively dispatched (and not in maintenance).
+          // Dispatched carts on the field remain on map at their last seen coordinates even when offline!
+          const isDocked = !isDispatched && !isMaint;
 
           let finalLat = BODEGA_BASE_COORDS.lat;
           let finalLng = BODEGA_BASE_COORDS.lng;
+          let hasCoords = false;
 
-          if (isActive && cart.lastLocation?.coordinates) {
+          // 1. Check cart's lastLocation coordinates
+          if (cart.lastLocation?.coordinates) {
             const parsed = parseCoords(cart.lastLocation.coordinates);
             if (parsed) {
               finalLat = parsed.lat;
               finalLng = parsed.lng;
+              hasCoords = true;
             }
+          }
+          // 2. Check cart's lastLocation lat & lng numbers
+          if (!hasCoords && Number.isFinite(Number(cart.lastLocation?.lat)) && Number.isFinite(Number(cart.lastLocation?.lng))) {
+            finalLat = Number(cart.lastLocation.lat);
+            finalLng = Number(cart.lastLocation.lng);
+            hasCoords = true;
+          }
+          // 3. Check cart's latest path breadcrumb
+          if (!hasCoords && Array.isArray(cart.path) && cart.path.length > 0) {
+            const lastPt = cart.path[cart.path.length - 1];
+            const parsed = parseCoords(lastPt?.coordinates);
+            if (parsed) {
+              finalLat = parsed.lat;
+              finalLng = parsed.lng;
+              hasCoords = true;
+            } else if (Number.isFinite(Number(lastPt?.lat)) && Number.isFinite(Number(lastPt?.lng))) {
+              finalLat = Number(lastPt.lat);
+              finalLng = Number(lastPt.lng);
+              hasCoords = true;
+            }
+          }
+
+          // If the cart is officially docked at the depot (not dispatched), anchor firmly at depot
+          if (isDocked) {
+            finalLat = BODEGA_BASE_COORDS.lat;
+            finalLng = BODEGA_BASE_COORDS.lng;
           }
 
           const cartLabel =
@@ -1589,7 +1623,7 @@ export function LocationMonitoring() {
           const lastSeen = getCartLastSeen(cart);
           const quadrantLabel = isDocked
             ? "Banago"
-            : (cart.lastLocation ? getQuadrantLabelWithCoords(cart.lastLocation.quadrantKey, finalLat, finalLng) : "Downtown");
+            : (cart.lastLocation || hasCoords ? getQuadrantLabelWithCoords(cart.lastLocation?.quadrantKey, finalLat, finalLng) : "Downtown");
           const sales = Number(cart.lastLocation?.sales || 0);
 
           return {
@@ -1698,11 +1732,22 @@ export function LocationMonitoring() {
         if (cartStatusFilter === "maintenance" && !isMaint) return false;
         if (selectedQuadrantFilter !== "all") {
           const cartLoc = cart.lastLocation;
-          if (!cartLoc) return false;
-          const coords = parseCoords(cartLoc.coordinates);
-          const lat = coords?.lat ?? cartLoc.lat;
-          const lng = coords?.lng ?? cartLoc.lng;
-          if (lat == null || lng == null) return false;
+          const isDispatched = Boolean(cart.isActiveDispatched) || cart.dispatchStatus === "dispatched";
+          let lat: number | undefined;
+          let lng: number | undefined;
+          if (cartLoc) {
+            const coords = parseCoords(cartLoc.coordinates);
+            lat = coords?.lat ?? (Number.isFinite(Number(cartLoc.lat)) ? Number(cartLoc.lat) : undefined);
+            lng = coords?.lng ?? (Number.isFinite(Number(cartLoc.lng)) ? Number(cartLoc.lng) : undefined);
+          }
+          if (lat == null || lng == null) {
+            if (!isDispatched) {
+              lat = BODEGA_BASE_COORDS.lat;
+              lng = BODEGA_BASE_COORDS.lng;
+            } else {
+              return false;
+            }
+          }
           const qKey = getQuadrantKey(lat, lng);
           const qCode = formatQuadrantCode(qKey);
           if (qKey !== selectedQuadrantFilter && qCode.toLowerCase() !== selectedQuadrantFilter.toLowerCase()) {
@@ -1769,25 +1814,27 @@ export function LocationMonitoring() {
   );
 
   const vendorCartLocations = useMemo(() => {
-    const isOnline = isGpsEnabled && Boolean(vendorAssignedCart);
-    const finalLat = isOnline ? mapLat : BODEGA_BASE_COORDS.lat;
-    const finalLng = isOnline ? mapLng : BODEGA_BASE_COORDS.lng;
+    const isDispatched = Boolean(vendorAssignedCart);
+    const isOnline = isGpsEnabled && isDispatched;
+    const isDocked = !isDispatched;
+    const finalLat = isDocked ? BODEGA_BASE_COORDS.lat : mapLat;
+    const finalLng = isDocked ? BODEGA_BASE_COORDS.lng : mapLng;
     const cartName = vendorAssignedCart?.assignedCartName || "My Food Cart";
     return [{
       lat: finalLat,
       lng: finalLng,
-      label: isOnline ? `${cartName} - ${currentUser?.name || "Vendor"}` : "BCD Siomai Depot",
+      label: isDocked ? "BCD Siomai Depot" : `${cartName} - ${currentUser?.name || "Vendor"}`,
       id: currentUser?.id,
       cartId: vendorAssignedCart?.assignedCartId ? Number(vendorAssignedCart.assignedCartId) : undefined,
       cartName: cartName,
       vendorName: currentUser?.name || "Vendor",
       online: isOnline,
-      isDockedAtBodega: !isOnline,
-      status: isOnline ? "active" : "docked",
+      isDockedAtBodega: isDocked,
+      status: isOnline ? "active" : isDispatched ? "inactive" : "docked",
       lastSeen: activeLocation?.updatedAt || activeLocation?.date || "",
-      quadrantLabel: isOnline ? getQuadrantLabelWithCoords(activeLocation?.quadrantKey, mapLat, mapLng) : "Banago",
+      quadrantLabel: isDocked ? "Banago" : getQuadrantLabelWithCoords(activeLocation?.quadrantKey, finalLat, finalLng),
       sales: Number(activeLocation?.sales || 0),
-      locationText: isOnline ? getDisplayLocationName(activeLocation) : "BCD Siomai Depot (Banago)",
+      locationText: isDocked ? "BCD Siomai Depot (Banago)" : (isOnline ? getDisplayLocationName(activeLocation) : `${getDisplayLocationName(activeLocation)} (Offline / Last Seen)`),
     }];
   }, [
     isGpsEnabled,
@@ -2191,30 +2238,36 @@ export function LocationMonitoring() {
                 const lastSeen = getCartLastSeen(cart);
                 const online = isCartOnline(cart);
                 const cartLoc = cart.lastLocation;
-                const quadrantLabel = cartLoc ? getQuadrantLabelWithCoords(cartLoc.quadrantKey, cartLoc.lat, cartLoc.lng) : "Unknown";
-                const hasAssignedCart = Boolean(cart.assignedCartId);
+                const isDispatched = Boolean(cart.isActiveDispatched) || cart.dispatchStatus === "dispatched";
+                const isMaint = isCartInMaintenance(Number(cart.assignedCartId || cart.id));
+                const isDocked = !isDispatched && !isMaint;
+                const quadrantLabel = cartLoc
+                  ? getQuadrantLabelWithCoords(cartLoc.quadrantKey, cartLoc.lat, cartLoc.lng)
+                  : isDocked
+                    ? "Banago"
+                    : "Unknown";
                 const cartLabel = cart.assignedCartName || cart.name || (cart.assignedCartId ? `Cart ${cart.assignedCartId}` : `Cart #${cart.id || 'Unit'}`);
                 const relTime = getCartRelativeTime(lastSeen);
                 const statusLabel = online
                   ? (relTime ? `Active / ${relTime}` : "Active / Online")
-                  : isCartInMaintenance(Number(cart.assignedCartId || cart.id))
+                  : isMaint
                     ? "In Maintenance"
-                    : !cart.vendorName
-                      ? "Unassigned"
-                      : (relTime ? `Offline / ${relTime}` : "Offline");
+                    : isDocked
+                      ? "Parked at Depot"
+                      : (relTime ? `Offline (Last seen ${relTime})` : "Offline (Last seen on route)");
                 const locName = getDisplayLocationName(cartLoc);
                 return (
                   <div key={cart.id || cart.assignedCartId || cart.vendorId} className="px-4 py-3 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 hover:bg-gray-50/50 dark:hover:bg-slate-800/40 transition-colors">
                     <div className="min-w-0 flex-1">
                       <p className="text-sm font-semibold text-gray-800 dark:text-white">
-                        {cartLabel} · {cart.vendorName || "Unassigned (Parked at Depot)"}
+                        {cartLabel} · {cart.vendorName || (isDocked ? "Unassigned (Parked at Depot)" : "Assigned Vendor")}
                       </p>
                       <p className="text-sm text-gray-600 dark:text-gray-400">
-                        {cartLoc
-                          ? `Last seen on ${locName}`
-                          : cart.isActiveDispatched
-                            ? "Awaiting GPS signal"
-                            : "Parked at BCD Siomai Depot (Banago)"}
+                        {isDocked
+                          ? "Parked at BCD Siomai Depot (Banago)"
+                          : cartLoc
+                            ? (online ? `Active on ${locName}` : `Last seen on ${locName}`)
+                            : "Awaiting GPS signal"}
                       </p>
                       <div className="flex flex-wrap items-center gap-2 mt-1.5">
                         <p className="text-xs text-gray-400 dark:text-gray-500 shrink-0">
@@ -2495,8 +2548,8 @@ export function LocationMonitoring() {
               <button
                 type="button"
                 onClick={() => {
-                  const targetLat = liveCoords?.lat ?? (isGpsEnabled ? mapLat : BODEGA_BASE_COORDS.lat);
-                  const targetLng = liveCoords?.lng ?? (isGpsEnabled ? mapLng : BODEGA_BASE_COORDS.lng);
+                  const targetLat = liveCoords?.lat ?? mapLat;
+                  const targetLng = liveCoords?.lng ?? mapLng;
                   window.dispatchEvent(new CustomEvent('recenterMapOnCart', { detail: { lat: targetLat, lng: targetLng } }));
                 }}
                 className={`self-start sm:self-center px-3 py-1.5 rounded-lg text-xs font-semibold flex items-center gap-1.5 shadow-xs transition-all cursor-pointer ${
