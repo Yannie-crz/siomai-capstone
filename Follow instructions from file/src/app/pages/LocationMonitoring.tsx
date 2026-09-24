@@ -945,14 +945,19 @@ export function LocationMonitoring() {
   // Stably sort carts deterministically by assigned cart ID, then vendor ID
   const sortedCarts = useMemo(() => {
     return [...(carts || [])].sort((a: any, b: any) => {
-      const aCartId = Number(a.assignedCartId || 999999);
-      const bCartId = Number(b.assignedCartId || 999999);
+      const aCartId = Number(a.assignedCartId || a.id || 999999);
+      const bCartId = Number(b.assignedCartId || b.id || 999999);
       if (aCartId !== bCartId) return aCartId - bCartId;
       const aVendorId = Number(a.vendorId || 0);
       const bVendorId = Number(b.vendorId || 0);
       return aVendorId - bVendorId;
     });
   }, [carts]);
+
+  const vendorAssignedCart = useMemo(() => {
+    if (!isVendor) return null;
+    return (carts || []).find((c: any) => Number(c.vendorId) === Number(currentUser?.id) && c.isActiveDispatched) || null;
+  }, [isVendor, carts, currentUser?.id]);
 
   const vendorNameById = useMemo(
     () => new Map(sortedCarts.map((cart: any) => [Number(cart.vendorId), cart.vendorName || null])),
@@ -1141,6 +1146,12 @@ export function LocationMonitoring() {
     if (isToggling) return;
     setIsToggling(true);
     setGpsError(null);
+
+    if (isVendor && !vendorAssignedCart) {
+      setGpsError("Cannot enable GPS tracking: No food cart is currently dispatched to your account. Ask your administrator to assign a cart in Dispatch.");
+      setIsToggling(false);
+      return;
+    }
     
     try {
       // 1. Initial immediate GPS fix
@@ -1390,7 +1401,7 @@ export function LocationMonitoring() {
           const online = isCartOnline(cart);
           const isLocActive = cart.lastLocation?.status === "active";
           const isActive = online && isLocActive;
-          const cartId = cart.assignedCartId ? Number(cart.assignedCartId) : undefined;
+          const cartId = Number(cart.assignedCartId || cart.id || 0);
           const isMaint = isCartInMaintenance(cartId);
           // A cart is docked at BCD Siomai bodega only if it is offline or returned and NOT actively broadcasting in the field
           const isDocked = !isActive && !isMaint;
@@ -1407,9 +1418,8 @@ export function LocationMonitoring() {
           }
 
           const cartLabel =
-            cart.assignedCartName ||
-            (cart.assignedCartId ? `Cart ${cart.assignedCartId}` : `Cart (Vendor ${cart.vendorId})`);
-          const vendorLabel = cart.vendorName || "Unknown Vendor";
+            cart.assignedCartName || cart.name || (cartId ? `Cart ${cartId}` : "Cart Unit");
+          const vendorLabel = cart.vendorName || (isDocked ? "Unassigned (At Depot)" : "Assigned Vendor");
           const lastSeen = getCartLastSeen(cart);
           const quadrantLabel = isDocked
             ? "Banago"
@@ -1420,7 +1430,7 @@ export function LocationMonitoring() {
             lat: finalLat,
             lng: finalLng,
             label: `${cartLabel} - ${vendorLabel}`,
-            id: cart.vendorId,
+            id: cart.vendorId || cartId,
             cartId: cartId,
             cartName: cartLabel,
             vendorName: vendorLabel,
@@ -1593,15 +1603,17 @@ export function LocationMonitoring() {
   );
 
   const vendorCartLocations = useMemo(() => {
-    const isOnline = isGpsEnabled;
+    const isOnline = isGpsEnabled && Boolean(vendorAssignedCart);
     const finalLat = isOnline ? mapLat : BODEGA_BASE_COORDS.lat;
     const finalLng = isOnline ? mapLng : BODEGA_BASE_COORDS.lng;
+    const cartName = vendorAssignedCart?.assignedCartName || "My Food Cart";
     return [{
       lat: finalLat,
       lng: finalLng,
-      label: mapLabel,
+      label: isOnline ? `${cartName} - ${currentUser?.name || "Vendor"}` : "BCD Siomai Depot",
       id: currentUser?.id,
-      cartName: "My Food Cart",
+      cartId: vendorAssignedCart?.assignedCartId ? Number(vendorAssignedCart.assignedCartId) : undefined,
+      cartName: cartName,
       vendorName: currentUser?.name || "Vendor",
       online: isOnline,
       isDockedAtBodega: !isOnline,
@@ -1613,9 +1625,9 @@ export function LocationMonitoring() {
     }];
   }, [
     isGpsEnabled,
+    vendorAssignedCart,
     mapLat,
     mapLng,
-    mapLabel,
     currentUser?.id,
     currentUser?.name,
     activeLocation?.updatedAt,
@@ -1677,17 +1689,18 @@ export function LocationMonitoring() {
             <div className="flex flex-col sm:flex-row gap-2">
               <button
                 onClick={isGpsEnabled ? disableTracking : enableTracking}
-                disabled={isToggling}
+                disabled={isToggling || (!isGpsEnabled && isVendor && !vendorAssignedCart)}
                 className={`flex w-full sm:w-auto items-center justify-center gap-2 px-4 py-2.5 rounded-xl text-sm font-medium transition-all ${
-                  isToggling
-                    ? "bg-gray-300 text-gray-500 dark:text-gray-400 cursor-not-allowed"
+                  isToggling || (!isGpsEnabled && isVendor && !vendorAssignedCart)
+                    ? "bg-gray-200 text-gray-400 dark:bg-slate-800 dark:text-gray-500 cursor-not-allowed"
                     : isGpsEnabled
                       ? "bg-red-500 hover:bg-red-600 text-white shadow-sm dark:shadow-slate-950 shadow-red-200"
                       : "bg-green-500 hover:bg-green-600 text-white shadow-sm dark:shadow-slate-950 shadow-green-200"
                 }`}
+                title={!isGpsEnabled && isVendor && !vendorAssignedCart ? "You must have an active dispatched cart before you can enable GPS tracking" : ""}
               >
                 <Navigation className={`w-4 h-4 ${isToggling ? "animate-spin" : isGpsEnabled ? "animate-pulse" : ""}`} />
-                {isToggling ? "Updating..." : isGpsEnabled ? "Disable GPS" : "Enable GPS"}
+                {isToggling ? "Updating..." : isGpsEnabled ? "Disable GPS" : !vendorAssignedCart ? "No Cart Dispatched" : `Enable ${vendorAssignedCart.assignedCartName || "Cart"} GPS`}
               </button>
               <button
                 onClick={() => {
@@ -1695,8 +1708,13 @@ export function LocationMonitoring() {
                   setSelectedLandmark("");
                   setGpsDetectionMsg(null);
                 }}
-                className="flex w-full sm:w-auto items-center justify-center gap-2 px-3 py-2.5 rounded-xl border border-gray-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-gray-700 dark:text-gray-200 hover:bg-gray-50 dark:hover:bg-slate-800 text-sm font-medium transition-colors"
-                title="Manually log or choose your station location"
+                disabled={!vendorAssignedCart}
+                className={`flex w-full sm:w-auto items-center justify-center gap-2 px-3 py-2.5 rounded-xl border text-sm font-medium transition-colors ${
+                  !vendorAssignedCart
+                    ? "border-gray-200 dark:border-slate-800 bg-gray-100 dark:bg-slate-900 text-gray-400 dark:text-gray-500 cursor-not-allowed"
+                    : "border-gray-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-gray-700 dark:text-gray-200 hover:bg-gray-50 dark:hover:bg-slate-800"
+                }`}
+                title={!vendorAssignedCart ? "Requires an active dispatched cart" : "Manually log or choose your station location"}
               >
                 <MapPin className="w-4 h-4 text-orange-500" />
                 Set Location
@@ -1722,6 +1740,47 @@ export function LocationMonitoring() {
           )}
         </div>
       </div>
+
+      {/* Vendor Unassigned Notice / Cart Assignment Card */}
+      {isVendor && !vendorAssignedCart && (
+        <div className="bg-amber-50/90 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800 rounded-2xl p-4 shadow-xs flex items-start gap-3">
+          <AlertTriangle className="w-5 h-5 text-amber-600 dark:text-amber-400 shrink-0 mt-0.5" />
+          <div className="flex-1">
+            <div className="flex items-center justify-between gap-2">
+              <h4 className="text-sm font-bold text-amber-900 dark:text-amber-200">No Cart Assigned for Current Shift</h4>
+              <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-200 dark:bg-amber-900/80 text-amber-800 dark:text-amber-200 uppercase tracking-wide">
+                Unassigned
+              </span>
+            </div>
+            <p className="text-xs text-amber-700 dark:text-amber-300 mt-1 leading-relaxed">
+              Your vendor account is currently not assigned or dispatched with any food cart. Cart GPS tracking and mobile POS transactions require an active cart dispatch issued by an administrator from the Bodega Depot.
+            </p>
+          </div>
+        </div>
+      )}
+
+      {/* Vendor Active Cart Assignment Card */}
+      {isVendor && vendorAssignedCart && (
+        <div className="bg-emerald-50/90 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800 rounded-2xl p-3.5 shadow-xs flex items-center justify-between gap-3">
+          <div className="flex items-center gap-2.5">
+            <div className="w-8 h-8 rounded-xl bg-emerald-500/10 dark:bg-emerald-400/10 flex items-center justify-center text-emerald-600 dark:text-emerald-400 font-bold text-sm">
+              🛒
+            </div>
+            <div>
+              <p className="text-xs font-semibold text-emerald-800 dark:text-emerald-300">
+                Assigned Cart: <span className="font-bold text-sm text-emerald-900 dark:text-emerald-100">{vendorAssignedCart.assignedCartName || `Cart ${vendorAssignedCart.assignedCartId}`}</span>
+              </p>
+              <p className="text-[11px] text-emerald-600 dark:text-emerald-400">
+                Dispatched for active route · {isGpsEnabled ? "Broadcasting live GPS" : "Ready to enable GPS"}
+              </p>
+            </div>
+          </div>
+          <span className="text-[10px] font-bold px-2.5 py-1 rounded-full bg-emerald-100 dark:bg-emerald-900/80 text-emerald-800 dark:text-emerald-200 uppercase tracking-wide flex items-center gap-1">
+            <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></span>
+            Dispatched
+          </span>
+        </div>
+      )}
 
       {/* Admin Dedicated Filter & View Toolbar */}
       {isAdmin && (
@@ -1968,26 +2027,28 @@ export function LocationMonitoring() {
                 const cartLoc = cart.lastLocation;
                 const quadrantLabel = cartLoc ? getQuadrantLabelWithCoords(cartLoc.quadrantKey, cartLoc.lat, cartLoc.lng) : "Unknown";
                 const hasAssignedCart = Boolean(cart.assignedCartId);
-                const cartLabel = cart.assignedCartName || (cart.assignedCartId ? `Cart ${cart.assignedCartId}` : "Cart Unassigned");
+                const cartLabel = cart.assignedCartName || cart.name || (cart.assignedCartId ? `Cart ${cart.assignedCartId}` : `Cart #${cart.id || 'Unit'}`);
                 const relTime = getCartRelativeTime(lastSeen);
                 const statusLabel = online
                   ? (relTime ? `Active / ${relTime}` : "Active / Online")
-                  : !hasAssignedCart
-                    ? "Unassigned"
-                    : (relTime ? `Offline / ${relTime}` : "Offline");
+                  : isCartInMaintenance(Number(cart.assignedCartId || cart.id))
+                    ? "In Maintenance"
+                    : !cart.vendorName
+                      ? "Unassigned"
+                      : (relTime ? `Offline / ${relTime}` : "Offline");
                 const locName = getDisplayLocationName(cartLoc);
                 return (
-                  <div key={cart.vendorId} className="px-4 py-3 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 hover:bg-gray-50/50 dark:hover:bg-slate-800/40 transition-colors">
+                  <div key={cart.id || cart.assignedCartId || cart.vendorId} className="px-4 py-3 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 hover:bg-gray-50/50 dark:hover:bg-slate-800/40 transition-colors">
                     <div className="min-w-0 flex-1">
                       <p className="text-sm font-semibold text-gray-800 dark:text-white">
-                        {cartLabel} · {cart.vendorName || "Unknown vendor"}
+                        {cartLabel} · {cart.vendorName || "Unassigned (Parked at Depot)"}
                       </p>
                       <p className="text-sm text-gray-600 dark:text-gray-400">
                         {cartLoc
                           ? `Last seen on ${locName}`
-                          : hasAssignedCart
+                          : cart.isActiveDispatched
                             ? "Awaiting GPS signal"
-                            : "No active cart assigned to this vendor"}
+                            : "Parked at BCD Siomai Depot (Banago)"}
                       </p>
                       <div className="flex flex-wrap items-center gap-2 mt-1.5">
                         <p className="text-xs text-gray-400 dark:text-gray-500 shrink-0">
@@ -2064,7 +2125,7 @@ export function LocationMonitoring() {
       )}
 
       {/* Active Location Banner */}
-      {activeLocation && !isAdmin && (
+      {activeLocation && !isAdmin && vendorAssignedCart && (
         <div className="bg-gradient-to-r from-orange-500 to-red-500 rounded-2xl p-4 text-white flex flex-col sm:flex-row items-start sm:items-center gap-4">
           <div className="w-12 h-12 bg-white dark:bg-slate-900 rounded-xl flex items-center justify-center flex-shrink-0 shadow-sm">
             <MapPin className="w-6 h-6 text-orange-600 dark:text-orange-400" />
@@ -2231,7 +2292,7 @@ export function LocationMonitoring() {
                 </p>
               </div>
             )
-          ) : hasLocation ? (
+          ) : hasLocation && vendorAssignedCart ? (
             <MultiCartMap
               locations={vendorCartLocations}
               showGrid={false}
@@ -2241,7 +2302,11 @@ export function LocationMonitoring() {
           ) : (
             <div className="h-[420px] sm:h-[520px] rounded-2xl border-2 border-dashed border-gray-200 dark:border-slate-800 bg-gray-50 dark:bg-slate-950 flex flex-col items-center justify-center gap-3">
               <MapPin className="w-10 h-10 text-gray-300" />
-              <p className="text-sm text-gray-400 dark:text-gray-500 text-center px-4">No location logged yet.<br/>Click "Enable GPS" to start tracking.</p>
+              <p className="text-sm text-gray-500 dark:text-gray-400 text-center px-4 max-w-sm">
+                {!vendorAssignedCart 
+                  ? "No active cart assigned to your account. You cannot track cart location until an administrator dispatches a cart to you."
+                  : "No location logged yet. Click \"Enable GPS\" to start tracking your route."}
+              </p>
             </div>
           )}
 

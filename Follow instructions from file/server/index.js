@@ -819,58 +819,17 @@ app.get('/api/location-revenue', requireAuth, async (req, res) => {
 
 app.get('/api/carts', requireAuth, async (req, res) => {
   try {
-    // OPTIMIZED: Single query with JOINs instead of N+1 queries
-    // Optional bounding box filter for viewport-based queries
-    const { minLat, maxLat, minLng, maxLng, quadrant } = req.query;
     const isAdmin = req.user.role === 'admin';
-    
-    // Get all vendors with their current locations in ONE query
-    let locQuery = supabase
-      .from('locations')
-      .select(`
-        id, lat, lng, location, coordinates, sales, status, quadrant_key, updated_at,
-        users!inner(id, name, email, role)
-      `)
-      .eq('users.role', 'vendor');
 
-    if (!isAdmin) {
-      locQuery = locQuery.eq('users.id', req.user.id);
-    }
-    
-    // Apply bounding box filter if provided
-    if (minLat && maxLat && minLng && maxLng) {
-      locQuery = locQuery
-        .gte('lat', parseFloat(minLat))
-        .lte('lat', parseFloat(maxLat))
-        .gte('lng', parseFloat(minLng))
-        .lte('lng', parseFloat(maxLng));
-    }
-    
-    // Apply quadrant filter if provided
-    if (quadrant) {
-      locQuery = locQuery.eq('quadrant_key', quadrant);
-    }
-    
-    const { data: locations, error: locErr } = await locQuery;
-    if (locErr) throw locErr;
-    
-    // Get all vendors (including those without locations)
-    let vendorQuery = supabase
-      .from('users')
-      .select('id, name, email')
-      .eq('role', 'vendor')
+    // 1. Fetch all physical carts created in the system (from the `carts` table)
+    const { data: allCarts, error: cartsErr } = await supabase
+      .from('carts')
+      .select('id, name, created_at')
       .order('id', { ascending: true });
-    if (!isAdmin) {
-      vendorQuery = vendorQuery.eq('id', req.user.id);
-    }
-    const { data: allVendors, error: vErr } = await vendorQuery;
-    if (vErr) throw vErr;
-    
-    // Get location history for all vendors in ONE query (grouped by user_id)
-    const vendorIds = (allVendors || []).map(v => v.id);
-    if (vendorIds.length === 0) return res.json([]);
+    if (cartsErr) throw cartsErr;
 
-    const { data: allDispatches, error: adErr } = await supabase
+    // 2. Fetch all active dispatches ('dispatched' means currently out on active duty with a vendor)
+    const { data: activeDispatches, error: adErr } = await supabase
       .from('cart_dispatches')
       .select(`
         id,
@@ -878,98 +837,125 @@ app.get('/api/carts', requireAuth, async (req, res) => {
         cart_id,
         dispatch_time,
         status,
-        cart:carts!cart_dispatches_cart_id_fkey(id, name)
+        vendor:users!cart_dispatches_vendor_id_fkey(id, name, email)
       `)
-      .in('vendor_id', vendorIds)
-      .order('dispatch_time', { ascending: false });
+      .eq('status', 'dispatched');
     if (adErr) throw adErr;
 
+    // Map active dispatch by cart_id and by vendor_id
+    const activeDispatchByCart = {};
     const activeDispatchByVendor = {};
-    const latestDispatchByVendor = {};
-    for (const d of allDispatches || []) {
-      if (!latestDispatchByVendor[d.vendor_id]) {
-        latestDispatchByVendor[d.vendor_id] = {
-          dispatchId: d.id,
-          cartId: d.cart?.id || d.cart_id || null,
-          cartName: d.cart?.name || null,
-          dispatchTime: d.dispatch_time,
-          status: d.status,
-        };
+    const activeVendorIds = [];
+    for (const d of activeDispatches || []) {
+      if (d.cart_id) {
+        activeDispatchByCart[d.cart_id] = d;
       }
-      if (d.status === 'dispatched' && !activeDispatchByVendor[d.vendor_id]) {
-        activeDispatchByVendor[d.vendor_id] = {
-          dispatchId: d.id,
-          cartId: d.cart?.id || d.cart_id || null,
-          cartName: d.cart?.name || null,
-          dispatchTime: d.dispatch_time,
-          status: d.status,
-        };
+      if (d.vendor_id) {
+        activeDispatchByVendor[d.vendor_id] = d;
+        activeVendorIds.push(d.vendor_id);
       }
     }
 
-    const { data: allHistory, error: hErr } = await supabase
-      .from('location_history')
-      .select('user_id, lat, lng, location, coordinates, quadrant_key, created_at, sales')
-      .in('user_id', vendorIds)
-      .order('created_at', { ascending: true })
-      .limit(500); // Total limit across all vendors
-    if (hErr) throw hErr;
-    
-    // Group history by vendor
-    const historyByVendor = {};
-    for (const h of allHistory || []) {
-      if (!historyByVendor[h.user_id]) historyByVendor[h.user_id] = [];
-      historyByVendor[h.user_id].push({
-        lat: h.lat,
-        lng: h.lng,
-        location: h.location,
-        coordinates: h.coordinates,
-        quadrantKey: h.quadrant_key,
-        createdAt: h.created_at,
-        sales: Number(h.sales || 0)
-      });
+    // 3. For Vendor role: Return ONLY their assigned dispatched cart (or empty if unassigned)
+    if (!isAdmin) {
+      const vendorDispatch = activeDispatchByVendor[req.user.id];
+      if (!vendorDispatch || !vendorDispatch.cart_id) {
+        return res.json([]);
+      }
+
+      const cartObj = (allCarts || []).find(c => c.id === vendorDispatch.cart_id);
+      const cartName = cartObj?.name || `Cart ${vendorDispatch.cart_id}`;
+
+      const { data: userLoc } = await supabase
+        .from('locations')
+        .select('id, user_id, lat, lng, location, coordinates, sales, status, quadrant_key, updated_at')
+        .eq('user_id', req.user.id)
+        .maybeSingle();
+
+      return res.json([{
+        id: vendorDispatch.cart_id,
+        name: cartName,
+        assignedCartId: vendorDispatch.cart_id,
+        assignedCartName: cartName,
+        vendorId: req.user.id,
+        vendorName: req.user.name,
+        email: req.user.email,
+        isActiveDispatched: true,
+        dispatchStatus: 'dispatched',
+        activeDispatchId: vendorDispatch.id,
+        activeDispatchTime: vendorDispatch.dispatch_time,
+        lastLocation: userLoc || null,
+        path: []
+      }]);
     }
-    
-    // Map locations by vendor
-    const locationByVendor = {};
-    for (const loc of locations || []) {
-      locationByVendor[loc.users.id] = {
-        lat: loc.lat,
-        lng: loc.lng,
-        location: loc.location,
-        coordinates: loc.coordinates,
-        sales: loc.sales,
-        status: loc.status,
-        quadrantKey: loc.quadrant_key,
-        updatedAt: loc.updated_at
-      };
+
+    // 4. For Admin role:
+    // Fetch live locations for all actively dispatched vendors
+    let locationByVendor = {};
+    if (activeVendorIds.length > 0) {
+      const { data: locs, error: locErr } = await supabase
+        .from('locations')
+        .select('id, user_id, lat, lng, location, coordinates, sales, status, quadrant_key, updated_at')
+        .in('user_id', activeVendorIds);
+      if (!locErr && locs) {
+        for (const loc of locs) {
+          locationByVendor[loc.user_id] = loc;
+        }
+      }
     }
-    
-    // Build results
-    const results = (allVendors || []).map(v => {
-      const activeDispatch = activeDispatchByVendor[v.id] || null;
-      const latestDispatch = latestDispatchByVendor[v.id] || null;
-      const resolvedCartId = activeDispatch?.cartId || (latestDispatch?.status === 'dispatched' ? latestDispatch?.cartId : null);
-      const resolvedCartName = activeDispatch?.cartName || (latestDispatch?.status === 'dispatched' ? latestDispatch?.cartName : null);
+
+    // Fetch location history for active vendors
+    let historyByVendor = {};
+    if (activeVendorIds.length > 0) {
+      const { data: allHistory, error: hErr } = await supabase
+        .from('location_history')
+        .select('user_id, lat, lng, location, coordinates, quadrant_key, created_at, sales')
+        .in('user_id', activeVendorIds)
+        .order('created_at', { ascending: true })
+        .limit(500);
+      if (!hErr && allHistory) {
+        for (const h of allHistory) {
+          if (!historyByVendor[h.user_id]) historyByVendor[h.user_id] = [];
+          historyByVendor[h.user_id].push({
+            lat: h.lat,
+            lng: h.lng,
+            location: h.location,
+            coordinates: h.coordinates,
+            quadrantKey: h.quadrant_key,
+            createdAt: h.created_at,
+            sales: Number(h.sales || 0)
+          });
+        }
+      }
+    }
+
+    // 5. Construct fleet accurately mapping all physical carts in `carts` table
+    const results = (allCarts || []).map(cart => {
+      const dispatch = activeDispatchByCart[cart.id] || null;
+      const vendor = dispatch?.vendor || null;
+      const loc = vendor ? locationByVendor[vendor.id] : null;
+      const path = vendor ? (historyByVendor[vendor.id] || []) : [];
+
       return {
-        id: resolvedCartId || null,
-        name: resolvedCartName || null,
-        vendorId: v.id,
-        vendorName: v.name,
-        email: v.email,
-        assignedCartId: resolvedCartId,
-        assignedCartName: resolvedCartName,
-        isActiveDispatched: Boolean(activeDispatch),
-        dispatchStatus: activeDispatch ? 'dispatched' : (latestDispatch?.status || null),
-        activeDispatchId: activeDispatch?.dispatchId || latestDispatch?.dispatchId || null,
-        activeDispatchTime: activeDispatch?.dispatchTime || latestDispatch?.dispatchTime || null,
-        lastLocation: locationByVendor[v.id] || null,
-        path: historyByVendor[v.id] || []
+        id: cart.id,
+        name: cart.name,
+        assignedCartId: cart.id,
+        assignedCartName: cart.name,
+        vendorId: vendor?.id || null,
+        vendorName: vendor?.name || null,
+        email: vendor?.email || null,
+        isActiveDispatched: Boolean(dispatch),
+        dispatchStatus: dispatch ? 'dispatched' : null,
+        activeDispatchId: dispatch?.id || null,
+        activeDispatchTime: dispatch?.dispatch_time || null,
+        lastLocation: loc || null,
+        path: path
       };
     });
-    
+
     res.json(results);
   } catch (err) {
+    console.error('[/api/carts] Error:', err);
     res.status(500).json({ error: err.message });
   }
 });
