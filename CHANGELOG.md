@@ -2,6 +2,24 @@
 
 All modifications, document builds, and system updates are tracked chronologically below.
 
+### [2026-09-24 21:35:00] [COMPLIANCE/AUDIT] Replaced Transaction Delete Action with Soft-State Archive Toggle (Recommendation #4)
+Eliminated destructive permanent delete actions from the Transaction Records table in compliance with CHMSU Defense Panel Recommendation #4:
+- **Soft-State Archive Architecture**:
+  - Replaced all permanent `Delete` buttons and trash icons with an `Archive` / `Restore` toggle button.
+  - Transactions can now be archived to keep the active daily register clean while permanently safeguarding 100% of historical records and official receipts in the database audit log.
+- **Segmented View Control**:
+  - Added a clean segmented tab control above the table (`Active (X)` | `Archived (Y)` | `All`) using the system-standard minimalist pill aesthetic.
+  - Default view displays active transactions; switching to `Archived` displays archived transactions with 1-click `Restore` action.
+- **Bulk Action Refinement**:
+  - Replaced `Delete selected` bulk action with `Archive selected` / `Restore selected`.
+- **Line-Item Protection**:
+  - Removed line-item delete buttons inside the expanded transaction details and mobile cards, ensuring completed official receipts cannot have individual line items deleted or desynchronized from commissary inventory totals.
+
+**Files Touched:**
+- `Follow instructions from file/src/app/pages/Sales.tsx`
+
+---
+
 ### [2026-09-24 21:20:00] [UX/MINIMALISM] Unified Bodega Base Dropbar with Minimalist System Design
 Refactored the Bodega Base Fleet dropbar drawer and map trigger pill to achieve 100% design uniformity with the top filter bar and application aesthetics:
 - **Segmented Control Alignment**:

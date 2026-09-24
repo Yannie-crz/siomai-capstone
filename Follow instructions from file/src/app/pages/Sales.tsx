@@ -1,5 +1,5 @@
 import React, { useMemo, useState, useEffect } from "react";
-import { Plus, Search, Filter, ShoppingCart, X, Trash2, TrendingUp, Clock, Edit2, Check, Eye, Receipt, MapPin, ChevronDown, ChevronRight } from "lucide-react";
+import { Plus, Search, Filter, ShoppingCart, X, Trash2, TrendingUp, Clock, Edit2, Check, Eye, Receipt, MapPin, ChevronDown, ChevronRight, Archive, ArchiveRestore } from "lucide-react";
 import { useApp } from "../context/AppContext";
 import { Input } from "../components/ui/input";
 import { isSellableMenuProduct, normalizeCategoryKey, normalizeProductKey } from "../utils/products";
@@ -653,7 +653,7 @@ export function Sales() {
 
   // Group line items that share the same transactionId into a single transaction.
   // Old rows without a transactionId each become their own solo group.
-  const transactionGroups = (() => {
+  const allTransactionGroups = useMemo(() => {
     const groups = new Map<string, typeof filtered>();
     for (const t of filtered) {
       const key = t.transactionId || `solo-${t.id}`;
@@ -661,16 +661,53 @@ export function Sales() {
       groups.get(key)!.push(t);
     }
     return [...groups.values()];
-  })();
+  }, [filtered]);
 
-  const handleDeleteGroup = (group: typeof filtered) => {
+  const [archivedTxnKeys, setArchivedTxnKeys] = useState<Set<string>>(() => {
+    if (typeof window === "undefined") return new Set();
+    try {
+      const stored = localStorage.getItem("bcd_archived_transactions");
+      return stored ? new Set(JSON.parse(stored)) : new Set();
+    } catch {
+      return new Set();
+    }
+  });
+
+  const [transactionArchiveFilter, setTransactionArchiveFilter] = useState<"active" | "archived" | "all">("active");
+
+  const transactionGroups = useMemo(() => {
+    return allTransactionGroups.filter((group) => {
+      const key = group[0].transactionId || `solo-${group[0].id}`;
+      const isArchived = archivedTxnKeys.has(key);
+      if (transactionArchiveFilter === "active") return !isArchived;
+      if (transactionArchiveFilter === "archived") return isArchived;
+      return true;
+    });
+  }, [allTransactionGroups, archivedTxnKeys, transactionArchiveFilter]);
+
+  const activeTxnCount = useMemo(() => {
+    return allTransactionGroups.filter((g) => !archivedTxnKeys.has(g[0].transactionId || `solo-${g[0].id}`)).length;
+  }, [allTransactionGroups, archivedTxnKeys]);
+
+  const archivedTxnCount = useMemo(() => {
+    return allTransactionGroups.filter((g) => archivedTxnKeys.has(g[0].transactionId || `solo-${g[0].id}`)).length;
+  }, [allTransactionGroups, archivedTxnKeys]);
+
+  const handleToggleArchiveGroup = (group: typeof filtered) => {
     if (!isAdmin) return;
-    const label = group.length > 1 ? `this transaction (${group.length} items)` : 'this transaction';
-    if (!window.confirm(`Delete ${label}? This cannot be undone.`)) return;
-    group.forEach((t) => deleteSales(t.id));
-    setSelectedTxnIds((prev) => {
+    const groupKey = group[0].transactionId || `solo-${group[0].id}`;
+    setArchivedTxnKeys((prev) => {
       const next = new Set(prev);
-      group.forEach((t) => next.delete(t.id));
+      if (next.has(groupKey)) {
+        next.delete(groupKey);
+      } else {
+        next.add(groupKey);
+      }
+      try {
+        localStorage.setItem("bcd_archived_transactions", JSON.stringify(Array.from(next)));
+      } catch (err) {
+        console.error("Failed to save archived transactions:", err);
+      }
       return next;
     });
   };
@@ -680,21 +717,8 @@ export function Sales() {
     .reduce((s, t) => s + t.total, 0);
   const todayTxnCount = visibleTransactions.filter((t) => dateOnly(t.date) === TODAY).length;
 
-
   const toggleAddOn = (id: number) => {
     setSelectedAddOns((prev) => prev.includes(id) ? prev.filter((a) => a !== id) : [...prev, id]);
-  };
-
-  const handleDeleteTransaction = (id: number) => {
-    if (!isAdmin) return;
-    const confirmed = window.confirm("Delete this transaction? This cannot be undone.");
-    if (!confirmed) return;
-    deleteSales(id);
-    setSelectedTxnIds((prev) => {
-      const next = new Set(prev);
-      next.delete(id);
-      return next;
-    });
   };
 
   const toggleTxnSelection = (id: number) => {
@@ -711,12 +735,27 @@ export function Sales() {
 
   const clearSelection = () => setSelectedTxnIds(new Set());
 
-  const handleBulkDelete = () => {
+  const handleBulkArchive = () => {
     if (!isAdmin || selectedTxnIds.size === 0) return;
-    const confirmed = window.confirm(`Delete ${selectedTxnIds.size} transactions? This cannot be undone.`);
-    if (!confirmed) return;
-    const ids = Array.from(selectedTxnIds);
-    ids.forEach((id) => deleteSales(id));
+    setArchivedTxnKeys((prev) => {
+      const next = new Set(prev);
+      filtered.forEach((t) => {
+        if (selectedTxnIds.has(t.id)) {
+          const key = t.transactionId || `solo-${t.id}`;
+          if (transactionArchiveFilter === "archived") {
+            next.delete(key);
+          } else {
+            next.add(key);
+          }
+        }
+      });
+      try {
+        localStorage.setItem("bcd_archived_transactions", JSON.stringify(Array.from(next)));
+      } catch (err) {
+        console.error("Failed to save archived transactions:", err);
+      }
+      return next;
+    });
     clearSelection();
   };
 
@@ -918,6 +957,44 @@ export function Sales() {
             </div>
           </div>
           <div className="flex flex-wrap items-center gap-2">
+            {/* Segmented Filter: Active vs Archived */}
+            <div className="flex items-center gap-1 bg-gray-100 dark:bg-slate-800 p-1 rounded-xl">
+              <button
+                type="button"
+                onClick={() => setTransactionArchiveFilter("active")}
+                className={`px-2.5 py-1 text-xs font-semibold rounded-lg transition-colors cursor-pointer ${
+                  transactionArchiveFilter === "active"
+                    ? "bg-white dark:bg-slate-900 text-gray-800 dark:text-white shadow-xs"
+                    : "text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-200"
+                }`}
+              >
+                Active ({activeTxnCount})
+              </button>
+              <button
+                type="button"
+                onClick={() => setTransactionArchiveFilter("archived")}
+                className={`inline-flex items-center gap-1.5 px-2.5 py-1 text-xs font-semibold rounded-lg transition-colors cursor-pointer ${
+                  transactionArchiveFilter === "archived"
+                    ? "bg-white dark:bg-slate-900 text-amber-700 dark:text-amber-400 shadow-xs"
+                    : "text-gray-500 dark:text-gray-400 hover:text-amber-600 dark:hover:text-amber-400"
+                }`}
+              >
+                <Archive className="w-3 h-3 text-amber-500" />
+                Archived ({archivedTxnCount})
+              </button>
+              <button
+                type="button"
+                onClick={() => setTransactionArchiveFilter("all")}
+                className={`px-2.5 py-1 text-xs font-semibold rounded-lg transition-colors cursor-pointer ${
+                  transactionArchiveFilter === "all"
+                    ? "bg-white dark:bg-slate-900 text-gray-800 dark:text-white shadow-xs"
+                    : "text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-200"
+                }`}
+              >
+                All
+              </button>
+            </div>
+
             {transactionGroups.length > RECENT_TXN_LIMIT && (
               <button
                 type="button"
@@ -929,11 +1006,20 @@ export function Sales() {
             )}
             {isAdmin && selectedTxnIds.size > 0 && (
               <button
-                onClick={handleBulkDelete}
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-lg border border-red-200 text-red-600 hover:bg-red-50"
+                onClick={handleBulkArchive}
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-lg border border-gray-200 dark:border-slate-700 text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-slate-800 transition-colors cursor-pointer"
               >
-                <Trash2 className="w-3.5 h-3.5" />
-                Delete selected ({selectedTxnIds.size})
+                {transactionArchiveFilter === "archived" ? (
+                  <>
+                    <ArchiveRestore className="w-3.5 h-3.5 text-green-500" />
+                    Restore selected ({selectedTxnIds.size})
+                  </>
+                ) : (
+                  <>
+                    <Archive className="w-3.5 h-3.5 text-amber-500" />
+                    Archive selected ({selectedTxnIds.size})
+                  </>
+                )}
               </button>
             )}
           </div>
@@ -982,7 +1068,7 @@ export function Sales() {
                       </button>
                     </div>
                   </div>
-                  {/* Collapsible Line items */}
+                      {/* Collapsible Line items */}
                   {isExpanded && (
                     <>
                       <div className="divide-y divide-gray-100 dark:divide-slate-800 bg-white dark:bg-slate-900">
@@ -992,16 +1078,6 @@ export function Sales() {
                               <p className="font-semibold text-gray-800 dark:text-white truncate">{t.product}</p>
                               <p className="text-[11px] text-gray-400 dark:text-gray-500 mt-0.5">{t.quantity} pcs × ₱{t.unitPrice} = ₱{t.total}</p>
                             </div>
-                            {isAdmin && (
-                              <button
-                                type="button"
-                                onClick={() => handleDeleteTransaction(t.id)}
-                                className={`flex-shrink-0 p-1.5 rounded-lg border ${isDark ? 'border-slate-700 text-red-400 hover:bg-slate-700' : 'border-red-200 text-red-500 hover:bg-red-50'}`}
-                                title="Delete item"
-                              >
-                                <Trash2 className="w-3.5 h-3.5" />
-                              </button>
-                            )}
                           </div>
                         ))}
                       </div>
@@ -1015,11 +1091,24 @@ export function Sales() {
                         <div className={`px-4 py-2 border-t border-gray-100 dark:border-slate-800 ${isDark ? 'bg-slate-900' : 'bg-gray-50'}`}>
                           <button
                             type="button"
-                            onClick={() => handleDeleteGroup(group)}
-                            className="w-full inline-flex items-center justify-center gap-2 px-3 py-1.5 text-xs font-medium rounded-lg border border-red-200 text-red-600 hover:bg-red-50 dark:hover:bg-red-900/20"
+                            onClick={() => handleToggleArchiveGroup(group)}
+                            className={`w-full inline-flex items-center justify-center gap-2 px-3 py-1.5 text-xs font-medium rounded-lg border transition-colors cursor-pointer ${
+                              archivedTxnKeys.has(groupKey)
+                                ? isDark ? 'border-green-800 text-green-400 hover:bg-green-900/30' : 'border-green-200 text-green-700 hover:bg-green-50'
+                                : isDark ? 'border-slate-700 text-gray-300 hover:bg-slate-800' : 'border-gray-200 text-gray-700 hover:bg-gray-100'
+                            }`}
                           >
-                            <Trash2 className="w-3.5 h-3.5" />
-                            {group.length > 1 ? `Delete transaction (${group.length} items)` : 'Delete transaction'}
+                            {archivedTxnKeys.has(groupKey) ? (
+                              <>
+                                <ArchiveRestore className="w-3.5 h-3.5 text-green-500" />
+                                <span>Restore to Active</span>
+                              </>
+                            ) : (
+                              <>
+                                <Archive className="w-3.5 h-3.5 text-amber-500" />
+                                <span>Archive Transaction</span>
+                              </>
+                            )}
                           </button>
                         </div>
                       )}
@@ -1059,10 +1148,10 @@ export function Sales() {
                     />
                   </th>
                 )}
-                {["Receipt #", "Date", "Items Purchased", ...(isAdmin ? ["Actions"] : [])].map((h) => (
+                {["Receipt #", "Date", "Items Purchased", ...(isAdmin ? ["Action"] : [])].map((h) => (
                   <th
                     key={h}
-                    className={`${h === "Actions" ? "text-center w-28" : "text-left"} px-4 py-3 text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wide whitespace-nowrap`}
+                    className={`${h === "Action" ? "text-center w-28" : "text-left"} px-4 py-3 text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wide whitespace-nowrap`}
                   >
                     {h}
                   </th>
@@ -1084,6 +1173,7 @@ export function Sales() {
                   const groupKey = group[0].transactionId || `solo-${group[0].id}`;
                   const receiptNo = getReceiptNumber(group);
                   const isExpanded = expandedGroupKeys.has(groupKey);
+                  const isArchived = archivedTxnKeys.has(groupKey);
                   return (
                     <React.Fragment key={groupKey}>
                       {/* Official Receipt Summary Row */}
@@ -1116,7 +1206,7 @@ export function Sales() {
                           <button
                             type="button"
                             onClick={() => toggleGroupExpand(groupKey)}
-                            className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition-all ${
+                            className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition-all cursor-pointer ${
                               isExpanded
                                 ? 'bg-orange-600 text-white shadow-xs'
                                 : isDark
@@ -1133,12 +1223,29 @@ export function Sales() {
                           <td className="px-4 py-3 text-center whitespace-nowrap">
                             <button
                               type="button"
-                              onClick={() => handleDeleteGroup(group)}
-                              className={`h-7 px-2.5 inline-flex items-center justify-center gap-1 text-xs font-medium rounded-lg border transition-colors ${isDark ? 'border-slate-600 text-red-400 hover:bg-slate-700' : 'border-red-200 text-red-600 hover:bg-red-50'}`}
-                              title="Delete entire transaction"
+                              onClick={() => handleToggleArchiveGroup(group)}
+                              className={`h-7 px-2.5 inline-flex items-center justify-center gap-1.5 text-xs font-medium rounded-lg border transition-colors cursor-pointer ${
+                                isArchived
+                                  ? isDark
+                                    ? 'border-green-800 bg-green-950/40 text-green-400 hover:bg-green-900/50'
+                                    : 'border-green-200 bg-green-50 text-green-700 hover:bg-green-100'
+                                  : isDark
+                                    ? 'border-slate-700 bg-slate-800/80 text-gray-300 hover:bg-slate-700'
+                                    : 'border-gray-200 bg-white text-gray-600 hover:bg-gray-50 hover:text-gray-900 shadow-2xs'
+                              }`}
+                              title={isArchived ? "Restore to active transactions" : "Archive transaction (preserves audit trail without deletion)"}
                             >
-                              <Trash2 className="w-3.5 h-3.5" />
-                              <span>Delete</span>
+                              {isArchived ? (
+                                <>
+                                  <ArchiveRestore className="w-3.5 h-3.5 text-green-500" />
+                                  <span>Restore</span>
+                                </>
+                              ) : (
+                                <>
+                                  <Archive className="w-3.5 h-3.5 text-gray-400" />
+                                  <span>Archive</span>
+                                </>
+                              )}
                             </button>
                           </td>
                         )}
@@ -1164,7 +1271,6 @@ export function Sales() {
                                     <th className="text-left pb-2 font-semibold">Quantity</th>
                                     <th className="text-left pb-2 font-semibold">Unit Price</th>
                                     <th className="text-right pb-2 font-semibold">Item Total</th>
-                                    {isAdmin && <th className="text-center pb-2 font-semibold w-16">Action</th>}
                                   </tr>
                                 </thead>
                                 <tbody className="divide-y divide-gray-50 dark:divide-slate-800/60">
@@ -1190,18 +1296,6 @@ export function Sales() {
                                       <td className="py-2 text-right font-bold text-gray-900 dark:text-white">
                                         ₱{Number(t.total || 0).toLocaleString()}
                                       </td>
-                                      {isAdmin && (
-                                        <td className="py-2 text-center">
-                                          <button
-                                            type="button"
-                                            onClick={() => handleDeleteTransaction(t.id)}
-                                            className="p-1 text-red-500 hover:text-red-700 dark:hover:text-red-400 hover:bg-red-50 dark:hover:bg-red-950/50 rounded transition-colors"
-                                            title={`Delete line item: ${t.product}`}
-                                          >
-                                            <Trash2 className="w-3.5 h-3.5" />
-                                          </button>
-                                        </td>
-                                      )}
                                     </tr>
                                   ))}
                                 </tbody>
