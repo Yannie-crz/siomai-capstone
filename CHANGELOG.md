@@ -2,6 +2,20 @@
 
 All modifications, document builds, and system updates are tracked chronologically below.
 
+### [2026-09-24 14:55:00] [DOC/COMPLIANCE] Generated Official System Revisions Compliance Document (Word .docx)
+Generated the official Carlos Hilado Memorial State University (CHMSU) compliance document deliverable:
+- **File**: `Siomai_Files/BCD_Siomai_SYSTEM_REVISIONS_COMPLIANCE.docx` (2.63 MB).
+- **Institutional Branding & Layout**: Built on the pristine university template (`Siomai_Files/OAS Format.docx`) preserving the official CHMSU header (green university logo, campus directory, and university seal) and the ISO 9001:2015 footer.
+- **Section B: System Revisions Matrix**:
+  - Implemented the full 4-column compliance matrix with 15 rows: `No.`, `Recommendation from the Panel`, `Compliance / Action Taken`, and `Status` (`Complied`).
+  - Solid single black borders (`w:val="single" w:sz="4"`), zero zebra striping, explicit column widths matching the 6.5-inch printable area, and `<w:cantSplit/>` pagination protection.
+- **Evidence of System Revisions (15 Figures)**:
+  - Added 15 screenshot evidence sections with bold subheadings (`Evidence X: ...`), centered high-resolution system captures (5.5" width, 16:9 aspect ratio), and academic captions (`Figure B.X: ...`).
+  - Structured pagination with clean page breaks every 2 evidences, preventing awkward cross-page image splits.
+- **Builder Automation**: Authored `scripts/build_compliance_doc.py` to automate deterministic document rebuilds.
+
+---
+
 ### [2026-09-24 14:10:00] [COMPLIANCE/CHMSU] Official Capstone Defense Revisions Compliance Matrix & Screenshot Mapping
 Audited and structured the 15 official panel recommendations from the oral defense sheet into the CHMSU B. System Revisions matrix format:
 - **Scope Covered**:
