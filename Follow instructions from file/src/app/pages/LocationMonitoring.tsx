@@ -63,6 +63,53 @@ export const BODEGA_BASE_COORDS = {
   address: "Banago, Bacolod City",
 };
 
+/**
+ * Calculates non-overlapping concentric parking bay coordinates for docked carts around BCD Siomai Bodega Depot
+ */
+export function getDockedCartCoords(dockedIndex: number, totalDocked: number) {
+  if (totalDocked <= 1) {
+    return {
+      lat: BODEGA_BASE_COORDS.lat + 0.00065,
+      lng: BODEGA_BASE_COORDS.lng + 0.00085,
+    };
+  }
+
+  // Tier 1 (Inner ring): up to 6 carts
+  // Tier 2 (Middle ring): up to 10 carts (indices 6 to 15)
+  // Tier 3 (Outer ring): carts > 16
+  if (totalDocked <= 6 || dockedIndex < 6) {
+    const tier1Count = Math.min(totalDocked, 6);
+    const angle = (dockedIndex * (2 * Math.PI / tier1Count)) + Math.PI / 6;
+    const radiusLat = 0.00065; // ~72 meters
+    const radiusLng = 0.00085; // ~90 meters
+    return {
+      lat: BODEGA_BASE_COORDS.lat + Math.sin(angle) * radiusLat,
+      lng: BODEGA_BASE_COORDS.lng + Math.cos(angle) * radiusLng,
+    };
+  } else if (dockedIndex < 16) {
+    const tier2Index = dockedIndex - 6;
+    const tier2Count = Math.min(totalDocked - 6, 10);
+    // Stagger angle by adding Math.PI / 10 so outer pins sit comfortably between inner pins
+    const angle = (tier2Index * (2 * Math.PI / tier2Count)) + Math.PI / 10;
+    const radiusLat = 0.00115; // ~128 meters
+    const radiusLng = 0.00150; // ~160 meters
+    return {
+      lat: BODEGA_BASE_COORDS.lat + Math.sin(angle) * radiusLat,
+      lng: BODEGA_BASE_COORDS.lng + Math.cos(angle) * radiusLng,
+    };
+  } else {
+    const tier3Index = dockedIndex - 16;
+    const tier3Count = Math.max(totalDocked - 16, 1);
+    const angle = (tier3Index * (2 * Math.PI / tier3Count)) + Math.PI / 8;
+    const radiusLat = 0.00165; // ~183 meters
+    const radiusLng = 0.00215; // ~230 meters
+    return {
+      lat: BODEGA_BASE_COORDS.lat + Math.sin(angle) * radiusLat,
+      lng: BODEGA_BASE_COORDS.lng + Math.cos(angle) * radiusLng,
+    };
+  }
+}
+
 interface CartMapLocation {
   lat: number;
   lng: number;
@@ -116,7 +163,7 @@ function createBodegaMarkerIcon(L: any) {
   });
 }
 
-function createCartMarkerIcon(L: any, isOnline: boolean, isMaintenance?: boolean, _isDocked?: boolean) {
+function createCartMarkerIcon(L: any, isOnline: boolean, isMaintenance?: boolean, isDocked?: boolean) {
   let primaryColor = isOnline ? "#10b981" : "#64748b";
   let stopColor = isOnline ? "#059669" : "#475569";
   let pulseHtml = isOnline ? `<div class="cart-pin-pulse-ring"></div>` : "";
@@ -130,6 +177,7 @@ function createCartMarkerIcon(L: any, isOnline: boolean, isMaintenance?: boolean
   }
 
   const gradId = isMaintenance ? "maint" : isOnline ? "on" : "off";
+  const gradSuffix = isDocked ? "dock" : isOnline ? "on" : "off";
 
   let innerIconSvg = "";
   if (isMaintenance) {
@@ -148,20 +196,26 @@ function createCartMarkerIcon(L: any, isOnline: boolean, isMaintenance?: boolean
     `;
   }
 
+  // Parked/docked carts get a sleek compact 34x40 pin to reduce visual clutter and prevent collisions
+  const width = isDocked ? 34 : 44;
+  const height = isDocked ? 40 : 52;
+  const anchorX = Math.round(width / 2);
+  const anchorY = isDocked ? 38 : 50;
+
   const svgHtml = `
-    <div class="cart-pin-wrapper ${isMaintenance ? "cart-pin-maintenance" : isOnline ? "cart-pin-active" : "cart-pin-inactive"}">
+    <div class="cart-pin-wrapper ${isMaintenance ? "cart-pin-maintenance" : isOnline ? "cart-pin-active" : "cart-pin-inactive"} ${isDocked ? "cart-pin-docked" : ""}" style="width: ${width}px; height: ${height}px;">
       ${pulseHtml}
-      <svg width="44" height="52" viewBox="0 0 44 52" fill="none" xmlns="http://www.w3.org/2000/svg">
+      <svg width="${width}" height="${height}" viewBox="0 0 44 52" fill="none" xmlns="http://www.w3.org/2000/svg">
         <defs>
-          <linearGradient id="pinGrad_${gradId}" x1="22" y1="2" x2="22" y2="50" gradientUnits="userSpaceOnUse">
+          <linearGradient id="pinGrad_${gradId}_${gradSuffix}" x1="22" y1="2" x2="22" y2="50" gradientUnits="userSpaceOnUse">
             <stop stop-color="${primaryColor}"/>
             <stop offset="1" stop-color="${stopColor}"/>
           </linearGradient>
-          <filter id="pinShadow_${gradId}" x="0" y="0" width="44" height="56" filterUnits="userSpaceOnUse">
+          <filter id="pinShadow_${gradId}_${gradSuffix}" x="0" y="0" width="44" height="56" filterUnits="userSpaceOnUse">
             <feDropShadow dx="0" dy="4" stdDeviation="3.5" flood-color="${shadowColor}" flood-opacity="0.35"/>
           </filter>
         </defs>
-        <path d="M22 2C12.6 2 5 9.6 5 19C5 31.5 22 50 22 50C22 50 39 31.5 39 19C39 9.6 31.4 2 22 2Z" fill="url(#pinGrad_${gradId})" filter="url(#pinShadow_${gradId})"/>
+        <path d="M22 2C12.6 2 5 9.6 5 19C5 31.5 22 50 22 50C22 50 39 31.5 39 19C39 9.6 31.4 2 22 2Z" fill="url(#pinGrad_${gradId}_${gradSuffix})" filter="url(#pinShadow_${gradId}_${gradSuffix})"/>
         <circle cx="22" cy="18" r="13" fill="#ffffff"/>
         ${innerIconSvg}
       </svg>
@@ -169,12 +223,12 @@ function createCartMarkerIcon(L: any, isOnline: boolean, isMaintenance?: boolean
   `;
 
   return L.divIcon({
-    className: `cart-pin-marker ${isMaintenance ? "maint-pin" : ""}`,
+    className: `cart-pin-marker ${isMaintenance ? "maint-pin" : ""} ${isDocked ? "docked-pin" : ""}`,
     html: svgHtml,
-    iconSize: [44, 52],
-    iconAnchor: [22, 50],
-    popupAnchor: [0, -50],
-    tooltipAnchor: [0, -50],
+    iconSize: [width, height],
+    iconAnchor: [anchorX, anchorY],
+    popupAnchor: [0, -anchorY],
+    tooltipAnchor: [0, -anchorY],
   });
 }
 
@@ -217,11 +271,7 @@ function buildCartTooltipHtml(loc: CartMapLocation) {
         ${isMaint ? `
         <div class="cart-tooltip-row">
           <span class="cart-tooltip-label">Status:</span>
-          <span class="cart-tooltip-val" style="color:#d97706;font-weight:700;">⚠️ Repairs / Maintenance Needed</span>
-        </div>` : isDocked ? `
-        <div class="cart-tooltip-row">
-          <span class="cart-tooltip-label">Status:</span>
-          <span class="cart-tooltip-val" style="color:#64748b;font-weight:600;">Offline (Parked at Depot)</span>
+          <span class="cart-tooltip-val" style="color:#d97706;font-weight:700;">⚠️ Repairs Needed</span>
         </div>` : ""}
         ${loc.quadrantLabel ? `
         <div class="cart-tooltip-row">
@@ -235,7 +285,7 @@ function buildCartTooltipHtml(loc: CartMapLocation) {
         </div>` : ""}
         ${timeStr ? `
         <div class="cart-tooltip-row">
-          <span class="cart-tooltip-label">Last Seen:</span>
+          <span class="cart-tooltip-label">${isDocked ? "Last Active:" : "Last Seen:"}</span>
           <span class="cart-tooltip-val">${timeStr}</span>
         </div>` : ""}
       </div>
@@ -1177,68 +1227,79 @@ export function LocationMonitoring() {
 
   // Get all cart locations for admin map view (showing both active and inactive with dynamic pins)
   const activeCartLocations = useMemo(
-    () =>
-      isAdmin
-        ? sortedCarts
-            .map((cart: any, idx: number) => {
-              const online = isCartOnline(cart);
-              const isLocActive = cart.lastLocation?.status === "active";
-              const isActive = online && isLocActive;
-              const cartId = cart.assignedCartId ? Number(cart.assignedCartId) : undefined;
-              const isMaint = isCartInMaintenance(cartId);
-              // A cart is docked at BCD Siomai bodega only if it is offline or returned and NOT actively broadcasting in the field
-              const isDocked = !isActive && !isMaint;
+    () => {
+      if (!isAdmin) return [];
 
-              let finalLat = BODEGA_BASE_COORDS.lat;
-              let finalLng = BODEGA_BASE_COORDS.lng;
+      const totalDocked = sortedCarts.filter((cart: any) => {
+        const online = isCartOnline(cart);
+        const isLocActive = cart.lastLocation?.status === "active";
+        const isActive = online && isLocActive;
+        const cartId = cart.assignedCartId ? Number(cart.assignedCartId) : undefined;
+        const isMaint = isCartInMaintenance(cartId);
+        return !isActive && !isMaint;
+      }).length;
 
-              if (isActive && cart.lastLocation?.coordinates) {
-                const parsed = parseCoords(cart.lastLocation.coordinates);
-                if (parsed) {
-                  finalLat = parsed.lat;
-                  finalLng = parsed.lng;
-                }
-              } else {
-                // Docked parking bay radial offset around BCD Siomai (Banago)
-                const angle = (idx * (2 * Math.PI / Math.max(sortedCarts.length, 3))) + Math.PI / 4;
-                const radiusLat = 0.00035; // ~35 meters
-                const radiusLng = 0.00045; // ~45 meters
-                finalLat = BODEGA_BASE_COORDS.lat + Math.sin(angle) * radiusLat;
-                finalLng = BODEGA_BASE_COORDS.lng + Math.cos(angle) * radiusLng;
-              }
+      let dockedIndex = 0;
 
-              const cartLabel =
-                cart.assignedCartName ||
-                (cart.assignedCartId ? `Cart ${cart.assignedCartId}` : `Cart (Vendor ${cart.vendorId})`);
-              const vendorLabel = cart.vendorName || "Unknown Vendor";
-              const lastSeen = getCartLastSeen(cart);
-              const quadrantLabel = isDocked
-                ? "Banago (BCD Siomai)"
-                : (cart.lastLocation ? getQuadrantLabelWithCoords(cart.lastLocation.quadrantKey, finalLat, finalLng) : "Downtown");
-              const sales = Number(cart.lastLocation?.sales || 0);
+      return sortedCarts
+        .map((cart: any) => {
+          const online = isCartOnline(cart);
+          const isLocActive = cart.lastLocation?.status === "active";
+          const isActive = online && isLocActive;
+          const cartId = cart.assignedCartId ? Number(cart.assignedCartId) : undefined;
+          const isMaint = isCartInMaintenance(cartId);
+          // A cart is docked at BCD Siomai bodega only if it is offline or returned and NOT actively broadcasting in the field
+          const isDocked = !isActive && !isMaint;
 
-              return {
-                lat: finalLat,
-                lng: finalLng,
-                label: `${cartLabel} - ${vendorLabel}`,
-                id: cart.vendorId,
-                cartId: cartId,
-                cartName: cartLabel,
-                vendorName: vendorLabel,
-                online: isActive,
-                isMaintenance: isMaint,
-                isDockedAtBodega: isDocked,
-                status: isMaint ? "maintenance" : isDocked ? "docked" : (isActive ? "active" : "inactive"),
-                lastSeen: isDocked ? "Parked at BCD Siomai (End of Shift)" : lastSeen,
-                quadrantLabel: quadrantLabel,
-                sales: sales,
-                locationText: isDocked
-                  ? `BCD Siomai (${BODEGA_BASE_COORDS.address}) - Parked Off-Duty`
-                  : resolveLocationName(cart.lastLocation?.location, finalLat, finalLng, cart.lastLocation?.quadrantKey),
-              };
-            })
-            .filter(Boolean) as Array<CartMapLocation>
-        : [],
+          let finalLat = BODEGA_BASE_COORDS.lat;
+          let finalLng = BODEGA_BASE_COORDS.lng;
+
+          if (isActive && cart.lastLocation?.coordinates) {
+            const parsed = parseCoords(cart.lastLocation.coordinates);
+            if (parsed) {
+              finalLat = parsed.lat;
+              finalLng = parsed.lng;
+            }
+          } else {
+            // Multi-tier concentric parking bays around BCD Siomai (Banago)
+            const coords = getDockedCartCoords(dockedIndex, totalDocked);
+            finalLat = coords.lat;
+            finalLng = coords.lng;
+            dockedIndex++;
+          }
+
+          const cartLabel =
+            cart.assignedCartName ||
+            (cart.assignedCartId ? `Cart ${cart.assignedCartId}` : `Cart (Vendor ${cart.vendorId})`);
+          const vendorLabel = cart.vendorName || "Unknown Vendor";
+          const lastSeen = getCartLastSeen(cart);
+          const quadrantLabel = isDocked
+            ? "Banago"
+            : (cart.lastLocation ? getQuadrantLabelWithCoords(cart.lastLocation.quadrantKey, finalLat, finalLng) : "Downtown");
+          const sales = Number(cart.lastLocation?.sales || 0);
+
+          return {
+            lat: finalLat,
+            lng: finalLng,
+            label: `${cartLabel} - ${vendorLabel}`,
+            id: cart.vendorId,
+            cartId: cartId,
+            cartName: cartLabel,
+            vendorName: vendorLabel,
+            online: isActive,
+            isMaintenance: isMaint,
+            isDockedAtBodega: isDocked,
+            status: isMaint ? "maintenance" : isDocked ? "docked" : (isActive ? "active" : "inactive"),
+            lastSeen: lastSeen || undefined,
+            quadrantLabel: quadrantLabel,
+            sales: sales,
+            locationText: isDocked
+              ? "BCD Siomai Depot (Banago)"
+              : resolveLocationName(cart.lastLocation?.location, finalLat, finalLng, cart.lastLocation?.quadrantKey),
+          };
+        })
+        .filter(Boolean) as Array<CartMapLocation>;
+    },
     [isAdmin, sortedCarts, isCartInMaintenance]
   );
 
@@ -1408,9 +1469,9 @@ export function LocationMonitoring() {
       isDockedAtBodega: !isOnline,
       status: isOnline ? "active" : "docked",
       lastSeen: activeLocation?.updatedAt || activeLocation?.date || "",
-      quadrantLabel: isOnline ? getQuadrantLabelWithCoords(activeLocation?.quadrantKey, mapLat, mapLng) : "Banago (BCD Siomai)",
+      quadrantLabel: isOnline ? getQuadrantLabelWithCoords(activeLocation?.quadrantKey, mapLat, mapLng) : "Banago",
       sales: Number(activeLocation?.sales || 0),
-      locationText: isOnline ? getDisplayLocationName(activeLocation) : "BCD Siomai (Banago) - Parked Off-Duty",
+      locationText: isOnline ? getDisplayLocationName(activeLocation) : "BCD Siomai Depot (Banago)",
     }];
   }, [
     isGpsEnabled,
