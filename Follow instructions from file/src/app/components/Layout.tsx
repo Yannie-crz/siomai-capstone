@@ -35,7 +35,7 @@ export function Layout() {
   const notifRef = useRef<HTMLDivElement>(null);
   const profileRef = useRef<HTMLDivElement>(null);
   const mainRef = useRef<HTMLElement>(null);
-  const { lowStockItems, todaySales, todayExpenses, currentUser, logout, isAdmin, isVendor, markAllNotificationsRead } = useApp();
+  const { lowStockItems, todaySales, todayExpenses, currentUser, logout, isAdmin, isVendor, markAllNotificationsRead, clearAllNotifications, dismissNotification } = useApp();
 
   // Apply dark mode globally
   useEffect(() => {
@@ -289,43 +289,90 @@ export function Layout() {
             {notifOpen && (
               <div className="fixed left-2 right-2 top-16 w-[calc(100vw-1rem)] sm:left-auto sm:right-4 sm:w-80 sm:max-w-[24rem] bg-white dark:bg-slate-900 rounded-xl shadow-lg border border-gray-200 dark:border-slate-800 z-[9999] overflow-hidden box-border">
                 <div className="px-4 py-3 border-b border-gray-200 dark:border-slate-800 flex items-center justify-between">
-                  <p className="font-semibold text-gray-900 dark:text-white text-sm">Notifications</p>
-                  <span className="text-xs text-orange-600 dark:text-orange-400 font-medium">{unreadCount} unread</span>
+                  <div className="flex items-center gap-2">
+                    <p className="font-semibold text-gray-900 dark:text-white text-sm">Notifications</p>
+                    {unreadCount > 0 && (
+                      <span className="text-[11px] bg-orange-100 text-orange-700 dark:bg-orange-950 dark:text-orange-400 font-semibold px-2 py-0.5 rounded-full">{unreadCount} new</span>
+                    )}
+                  </div>
+                  {notifications.length > 0 && (
+                    <button
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        clearAllNotifications();
+                      }}
+                      className="text-xs text-gray-500 hover:text-rose-600 dark:text-gray-400 dark:hover:text-rose-400 font-medium transition-colors"
+                    >
+                      Clear all
+                    </button>
+                  )}
                 </div>
                 <div className="max-h-72 overflow-y-auto divide-y divide-gray-100 dark:divide-slate-800">
-                  {notifications.map((n) => (
-                    <div
-                      key={n.id}
-                      onClick={() => {
-                        setNotifOpen(false);
-                        if (n.text && n.text.includes("requested to update forgotten password")) {
-                          navigate("/settings?tab=team");
-                        }
-                      }}
-                      className="px-4 py-3 hover:bg-gray-50 dark:hover:bg-slate-800/60 cursor-pointer transition-colors"
-                    >
-                      <div className="flex gap-2.5 items-start">
-                        <div className={`mt-1.5 w-2 h-2 rounded-full flex-shrink-0 ${
-                          n.type === "danger" ? "bg-rose-500" :
-                          n.type === "warning" ? "bg-amber-500" :
-                          n.type === "success" ? "bg-emerald-500" : "bg-blue-500"
-                        }`} />
-                        <div className="flex-1 min-w-0">
-                          <p className="text-xs text-gray-700 dark:text-gray-300 break-words leading-relaxed">{n.text}</p>
-                          <p className="text-[11px] text-gray-400 dark:text-gray-500 mt-0.5">{n.time ? new Date(n.time).toLocaleString() : "Just now"}</p>
+                  {notifications.length === 0 ? (
+                    <div className="py-8 px-4 text-center">
+                      <div className="w-10 h-10 rounded-full bg-gray-100 dark:bg-slate-800 flex items-center justify-center mx-auto mb-2 text-gray-400">
+                        <Bell className="w-5 h-5" />
+                      </div>
+                      <p className="text-xs font-semibold text-gray-700 dark:text-gray-300">All caught up!</p>
+                      <p className="text-[11px] text-gray-400 dark:text-gray-500 mt-0.5">No active notifications</p>
+                    </div>
+                  ) : (
+                    notifications.map((n) => (
+                      <div
+                        key={n.id}
+                        onClick={() => {
+                          setNotifOpen(false);
+                          if (n.text && n.text.includes("requested to update forgotten password")) {
+                            navigate("/settings?tab=team");
+                          } else if (n.type === "danger" && n.text.includes("is low")) {
+                            navigate("/inventory");
+                          }
+                        }}
+                        className="px-4 py-3 hover:bg-gray-50 dark:hover:bg-slate-800/60 cursor-pointer transition-colors group relative"
+                      >
+                        <div className="flex gap-2.5 items-start">
+                          <div className={`mt-1.5 w-2 h-2 rounded-full flex-shrink-0 ${
+                            n.type === "danger" ? "bg-rose-500" :
+                            n.type === "warning" ? "bg-amber-500" :
+                            n.type === "success" ? "bg-emerald-500" : "bg-blue-500"
+                          }`} />
+                          <div className="flex-1 min-w-0 pr-4">
+                            <p className="text-xs text-gray-700 dark:text-gray-300 break-words leading-relaxed">{n.text}</p>
+                            <p className="text-[11px] text-gray-400 dark:text-gray-500 mt-0.5">{n.time ? new Date(n.time).toLocaleString() : "Just now"}</p>
+                          </div>
+                          <button
+                            type="button"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              dismissNotification(n.id);
+                            }}
+                            className="opacity-0 group-hover:opacity-100 p-1 text-gray-400 hover:text-gray-600 dark:hover:text-gray-200 transition-opacity rounded"
+                            title="Dismiss notification"
+                          >
+                            <X className="w-3.5 h-3.5" />
+                          </button>
                         </div>
                       </div>
-                    </div>
-                  ))}
+                    ))
+                  )}
                 </div>
-                {isAdmin && (
-                  <div className="px-4 py-2 border-t border-gray-200 dark:border-slate-800 bg-gray-50/50 dark:bg-slate-900/50">
+                <div className="px-4 py-2 border-t border-gray-200 dark:border-slate-800 bg-gray-50/50 dark:bg-slate-900/50 flex items-center justify-between">
+                  <button
+                    onClick={() => {
+                      setNotifOpen(false);
+                      navigate("/settings?tab=notifications");
+                    }}
+                    className="text-xs text-gray-500 hover:text-orange-600 dark:text-gray-400 dark:hover:text-orange-400 font-medium transition-colors"
+                  >
+                    Notification options ⚙️
+                  </button>
+                  {isAdmin && (
                     <button onClick={() => { setNotifOpen(false); navigate("/inventory"); }}
                       className="text-xs text-orange-600 dark:text-orange-400 hover:text-orange-700 dark:hover:text-orange-300 font-semibold">
-                      View inventory alerts →
+                      Inventory alerts →
                     </button>
-                  </div>
-                )}
+                  )}
+                </div>
               </div>
             )}
           </div>

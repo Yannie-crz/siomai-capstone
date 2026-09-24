@@ -166,11 +166,33 @@ type AppContextType = {
   notifications: Array<{ id: string; type: string; text: string; time?: string; readAt?: string }>;
   addNotification: (n: { id: string; type: string; text: string }) => void;
   markAllNotificationsRead: () => void;
+  clearAllNotifications: () => void;
+  dismissNotification: (id: string) => void;
+  notificationPreferences: NotificationPreferences;
+  updateNotificationPreferences: (prefs: Partial<NotificationPreferences>) => Promise<boolean>;
   passwordResetRequests: Array<{ id: string; userId: number; userName: string; userEmail: string; phone?: string; requestedAt: string; status: string }>;
   refreshPasswordResetRequests: () => void;
   maintenanceCartIds: Set<number>;
   toggleCartMaintenance: (cartId: number, cartName?: string) => Promise<void>;
   isCartInMaintenance: (cartId: number | null | undefined) => boolean;
+};
+
+export type NotificationPreferences = {
+  lowStock: boolean;
+  dailySummary: boolean;
+  salesTarget: boolean;
+  expenseReminder: boolean;
+  weeklyReport: boolean;
+  soundEnabled: boolean;
+};
+
+export const defaultNotificationPreferences: NotificationPreferences = {
+  lowStock: true,
+  dailySummary: true,
+  salesTarget: true,
+  expenseReminder: true,
+  weeklyReport: true,
+  soundEnabled: true,
 };
 
 const AppContext = createContext<AppContextType | null>(null);
@@ -228,7 +250,57 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const recentLocationUpdates = useRef<Set<string>>(new Set());
   const locationUpdateTimeoutRef = useRef<NodeJS.Timeout | null>(null);
 
+  // Notification Preferences (persisted in localStorage and synced to backend)
+  const [notificationPreferences, setNotificationPreferences] = useState<NotificationPreferences>(() => {
+    try {
+      const cached = localStorage.getItem("bcd_notification_prefs");
+      if (cached) return { ...defaultNotificationPreferences, ...JSON.parse(cached) };
+    } catch (_) {}
+    return defaultNotificationPreferences;
+  });
+
+  useEffect(() => {
+    if (!currentUser) return;
+    fetch(`${API_BASE}/api/notification-preferences`, { credentials: 'include' })
+      .then((r) => r.ok ? r.json() : null)
+      .then((data) => {
+        if (data && typeof data === 'object') {
+          setNotificationPreferences((prev) => {
+            const merged = { ...prev, ...data };
+            try {
+              localStorage.setItem("bcd_notification_prefs", JSON.stringify(merged));
+            } catch (_) {}
+            return merged;
+          });
+        }
+      })
+      .catch(() => {});
+  }, [currentUser?.id]);
+
+  const updateNotificationPreferences = useCallback(async (newPrefs: Partial<NotificationPreferences>) => {
+    const updated = { ...notificationPreferences, ...newPrefs };
+    setNotificationPreferences(updated);
+    try {
+      localStorage.setItem("bcd_notification_prefs", JSON.stringify(updated));
+    } catch (_) {}
+
+    try {
+      const res = await fetch(`${API_BASE}/api/notification-preferences`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        credentials: 'include',
+        body: JSON.stringify(updated),
+      });
+      return res.ok;
+    } catch (err) {
+      console.warn('[AppContext] Failed to sync notification preferences to server:', err);
+      return false;
+    }
+  }, [notificationPreferences]);
+
   const playDing = () => {
+    // Respect sound alert option
+    if (notificationPreferences.soundEnabled === false) return;
     try {
       const ctx = new (window.AudioContext || (window as any).webkitAudioContext)();
       const osc = ctx.createOscillator();
@@ -271,12 +343,20 @@ export function AppProvider({ children }: { children: ReactNode }) {
       playDing();
       return [{ ...n, time: n.time || new Date().toISOString() }, ...prev].slice(0, 50);
     });
-  }, []);
+  }, [notificationPreferences.soundEnabled]);
 
   const markAllNotificationsRead = () => {
     const now = new Date().toISOString();
     setNotifications((prev) => prev.map((n) => (n.readAt ? n : { ...n, readAt: now })));
   };
+
+  const clearAllNotifications = useCallback(() => {
+    setNotifications([]);
+  }, []);
+
+  const dismissNotification = useCallback((id: string) => {
+    setNotifications((prev) => prev.filter((n) => n.id !== id));
+  }, []);
 
   const isCartInMaintenance = useCallback((cartId: number | null | undefined) => {
     if (!cartId) return false;
@@ -318,6 +398,11 @@ export function AppProvider({ children }: { children: ReactNode }) {
         return;
       }
 
+      // Respect lowStock option!
+      if (!notificationPreferences.lowStock) {
+        return;
+      }
+
       const lowItems = inventory.filter(isLowStockItem);
       const lowIds = new Set(lowItems.map((i) => Number(i.id)));
 
@@ -336,7 +421,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
     } catch (e) {
       // noop
     }
-  }, [inventory, currentUser?.role, addNotification]);
+  }, [inventory, currentUser?.role, addNotification, notificationPreferences.lowStock]);
 
   const mapLocationRecord = (l: any): LocationRecord => ({
     id: Number.isFinite(Number(l.id)) ? Number(l.id) : String(l.id || `location-${Date.now()}`),
@@ -1071,7 +1156,8 @@ export function AppProvider({ children }: { children: ReactNode }) {
         locationHistory, addLocation,
         carts,
         todaySales, todayExpenses, todayTransactions, lowStockItems, activeLocation,
-        notifications, addNotification, markAllNotificationsRead,
+        notifications, addNotification, markAllNotificationsRead, clearAllNotifications, dismissNotification,
+        notificationPreferences, updateNotificationPreferences,
         passwordResetRequests, refreshPasswordResetRequests,
         maintenanceCartIds, toggleCartMaintenance, isCartInMaintenance,
       }}

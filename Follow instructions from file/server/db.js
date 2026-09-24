@@ -98,6 +98,15 @@ function init() {
       )
     `);
 
+    db.run(`
+      CREATE TABLE IF NOT EXISTS user_preferences (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        userId INTEGER UNIQUE,
+        notification_prefs TEXT,
+        updated_at TEXT
+      )
+    `);
+
     // Migrate: add userId to sales table if missing (sqlite supports ADD COLUMN)
     db.get(`PRAGMA table_info(sales)`, (err, info) => {
       // simple check: try to add column; if exists, ignore error

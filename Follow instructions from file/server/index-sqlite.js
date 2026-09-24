@@ -154,6 +154,39 @@ function requireAuth(req, res, next) {
   }
 }
 
+// Notification preferences
+app.get('/api/notification-preferences', requireAuth, (req, res) => {
+  db.get(`SELECT notification_prefs FROM user_preferences WHERE userId=?`, [req.user.id], (err, row) => {
+    if (err) return res.status(500).json({ error: err.message });
+    if (!row || !row.notification_prefs) return res.json({});
+    try {
+      res.json(JSON.parse(row.notification_prefs));
+    } catch (_) {
+      res.json({});
+    }
+  });
+});
+
+app.put('/api/notification-preferences', requireAuth, (req, res) => {
+  const allowedKeys = ['lowStock', 'dailySummary', 'salesTarget', 'expenseReminder', 'weeklyReport', 'soundEnabled'];
+  const prefs = req.body || {};
+  const filtered = allowedKeys.reduce((acc, key) => {
+    if (typeof prefs[key] === 'boolean') acc[key] = prefs[key];
+    return acc;
+  }, {});
+
+  const jsonStr = JSON.stringify(filtered);
+  const now = new Date().toISOString();
+  db.run(`
+    INSERT INTO user_preferences (userId, notification_prefs, updated_at)
+    VALUES (?, ?, ?)
+    ON CONFLICT(userId) DO UPDATE SET notification_prefs=excluded.notification_prefs, updated_at=excluded.updated_at
+  `, [req.user.id, jsonStr, now], function(err) {
+    if (err) return res.status(500).json({ error: err.message });
+    res.json(filtered);
+  });
+});
+
 // Users list
 app.get("/api/users", (req, res) => {
   db.all(`SELECT id,name,email,role,initials,title FROM users`, (err, rows) => {

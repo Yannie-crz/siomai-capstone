@@ -632,7 +632,7 @@ app.get('/api/notification-preferences', requireAuth, async (req, res) => {
 });
 
 app.put('/api/notification-preferences', requireAuth, async (req, res) => {
-  const allowedKeys = ['lowStock', 'dailySummary', 'salesTarget', 'expenseReminder', 'weeklyReport'];
+  const allowedKeys = ['lowStock', 'dailySummary', 'salesTarget', 'expenseReminder', 'weeklyReport', 'soundEnabled'];
   const prefs = req.body || {};
   const filtered = allowedKeys.reduce((acc, key) => {
     if (typeof prefs[key] === 'boolean') acc[key] = prefs[key];
