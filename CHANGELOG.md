@@ -20,6 +20,20 @@ Eliminated destructive permanent delete actions from the Transaction Records tab
 
 ---
 
+### [2026-09-25 07:58:04] [CODE] Enhanced Return Delta Inventory Calculation & Reconcile Lock
+Permitted return updates prior to owner reconciliation using delta inventory adjustments and strictly blocked any modifications once reconciled.
+
+**Files Touched:**
+- `Follow instructions from file/server/index.js` (Staged: M)
+
+**Deliverables Rebuilt:**
+- `BCD_Siomai_SYSTEM_REVISIONS_COMPLIANCE.docx` (2691 KB, 2026-09-24 14:52:14)
+- `BCD_Siomai_USER_MANUAL.docx` (39 KB, 2026-09-23 23:09:30)
+- `BCD_Siomai_DELIVERABLES_5_TO_9_MASTER.docx` (43 KB, 2026-09-23 21:53:21)
+- `BCD_Siomai_PERT_ANALYSIS_AND_CPM.docx` (769 KB, 2026-09-23 21:52:15)
+
+---
+
 ### [2026-09-25 07:47:45] [CODE] Auto Invalidate GPS Location On Dispatch Return
 Automatically sets vendor location status to inactive in database upon completing End-of-Shift return.
 

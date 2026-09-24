@@ -2609,8 +2609,11 @@ app.put('/api/dispatches/:id/return', requireAuth, async (req, res) => {
     if (req.user.role !== 'admin' && dispatch.vendor_id !== req.user.id) {
       return res.status(403).json({ error: 'Not authorized' });
     }
-    if (dispatch.status !== 'dispatched') {
-      return res.status(400).json({ error: 'Only active dispatched carts can be returned' });
+    if (dispatch.status === 'reconciled' || dispatch.status === 'archived') {
+      return res.status(400).json({ error: 'This shift has already been reconciled and locked by the owner' });
+    }
+    if (dispatch.status !== 'dispatched' && dispatch.status !== 'returned') {
+      return res.status(400).json({ error: 'Only dispatched or returned carts can record returns' });
     }
     if (!Array.isArray(items)) {
       return res.status(400).json({ error: 'items array is required' });
@@ -2631,6 +2634,8 @@ app.put('/api/dispatches/:id/return', requireAuth, async (req, res) => {
       const quantityOut = Number(dispatchItem.quantity_out || 0);
       const currentSold = Number(dispatchItem.quantity_sold || 0);
       const quantityReturned = Number(item.quantityReturned || 0);
+      const previousReturned = Number(dispatchItem.quantity_returned || 0);
+
       if (!Number.isFinite(quantityReturned) || quantityReturned < 0 || quantityReturned > quantityOut) {
         return res.status(400).json({
           error: `${dispatchItem.item_name} returned quantity must be between 0 and ${quantityOut}`,
@@ -2653,7 +2658,7 @@ app.put('/api/dispatches/:id/return', requireAuth, async (req, res) => {
         .eq('id', itemId);
       if (itemUpdateErr) throw itemUpdateErr;
       
-      // Return unsold items to inventory
+      // Return unsold items to inventory (accounting for previous returns if updating counts)
       let targetInvId = dispatchItem.inventory_id;
       if (!targetInvId && quantityReturned > 0 && dispatchItem.item_name) {
         const { data: matchedInv } = await supabase
@@ -2664,7 +2669,8 @@ app.put('/api/dispatches/:id/return', requireAuth, async (req, res) => {
           .maybeSingle();
         if (matchedInv) targetInvId = matchedInv.id;
       }
-      if (targetInvId && quantityReturned > 0) {
+      const returnDiff = quantityReturned - previousReturned;
+      if (targetInvId && returnDiff !== 0) {
         const { data: inv } = await supabase
           .from('inventory')
           .select('current_stock')
@@ -2673,7 +2679,7 @@ app.put('/api/dispatches/:id/return', requireAuth, async (req, res) => {
         if (inv) {
           await supabase
             .from('inventory')
-            .update({ current_stock: Number(inv.current_stock || 0) + quantityReturned })
+            .update({ current_stock: Math.max(0, Number(inv.current_stock || 0) + returnDiff) })
             .eq('id', targetInvId);
         }
       }
