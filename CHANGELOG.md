@@ -20,6 +20,20 @@ Eliminated destructive permanent delete actions from the Transaction Records tab
 
 ---
 
+### [2026-09-25 11:20:36] [REFACTOR] Minimalist Commercial UI and Eye Toggle for Quarantine & Spoilage Table
+Streamlined Inventory.tsx Quarantine & Spoilage view for commercial deployment: eliminated loud academic thesis notice and lengthy instruction wall; added interactive Eye function button to toggle holding policy details on demand; simplified tab title to 'Quarantine & Spoilage'; stripped redundant green audit badge from top tab bar; and cleaned desktop table headers down to minimal labels (Product, Batch Source, Pieces at Risk, Expiry Status, Estimated Loss, Action).
+
+**Files Touched:**
+- `Follow instructions from file/src/app/pages/Inventory.tsx` (Staged: M)
+
+**Deliverables Rebuilt:**
+- `PRE-ORAL-COMPLIANCE-SHEET.docx` (26 KB, 2026-09-25 10:59:18)
+- `BCD_Siomai_SYSTEM_REVISIONS_COMPLIANCE.docx` (2691 KB, 2026-09-24 14:52:14)
+- `BCD_Siomai_USER_MANUAL.docx` (39 KB, 2026-09-23 23:09:30)
+- `BCD_Siomai_DELIVERABLES_5_TO_9_MASTER.docx` (43 KB, 2026-09-23 21:53:21)
+
+---
+
 ### [2026-09-25 11:09:03] [REFACTOR] Minimalist and Uniform UI Redesign for Cart Fleet Readiness Table
 Streamlined Cart Fleet Maintenance & Operational Readiness table in Dispatch.tsx: replaced multi-color gradient banner with standard clean CardHeader, simplified table headers to minimal labels, replaced loud colored badges with sleek status dot indicators, softened icon containers, and eliminated the wall of bright yellow buttons by using quiet outline buttons for normal operational carts and reserving high-contrast buttons only for carts currently in maintenance.
 

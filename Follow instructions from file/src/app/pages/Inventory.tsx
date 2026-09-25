@@ -388,6 +388,7 @@ export function Inventory() {
     }
   });
   const [inventoryViewMode, setInventoryViewMode] = useState<"main" | "quarantine">("main");
+  const [showQuarantineInfo, setShowQuarantineInfo] = useState(false);
   const [quarantineFilter, setQuarantineFilter] = useState<"all" | "unlogged" | "expired" | "returns" | "commissary">("all");
   const [quarantineSearch, setQuarantineSearch] = useState("");
   const [selectedQuarantineItem, setSelectedQuarantineItem] = useState<QuarantineItem | null>(null);
@@ -1169,7 +1170,7 @@ export function Inventory() {
             }`}
           >
             <ShieldAlert className="w-4 h-4 text-amber-500" />
-            <span>Quarantine & Spoilage Table</span>
+            <span>Quarantine & Spoilage</span>
             <span className={`px-2 py-0.5 rounded-full text-xs font-bold ${
               inventoryViewMode === "quarantine"
                 ? "bg-white/20 text-white"
@@ -1181,12 +1182,6 @@ export function Inventory() {
               <span className="w-2.5 h-2.5 rounded-full bg-rose-500 ring-2 ring-white dark:ring-slate-900 animate-pulse" title={`${unloggedQuarantineCount} items need expense review`} />
             )}
           </button>
-        </div>
-
-        {/* Audit Compliance Tag */}
-        <div className="hidden lg:flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800/60 text-[11px] font-medium text-emerald-800 dark:text-emerald-300">
-          <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400 shrink-0" />
-          <span>Zero-Deletion Audit Trail Safe</span>
         </div>
       </div>
 
@@ -1880,28 +1875,56 @@ export function Inventory() {
       ) : (
         /* Quarantine & Spoilage Segregation Table View */
         <div className="space-y-4">
-          {/* Audit Protocol Notice */}
-          <div className="p-4 sm:p-5 rounded-2xl bg-amber-50/90 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800/60 text-amber-950 dark:text-amber-100 space-y-2">
-            <div className="flex items-start gap-3">
-              <div className="p-2 rounded-xl bg-amber-500 text-white shrink-0 mt-0.5 shadow-xs">
-                <ShieldAlert className="w-5 h-5" />
-              </div>
-              <div className="space-y-1">
-                <div className="flex items-center gap-2 flex-wrap">
-                  <h3 className="font-bold text-sm sm:text-base text-amber-900 dark:text-amber-100">
-                    Segregated Spoilage & Quarantine Review Staging Table
-                  </h3>
-                  <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-200 dark:bg-amber-900/80 text-amber-900 dark:text-amber-200 border border-amber-300 dark:border-amber-700">
-                    Audit Trail Safe (Zero Catalog Deletion)
-                  </span>
+          {/* Header Bar: Minimalist with Eye Function Toggle */}
+          <div className="bg-white dark:bg-slate-900 rounded-xl p-4 border border-gray-200 dark:border-slate-800 shadow-xs">
+            <div className="flex items-center justify-between flex-wrap gap-3">
+              <div className="flex items-center gap-3">
+                <div className="w-8 h-8 rounded-lg bg-amber-100 dark:bg-amber-950/60 text-amber-700 dark:text-amber-300 flex items-center justify-center shrink-0">
+                  <ShieldAlert className="w-4 h-4" />
                 </div>
-                <p className="text-xs text-amber-800 dark:text-amber-200 leading-relaxed">
-                  Stock nearing expiration (within 7 days) and unsold cart returns (held under the 48-hour safe holding policy) are automatically segregated into this table.
-                  In strict compliance with academic capstone and institutional accounting standards, <strong>master catalog products are NEVER deleted</strong>.
-                  Review the itemized piece counts and estimated financial losses below, and click <strong>"Log to Expenses"</strong> to manually commit write-offs directly into the official Financial Expenses ledger under <em>"Damaged / Expired Goods"</em>.
-                </p>
+                <div>
+                  <h3 className="font-bold text-sm sm:text-base text-gray-900 dark:text-white leading-tight">
+                    Quarantine &amp; Spoilage
+                  </h3>
+                  <p className="text-xs text-muted-foreground mt-0.5">
+                    Review expiring batches and cart returns to log expense write-offs.
+                  </p>
+                </div>
               </div>
+              <button
+                type="button"
+                onClick={() => setShowQuarantineInfo(!showQuarantineInfo)}
+                className={`px-3 py-1.5 rounded-xl text-xs font-medium transition-colors flex items-center gap-1.5 cursor-pointer border ${
+                  showQuarantineInfo
+                    ? "bg-amber-50 text-amber-800 border-amber-300 dark:bg-amber-950/60 dark:text-amber-300 dark:border-amber-800"
+                    : "bg-gray-50 dark:bg-slate-800 text-gray-600 dark:text-gray-400 border-gray-200 dark:border-slate-700 hover:bg-gray-100 dark:hover:bg-slate-700"
+                }`}
+                title={showQuarantineInfo ? "Hide policy details" : "View holding policy & expense logging details"}
+              >
+                {showQuarantineInfo ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
+                <span>{showQuarantineInfo ? "Hide Details" : "View Details"}</span>
+              </button>
             </div>
+
+            {/* Collapsible Policy Info Details (Revealed only via the Eye function) */}
+            {showQuarantineInfo && (
+              <div className="mt-3 pt-3 border-t border-gray-100 dark:border-slate-800 text-xs text-gray-600 dark:text-gray-300">
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 text-[11px]">
+                  <div className="p-2.5 rounded-lg bg-amber-50/60 dark:bg-amber-950/30 border border-amber-200/60 dark:border-amber-900/40">
+                    <p className="font-semibold text-amber-900 dark:text-amber-200">Pre-Expiry Staging</p>
+                    <p className="text-amber-800/80 dark:text-amber-300/80 mt-0.5">Batches within 7 days of expiration are automatically staged here.</p>
+                  </div>
+                  <div className="p-2.5 rounded-lg bg-indigo-50/60 dark:bg-indigo-950/30 border border-indigo-200/60 dark:border-indigo-900/40">
+                    <p className="font-semibold text-indigo-900 dark:text-indigo-200">Cart Return Policy</p>
+                    <p className="text-indigo-800/80 dark:text-indigo-300/80 mt-0.5">Unsold food returned from dispatches is held under the 48-hour safety limit.</p>
+                  </div>
+                  <div className="p-2.5 rounded-lg bg-emerald-50/60 dark:bg-emerald-950/30 border border-emerald-200/60 dark:border-emerald-900/40">
+                    <p className="font-semibold text-emerald-900 dark:text-emerald-200">Expense Ledger Write-Off</p>
+                    <p className="text-emerald-800/80 dark:text-emerald-300/80 mt-0.5">Directly logs losses to Expenses under <em>Damaged / Expired Goods</em>.</p>
+                  </div>
+                </div>
+              </div>
+            )}
           </div>
 
           {/* Quarantine Summary Stats */}
@@ -2085,12 +2108,12 @@ export function Inventory() {
                   <table className="w-full border-collapse">
                     <thead>
                       <tr className="border-b border-gray-100 dark:border-slate-800 bg-gray-50/90 dark:bg-slate-950 text-gray-500 dark:text-gray-400 text-xs uppercase tracking-wide">
-                        <th className="text-left px-4 py-3 font-semibold min-w-[200px]">Product & Category</th>
-                        <th className="text-left px-3 py-3 font-semibold min-w-[220px]">Stock Batch Source</th>
+                        <th className="text-left px-4 py-3 font-semibold min-w-[180px]">Product</th>
+                        <th className="text-left px-3 py-3 font-semibold min-w-[180px]">Batch Source</th>
                         <th className="text-center px-3 py-3 font-semibold min-w-[110px]">Pieces at Risk</th>
-                        <th className="text-center px-3 py-3 font-semibold min-w-[140px]">Safe Holding / Expiry</th>
-                        <th className="text-right px-3 py-3 font-semibold min-w-[120px]">Estimated Loss</th>
-                        <th className="text-center px-4 py-3 font-semibold min-w-[200px]">Owner Action & Expense Ledger</th>
+                        <th className="text-center px-3 py-3 font-semibold min-w-[130px]">Expiry Status</th>
+                        <th className="text-right px-3 py-3 font-semibold min-w-[110px]">Estimated Loss</th>
+                        <th className="text-center px-4 py-3 font-semibold min-w-[170px]">Action</th>
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-gray-100 dark:divide-slate-800 text-xs">
@@ -2195,8 +2218,8 @@ export function Inventory() {
 
                 <div className="px-4 py-3 border-t border-gray-100 dark:border-slate-800 bg-gray-50 dark:bg-slate-950 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 text-xs text-gray-500 dark:text-gray-400">
                   <p>Showing {filteredQuarantineItems.length} of {quarantineItems.length} quarantined batches</p>
-                  <p className="text-[11px] text-amber-700 dark:text-amber-400 font-medium">
-                    Zero-Deletion Architecture: Catalog items remain 100% preserved in the master database.
+                  <p className="text-[11px] text-muted-foreground font-medium">
+                    Batches remain safely tracked in history without deleting catalog items.
                   </p>
                 </div>
               </>
