@@ -20,6 +20,20 @@ Eliminated destructive permanent delete actions from the Transaction Records tab
 
 ---
 
+### [2026-09-25 09:57:32] [CODE] Implemented Stock Disposal and Spoilage Write-Off Workflow
+Added explicit Dispose Expired Stock action to Inventory desktop table, mobile cards, and Returned Stock modal with automatic quantity deduction, spoilage categorization, and periodic loss reporting.
+
+**Files Touched:**
+- `Follow instructions from file/src/app/pages/Inventory.tsx` (Staged: M)
+
+**Deliverables Rebuilt:**
+- `BCD_Siomai_SYSTEM_REVISIONS_COMPLIANCE.docx` (2691 KB, 2026-09-24 14:52:14)
+- `BCD_Siomai_USER_MANUAL.docx` (39 KB, 2026-09-23 23:09:30)
+- `BCD_Siomai_DELIVERABLES_5_TO_9_MASTER.docx` (43 KB, 2026-09-23 21:53:21)
+- `BCD_Siomai_PERT_ANALYSIS_AND_CPM.docx` (769 KB, 2026-09-23 21:52:15)
+
+---
+
 ### [2026-09-25 09:48:04] [CODE] Added Returned Stock Expiry Tracking and Inspection Modal to Inventory
 Displayed returned stock shift date, 48-hour safe holding expiry countdown, and FIFO dispatch priority in both desktop and mobile inventory tables, quick restock modal, and a dedicated Returned Stock Audit Breakdown modal.
 

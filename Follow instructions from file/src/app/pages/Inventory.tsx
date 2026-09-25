@@ -317,7 +317,7 @@ const StatusBadge = ({ item, isDark }: { item: InventoryItem, isDark: boolean })
 
 export function Inventory() {
   const navigate = useNavigate();
-  const { inventory, setInventory, lowStockItems, isAdmin, isVendor, addInventory, updateInventory, deleteInventory, toggleInventoryActive, sales } = useApp();
+  const { inventory, setInventory, lowStockItems, isAdmin, isVendor, addInventory, updateInventory, deleteInventory, toggleInventoryActive, sales, addExpense } = useApp();
   const [search, setSearch] = useState("");
   const [filterCategory, setFilterCategory] = useState("all");
   const [showInactive, setShowInactive] = useState(false);
@@ -336,8 +336,17 @@ export function Inventory() {
     currentStock: "", reorderLevel: "", unit: "pcs", price: "",
     manufacturingDate: "", expirationDate: "", releasedDate: "",
   });
-  const [addError, setAddError] = useState<string | null>(null);
   const [inspectReturnItem, setInspectReturnItem] = useState<{ item: InventoryItem; comp: any } | null>(null);
+  const [itemToDispose, setItemToDispose] = useState<{
+    item: InventoryItem;
+    defaultQty: number;
+    reason: string;
+    isReturnStock: boolean;
+  } | null>(null);
+  const [disposeQty, setDisposeQty] = useState<number>(1);
+  const [disposeReason, setDisposeReason] = useState<string>("[Expired] Passed safe commissary shelf-life date");
+  const [recordLossExpense, setRecordLossExpense] = useState<boolean>(true);
+  const [isDisposing, setIsDisposing] = useState(false);
 
   useEffect(() => {
     const darkMode = localStorage.getItem('darkMode') === 'true';
@@ -618,6 +627,50 @@ export function Inventory() {
     const shelfDays = item.category === 'siomai' ? 5 : item.category === 'drinks' || item.category === 'sauce' ? 14 : 30;
     d.setDate(d.getDate() + shelfDays);
     setRestockExpiryDate(d.toISOString().split('T')[0]);
+  };
+
+  useEffect(() => {
+    if (itemToDispose) {
+      setDisposeQty(Math.max(1, itemToDispose.defaultQty || 1));
+      setDisposeReason(itemToDispose.reason || "[Expired] Passed safe commissary shelf-life date");
+      setRecordLossExpense(true);
+    }
+  }, [itemToDispose]);
+
+  const handleConfirmDisposal = async () => {
+    if (!itemToDispose || disposeQty <= 0) return;
+    setIsDisposing(true);
+    try {
+      const item = itemToDispose.item;
+      const actualDeduct = Math.min(Number(item.currentStock || 0), Number(disposeQty));
+      const newStock = Math.max(0, Number(item.currentStock || 0) - actualDeduct);
+      await updateInventory(item.id, { currentStock: newStock });
+
+      if (recordLossExpense && actualDeduct > 0) {
+        const lossAmount = actualDeduct * Number(item.price || 0);
+        try {
+          await addExpense({
+            id: Date.now(),
+            date: new Date().toISOString(),
+            category: "Damaged Goods",
+            description: `${disposeReason} - ${item.name} (${actualDeduct} ${item.unit})`,
+            amount: lossAmount,
+          });
+        } catch (err) {
+          console.error("Failed to log disposal expense:", err);
+        }
+      }
+
+      setSaveToast(`✅ Disposed ${actualDeduct} ${item.unit} of ${item.name} (${disposeReason}).`);
+      setTimeout(() => setSaveToast(null), 5000);
+      setItemToDispose(null);
+    } catch (err: any) {
+      console.error("Disposal error:", err);
+      setSaveToast("Failed to complete stock disposal. Please try again.");
+      setTimeout(() => setSaveToast(null), 4000);
+    } finally {
+      setIsDisposing(false);
+    }
   };
 
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -1069,6 +1122,37 @@ export function Inventory() {
                           {!isInactive && (
                             <button onClick={() => restock(item)} className={`flex-1 py-2.5 rounded-xl ${isDark ? "bg-slate-700 text-blue-400 hover:bg-slate-600" : "bg-blue-50 text-blue-600 hover:bg-blue-100"} text-xs font-medium`}>Restock</button>
                           )}
+                          {!isInactive && (
+                            <button
+                              onClick={() => {
+                                const comp = getItemStockComposition(item);
+                                const isRetExpired = comp.hasReturns && comp.returnedExpiryDays !== null && comp.returnedExpiryDays <= 0;
+                                const isFreshExpired = item.expirationDate && new Date(item.expirationDate + 'T00:00:00').getTime() <= new Date(today + 'T00:00:00').getTime();
+                                const defaultQty = isRetExpired ? comp.returnedQty : isFreshExpired ? Number(item.currentStock) : Math.min(10, Number(item.currentStock));
+                                const defaultReason = isRetExpired
+                                  ? '[Expired] Exceeded 48-hour return holding limit'
+                                  : isFreshExpired
+                                  ? '[Expired] Passed safe commissary shelf-life date'
+                                  : '[Damaged / Spoilage] General inventory write-off';
+
+                                setItemToDispose({
+                                  item,
+                                  defaultQty,
+                                  reason: defaultReason,
+                                  isReturnStock: isRetExpired,
+                                });
+                              }}
+                              className={`flex-1 py-2.5 rounded-xl text-xs font-medium flex items-center justify-center gap-1 transition-colors ${
+                                (item.expirationDate && new Date(item.expirationDate + 'T00:00:00').getTime() <= new Date(today + 'T00:00:00').getTime()) ||
+                                (getItemStockComposition(item).hasReturns && getItemStockComposition(item).returnedExpiryDays !== null && getItemStockComposition(item).returnedExpiryDays! <= 0)
+                                  ? "bg-rose-600 hover:bg-rose-700 text-white shadow-xs"
+                                  : isDark ? "bg-slate-700 text-rose-400 hover:bg-slate-600" : "bg-rose-50 text-rose-600 hover:bg-rose-100"
+                              }`}
+                            >
+                              <Trash2 className="w-3 h-3" />
+                              <span>Dispose</span>
+                            </button>
+                          )}
                         </>
                       )
                     ) : (
@@ -1350,6 +1434,35 @@ export function Inventory() {
                                 <>
                                   <button onClick={() => startEdit(item)} className={`p-1.5 rounded-lg ${isDark ? "bg-slate-700 text-orange-400 hover:bg-slate-600" : "bg-orange-50 text-orange-500 hover:bg-orange-100"} transition-colors`} title="Edit Item"><Edit2 className="w-3.5 h-3.5" /></button>
                                   <button onClick={() => restock(item)} className={`p-1.5 rounded-lg ${isDark ? "bg-slate-700 text-blue-400 hover:bg-slate-600" : "bg-blue-50 text-blue-500 hover:bg-blue-100"} transition-colors`} title="Restock / Add Fresh Batch"><RefreshCw className="w-3.5 h-3.5" /></button>
+                                  <button
+                                    onClick={() => {
+                                      const comp = getItemStockComposition(item);
+                                      const isRetExpired = comp.hasReturns && comp.returnedExpiryDays !== null && comp.returnedExpiryDays <= 0;
+                                      const isFreshExpired = item.expirationDate && new Date(item.expirationDate + 'T00:00:00').getTime() <= new Date(today + 'T00:00:00').getTime();
+                                      const defaultQty = isRetExpired ? comp.returnedQty : isFreshExpired ? Number(item.currentStock) : Math.min(10, Number(item.currentStock));
+                                      const defaultReason = isRetExpired
+                                        ? '[Expired] Exceeded 48-hour return holding limit'
+                                        : isFreshExpired
+                                        ? '[Expired] Passed safe commissary shelf-life date'
+                                        : '[Damaged / Spoilage] General inventory write-off';
+
+                                      setItemToDispose({
+                                        item,
+                                        defaultQty,
+                                        reason: defaultReason,
+                                        isReturnStock: isRetExpired,
+                                      });
+                                    }}
+                                    className={`p-1.5 rounded-lg transition-colors cursor-pointer ${
+                                      (item.expirationDate && new Date(item.expirationDate + 'T00:00:00').getTime() <= new Date(today + 'T00:00:00').getTime()) ||
+                                      (getItemStockComposition(item).hasReturns && getItemStockComposition(item).returnedExpiryDays !== null && getItemStockComposition(item).returnedExpiryDays! <= 0)
+                                        ? "bg-rose-100 text-rose-700 hover:bg-rose-200 dark:bg-rose-950 dark:text-rose-300 dark:hover:bg-rose-900 border border-rose-300 dark:border-rose-800"
+                                        : isDark ? "bg-slate-700 text-rose-400 hover:bg-slate-600" : "bg-rose-50 text-rose-500 hover:bg-rose-100"
+                                    }`}
+                                    title="Dispose / Write Off Expired or Damaged Stock"
+                                  >
+                                    <Trash2 className="w-3.5 h-3.5" />
+                                  </button>
                                 </>
                               )}
                               <button
@@ -1716,6 +1829,26 @@ export function Inventory() {
                     Heated cart stock must be dispatched to the next active cart before newly thawed or frozen batches are assigned.
                   </span>
                 </div>
+
+                <div className="pt-1">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const isPastHolding = inspectReturnItem.comp.returnedExpiryDays !== null && inspectReturnItem.comp.returnedExpiryDays <= 0;
+                      setItemToDispose({
+                        item: inspectReturnItem.item,
+                        defaultQty: inspectReturnItem.comp.returnedQty,
+                        reason: isPastHolding ? '[Expired] Exceeded 48-hour return holding limit' : '[Expired] Safe holding quality degradation',
+                        isReturnStock: true,
+                      });
+                      setInspectReturnItem(null);
+                    }}
+                    className="w-full py-2 px-3 rounded-xl bg-rose-50 hover:bg-rose-100 dark:bg-rose-950/40 dark:hover:bg-rose-900/50 text-rose-700 dark:text-rose-300 border border-rose-200 dark:border-rose-900/60 text-xs font-semibold flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
+                  >
+                    <Trash2 className="w-3.5 h-3.5 text-rose-600 dark:text-rose-400" />
+                    <span>Dispose / Discard {inspectReturnItem.comp.returnedQty} {inspectReturnItem.item.unit} Returned Stock</span>
+                  </button>
+                </div>
               </div>
 
               {/* Card 2: Fresh Commissary Kitchen Stock */}
@@ -1787,6 +1920,147 @@ export function Inventory() {
               >
                 <span>Go to Cart Dispatch</span>
                 <RotateCcw className="w-3.5 h-3.5" />
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Dispose Expired / Damaged Stock Modal */}
+      {itemToDispose && (
+        <div className="fixed inset-0 bg-black/60 backdrop-blur-xs flex items-center justify-center z-50 p-4 animate-in fade-in">
+          <div className="bg-white dark:bg-slate-900 rounded-2xl p-6 w-full max-w-md border border-gray-200 dark:border-slate-800 shadow-2xl space-y-4 animate-in zoom-in-95">
+            <div className="flex items-center justify-between pb-3 border-b border-gray-100 dark:border-slate-800">
+              <div className="flex items-center gap-3">
+                <div className="w-10 h-10 rounded-xl bg-rose-50 dark:bg-rose-950/60 border border-rose-200 dark:border-rose-800/60 text-rose-600 dark:text-rose-400 flex items-center justify-center shrink-0">
+                  <Trash2 className="w-5 h-5" />
+                </div>
+                <div>
+                  <h3 className="font-bold text-sm text-gray-900 dark:text-white">Dispose / Write-Off Stock</h3>
+                  <p className="text-xs text-gray-500 dark:text-gray-400">{itemToDispose.item.name}</p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setItemToDispose(null)}
+                className="p-1 rounded-lg text-gray-400 hover:text-gray-600 dark:hover:text-gray-200 hover:bg-gray-100 dark:hover:bg-slate-800 transition-colors"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            <div className="space-y-3">
+              {/* Stock Info Bar */}
+              <div className="grid grid-cols-2 gap-2 p-3 bg-gray-50 dark:bg-slate-800/50 rounded-xl border border-gray-200 dark:border-slate-700 text-xs">
+                <div>
+                  <span className="text-gray-500 dark:text-gray-400 text-[11px] block">Current Available</span>
+                  <p className="text-sm font-bold text-gray-900 dark:text-white font-mono">{itemToDispose.item.currentStock} {itemToDispose.item.unit}</p>
+                </div>
+                <div>
+                  <span className="text-gray-500 dark:text-gray-400 text-[11px] block">Item Unit Price</span>
+                  <p className="text-sm font-bold text-gray-900 dark:text-white font-mono">₱{itemToDispose.item.price} / {itemToDispose.item.unit}</p>
+                </div>
+              </div>
+
+              {/* Quantity to Dispose */}
+              <div>
+                <div className="flex items-center justify-between mb-1">
+                  <label className="text-xs font-semibold text-gray-700 dark:text-gray-300">
+                    Disposal Quantity ({itemToDispose.item.unit})
+                  </label>
+                  <div className="flex items-center gap-1.5">
+                    {itemToDispose.defaultQty > 0 && itemToDispose.defaultQty < Number(itemToDispose.item.currentStock) && (
+                      <button
+                        type="button"
+                        onClick={() => setDisposeQty(itemToDispose.defaultQty)}
+                        className="text-[10px] text-rose-600 dark:text-rose-400 hover:underline font-semibold cursor-pointer"
+                      >
+                        Expired ({itemToDispose.defaultQty})
+                      </button>
+                    )}
+                    <button
+                      type="button"
+                      onClick={() => setDisposeQty(Number(itemToDispose.item.currentStock || 0))}
+                      className="text-[10px] text-gray-500 dark:text-gray-400 hover:underline cursor-pointer"
+                    >
+                      All ({itemToDispose.item.currentStock})
+                    </button>
+                  </div>
+                </div>
+                <input
+                  type="number"
+                  min={1}
+                  max={Number(itemToDispose.item.currentStock || 1)}
+                  value={disposeQty}
+                  onFocus={(e) => e.target.select()}
+                  onChange={(e) => setDisposeQty(Math.max(1, Math.min(Number(itemToDispose.item.currentStock || 1), parseInt(e.target.value) || 0)))}
+                  className="w-full px-3 py-2 rounded-xl border border-gray-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-gray-900 dark:text-white text-sm font-bold focus:ring-2 focus:ring-rose-500 font-mono"
+                />
+              </div>
+
+              {/* Reason Selector */}
+              <div>
+                <label className="text-xs font-semibold text-gray-700 dark:text-gray-300 block mb-1">
+                  Reason for Disposal / Write-Off
+                </label>
+                <select
+                  value={disposeReason}
+                  onChange={(e) => setDisposeReason(e.target.value)}
+                  className="w-full px-3 py-2 rounded-xl border border-gray-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs font-medium text-gray-900 dark:text-white focus:ring-2 focus:ring-rose-500"
+                >
+                  <option value="[Expired] Exceeded 48-hour return holding limit">[Expired] Exceeded 48-hour return holding limit</option>
+                  <option value="[Expired] Passed safe commissary shelf-life date">[Expired] Passed safe commissary shelf-life date</option>
+                  <option value="[Steamer Overcooked] Quality degradation">[Steamer Overcooked] Quality degradation</option>
+                  <option value="[Dropped / Mishandled] Physical contamination or thawing damage">[Dropped / Mishandled] Physical contamination or thawing damage</option>
+                  <option value="[Customer Return] Returned defective or spoiled">[Customer Return] Returned defective or spoiled</option>
+                </select>
+              </div>
+
+              {/* Financial Loss Preview & Checkbox */}
+              <div className="p-3 rounded-xl bg-rose-50/80 dark:bg-rose-950/30 border border-rose-200 dark:border-rose-900/40 space-y-2">
+                <label className="flex items-start gap-2 cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={recordLossExpense}
+                    onChange={(e) => setRecordLossExpense(e.target.checked)}
+                    className="w-4 h-4 mt-0.5 text-rose-600 rounded border-gray-300 focus:ring-rose-500 cursor-pointer"
+                  />
+                  <div className="text-xs">
+                    <span className="font-semibold text-rose-900 dark:text-rose-200 block">Record in Financial Spoilage Reports</span>
+                    <span className="text-[11px] text-rose-700 dark:text-rose-300">
+                      Logs ₱{(Number(disposeQty || 0) * Number(itemToDispose.item.price || 0)).toLocaleString()} as Damaged Goods Loss in periodic net profit accounting.
+                    </span>
+                  </div>
+                </label>
+              </div>
+
+              {/* New Balance Preview */}
+              <div className="p-2.5 rounded-lg bg-gray-50 dark:bg-slate-800 border border-gray-200 dark:border-slate-700 text-xs flex items-center justify-between">
+                <span className="text-gray-600 dark:text-gray-400">Remaining Inventory Stock:</span>
+                <span className="font-bold text-gray-900 dark:text-white font-mono">
+                  {Math.max(0, Number(itemToDispose.item.currentStock || 0) - Number(disposeQty || 0))} {itemToDispose.item.unit}
+                </span>
+              </div>
+            </div>
+
+            {/* Modal Actions */}
+            <div className="flex gap-2 pt-1">
+              <button
+                type="button"
+                onClick={() => setItemToDispose(null)}
+                disabled={isDisposing}
+                className="flex-1 py-2 rounded-xl border border-gray-200 dark:border-slate-700 text-xs font-semibold text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-slate-800 transition-colors cursor-pointer"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                onClick={handleConfirmDisposal}
+                disabled={isDisposing}
+                className="flex-1 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-semibold transition-colors flex items-center justify-center gap-1.5 cursor-pointer shadow-xs"
+              >
+                <Trash2 className="w-3.5 h-3.5" />
+                <span>{isDisposing ? "Writing off..." : "Confirm Disposal"}</span>
               </button>
             </div>
           </div>
