@@ -20,6 +20,17 @@ Eliminated destructive permanent delete actions from the Transaction Records tab
 
 ---
 
+### [2026-09-25 12:12:37] [DOCS] Corrected Proponent Roles and Formatted Clean Signatory Columns
+Realigned proponent roles according to official assignments: Mia Allysa T. Bretaña as Project Manager, Edrei Josh Cruz as Programmer, and Neil Ian G. Huevos as Systems Analyst. Rebuilt the signatory block in PRE-ORAL-COMPLIANCE-SHEET.docx and FINAL-DEFENSE-COMPLIANCE-SHEET.docx using precise 3.5-inch Word tab-stops, eliminating proportional font drifting and ensuring exact horizontal column alignment across names and roles.
+
+**Deliverables Rebuilt:**
+- `MINUTES-OF-PREORAL-DEFENSE.docx` (37 KB, 2026-09-25 12:11:00)
+- `FINAL-DEFENSE-COMPLIANCE-SHEET.docx` (17 KB, 2026-09-25 12:10:15)
+- `PRE-ORAL-COMPLIANCE-SHEET.docx` (17 KB, 2026-09-25 12:10:15)
+- `PRE-ORAL-COMPLIANCE-SHEET-TEMPLATE-BACKUP.docx` (26 KB, 2026-09-25 10:59:18)
+
+---
+
 ### [2026-09-25 11:59:51] [DOCS] Full Template Fidelity Alignment for Compliance Sheet and Preoral Minutes
 Strictly restored 100% template fidelity for PRE-ORAL-COMPLIANCE-SHEET.docx and FINAL-DEFENSE-COMPLIANCE-SHEET.docx: preserved original Arial 12pt font across all table cells and signatories, eliminated all background cell shading, preserved exact column widths (6.5 inches total printable area), aligned checkmark on '✔ FINAL DEFENSE', and generated MINUTES-OF-PREORAL-DEFENSE.docx reproducing the exact letterhead, table box, and panel signatures from the CHMSU preoral minutes scan.
 
