@@ -20,6 +20,17 @@ Eliminated destructive permanent delete actions from the Transaction Records tab
 
 ---
 
+### [2026-09-25 11:40:03] [DOCS] Standardized Pre-Oral Defense Compliance Sheet
+Populated and standardized PRE-ORAL-COMPLIANCE-SHEET.docx using the official Carlos Hilado Memorial State University BSIS template and the signed Minutes of the Capstone Project Preoral Defense (June 5, 2026). Included all 15 system revision recommendations across Inventory, Sales, Cart Dispatch, Cart Dispatch Management, and Forecasting with 1:1 cross-references to live interfaces and Figures B.1 to B.15 in BCD_Siomai_SYSTEM_REVISIONS_COMPLIANCE.docx.
+
+**Deliverables Rebuilt:**
+- `~$E-ORAL-COMPLIANCE-SHEET-TEMPLATE-BACKUP.docx` (0 KB, 2026-09-25 11:38:20)
+- `PRE-ORAL-COMPLIANCE-SHEET.docx` (40 KB, 2026-09-25 11:37:37)
+- `PRE-ORAL-COMPLIANCE-SHEET-TEMPLATE-BACKUP.docx` (26 KB, 2026-09-25 10:59:18)
+- `BCD_Siomai_SYSTEM_REVISIONS_COMPLIANCE.docx` (2691 KB, 2026-09-24 14:52:14)
+
+---
+
 ### [2026-09-25 11:20:36] [REFACTOR] Minimalist Commercial UI and Eye Toggle for Quarantine & Spoilage Table
 Streamlined Inventory.tsx Quarantine & Spoilage view for commercial deployment: eliminated loud academic thesis notice and lengthy instruction wall; added interactive Eye function button to toggle holding policy details on demand; simplified tab title to 'Quarantine & Spoilage'; stripped redundant green audit badge from top tab bar; and cleaned desktop table headers down to minimal labels (Product, Batch Source, Pieces at Risk, Expiry Status, Estimated Loss, Action).
 
