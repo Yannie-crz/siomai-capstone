@@ -415,10 +415,24 @@ export function Inventory() {
     return map;
   }, [allDispatches]);
 
+  // Helper to determine if an item has active returned stock from a recent shift
+  const getItemReturnInfo = (item: InventoryItem) => {
+    const ret = returnedStockMap.get(item.name.trim().toLowerCase());
+    if (!ret || ret.totalReturned <= 0) return null;
+
+    // If the item has a batch/prep date that is strictly newer than the return date,
+    // this fresh batch superseded the old returned leftovers.
+    const mfgDateOnly = item.manufacturingDate ? item.manufacturingDate.split('T')[0] : '';
+    const retDateOnly = ret.lastDate ? ret.lastDate.split('T')[0] : '';
+    if (mfgDateOnly && retDateOnly && mfgDateOnly > retDateOnly) {
+      return null;
+    }
+    return ret;
+  };
+
   const returnedItemsCount = displayInventory.filter((i) => {
     if ((i as InventoryItem).isActive === false) return false;
-    const ret = returnedStockMap.get(i.name.trim().toLowerCase());
-    return ret && ret.totalReturned > 0;
+    return Boolean(getItemReturnInfo(i as InventoryItem));
   }).length;
 
   const [filterStatus, setFilterStatus] = useState<"all" | "low_stock" | "out_of_stock" | "expiring" | "returned">("all");
@@ -446,8 +460,7 @@ export function Inventory() {
         matchStatus = days <= 7;
       }
     } else if (filterStatus === "returned") {
-      const ret = returnedStockMap.get(i.name.trim().toLowerCase());
-      matchStatus = Boolean(ret && ret.totalReturned > 0);
+      matchStatus = Boolean(getItemReturnInfo(i as InventoryItem));
     }
 
     return matchSearch && matchCat && matchActive && matchStatus;
@@ -801,24 +814,32 @@ export function Inventory() {
                           <div className="flex items-center gap-2 flex-wrap">
                             <p className="text-sm font-semibold text-gray-800 dark:text-white truncate">{item.name}</p>
                             {isInactive && <span className={`px-2 py-0.5 rounded-full text-xs font-medium ${isDark ? 'bg-slate-700 text-gray-400' : 'bg-gray-200 text-gray-500'}`}>Inactive</span>}
-                            {returnedMeta && returnedMeta.totalReturned > 0 && (
-                              <span
-                                className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold bg-indigo-50 dark:bg-indigo-950/60 text-indigo-700 dark:text-indigo-300 border border-indigo-200 dark:border-indigo-800/60 whitespace-nowrap shrink-0"
-                                title={`Returned from cart shift: ${returnedMeta.totalReturned} ${item.unit}${returnedMeta.lastCart ? ` from ${returnedMeta.lastCart}` : ''}${returnedMeta.lastDate ? ` on ${returnedMeta.lastDate}` : ''}. Prioritize FIFO dispatch or test freshness.`}
-                              >
-                                <RotateCcw className="w-3 h-3 text-indigo-500 shrink-0" />
-                                <span>{returnedMeta.totalReturned} {item.unit} ret.</span>
-                              </span>
-                            )}
+                            {(() => {
+                              const activeReturn = getItemReturnInfo(currentItem);
+                              if (!activeReturn) return null;
+                              return (
+                                <span
+                                  className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold bg-indigo-50 dark:bg-indigo-950/60 text-indigo-700 dark:text-indigo-300 border border-indigo-200 dark:border-indigo-800/60 whitespace-nowrap shrink-0"
+                                  title={`Returned from cart shift: ${activeReturn.totalReturned} ${item.unit}${activeReturn.lastCart ? ` from ${activeReturn.lastCart}` : ''}${activeReturn.lastDate ? ` on ${activeReturn.lastDate}` : ''}. Prioritize FIFO dispatch or test freshness.`}
+                                >
+                                  <RotateCcw className="w-3 h-3 text-indigo-500 shrink-0" />
+                                  <span>{activeReturn.totalReturned} {item.unit} ret.</span>
+                                </span>
+                              );
+                            })()}
                           </div>
                           <div className="mt-1 flex flex-wrap items-center gap-1.5">
                             <span className={`px-2.5 py-1 rounded-full text-xs font-medium capitalize ${getCategoryColors(item.category, isDark)}`}>{item.category}</span>
-                            {Boolean((returnedMeta && returnedMeta.totalReturned > 0) || (item as any).returnedStock > 0) && (
-                              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-indigo-50 dark:bg-indigo-950/60 text-indigo-700 dark:text-indigo-300 border border-indigo-200 dark:border-indigo-800/60">
-                                <RotateCcw className="w-2.5 h-2.5 text-indigo-500 shrink-0" />
-                                <span>{returnedMeta?.totalReturned ?? (item as any).returnedStock} {item.unit} Quarantined</span>
-                              </span>
-                            )}
+                            {(() => {
+                              const activeReturn = getItemReturnInfo(currentItem);
+                              if (!activeReturn) return null;
+                              return (
+                                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-indigo-50 dark:bg-indigo-950/60 text-indigo-700 dark:text-indigo-300 border border-indigo-200 dark:border-indigo-800/60">
+                                  <RotateCcw className="w-2.5 h-2.5 text-indigo-500 shrink-0" />
+                                  <span>{activeReturn.totalReturned} {item.unit} Quarantined</span>
+                                </span>
+                              );
+                            })()}
                           </div>
                         </>
                       )}
@@ -949,8 +970,8 @@ export function Inventory() {
                           >
                             {isInactive ? <><Eye className="w-3 h-3" /> Activate</> : <><EyeOff className="w-3 h-3" /> Deactivate</>}
                           </button>
-                          {!isInactive && isLowStockItem(item) && (
-                            <button onClick={() => restock(item)} className={`flex-1 py-2.5 rounded-xl ${isDark ? "bg-slate-700 text-blue-400 hover:bg-slate-600" : "bg-blue-50 text-blue-600 hover:bg-blue-100"} text-xs font-medium`}>Quick Restock</button>
+                          {!isInactive && (
+                            <button onClick={() => restock(item)} className={`flex-1 py-2.5 rounded-xl ${isDark ? "bg-slate-700 text-blue-400 hover:bg-slate-600" : "bg-blue-50 text-blue-600 hover:bg-blue-100"} text-xs font-medium`}>Restock</button>
                           )}
                         </>
                       )
@@ -1011,15 +1032,19 @@ export function Inventory() {
                               <div className="flex items-center gap-1.5 flex-wrap">
                                 <span className="text-xs font-semibold text-gray-900 dark:text-white whitespace-nowrap">{item.name}</span>
                                 {isInactive && <span className={`px-1.5 py-0.5 rounded text-[10px] font-medium ${isDark ? 'bg-slate-700 text-gray-400' : 'bg-gray-200 text-gray-500'}`}>Inactive</span>}
-                                {returnedMeta && returnedMeta.totalReturned > 0 && (
-                                  <span
-                                    className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full text-[10px] font-semibold bg-indigo-50 dark:bg-indigo-950/60 text-indigo-700 dark:text-indigo-300 border border-indigo-200 dark:border-indigo-800/60 whitespace-nowrap shrink-0"
-                                    title={`Returned from cart shift: ${returnedMeta.totalReturned} ${item.unit}${returnedMeta.lastCart ? ` from ${returnedMeta.lastCart}` : ''}${returnedMeta.lastDate ? ` on ${returnedMeta.lastDate}` : ''}. Prioritize FIFO dispatch or test freshness.`}
-                                  >
-                                    <RotateCcw className="w-2.5 h-2.5 text-indigo-500 shrink-0" />
-                                    <span>{returnedMeta.totalReturned} {item.unit} ret.</span>
-                                  </span>
-                                )}
+                                {(() => {
+                                  const activeReturn = getItemReturnInfo(currentItem);
+                                  if (!activeReturn) return null;
+                                  return (
+                                    <span
+                                      className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full text-[10px] font-semibold bg-indigo-50 dark:bg-indigo-950/60 text-indigo-700 dark:text-indigo-300 border border-indigo-200 dark:border-indigo-800/60 whitespace-nowrap shrink-0"
+                                      title={`Returned from cart shift: ${activeReturn.totalReturned} ${item.unit}${activeReturn.lastCart ? ` from ${activeReturn.lastCart}` : ''}${activeReturn.lastDate ? ` on ${activeReturn.lastDate}` : ''}. Prioritize FIFO dispatch or test freshness.`}
+                                    >
+                                      <RotateCcw className="w-2.5 h-2.5 text-indigo-500 shrink-0" />
+                                      <span>{activeReturn.totalReturned} {item.unit} ret.</span>
+                                    </span>
+                                  );
+                                })()}
                               </div>
                               {suggestion && (
                                 <p className="text-[10px] font-medium text-amber-600 dark:text-amber-400 mt-0.5 whitespace-nowrap">
@@ -1157,10 +1182,8 @@ export function Inventory() {
                             <>
                               {!isInactive && (
                                 <>
-                                  <button onClick={() => startEdit(item)} className={`p-1.5 rounded-lg ${isDark ? "bg-slate-700 text-orange-400 hover:bg-slate-600" : "bg-orange-50 text-orange-500 hover:bg-orange-100"} transition-colors`} title="Edit"><Edit2 className="w-3.5 h-3.5" /></button>
-                                  {isLowStockItem(item) && (
-                                    <button onClick={() => restock(item)} className={`p-1.5 rounded-lg ${isDark ? "bg-slate-700 text-blue-400 hover:bg-slate-600" : "bg-blue-50 text-blue-500 hover:bg-blue-100"} transition-colors`} title="Quick Restock"><RefreshCw className="w-3.5 h-3.5" /></button>
-                                  )}
+                                  <button onClick={() => startEdit(item)} className={`p-1.5 rounded-lg ${isDark ? "bg-slate-700 text-orange-400 hover:bg-slate-600" : "bg-orange-50 text-orange-500 hover:bg-orange-100"} transition-colors`} title="Edit Item"><Edit2 className="w-3.5 h-3.5" /></button>
+                                  <button onClick={() => restock(item)} className={`p-1.5 rounded-lg ${isDark ? "bg-slate-700 text-blue-400 hover:bg-slate-600" : "bg-blue-50 text-blue-500 hover:bg-blue-100"} transition-colors`} title="Restock / Add Fresh Batch"><RefreshCw className="w-3.5 h-3.5" /></button>
                                 </>
                               )}
                               <button

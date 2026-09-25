@@ -990,19 +990,9 @@ function getDynamicMeta(row) {
 
   if (!mfg && !exp) {
     if (cat === 'siomai') {
-      if (name.includes('shrimp') || name.includes('sharkfin')) {
-        mfg = getOffsetDate(-3);
-        exp = getOffsetDate(2);
-        rel = getOffsetDate(-2);
-      } else if (name.includes('japanese') || name.includes('beef')) {
-        mfg = getOffsetDate(-1);
-        exp = getOffsetDate(5);
-        rel = getOffsetDate(-1);
-      } else {
-        mfg = todayStr;
-        exp = getOffsetDate(7);
-        rel = todayStr;
-      }
+      mfg = todayStr;
+      exp = getOffsetDate(5);
+      rel = todayStr;
     } else if (cat === 'sauce' || cat === 'add-ons') {
       mfg = getOffsetDate(-5);
       exp = getOffsetDate(60);
