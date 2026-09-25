@@ -508,6 +508,9 @@ export function Inventory() {
   const [itemToRestock, setItemToRestock] = useState<InventoryItem | null>(null);
   const [restockQty, setRestockQty] = useState<number>(100);
   const [isRestocking, setIsRestocking] = useState(false);
+  const [updateFreshBatch, setUpdateFreshBatch] = useState<boolean>(true);
+  const [restockBatchDate, setRestockBatchDate] = useState<string>("");
+  const [restockExpiryDate, setRestockExpiryDate] = useState<string>("");
 
   const handleConfirmRestock = async () => {
     if (!itemToRestock) return;
@@ -519,8 +522,13 @@ export function Inventory() {
     setIsRestocking(true);
     try {
       const newStock = Number(itemToRestock.currentStock || 0) + added;
-      await updateInventory(itemToRestock.id, { currentStock: newStock });
-      setSaveToast(`Restocked ${itemToRestock.name} (+${added} ${itemToRestock.unit}). New balance: ${newStock} ${itemToRestock.unit}.`);
+      const payload: any = { currentStock: newStock };
+      if (updateFreshBatch) {
+        if (restockBatchDate) payload.manufacturingDate = restockBatchDate;
+        if (restockExpiryDate) payload.expirationDate = restockExpiryDate;
+      }
+      await updateInventory(itemToRestock.id, payload);
+      setSaveToast(`Restocked ${itemToRestock.name} (+${added} ${itemToRestock.unit}). New balance: ${newStock} ${itemToRestock.unit}.${updateFreshBatch ? ' Fresh batch & expiry dates updated.' : ''}`);
       setTimeout(() => setSaveToast(null), 4000);
       setItemToRestock(null);
     } catch (err: any) {
@@ -533,6 +541,12 @@ export function Inventory() {
   const restock = (item: InventoryItem) => {
     setItemToRestock(item);
     setRestockQty(100);
+    setUpdateFreshBatch(true);
+    setRestockBatchDate(today);
+    const d = new Date();
+    const shelfDays = item.category === 'siomai' ? 5 : item.category === 'drinks' || item.category === 'sauce' ? 14 : 30;
+    d.setDate(d.getDate() + shelfDays);
+    setRestockExpiryDate(d.toISOString().split('T')[0]);
   };
 
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -1344,6 +1358,51 @@ export function Inventory() {
                   onChange={(e) => setRestockQty(Math.max(1, parseInt(e.target.value) || 0))}
                   className="w-full px-3 py-2 rounded-lg border border-gray-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-gray-900 dark:text-white text-sm font-bold focus:ring-2 focus:ring-blue-500"
                 />
+              </div>
+
+              {/* Fresh Batch & Expiration Controls */}
+              <div className="pt-2 border-t border-gray-100 dark:border-slate-800 space-y-2">
+                <div className="flex items-center justify-between">
+                  <label className="flex items-center gap-2 cursor-pointer text-xs font-semibold text-gray-800 dark:text-gray-200">
+                    <input
+                      type="checkbox"
+                      checked={updateFreshBatch}
+                      onChange={(e) => setUpdateFreshBatch(e.target.checked)}
+                      className="w-4 h-4 text-blue-600 rounded border-gray-300 focus:ring-blue-500"
+                    />
+                    <span>Update to Fresh Batch (Today)</span>
+                  </label>
+                  <span className="text-[10px] text-gray-400">Sets new shelf life</span>
+                </div>
+
+                {updateFreshBatch && (
+                  <div className="grid grid-cols-2 gap-2 p-2.5 bg-blue-50/60 dark:bg-blue-950/20 rounded-lg border border-blue-200/60 dark:border-blue-900/40 animate-in fade-in">
+                    <div>
+                      <label className="text-[11px] font-medium text-gray-600 dark:text-gray-300 block mb-1">
+                        Batch / Prep Date
+                      </label>
+                      <input
+                        type="date"
+                        max={today}
+                        value={restockBatchDate}
+                        onChange={(e) => setRestockBatchDate(e.target.value)}
+                        className="w-full px-2 py-1.5 rounded-md border border-gray-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs font-medium focus:ring-2 focus:ring-blue-500 text-gray-900 dark:text-white"
+                      />
+                    </div>
+                    <div>
+                      <label className="text-[11px] font-medium text-gray-600 dark:text-gray-300 block mb-1">
+                        Shelf Expiry Date
+                      </label>
+                      <input
+                        type="date"
+                        min={restockBatchDate || today}
+                        value={restockExpiryDate}
+                        onChange={(e) => setRestockExpiryDate(e.target.value)}
+                        className="w-full px-2 py-1.5 rounded-md border border-gray-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs font-medium focus:ring-2 focus:ring-blue-500 text-gray-900 dark:text-white"
+                      />
+                    </div>
+                  </div>
+                )}
               </div>
 
               <div className="p-3 rounded-lg bg-blue-50 dark:bg-blue-950/30 border border-blue-200 dark:border-blue-900/40 text-xs flex items-center justify-between">

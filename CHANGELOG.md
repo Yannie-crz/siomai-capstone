@@ -20,6 +20,20 @@ Eliminated destructive permanent delete actions from the Transaction Records tab
 
 ---
 
+### [2026-09-25 09:09:00] [CODE] Quick Restock Batch and Shelf Life Auto-Sync
+Enhanced Quick Restock modal to automatically sync manufacturing date to today and extend shelf expiry date (+5 days default) when replenishing stock, preventing fresh inventory from retaining stale batch dates.
+
+**Files Touched:**
+- `Follow instructions from file/src/app/pages/Inventory.tsx` (Staged: M)
+
+**Deliverables Rebuilt:**
+- `BCD_Siomai_SYSTEM_REVISIONS_COMPLIANCE.docx` (2691 KB, 2026-09-24 14:52:14)
+- `BCD_Siomai_USER_MANUAL.docx` (39 KB, 2026-09-23 23:09:30)
+- `BCD_Siomai_DELIVERABLES_5_TO_9_MASTER.docx` (43 KB, 2026-09-23 21:53:21)
+- `BCD_Siomai_PERT_ANALYSIS_AND_CPM.docx` (769 KB, 2026-09-23 21:52:15)
+
+---
+
 ### [2026-09-25 08:55:36] [CODE] Damaged and Wastage Tracking with Auto Expense Reconciliation
 Added quantityDamaged and damageReason to dispatch return and reconciliation flow. Prevents dropped/damaged goods from restocking to freezer inventory, avoids false shortages, and auto-logs loss in expenses for Reports.
 
