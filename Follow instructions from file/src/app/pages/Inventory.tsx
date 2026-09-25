@@ -1,4 +1,5 @@
 import { useEffect, useState, useMemo } from "react";
+import { useNavigate } from "react-router";
 import { Package, Plus, Edit2, AlertTriangle, Search, X, Check, RefreshCw, Calendar, Eye, EyeOff, Trash2, RotateCcw, Sparkles } from "lucide-react";
 import { useApp } from "../context/AppContext";
 import type { InventoryItem } from "../context/AppContext";
@@ -315,6 +316,7 @@ const StatusBadge = ({ item, isDark }: { item: InventoryItem, isDark: boolean })
 };
 
 export function Inventory() {
+  const navigate = useNavigate();
   const { inventory, setInventory, lowStockItems, isAdmin, isVendor, addInventory, updateInventory, deleteInventory, toggleInventoryActive, sales } = useApp();
   const [search, setSearch] = useState("");
   const [filterCategory, setFilterCategory] = useState("all");
@@ -335,6 +337,7 @@ export function Inventory() {
     manufacturingDate: "", expirationDate: "", releasedDate: "",
   });
   const [addError, setAddError] = useState<string | null>(null);
+  const [inspectReturnItem, setInspectReturnItem] = useState<{ item: InventoryItem; comp: any } | null>(null);
 
   useEffect(() => {
     const darkMode = localStorage.getItem('darkMode') === 'true';
@@ -426,11 +429,50 @@ export function Inventory() {
         freshQty: stock,
         lastDate: ret?.lastDate || '',
         lastCart: ret?.lastCart || '',
+        returnedExpiryDate: '',
+        returnedExpiryDays: null as number | null,
+        returnedExpiryLabel: '',
+        returnedStatus: 'none' as const,
+        returnedBadgeStyle: '',
       };
     }
 
     const returnedQty = Math.min(stock, ret.totalReturned);
     const freshQty = Math.max(0, stock - returnedQty);
+
+    // Calculate returned stock safe shelf life (max 48h / 2 days from shift return date)
+    let returnedExpiryDate = '';
+    let returnedExpiryDays: number | null = null;
+    let returnedExpiryLabel = '';
+    let returnedStatus: 'fresh_return' | 'urgent_fifo' | 'expired_return' = 'urgent_fifo';
+    let returnedBadgeStyle = 'bg-amber-50 text-amber-700 border border-amber-200 dark:bg-amber-950/60 dark:text-amber-300 dark:border-amber-800/60';
+
+    if (ret.lastDate) {
+      const returnDateObj = new Date(ret.lastDate + 'T00:00:00');
+      // Returned heated dimsum has a strict 2-day holding limit post-shift
+      returnDateObj.setDate(returnDateObj.getDate() + 2);
+      returnedExpiryDate = returnDateObj.toISOString().split('T')[0];
+      const diffMs = returnDateObj.getTime() - new Date(today + 'T00:00:00').getTime();
+      returnedExpiryDays = Math.floor(diffMs / 86400000);
+
+      if (returnedExpiryDays < 0) {
+        returnedStatus = 'expired_return';
+        returnedExpiryLabel = `Expired (${Math.abs(returnedExpiryDays)}d ago)`;
+        returnedBadgeStyle = 'bg-rose-50 text-rose-700 border border-rose-200 dark:bg-rose-950/60 dark:text-rose-300 dark:border-rose-800/60';
+      } else if (returnedExpiryDays === 0) {
+        returnedStatus = 'urgent_fifo';
+        returnedExpiryLabel = 'Expires Today!';
+        returnedBadgeStyle = 'bg-orange-50 text-orange-700 border border-orange-200 dark:bg-orange-950/60 dark:text-orange-300 dark:border-orange-800/60';
+      } else if (returnedExpiryDays <= 1) {
+        returnedStatus = 'urgent_fifo';
+        returnedExpiryLabel = `Expires in ${returnedExpiryDays}d`;
+        returnedBadgeStyle = 'bg-amber-50 text-amber-700 border border-amber-200 dark:bg-amber-950/60 dark:text-amber-300 dark:border-amber-800/60';
+      } else {
+        returnedStatus = 'fresh_return';
+        returnedExpiryLabel = `Expires in ${returnedExpiryDays}d`;
+        returnedBadgeStyle = 'bg-indigo-50 text-indigo-700 border border-indigo-200 dark:bg-indigo-950/60 dark:text-indigo-300 dark:border-indigo-800/60';
+      }
+    }
 
     return {
       hasReturns: returnedQty > 0,
@@ -438,6 +480,11 @@ export function Inventory() {
       freshQty,
       lastDate: ret.lastDate,
       lastCart: ret.lastCart,
+      returnedExpiryDate,
+      returnedExpiryDays,
+      returnedExpiryLabel,
+      returnedStatus,
+      returnedBadgeStyle,
     };
   };
 
@@ -830,13 +877,15 @@ export function Inventory() {
                               return (
                                 <>
                                   {comp.hasReturns && (
-                                    <span
-                                      className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold bg-indigo-50 dark:bg-indigo-950/60 text-indigo-700 dark:text-indigo-300 border border-indigo-200 dark:border-indigo-800/60 whitespace-nowrap shrink-0"
-                                      title={`Returned from cart shift: ${comp.returnedQty} ${item.unit}${comp.lastCart ? ` from ${comp.lastCart}` : ''}${comp.lastDate ? ` on ${comp.lastDate}` : ''}. Prioritize for immediate dispatch (FIFO).`}
+                                    <button
+                                      type="button"
+                                      onClick={() => setInspectReturnItem({ item: currentItem, comp })}
+                                      className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold bg-indigo-50 dark:bg-indigo-950/60 text-indigo-700 dark:text-indigo-300 border border-indigo-200 dark:border-indigo-800/60 whitespace-nowrap shrink-0 hover:bg-indigo-100 transition-colors"
+                                      title={`Returned from cart shift: ${comp.returnedQty} ${item.unit}${comp.lastCart ? ` from ${comp.lastCart}` : ''}${comp.lastDate ? ` on ${comp.lastDate}` : ''}. Tap to inspect returned shelf life & expiry.`}
                                     >
                                       <RotateCcw className="w-3 h-3 text-indigo-500 shrink-0" />
                                       <span>{comp.returnedQty} {item.unit} ret.</span>
-                                    </span>
+                                    </button>
                                   )}
                                   {comp.hasReturns && comp.freshQty > 0 && (
                                     <span
@@ -857,10 +906,14 @@ export function Inventory() {
                               const comp = getItemStockComposition(currentItem);
                               if (!comp.hasReturns) return null;
                               return (
-                                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-indigo-50 dark:bg-indigo-950/60 text-indigo-700 dark:text-indigo-300 border border-indigo-200 dark:border-indigo-800/60">
+                                <button
+                                  type="button"
+                                  onClick={() => setInspectReturnItem({ item: currentItem, comp })}
+                                  className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-indigo-50 dark:bg-indigo-950/60 text-indigo-700 dark:text-indigo-300 border border-indigo-200 dark:border-indigo-800/60 hover:bg-indigo-100 transition-colors"
+                                >
                                   <RotateCcw className="w-2.5 h-2.5 text-indigo-500 shrink-0" />
                                   <span>{comp.returnedQty} {item.unit} in Quarantine</span>
-                                </span>
+                                </button>
                               );
                             })()}
                           </div>
@@ -876,7 +929,7 @@ export function Inventory() {
                   </div>
 
                   {/* Date badges — compact row */}
-                  {(item.manufacturingDate || item.expirationDate || item.releasedDate) && (
+                  {(item.manufacturingDate || item.expirationDate || item.releasedDate || getItemStockComposition(currentItem).hasReturns) && (
                     <div className="mt-2.5 flex flex-wrap items-center gap-x-2 gap-y-1.5 text-[11px] text-gray-500 dark:text-gray-400">
                       {item.manufacturingDate && (
                         <span className="flex items-center gap-1">
@@ -899,6 +952,26 @@ export function Inventory() {
                           <span>Rel: {item.releasedDate}</span>
                         </>
                       )}
+                      {(() => {
+                        const comp = getItemStockComposition(currentItem);
+                        if (!comp.hasReturns) return null;
+                        return (
+                          <div className="w-full mt-1 flex items-center gap-1.5 flex-wrap">
+                            <button
+                              type="button"
+                              onClick={() => setInspectReturnItem({ item: currentItem, comp })}
+                              className="inline-flex items-center gap-1 text-[10px] font-semibold text-indigo-600 dark:text-indigo-400 bg-indigo-50 dark:bg-indigo-950/50 px-2 py-0.5 rounded-full border border-indigo-200 dark:border-indigo-800/50"
+                            >
+                              <RotateCcw className="w-2.5 h-2.5" />
+                              <span>Ret: {comp.lastDate || 'Recent'} ({comp.lastCart || 'Cart'})</span>
+                            </button>
+                            <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold ${comp.returnedBadgeStyle}`}>
+                              <AlertTriangle className="w-2.5 h-2.5 shrink-0" />
+                              <span>Ret. Exp: {comp.returnedExpiryLabel} (FIFO 1st Out)</span>
+                            </span>
+                          </div>
+                        );
+                      })()}
                     </div>
                   )}
 
@@ -1060,13 +1133,15 @@ export function Inventory() {
                                   return (
                                     <>
                                       {comp.hasReturns && (
-                                        <span
-                                          className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full text-[10px] font-semibold bg-indigo-50 dark:bg-indigo-950/60 text-indigo-700 dark:text-indigo-300 border border-indigo-200 dark:border-indigo-800/60 whitespace-nowrap shrink-0"
-                                          title={`Returned from cart shift: ${comp.returnedQty} ${item.unit}${comp.lastCart ? ` from ${comp.lastCart}` : ''}${comp.lastDate ? ` on ${comp.lastDate}` : ''}. Prioritize for immediate cart dispatch (FIFO).`}
+                                        <button
+                                          type="button"
+                                          onClick={() => setInspectReturnItem({ item: currentItem, comp })}
+                                          className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full text-[10px] font-semibold bg-indigo-50 dark:bg-indigo-950/60 text-indigo-700 dark:text-indigo-300 border border-indigo-200 dark:border-indigo-800/60 whitespace-nowrap shrink-0 hover:bg-indigo-100 dark:hover:bg-indigo-900/60 transition-colors cursor-pointer"
+                                          title={`Returned from cart shift: ${comp.returnedQty} ${item.unit}${comp.lastCart ? ` from ${comp.lastCart}` : ''}${comp.lastDate ? ` on ${comp.lastDate}` : ''}. Click to inspect returned shelf life & expiry.`}
                                         >
                                           <RotateCcw className="w-2.5 h-2.5 text-indigo-500 shrink-0" />
                                           <span>{comp.returnedQty} {item.unit} ret.</span>
-                                        </span>
+                                        </button>
                                       )}
                                       {comp.hasReturns && comp.freshQty > 0 && (
                                         <span
@@ -1181,6 +1256,21 @@ export function Inventory() {
                             <span className={`text-xs ${isDark ? 'text-gray-600' : 'text-gray-300'}`}>—</span>
                           )}
                           {item.manufacturingDate && <p className="text-[10px] text-gray-400 dark:text-gray-500 mt-0.5 w-full text-center font-mono tracking-tight">{item.manufacturingDate}</p>}
+                          {(() => {
+                            const comp = getItemStockComposition(currentItem);
+                            if (!comp.hasReturns) return null;
+                            return (
+                              <button
+                                type="button"
+                                onClick={() => setInspectReturnItem({ item: currentItem, comp })}
+                                className="mt-1 inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[9px] font-medium bg-indigo-50/80 dark:bg-indigo-950/50 text-indigo-700 dark:text-indigo-300 border border-indigo-200/70 dark:border-indigo-800/50 hover:bg-indigo-100 dark:hover:bg-indigo-900/60 transition-colors cursor-pointer"
+                                title={`Returned on ${comp.lastDate || 'Recent'} from ${comp.lastCart || 'Cart'}. Click to inspect return details.`}
+                              >
+                                <RotateCcw className="w-2.5 h-2.5 text-indigo-500 shrink-0" />
+                                <span className="truncate max-w-[110px]">Ret: {comp.lastDate ? comp.lastDate.slice(5) : 'Cart'}</span>
+                              </button>
+                            );
+                          })()}
                         </div>
                       )}
                     </td>
@@ -1195,6 +1285,21 @@ export function Inventory() {
                             <span className={`text-xs ${isDark ? 'text-gray-600' : 'text-gray-300'}`}>—</span>
                           )}
                           {item.expirationDate && <p className="text-[10px] text-gray-400 dark:text-gray-500 mt-0.5 w-full text-center font-mono tracking-tight">{item.expirationDate}</p>}
+                          {(() => {
+                            const comp = getItemStockComposition(currentItem);
+                            if (!comp.hasReturns) return null;
+                            return (
+                              <button
+                                type="button"
+                                onClick={() => setInspectReturnItem({ item: currentItem, comp })}
+                                className={`mt-1 inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[9px] font-bold ${comp.returnedBadgeStyle} hover:opacity-90 transition-opacity cursor-pointer`}
+                                title={`Returned Stock Expiry: ${comp.returnedExpiryDate || 'N/A'} (${comp.returnedExpiryLabel}). 48h safe holding limit post-shift.`}
+                              >
+                                <AlertTriangle className="w-2.5 h-2.5 shrink-0" />
+                                <span>Ret: {comp.returnedExpiryLabel || '48h limit'}</span>
+                              </button>
+                            );
+                          })()}
                         </div>
                       )}
                     </td>
@@ -1206,7 +1311,24 @@ export function Inventory() {
                       )}
                     </td>
                     <td className="px-2.5 py-2.5 align-middle text-center whitespace-nowrap">
-                      <StatusBadge item={currentItem} isDark={isDark} />
+                      <div className="flex flex-col items-center gap-1">
+                        <StatusBadge item={currentItem} isDark={isDark} />
+                        {(() => {
+                          const comp = getItemStockComposition(currentItem);
+                          if (!comp.hasReturns) return null;
+                          return (
+                            <button
+                              type="button"
+                              onClick={() => setInspectReturnItem({ item: currentItem, comp })}
+                              className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full text-[9px] font-bold bg-amber-100 text-amber-800 dark:bg-amber-950/70 dark:text-amber-300 border border-amber-300/80 dark:border-amber-700/60 shadow-xs hover:bg-amber-200 dark:hover:bg-amber-900/60 transition-colors cursor-pointer"
+                              title="Returned inventory has priority for next cart dispatch under FIFO safety guidelines."
+                            >
+                              <span className="w-1.5 h-1.5 rounded-full bg-amber-500 animate-pulse" />
+                              <span>FIFO 1st Out ({comp.returnedQty})</span>
+                            </button>
+                          );
+                        })()}
+                      </div>
                     </td>
                     <td className={`px-3 py-2.5 align-middle text-right whitespace-nowrap sticky right-0 z-10 border-l border-gray-200/80 dark:border-slate-800 shadow-[-6px_0_8px_-3px_rgba(0,0,0,0.06)] dark:shadow-[-6px_0_8px_-3px_rgba(0,0,0,0.3)] transition-colors ${
                       isInactive
@@ -1413,6 +1535,20 @@ export function Inventory() {
                 </div>
               </div>
 
+              {(() => {
+                const comp = getItemStockComposition(itemToRestock);
+                if (!comp.hasReturns) return null;
+                return (
+                  <div className="p-2.5 rounded-lg bg-indigo-50 dark:bg-indigo-950/40 border border-indigo-200 dark:border-indigo-800/50 text-xs text-indigo-700 dark:text-indigo-300 flex items-center justify-between">
+                    <span className="flex items-center gap-1.5 font-medium">
+                      <RotateCcw className="w-3.5 h-3.5 text-indigo-500" />
+                      Returned Stock on Hold:
+                    </span>
+                    <span className="font-bold">{comp.returnedQty} {itemToRestock.unit} (Ret. Exp: {comp.returnedExpiryLabel})</span>
+                  </div>
+                );
+              })()}
+
               <div>
                 <label className="text-xs font-semibold text-gray-700 dark:text-gray-300 block mb-1">
                   Added Quantity ({itemToRestock.unit})
@@ -1494,6 +1630,163 @@ export function Inventory() {
                 className="flex-1 py-2 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-sm font-medium transition-colors"
               >
                 {isRestocking ? "Updating..." : "Confirm Restock"}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Returned Stock Audit & Expiry Breakdown Modal */}
+      {inspectReturnItem && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs animate-in fade-in">
+          <div className="bg-white dark:bg-slate-900 border border-gray-200 dark:border-slate-800 rounded-2xl max-w-xl w-full p-6 shadow-2xl space-y-5 animate-in zoom-in-95">
+            {/* Modal Header */}
+            <div className="flex items-start justify-between">
+              <div className="flex items-center gap-3">
+                <div className="w-10 h-10 rounded-xl bg-indigo-50 dark:bg-indigo-950/60 text-indigo-600 dark:text-indigo-400 flex items-center justify-center border border-indigo-200/60 dark:border-indigo-800/60 shrink-0">
+                  <RotateCcw className="w-5 h-5" />
+                </div>
+                <div>
+                  <h3 className="text-base font-bold text-gray-900 dark:text-white flex items-center gap-2 flex-wrap">
+                    <span>{inspectReturnItem.item.name}</span>
+                    <span className="text-xs font-semibold px-2 py-0.5 rounded-full bg-gray-100 dark:bg-slate-800 text-gray-700 dark:text-gray-300">
+                      Total: {inspectReturnItem.item.currentStock} {inspectReturnItem.item.unit}
+                    </span>
+                  </h3>
+                  <p className="text-xs text-gray-500 dark:text-gray-400 mt-0.5">
+                    Stock composition breakdown: returned inventory holding & shelf life vs. commissary production
+                  </p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setInspectReturnItem(null)}
+                className="p-1 rounded-lg text-gray-400 hover:text-gray-600 dark:hover:text-gray-200 hover:bg-gray-100 dark:hover:bg-slate-800 transition-colors"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            {/* Split Stock Cards */}
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              {/* Card 1: Returned Stock (Quarantine / FIFO) */}
+              <div className="p-4 rounded-xl border border-indigo-200 dark:border-indigo-800/60 bg-indigo-50/50 dark:bg-indigo-950/30 flex flex-col justify-between space-y-3">
+                <div>
+                  <div className="flex items-center justify-between gap-1 flex-wrap">
+                    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-indigo-100 text-indigo-700 dark:bg-indigo-900/80 dark:text-indigo-300 border border-indigo-300 dark:border-indigo-700">
+                      <RotateCcw className="w-3 h-3" /> Returned Stock
+                    </span>
+                    <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${inspectReturnItem.comp.returnedBadgeStyle}`}>
+                      {inspectReturnItem.comp.returnedExpiryLabel || '48h Holding Limit'}
+                    </span>
+                  </div>
+
+                  <div className="mt-3">
+                    <div className="text-2xl font-extrabold text-indigo-900 dark:text-indigo-100 font-mono">
+                      {inspectReturnItem.comp.returnedQty} <span className="text-sm font-normal text-indigo-600 dark:text-indigo-400 font-sans">{inspectReturnItem.item.unit}</span>
+                    </div>
+                    <p className="text-xs text-indigo-700 dark:text-indigo-300 mt-0.5">
+                      Shift Return from <span className="font-semibold">{inspectReturnItem.comp.lastCart || 'Cart'}</span>
+                    </p>
+                  </div>
+
+                  <div className="mt-3 pt-3 border-t border-indigo-200/60 dark:border-indigo-800/40 space-y-1.5 text-xs">
+                    <div className="flex justify-between">
+                      <span className="text-gray-600 dark:text-gray-400">Return Date:</span>
+                      <span className="font-mono font-medium text-gray-800 dark:text-gray-200">{inspectReturnItem.comp.lastDate || 'Recent'}</span>
+                    </div>
+                    <div className="flex justify-between">
+                      <span className="text-gray-600 dark:text-gray-400">Safe Expiry Date:</span>
+                      <span className="font-mono font-semibold text-amber-600 dark:text-amber-400">{inspectReturnItem.comp.returnedExpiryDate || 'N/A'}</span>
+                    </div>
+                    <div className="flex justify-between">
+                      <span className="text-gray-600 dark:text-gray-400">Holding Policy:</span>
+                      <span className="font-medium text-indigo-700 dark:text-indigo-300">48-Hr Safe Limit</span>
+                    </div>
+                    <div className="flex justify-between">
+                      <span className="text-gray-600 dark:text-gray-400">Dispatch Priority:</span>
+                      <span className="font-bold text-amber-700 dark:text-amber-300">FIFO 1st Out</span>
+                    </div>
+                  </div>
+                </div>
+
+                <div className="p-2.5 rounded-lg bg-indigo-100/70 dark:bg-indigo-900/50 text-[11px] text-indigo-800 dark:text-indigo-200 flex items-start gap-1.5">
+                  <AlertTriangle className="w-3.5 h-3.5 shrink-0 mt-0.5 text-indigo-600 dark:text-indigo-400" />
+                  <span>
+                    Heated cart stock must be dispatched to the next active cart before newly thawed or frozen batches are assigned.
+                  </span>
+                </div>
+              </div>
+
+              {/* Card 2: Fresh Commissary Kitchen Stock */}
+              <div className="p-4 rounded-xl border border-emerald-200 dark:border-emerald-800/60 bg-emerald-50/50 dark:bg-emerald-950/30 flex flex-col justify-between space-y-3">
+                <div>
+                  <div className="flex items-center justify-between gap-1 flex-wrap">
+                    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-700 dark:bg-emerald-900/80 dark:text-emerald-300 border border-emerald-300 dark:border-emerald-700">
+                      <Sparkles className="w-3 h-3" /> Fresh / New Batch
+                    </span>
+                    <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-800 dark:bg-emerald-900/60 dark:text-emerald-200">
+                      Standard Shelf Life
+                    </span>
+                  </div>
+
+                  <div className="mt-3">
+                    <div className="text-2xl font-extrabold text-emerald-900 dark:text-emerald-100 font-mono">
+                      {inspectReturnItem.comp.freshQty} <span className="text-sm font-normal text-emerald-600 dark:text-emerald-400 font-sans">{inspectReturnItem.item.unit}</span>
+                    </div>
+                    <p className="text-xs text-emerald-700 dark:text-emerald-300 mt-0.5">
+                      Commissary Kitchen Production
+                    </p>
+                  </div>
+
+                  <div className="mt-3 pt-3 border-t border-emerald-200/60 dark:border-emerald-800/40 space-y-1.5 text-xs">
+                    <div className="flex justify-between">
+                      <span className="text-gray-600 dark:text-gray-400">Batch / Prep Date:</span>
+                      <span className="font-mono font-medium text-gray-800 dark:text-gray-200">{inspectReturnItem.item.manufacturingDate || 'N/A'}</span>
+                    </div>
+                    <div className="flex justify-between">
+                      <span className="text-gray-600 dark:text-gray-400">Shelf Expiration:</span>
+                      <span className="font-mono font-semibold text-emerald-700 dark:text-emerald-300">{inspectReturnItem.item.expirationDate || 'N/A'}</span>
+                    </div>
+                    <div className="flex justify-between">
+                      <span className="text-gray-600 dark:text-gray-400">Storage Environment:</span>
+                      <span className="font-medium text-gray-700 dark:text-gray-300">-18°C Commissary Freezer</span>
+                    </div>
+                    <div className="flex justify-between">
+                      <span className="text-gray-600 dark:text-gray-400">Dispatch Priority:</span>
+                      <span className="font-medium text-gray-600 dark:text-gray-400">Second in Queue (After Returns)</span>
+                    </div>
+                  </div>
+                </div>
+
+                <div className="p-2.5 rounded-lg bg-emerald-100/70 dark:bg-emerald-900/50 text-[11px] text-emerald-800 dark:text-emerald-200 flex items-start gap-1.5">
+                  <Check className="w-3.5 h-3.5 shrink-0 mt-0.5 text-emerald-600 dark:text-emerald-400" />
+                  <span>
+                    New commissary batches maintain standard freezer longevity until assigned to an active street cart.
+                  </span>
+                </div>
+              </div>
+            </div>
+
+            {/* Modal Actions */}
+            <div className="flex items-center justify-end gap-2 pt-2">
+              <button
+                type="button"
+                onClick={() => setInspectReturnItem(null)}
+                className="px-4 py-2 rounded-xl border border-gray-200 dark:border-slate-700 text-xs font-semibold text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-slate-800 transition-colors cursor-pointer"
+              >
+                Close
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setInspectReturnItem(null);
+                  navigate("/dispatches");
+                }}
+                className="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold shadow-xs flex items-center gap-1.5 transition-colors cursor-pointer"
+              >
+                <span>Go to Cart Dispatch</span>
+                <RotateCcw className="w-3.5 h-3.5" />
               </button>
             </div>
           </div>
