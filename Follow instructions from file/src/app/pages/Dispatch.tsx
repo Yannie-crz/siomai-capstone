@@ -2686,23 +2686,28 @@ export function Dispatch() {
       {renderReturnDialog()}
 
       {/* ── Cart Fleet Maintenance & Operational Readiness ── */}
-      <Card className="border border-gray-200 dark:border-slate-800 overflow-hidden shadow-xs">
-        <CardHeader className="bg-gradient-to-r from-amber-50/50 via-orange-50/30 to-transparent dark:from-amber-950/20 dark:via-transparent border-b border-gray-100 dark:border-slate-800">
+      <Card className="overflow-hidden">
+        <CardHeader>
           <div className="flex items-center justify-between flex-wrap gap-3">
             <div>
-              <CardTitle className="flex items-center gap-2 text-base sm:text-lg">
-                <Wrench className="h-5 w-5 text-amber-500" />
-                Cart Fleet Maintenance &amp; Operational Readiness
+              <CardTitle className="flex items-center gap-2 text-base font-bold">
+                <Wrench className="h-4 w-4 text-orange-500" />
+                Cart Fleet Readiness &amp; Maintenance
               </CardTitle>
               <CardDescription className="text-xs">
-                Manage cart hardware condition, toggle maintenance status, and monitor docking at <strong>BCD Siomai</strong> (Banago Base Station). Carts under maintenance are automatically locked from new dispatches.
+                Hardware condition, deployment tracking, and service lock status across mobile carts.
               </CardDescription>
             </div>
-            {maintenanceCartIds.size > 0 && (
-              <Badge className="bg-amber-500 text-white flex items-center gap-1.5 px-2.5 py-1 text-xs">
-                <Wrench className="w-3.5 h-3.5" />
-                {maintenanceCartIds.size} {maintenanceCartIds.size === 1 ? 'Cart' : 'Carts'} In Maintenance
+            {maintenanceCartIds.size > 0 ? (
+              <Badge variant="outline" className="border-amber-300 bg-amber-50 text-amber-800 dark:bg-amber-950/60 dark:text-amber-300 text-xs font-semibold gap-1">
+                <Wrench className="w-3 h-3 text-amber-500" />
+                {maintenanceCartIds.size} {maintenanceCartIds.size === 1 ? 'Cart' : 'Carts'} in Maintenance
               </Badge>
+            ) : (
+              <span className="text-xs text-muted-foreground flex items-center gap-1 font-medium">
+                <CheckCircle className="w-3.5 h-3.5 text-emerald-500" />
+                All carts operational
+              </span>
             )}
           </div>
         </CardHeader>
@@ -2710,11 +2715,11 @@ export function Dispatch() {
           <div className="overflow-x-auto">
             <Table>
               <TableHeader>
-                <TableRow className="bg-gray-50/80 dark:bg-slate-900/80">
-                  <TableHead className="font-semibold text-xs text-gray-700 dark:text-gray-300">Cart Unit</TableHead>
-                  <TableHead className="font-semibold text-xs text-gray-700 dark:text-gray-300">Hardware &amp; Operational Status</TableHead>
-                  <TableHead className="font-semibold text-xs text-gray-700 dark:text-gray-300">Current Docking / Location</TableHead>
-                  <TableHead className="text-right font-semibold text-xs text-gray-700 dark:text-gray-300 pr-4">Maintenance Action</TableHead>
+                <TableRow>
+                  <TableHead className="w-[200px]">Cart</TableHead>
+                  <TableHead className="w-[180px]">Status</TableHead>
+                  <TableHead>Location</TableHead>
+                  <TableHead className="text-right pr-4 w-[160px]">Action</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -2725,75 +2730,73 @@ export function Dispatch() {
                   const cartName = cartUnit.name || `Cart #${cartId}`;
 
                   return (
-                    <TableRow key={cartId} className="hover:bg-gray-50/50 dark:hover:bg-slate-800/50">
-                      <TableCell className="py-3">
+                    <TableRow key={cartId} className={`transition-colors ${isUnderMaintenance ? 'bg-amber-50/40 dark:bg-amber-950/20' : ''}`}>
+                      <TableCell className="py-2.5">
                         <div className="flex items-center gap-2.5">
-                          <div className={`w-8 h-8 rounded-lg flex items-center justify-center font-bold text-xs ${
+                          <div className={`w-7 h-7 rounded-lg flex items-center justify-center shrink-0 ${
                             isUnderMaintenance
-                              ? 'bg-amber-100 text-amber-700 dark:bg-amber-950 dark:text-amber-300 border border-amber-300'
-                              : isActive
-                              ? 'bg-blue-100 text-blue-700 dark:bg-blue-950 dark:text-blue-300 border border-blue-300'
-                              : 'bg-emerald-100 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300 border border-emerald-300'
+                              ? 'bg-amber-100 text-amber-700 dark:bg-amber-900/40 dark:text-amber-300'
+                              : 'bg-gray-100 dark:bg-slate-800 text-muted-foreground'
                           }`}>
-                            {isUnderMaintenance ? <Wrench className="w-4 h-4 text-amber-600" /> : <Truck className="w-4 h-4" />}
+                            {isUnderMaintenance ? <Wrench className="w-3.5 h-3.5" /> : <Truck className="w-3.5 h-3.5" />}
                           </div>
                           <div>
-                            <p className="font-semibold text-sm text-gray-900 dark:text-white">{cartName}</p>
-                            <p className="text-[11px] text-muted-foreground">ID #{cartId}</p>
+                            <p className="font-semibold text-sm leading-tight text-gray-900 dark:text-white">{cartName}</p>
+                            <p className="text-[11px] text-muted-foreground font-mono">ID #{cartId}</p>
                           </div>
                         </div>
                       </TableCell>
-                      <TableCell>
+                      <TableCell className="py-2.5">
                         {isUnderMaintenance ? (
-                          <Badge variant="outline" className="bg-amber-50 text-amber-800 dark:bg-amber-950 dark:text-amber-300 border-amber-300 font-semibold text-xs gap-1 py-0.5">
-                            <Wrench className="w-3 h-3 text-amber-500 animate-pulse" />
-                            Under Maintenance / In Repair
-                          </Badge>
+                          <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-medium bg-amber-50 text-amber-800 dark:bg-amber-950/60 dark:text-amber-300 border border-amber-200 dark:border-amber-800/60">
+                            <span className="w-1.5 h-1.5 rounded-full bg-amber-500 animate-pulse" />
+                            In Maintenance
+                          </span>
                         ) : isActive ? (
-                          <Badge variant="outline" className="bg-blue-50 text-blue-800 dark:bg-blue-950 dark:text-blue-300 border-blue-300 font-semibold text-xs gap-1 py-0.5">
-                            <Truck className="w-3 h-3 text-blue-500" />
-                            Active on Route
-                          </Badge>
+                          <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-medium bg-blue-50 text-blue-700 dark:bg-blue-950/60 dark:text-blue-300 border border-blue-200 dark:border-blue-800/60">
+                            <span className="w-1.5 h-1.5 rounded-full bg-blue-500" />
+                            On Route
+                          </span>
                         ) : (
-                          <Badge variant="outline" className="bg-emerald-50 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300 border-emerald-300 font-semibold text-xs gap-1 py-0.5">
-                            <CheckCircle className="w-3 h-3 text-emerald-500" />
-                            Operational / Available
-                          </Badge>
+                          <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-medium bg-emerald-50 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800/60">
+                            <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
+                            Available
+                          </span>
                         )}
                       </TableCell>
-                      <TableCell>
+                      <TableCell className="py-2.5">
                         {isActive ? (
-                          <span className="text-xs text-blue-700 dark:text-blue-400 font-medium flex items-center gap-1">
+                          <span className="text-xs text-muted-foreground flex items-center gap-1.5">
                             <MapPin className="w-3.5 h-3.5 text-blue-500 shrink-0" />
-                            Deployed in Field
+                            Deployed on Route
                           </span>
                         ) : (
-                          <span className="text-xs text-gray-700 dark:text-gray-300 font-medium flex items-center gap-1" title="Offline / Maintenance carts auto-dock at BCD Siomai Central Bodega">
-                            <MapPin className="w-3.5 h-3.5 text-orange-500 shrink-0" />
-                            <span>Docked at <strong>BCD Siomai</strong> (Banago)</span>
+                          <span className="text-xs text-muted-foreground flex items-center gap-1.5">
+                            <MapPin className="w-3.5 h-3.5 text-gray-400 shrink-0" />
+                            Base Station (Banago)
                           </span>
                         )}
                       </TableCell>
-                      <TableCell className="text-right pr-4">
+                      <TableCell className="py-2.5 text-right pr-4">
                         <Button
                           size="sm"
                           variant="outline"
                           onClick={() => toggleCartMaintenance(cartId, cartName)}
-                          className={`h-8 px-3 text-xs font-semibold inline-flex items-center gap-1.5 transition-colors ${
+                          className={`h-7 px-2.5 text-xs font-medium inline-flex items-center gap-1.5 transition-colors cursor-pointer ${
                             isUnderMaintenance
-                              ? 'border-emerald-300 text-emerald-700 hover:bg-emerald-50 dark:border-emerald-700 dark:text-emerald-300 dark:hover:bg-emerald-950/40'
-                              : 'border-amber-300 text-amber-700 hover:bg-amber-50 dark:border-amber-700 dark:text-amber-300 dark:hover:bg-amber-950/40'
+                              ? 'border-emerald-300 bg-emerald-50 text-emerald-700 hover:bg-emerald-100 dark:bg-emerald-950/40 dark:border-emerald-800 dark:text-emerald-300'
+                              : 'text-muted-foreground hover:text-amber-700 hover:border-amber-300 dark:hover:text-amber-300 hover:bg-amber-50/50 dark:hover:bg-slate-800'
                           }`}
                         >
                           {isUnderMaintenance ? (
                             <>
-                              <CheckCircle className="w-3.5 h-3.5 text-emerald-500" />
-                              <span>Mark Operational</span>
+                              <CheckCircle className="w-3 h-3 text-emerald-600 dark:text-emerald-400 shrink-0" />
+                              <span>Restore Service</span>
                             </>
                           ) : (
                             <>
-                              <Wrench className="w-3.5 h-3.5 text-amber-500" />
-                              <span>Flag for Maintenance</span>
+                              <Wrench className="w-3 h-3 text-gray-400 group-hover:text-amber-500 shrink-0" />
+                              <span>Flag Maintenance</span>
                             </>
                           )}
                         </Button>
