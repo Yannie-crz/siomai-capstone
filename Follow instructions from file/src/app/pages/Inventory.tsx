@@ -1,9 +1,41 @@
 import { useEffect, useState, useMemo } from "react";
 import { useNavigate } from "react-router";
-import { Package, Plus, Edit2, AlertTriangle, Search, X, Check, RefreshCw, Calendar, Eye, EyeOff, Trash2, RotateCcw, Sparkles } from "lucide-react";
+import {
+  Package, Plus, Edit2, AlertTriangle, Search, X, Check, RefreshCw,
+  Calendar, Eye, EyeOff, Trash2, RotateCcw, Sparkles, ShieldAlert,
+  DollarSign, Receipt, ExternalLink, CheckCircle2, ArrowRight
+} from "lucide-react";
 import { useApp } from "../context/AppContext";
 import type { InventoryItem } from "../context/AppContext";
 import { getStockBarMeta, getStockStatus, getSuggestedRestockQty, isLowStockItem } from "../utils/inventory";
+
+export type QuarantineItem = {
+  id: string; // e.g. "ret-${item.id}" or "comm-${item.id}"
+  itemId: number;
+  item: InventoryItem;
+  name: string;
+  category: string;
+  unit: string;
+  price: number;
+  sourceType: "cart_return" | "commissary_expiry";
+  sourceLabel: string;
+  sourceDetails: string;
+  quantityAtRisk: number;
+  expiryDate: string;
+  expiryDays: number | null;
+  status: "expired" | "urgent" | "expiring_soon";
+  statusLabel: string;
+  badgeStyle: string;
+  potentialLoss: number;
+  isLogged: boolean;
+  loggedData?: {
+    date: string;
+    amount: number;
+    qty: number;
+    expenseId: number;
+    description: string;
+  };
+};
 
 export type FreshnessMeta = {
   label: string;
@@ -355,6 +387,31 @@ export function Inventory() {
       return {};
     }
   });
+  const [inventoryViewMode, setInventoryViewMode] = useState<"main" | "quarantine">("main");
+  const [quarantineFilter, setQuarantineFilter] = useState<"all" | "unlogged" | "expired" | "returns" | "commissary">("all");
+  const [quarantineSearch, setQuarantineSearch] = useState("");
+  const [selectedQuarantineItem, setSelectedQuarantineItem] = useState<QuarantineItem | null>(null);
+  const [expenseForm, setExpenseForm] = useState({
+    date: new Date().toISOString().split("T")[0],
+    quantity: 1,
+    unitPrice: 0,
+    amount: 0,
+    category: "Damaged / Expired Goods",
+    description: "",
+    deductFromStock: true,
+    notes: "",
+  });
+  const [isSubmittingExpense, setIsSubmittingExpense] = useState(false);
+  const [loggedQuarantineExpenses, setLoggedQuarantineExpenses] = useState<
+    Record<string, { date: string; amount: number; qty: number; expenseId: number; description: string }>
+  >(() => {
+    try {
+      const raw = localStorage.getItem("bcd_logged_quarantine_expenses");
+      return raw ? JSON.parse(raw) : {};
+    } catch (_) {
+      return {};
+    }
+  });
 
   useEffect(() => {
     const darkMode = localStorage.getItem('darkMode') === 'true';
@@ -513,6 +570,262 @@ export function Inventory() {
     if ((i as InventoryItem).isActive === false) return false;
     return getItemStockComposition(i as InventoryItem).hasReturns;
   }).length;
+
+  // Computed Quarantine & Spoilage items (strictly automated segregation, zero deletion)
+  const quarantineItems = useMemo<QuarantineItem[]>(() => {
+    const list: QuarantineItem[] = [];
+
+    displayInventory.forEach((item) => {
+      if ((item as InventoryItem).isActive === false) return;
+      const comp = getItemStockComposition(item as InventoryItem);
+      const stock = Math.max(0, Number(item.currentStock || 0));
+
+      // 1. Returned Stock Portion (Strict 48-Hour Safe FIFO Post-Shift Policy)
+      if (comp.hasReturns && comp.returnedQty > 0) {
+        const isExpired = comp.returnedExpiryDays !== null && comp.returnedExpiryDays < 0;
+        const isUrgent = comp.returnedExpiryDays !== null && comp.returnedExpiryDays <= 1;
+        const qStatus = isExpired ? ("expired" as const) : isUrgent ? ("urgent" as const) : ("expiring_soon" as const);
+        const qId = `ret-${item.id}`;
+        const loggedData = loggedQuarantineExpenses[qId];
+
+        list.push({
+          id: qId,
+          itemId: item.id,
+          item: item as InventoryItem,
+          name: item.name,
+          category: item.category || "siomai",
+          unit: item.unit || "pcs",
+          price: Number(item.price || 0),
+          sourceType: "cart_return",
+          sourceLabel: "Cart Shift Return (48h Safe Holding)",
+          sourceDetails: comp.lastDate
+            ? `Returned ${comp.lastDate} from ${comp.lastCart || 'Cart Shift'}`
+            : 'Returned from mobile cart shift',
+          quantityAtRisk: comp.returnedQty,
+          expiryDate: comp.returnedExpiryDate || "48h Post-Shift",
+          expiryDays: comp.returnedExpiryDays,
+          status: qStatus,
+          statusLabel: comp.returnedExpiryLabel || '48h Holding Window',
+          badgeStyle: comp.returnedBadgeStyle,
+          potentialLoss: comp.returnedQty * Number(item.price || 0),
+          isLogged: !!loggedData,
+          loggedData,
+        });
+      }
+
+      // 2. Commissary Fresh / Frozen Batch Expiring Soon (<= 7 days) or Passed Date
+      if (item.expirationDate) {
+        const expTime = new Date(item.expirationDate + 'T00:00:00').getTime();
+        const diffMs = expTime - new Date(today + 'T00:00:00').getTime();
+        const days = Math.floor(diffMs / 86400000);
+
+        if (days <= 7) {
+          const qtyAtRisk = comp.hasReturns ? comp.freshQty : stock;
+          if (qtyAtRisk > 0) {
+            const isExpired = days < 0;
+            const isUrgent = days <= 1;
+            const qStatus = isExpired ? ("expired" as const) : isUrgent ? ("urgent" as const) : ("expiring_soon" as const);
+            const qId = `comm-${item.id}`;
+            const loggedData = loggedQuarantineExpenses[qId];
+
+            const statusLabel = isExpired
+              ? `Expired (${Math.abs(days)}d ago)`
+              : days === 0
+              ? "Expires Today!"
+              : `Expires in ${days}d`;
+
+            const badgeStyle = isExpired
+              ? "bg-rose-100 text-rose-700 border-rose-300 dark:bg-rose-950/70 dark:text-rose-300 dark:border-rose-800"
+              : isUrgent
+              ? "bg-orange-100 text-orange-700 border-orange-300 dark:bg-orange-950/70 dark:text-orange-300 dark:border-orange-800"
+              : "bg-amber-100 text-amber-700 border-amber-300 dark:bg-amber-950/70 dark:text-amber-300 dark:border-amber-800";
+
+            list.push({
+              id: qId,
+              itemId: item.id,
+              item: item as InventoryItem,
+              name: item.name,
+              category: item.category || "siomai",
+              unit: item.unit || "pcs",
+              price: Number(item.price || 0),
+              sourceType: "commissary_expiry",
+              sourceLabel: "Commissary Shelf-Life",
+              sourceDetails: item.manufacturingDate
+                ? `Mfg: ${item.manufacturingDate}`
+                : 'Central commissary batch shelf-life',
+              quantityAtRisk: qtyAtRisk,
+              expiryDate: item.expirationDate,
+              expiryDays: days,
+              status: qStatus,
+              statusLabel,
+              badgeStyle,
+              potentialLoss: qtyAtRisk * Number(item.price || 0),
+              isLogged: !!loggedData,
+              loggedData,
+            });
+          }
+        }
+      }
+    });
+
+    return list;
+  }, [displayInventory, returnedStockMap, disposedReturns, today, loggedQuarantineExpenses]);
+
+  const totalQuarantinePieces = useMemo(() => {
+    return quarantineItems.reduce((acc, q) => acc + q.quantityAtRisk, 0);
+  }, [quarantineItems]);
+
+  const totalPotentialLoss = useMemo(() => {
+    return quarantineItems.reduce((acc, q) => acc + q.potentialLoss, 0);
+  }, [quarantineItems]);
+
+  const unloggedQuarantineCount = useMemo(() => {
+    return quarantineItems.filter((q) => !q.isLogged).length;
+  }, [quarantineItems]);
+
+  const totalLoggedAmount = useMemo(() => {
+    return quarantineItems.filter((q) => q.isLogged && q.loggedData).reduce((acc, q) => acc + (q.loggedData?.amount || 0), 0);
+  }, [quarantineItems]);
+
+  const filteredQuarantineItems = useMemo(() => {
+    return quarantineItems.filter((q) => {
+      const matchSearch = q.name.toLowerCase().includes(quarantineSearch.toLowerCase()) ||
+        q.sourceDetails.toLowerCase().includes(quarantineSearch.toLowerCase());
+      if (!matchSearch) return false;
+
+      if (quarantineFilter === "unlogged") return !q.isLogged;
+      if (quarantineFilter === "expired") return q.status === "expired";
+      if (quarantineFilter === "returns") return q.sourceType === "cart_return";
+      if (quarantineFilter === "commissary") return q.sourceType === "commissary_expiry";
+      return true;
+    });
+  }, [quarantineItems, quarantineSearch, quarantineFilter]);
+
+  const openExpenseModal = (qItem: QuarantineItem) => {
+    setSelectedQuarantineItem(qItem);
+    const defaultQty = qItem.quantityAtRisk;
+    const defaultUnitPrice = qItem.price;
+    const defaultAmount = defaultQty * defaultUnitPrice;
+    const defaultDesc = `[Spoilage Write-Off] ${defaultQty} ${qItem.unit} of ${qItem.name} (${qItem.sourceLabel} - ${qItem.statusLabel})`;
+
+    setExpenseForm({
+      date: today,
+      quantity: defaultQty,
+      unitPrice: defaultUnitPrice,
+      amount: defaultAmount,
+      category: "Damaged / Expired Goods",
+      description: defaultDesc,
+      deductFromStock: true,
+      notes: qItem.sourceDetails,
+    });
+  };
+
+  const handleOpenExpenseModalFromItem = (item: InventoryItem) => {
+    const comp = getItemStockComposition(item);
+    const isRet = comp.hasReturns && comp.returnedQty > 0;
+    const isFreshExp = item.expirationDate && new Date(item.expirationDate + 'T00:00:00').getTime() <= new Date(today + 'T00:00:00').getTime();
+    const qId = isRet ? `ret-${item.id}` : `comm-${item.id}`;
+    const existingLog = loggedQuarantineExpenses[qId];
+
+    const qItem: QuarantineItem = {
+      id: qId,
+      itemId: item.id,
+      item,
+      name: item.name,
+      category: item.category || "siomai",
+      unit: item.unit || "pcs",
+      price: Number(item.price || 0),
+      sourceType: isRet ? "cart_return" : "commissary_expiry",
+      sourceLabel: isRet ? "Cart Shift Return (48h Policy)" : "Commissary Shelf-Life",
+      sourceDetails: isRet ? `Returned from ${comp.lastCart || 'Cart'} on ${comp.lastDate || 'recent shift'}` : (item.manufacturingDate ? `Mfg: ${item.manufacturingDate}` : 'Central commissary batch'),
+      quantityAtRisk: isRet ? comp.returnedQty : Number(item.currentStock || 0),
+      expiryDate: isRet ? (comp.returnedExpiryDate || '48h Limit') : (item.expirationDate || 'N/A'),
+      expiryDays: isRet ? comp.returnedExpiryDays : (item.expirationDate ? Math.floor((new Date(item.expirationDate + 'T00:00:00').getTime() - new Date(today + 'T00:00:00').getTime()) / 86400000) : null),
+      status: (isRet && comp.returnedExpiryDays !== null && comp.returnedExpiryDays <= 0) || isFreshExp ? "expired" : "expiring_soon",
+      statusLabel: isRet ? comp.returnedExpiryLabel : (item.expirationDate ? "Commissary batch" : "Manual review"),
+      badgeStyle: "bg-amber-100 text-amber-700 border-amber-300 dark:bg-amber-950/70 dark:text-amber-300 dark:border-amber-800",
+      potentialLoss: (isRet ? comp.returnedQty : Number(item.currentStock || 0)) * Number(item.price || 0),
+      isLogged: !!existingLog,
+      loggedData: existingLog,
+    };
+
+    openExpenseModal(qItem);
+  };
+
+  const handleSaveQuarantineExpense = async () => {
+    if (!selectedQuarantineItem) return;
+    const numQty = Number(expenseForm.quantity);
+    const numAmount = Number(expenseForm.amount);
+    if (numQty <= 0 || isNaN(numQty)) {
+      setSaveToast("Please specify a valid write-off quantity greater than 0.");
+      return;
+    }
+    if (numAmount <= 0 || isNaN(numAmount)) {
+      setSaveToast("Please specify a valid expense amount greater than ₱0.00.");
+      return;
+    }
+
+    setIsSubmittingExpense(true);
+    try {
+      const item = selectedQuarantineItem.item;
+      const newExpenseId = Date.now();
+
+      // 1. Submit official expense record to Expenses ledger
+      await addExpense({
+        id: newExpenseId,
+        date: expenseForm.date || today,
+        category: "Damaged / Expired Goods",
+        description: expenseForm.description || `Spoilage write-off: ${numQty} ${selectedQuarantineItem.unit} of ${selectedQuarantineItem.name}`,
+        amount: numAmount,
+      });
+
+      // 2. If user chose to adjust physical stock count (without deleting the product item)
+      if (expenseForm.deductFromStock && numQty > 0) {
+        const currentStockNum = Number(item.currentStock || 0);
+        const newStock = Math.max(0, currentStockNum - numQty);
+        await updateInventory(item.id, { currentStock: newStock });
+
+        // If this was returned stock, update disposedReturns map so FIFO return count decreases
+        if (selectedQuarantineItem.sourceType === "cart_return") {
+          const itemKey = item.name.trim().toLowerCase();
+          const updatedDisposed = {
+            ...disposedReturns,
+            [itemKey]: (disposedReturns[itemKey] || 0) + numQty,
+          };
+          setDisposedReturns(updatedDisposed);
+          try {
+            localStorage.setItem("bcd_disposed_returns", JSON.stringify(updatedDisposed));
+          } catch (_) {}
+        }
+      }
+
+      // 3. Persist quarantine log status so the table displays audit confirmation
+      const updatedLogs = {
+        ...loggedQuarantineExpenses,
+        [selectedQuarantineItem.id]: {
+          date: expenseForm.date || today,
+          amount: numAmount,
+          qty: numQty,
+          expenseId: newExpenseId,
+          description: expenseForm.description,
+        },
+      };
+      setLoggedQuarantineExpenses(updatedLogs);
+      try {
+        localStorage.setItem("bcd_logged_quarantine_expenses", JSON.stringify(updatedLogs));
+      } catch (_) {}
+
+      setSaveToast(`✅ Recorded ₱${numAmount.toLocaleString()} to Expenses Ledger under "Damaged / Expired Goods". Master item "${item.name}" preserved.`);
+      setTimeout(() => setSaveToast(null), 5000);
+      setSelectedQuarantineItem(null);
+    } catch (err: any) {
+      console.error("Expense logging error:", err);
+      setSaveToast(`Failed to record expense: ${err.message || "Unknown error"}`);
+      setTimeout(() => setSaveToast(null), 4000);
+    } finally {
+      setIsSubmittingExpense(false);
+    }
+  };
 
   const [filterStatus, setFilterStatus] = useState<"all" | "low_stock" | "out_of_stock" | "expiring" | "returned">("all");
 
@@ -803,9 +1116,20 @@ export function Inventory() {
           <button
             key={s.label}
             type="button"
-            onClick={() => setFilterStatus(filterStatus === s.id && s.id !== "all" ? "all" : s.id)}
+            onClick={() => {
+              if (s.id === "expiring" || s.id === "returned") {
+                setInventoryViewMode("quarantine");
+                setQuarantineFilter(s.id === "expiring" ? "commissary" : "returns");
+              } else {
+                setInventoryViewMode("main");
+                setFilterStatus(filterStatus === s.id && s.id !== "all" ? "all" : s.id);
+              }
+            }}
             className={`text-left ${isDark ? s.darkBg : s.lightBg} rounded-xl p-4 border transition-colors cursor-pointer ${
-              filterStatus === s.id ? s.activeBorder : 'border-gray-200 dark:border-slate-800 hover:border-gray-300 dark:hover:border-slate-700'
+              (inventoryViewMode === "quarantine" && ((s.id === "expiring" && quarantineFilter === "commissary") || (s.id === "returned" && quarantineFilter === "returns"))) ||
+              (inventoryViewMode === "main" && filterStatus === s.id)
+                ? s.activeBorder
+                : 'border-gray-200 dark:border-slate-800 hover:border-gray-300 dark:hover:border-slate-700'
             }`}
           >
             <p className={`text-2xl font-bold ${s.color}`}>{s.value}</p>
@@ -814,7 +1138,61 @@ export function Inventory() {
         ))}
       </div>
 
-      {/* Filters */}
+      {/* Primary Navigation View Switcher (Main Active Stock vs Segregated Quarantine) */}
+      <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 bg-white dark:bg-slate-900 p-2 rounded-2xl border border-gray-200 dark:border-slate-800 shadow-xs">
+        <div className="flex items-center gap-2 flex-1">
+          <button
+            type="button"
+            onClick={() => setInventoryViewMode("main")}
+            className={`flex-1 sm:flex-none flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl font-semibold text-xs sm:text-sm transition-all cursor-pointer ${
+              inventoryViewMode === "main"
+                ? "bg-orange-600 text-white shadow-sm shadow-orange-500/30"
+                : "text-gray-600 dark:text-gray-400 hover:bg-gray-100 dark:hover:bg-slate-800"
+            }`}
+          >
+            <Package className="w-4 h-4" />
+            <span>Active Commissary Inventory</span>
+            <span className={`px-2 py-0.5 rounded-full text-xs font-bold ${
+              inventoryViewMode === "main" ? "bg-white/20 text-white" : "bg-gray-100 dark:bg-slate-800 text-gray-600 dark:text-gray-400"
+            }`}>
+              {displayInventory.filter(i => (i as InventoryItem).isActive !== false).length}
+            </span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setInventoryViewMode("quarantine")}
+            className={`flex-1 sm:flex-none flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl font-semibold text-xs sm:text-sm transition-all cursor-pointer relative ${
+              inventoryViewMode === "quarantine"
+                ? "bg-amber-600 text-white shadow-sm shadow-amber-500/30"
+                : "text-amber-800 dark:text-amber-300 hover:bg-amber-50 dark:hover:bg-amber-950/40"
+            }`}
+          >
+            <ShieldAlert className="w-4 h-4 text-amber-500" />
+            <span>Quarantine & Spoilage Table</span>
+            <span className={`px-2 py-0.5 rounded-full text-xs font-bold ${
+              inventoryViewMode === "quarantine"
+                ? "bg-white/20 text-white"
+                : "bg-amber-100 text-amber-900 dark:bg-amber-900/60 dark:text-amber-200"
+            }`}>
+              {quarantineItems.length}
+            </span>
+            {unloggedQuarantineCount > 0 && (
+              <span className="w-2.5 h-2.5 rounded-full bg-rose-500 ring-2 ring-white dark:ring-slate-900 animate-pulse" title={`${unloggedQuarantineCount} items need expense review`} />
+            )}
+          </button>
+        </div>
+
+        {/* Audit Compliance Tag */}
+        <div className="hidden lg:flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800/60 text-[11px] font-medium text-emerald-800 dark:text-emerald-300">
+          <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400 shrink-0" />
+          <span>Zero-Deletion Audit Trail Safe</span>
+        </div>
+      </div>
+
+      {inventoryViewMode === "main" ? (
+        <>
+          {/* Filters */}
       <div className="bg-white dark:bg-slate-900 rounded-xl p-4 border border-gray-200 dark:border-slate-800 space-y-3">
         <div className="flex flex-col sm:flex-row gap-3">
           <div className="relative flex-1">
@@ -1159,22 +1537,18 @@ export function Inventory() {
                                   ? '[Expired] Passed safe commissary shelf-life date'
                                   : '[Damaged / Spoilage] General inventory write-off';
 
-                                setItemToDispose({
-                                  item,
-                                  defaultQty,
-                                  reason: defaultReason,
-                                  isReturnStock: isRetExpired,
-                                });
+                                handleOpenExpenseModalFromItem(item as InventoryItem);
                               }}
-                              className={`flex-1 py-2.5 rounded-xl text-xs font-medium flex items-center justify-center gap-1 transition-colors ${
+                              className={`flex-1 py-2.5 rounded-xl text-xs font-semibold flex items-center justify-center gap-1.5 transition-colors cursor-pointer ${
                                 (item.expirationDate && new Date(item.expirationDate + 'T00:00:00').getTime() <= new Date(today + 'T00:00:00').getTime()) ||
                                 (getItemStockComposition(item).hasReturns && getItemStockComposition(item).returnedExpiryDays !== null && getItemStockComposition(item).returnedExpiryDays! <= 0)
                                   ? "bg-rose-600 hover:bg-rose-700 text-white shadow-xs"
-                                  : isDark ? "bg-slate-700 text-rose-400 hover:bg-slate-600" : "bg-rose-50 text-rose-600 hover:bg-rose-100"
+                                  : isDark ? "bg-slate-700 text-amber-300 hover:bg-slate-600" : "bg-amber-50 text-amber-700 hover:bg-amber-100 border border-amber-200"
                               }`}
+                              title="Segregate / Log Spoilage Expense into Financial Ledger (Audit Trail Safe)"
                             >
-                              <Trash2 className="w-3 h-3" />
-                              <span>Dispose</span>
+                              <ShieldAlert className="w-3.5 h-3.5 shrink-0" />
+                              <span>Quarantine / Expense</span>
                             </button>
                           )}
                         </>
@@ -1459,33 +1833,16 @@ export function Inventory() {
                                   <button onClick={() => startEdit(item)} className={`p-1.5 rounded-lg ${isDark ? "bg-slate-700 text-orange-400 hover:bg-slate-600" : "bg-orange-50 text-orange-500 hover:bg-orange-100"} transition-colors`} title="Edit Item"><Edit2 className="w-3.5 h-3.5" /></button>
                                   <button onClick={() => restock(item)} className={`p-1.5 rounded-lg ${isDark ? "bg-slate-700 text-blue-400 hover:bg-slate-600" : "bg-blue-50 text-blue-500 hover:bg-blue-100"} transition-colors`} title="Restock / Add Fresh Batch"><RefreshCw className="w-3.5 h-3.5" /></button>
                                   <button
-                                    onClick={() => {
-                                      const comp = getItemStockComposition(item);
-                                      const isRetExpired = comp.hasReturns && comp.returnedExpiryDays !== null && comp.returnedExpiryDays <= 0;
-                                      const isFreshExpired = item.expirationDate && new Date(item.expirationDate + 'T00:00:00').getTime() <= new Date(today + 'T00:00:00').getTime();
-                                      const defaultQty = isRetExpired ? comp.returnedQty : isFreshExpired ? Number(item.currentStock) : Math.min(10, Number(item.currentStock));
-                                      const defaultReason = isRetExpired
-                                        ? '[Expired] Exceeded 48-hour return holding limit'
-                                        : isFreshExpired
-                                        ? '[Expired] Passed safe commissary shelf-life date'
-                                        : '[Damaged / Spoilage] General inventory write-off';
-
-                                      setItemToDispose({
-                                        item,
-                                        defaultQty,
-                                        reason: defaultReason,
-                                        isReturnStock: isRetExpired,
-                                      });
-                                    }}
+                                    onClick={() => handleOpenExpenseModalFromItem(item as InventoryItem)}
                                     className={`p-1.5 rounded-lg transition-colors cursor-pointer ${
                                       (item.expirationDate && new Date(item.expirationDate + 'T00:00:00').getTime() <= new Date(today + 'T00:00:00').getTime()) ||
                                       (getItemStockComposition(item).hasReturns && getItemStockComposition(item).returnedExpiryDays !== null && getItemStockComposition(item).returnedExpiryDays! <= 0)
                                         ? "bg-rose-100 text-rose-700 hover:bg-rose-200 dark:bg-rose-950 dark:text-rose-300 dark:hover:bg-rose-900 border border-rose-300 dark:border-rose-800"
-                                        : isDark ? "bg-slate-700 text-rose-400 hover:bg-slate-600" : "bg-rose-50 text-rose-500 hover:bg-rose-100"
+                                        : isDark ? "bg-slate-700 text-amber-400 hover:bg-slate-600" : "bg-amber-50 text-amber-600 hover:bg-amber-100 border border-amber-200"
                                     }`}
-                                    title="Dispose / Write Off Expired or Damaged Stock"
+                                    title="Segregate / Log Spoilage Expense into Financial Ledger (Preserves Master Item Without Deletion)"
                                   >
-                                    <Trash2 className="w-3.5 h-3.5" />
+                                    <ShieldAlert className="w-3.5 h-3.5" />
                                   </button>
                                 </>
                               )}
@@ -1519,6 +1876,334 @@ export function Inventory() {
           )}
         </div>
       </div>
+        </>
+      ) : (
+        /* Quarantine & Spoilage Segregation Table View */
+        <div className="space-y-4">
+          {/* Audit Protocol Notice */}
+          <div className="p-4 sm:p-5 rounded-2xl bg-amber-50/90 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800/60 text-amber-950 dark:text-amber-100 space-y-2">
+            <div className="flex items-start gap-3">
+              <div className="p-2 rounded-xl bg-amber-500 text-white shrink-0 mt-0.5 shadow-xs">
+                <ShieldAlert className="w-5 h-5" />
+              </div>
+              <div className="space-y-1">
+                <div className="flex items-center gap-2 flex-wrap">
+                  <h3 className="font-bold text-sm sm:text-base text-amber-900 dark:text-amber-100">
+                    Segregated Spoilage & Quarantine Review Staging Table
+                  </h3>
+                  <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-200 dark:bg-amber-900/80 text-amber-900 dark:text-amber-200 border border-amber-300 dark:border-amber-700">
+                    Audit Trail Safe (Zero Catalog Deletion)
+                  </span>
+                </div>
+                <p className="text-xs text-amber-800 dark:text-amber-200 leading-relaxed">
+                  Stock nearing expiration (within 7 days) and unsold cart returns (held under the 48-hour safe holding policy) are automatically segregated into this table.
+                  In strict compliance with academic capstone and institutional accounting standards, <strong>master catalog products are NEVER deleted</strong>.
+                  Review the itemized piece counts and estimated financial losses below, and click <strong>"Log to Expenses"</strong> to manually commit write-offs directly into the official Financial Expenses ledger under <em>"Damaged / Expired Goods"</em>.
+                </p>
+              </div>
+            </div>
+          </div>
+
+          {/* Quarantine Summary Stats */}
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 sm:gap-4">
+            <div className="p-4 rounded-xl bg-white dark:bg-slate-900 border border-gray-200 dark:border-slate-800 shadow-xs">
+              <p className="text-xs text-gray-500 dark:text-gray-400 font-medium">Batches in Quarantine</p>
+              <p className="text-2xl font-bold text-gray-900 dark:text-white mt-1">{quarantineItems.length}</p>
+              <p className="text-[11px] text-gray-400 dark:text-gray-500 mt-0.5">{totalQuarantinePieces} total pieces at risk</p>
+            </div>
+            <div className="p-4 rounded-xl bg-white dark:bg-slate-900 border border-gray-200 dark:border-slate-800 shadow-xs">
+              <p className="text-xs text-gray-500 dark:text-gray-400 font-medium">Total Potential Loss</p>
+              <p className="text-2xl font-bold text-rose-600 dark:text-rose-400 mt-1">₱{totalPotentialLoss.toLocaleString()}</p>
+              <p className="text-[11px] text-gray-400 dark:text-gray-500 mt-0.5">At retail unit valuation</p>
+            </div>
+            <div className="p-4 rounded-xl bg-white dark:bg-slate-900 border border-gray-200 dark:border-slate-800 shadow-xs">
+              <p className="text-xs text-gray-500 dark:text-gray-400 font-medium">Pending Owner Action</p>
+              <p className="text-2xl font-bold text-amber-600 dark:text-amber-400 mt-1">{unloggedQuarantineCount}</p>
+              <p className="text-[11px] text-amber-700 dark:text-amber-400 mt-0.5 font-medium">Unlogged batches</p>
+            </div>
+            <div className="p-4 rounded-xl bg-white dark:bg-slate-900 border border-gray-200 dark:border-slate-800 shadow-xs">
+              <p className="text-xs text-gray-500 dark:text-gray-400 font-medium">Logged to Expenses</p>
+              <p className="text-2xl font-bold text-emerald-600 dark:text-emerald-400 mt-1">₱{totalLoggedAmount.toLocaleString()}</p>
+              <p className="text-[11px] text-emerald-700 dark:text-emerald-400 mt-0.5 font-medium">{quarantineItems.filter(q => q.isLogged).length} recorded in ledger</p>
+            </div>
+          </div>
+
+          {/* Quarantine Filters & Search */}
+          <div className="bg-white dark:bg-slate-900 rounded-xl p-4 border border-gray-200 dark:border-slate-800 space-y-3">
+            <div className="flex flex-col sm:flex-row gap-3">
+              <div className="relative flex-1">
+                <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400 dark:text-gray-500" />
+                <input
+                  type="text"
+                  placeholder="Search quarantined products or batch details..."
+                  value={quarantineSearch}
+                  onChange={(e) => setQuarantineSearch(e.target.value)}
+                  className="w-full pl-9 pr-4 py-2 rounded-xl border border-gray-200 dark:border-slate-800 bg-gray-50 dark:bg-slate-950 text-sm focus:outline-none focus:ring-2 focus:ring-amber-500"
+                />
+              </div>
+              <div className="flex flex-wrap items-center gap-1.5">
+                {[
+                  { id: "all" as const, label: `All (${quarantineItems.length})` },
+                  { id: "unlogged" as const, label: `Pending Action (${unloggedQuarantineCount})` },
+                  { id: "expired" as const, label: `Expired / Overdue (${quarantineItems.filter(q => q.status === "expired").length})` },
+                  { id: "returns" as const, label: `Cart Returns (${quarantineItems.filter(q => q.sourceType === "cart_return").length})` },
+                  { id: "commissary" as const, label: `Commissary Shelf-Life (${quarantineItems.filter(q => q.sourceType === "commissary_expiry").length})` },
+                ].map((f) => (
+                  <button
+                    key={f.id}
+                    type="button"
+                    onClick={() => setQuarantineFilter(f.id)}
+                    className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-all cursor-pointer ${
+                      quarantineFilter === f.id
+                        ? "bg-amber-600 text-white shadow-xs"
+                        : "bg-gray-100 dark:bg-slate-800 text-gray-600 dark:text-gray-400 hover:bg-gray-200 dark:hover:bg-slate-700"
+                    }`}
+                  >
+                    {f.label}
+                  </button>
+                ))}
+              </div>
+            </div>
+          </div>
+
+          {/* Quarantine Items Table / Cards */}
+          <div className="bg-white dark:bg-slate-900 rounded-xl border border-gray-200 dark:border-slate-800 overflow-hidden shadow-xs">
+            {filteredQuarantineItems.length === 0 ? (
+              <div className="p-8 sm:p-12 text-center space-y-3">
+                <div className="w-12 h-12 rounded-full bg-emerald-100 dark:bg-emerald-950/60 text-emerald-600 dark:text-emerald-400 flex items-center justify-center mx-auto">
+                  <CheckCircle2 className="w-6 h-6" />
+                </div>
+                <h4 className="text-base font-bold text-gray-800 dark:text-white">
+                  {quarantineSearch || quarantineFilter !== "all"
+                    ? "No quarantined items match your active filters."
+                    : "Quarantine Staging Area is Clear!"}
+                </h4>
+                <p className="text-xs text-gray-400 dark:text-gray-500 max-w-md mx-auto">
+                  {quarantineSearch || quarantineFilter !== "all"
+                    ? "Try adjusting your search query or switching to 'All' filter."
+                    : "All active commissary stock and cart returns are currently fresh and within their safe holding limits."}
+                </p>
+                <button
+                  type="button"
+                  onClick={() => setInventoryViewMode("main")}
+                  className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-orange-600 hover:bg-orange-700 text-white text-xs font-semibold transition-colors cursor-pointer"
+                >
+                  <Package className="w-3.5 h-3.5" />
+                  <span>Return to Active Inventory</span>
+                </button>
+              </div>
+            ) : (
+              <>
+                {/* Mobile Cards View */}
+                <div className="md:hidden p-4 space-y-3">
+                  {filteredQuarantineItems.map((q) => (
+                    <div
+                      key={q.id}
+                      className={`p-4 rounded-xl border ${
+                        q.isLogged
+                          ? "bg-emerald-50/40 dark:bg-emerald-950/20 border-emerald-200/80 dark:border-emerald-800/50"
+                          : q.status === "expired"
+                          ? "bg-rose-50/40 dark:bg-rose-950/20 border-rose-200/80 dark:border-rose-800/50"
+                          : "bg-amber-50/30 dark:bg-amber-950/10 border-amber-200/70 dark:border-amber-800/40"
+                      }`}
+                    >
+                      <div className="flex items-start justify-between gap-2">
+                        <div>
+                          <div className="flex items-center gap-1.5 flex-wrap">
+                            <p className="font-bold text-sm text-gray-900 dark:text-white">{q.name}</p>
+                            <span className="text-[10px] px-2 py-0.5 rounded-md bg-gray-100 dark:bg-slate-800 text-gray-600 dark:text-gray-300 font-medium">
+                              {q.category}
+                            </span>
+                          </div>
+                          <p className="text-xs text-gray-500 dark:text-gray-400 mt-1 flex items-center gap-1">
+                            {q.sourceType === "cart_return" ? <RotateCcw className="w-3 h-3 text-indigo-500 shrink-0" /> : <Calendar className="w-3 h-3 text-amber-500 shrink-0" />}
+                            <span>{q.sourceLabel} — {q.sourceDetails}</span>
+                          </p>
+                        </div>
+                        <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold shrink-0 ${q.badgeStyle}`}>
+                          {q.statusLabel}
+                        </span>
+                      </div>
+
+                      <div className="grid grid-cols-3 gap-2 mt-3 pt-3 border-t border-gray-100 dark:border-slate-800 text-center">
+                        <div className="bg-white dark:bg-slate-800 p-2 rounded-lg border border-gray-100 dark:border-slate-700">
+                          <p className="text-[10px] text-gray-400">At Risk</p>
+                          <p className="text-xs font-bold text-rose-600 dark:text-rose-400 font-mono mt-0.5">{q.quantityAtRisk} {q.unit}</p>
+                        </div>
+                        <div className="bg-white dark:bg-slate-800 p-2 rounded-lg border border-gray-100 dark:border-slate-700">
+                          <p className="text-[10px] text-gray-400">Unit Price</p>
+                          <p className="text-xs font-bold text-gray-800 dark:text-gray-200 font-mono mt-0.5">₱{q.price}</p>
+                        </div>
+                        <div className="bg-white dark:bg-slate-800 p-2 rounded-lg border border-gray-100 dark:border-slate-700">
+                          <p className="text-[10px] text-gray-400">Potential Loss</p>
+                          <p className="text-xs font-bold text-rose-600 dark:text-rose-400 font-mono mt-0.5">₱{q.potentialLoss.toLocaleString()}</p>
+                        </div>
+                      </div>
+
+                      <div className="mt-3 pt-2.5 border-t border-gray-100 dark:border-slate-800 flex items-center justify-between gap-2 flex-wrap">
+                        {q.isLogged ? (
+                          <div className="flex-1 flex items-center justify-between gap-2 flex-wrap">
+                            <span className="text-[11px] font-semibold text-emerald-700 dark:text-emerald-400 flex items-center gap-1">
+                              <CheckCircle2 className="w-3.5 h-3.5" />
+                              <span>Logged: ₱{q.loggedData?.amount.toLocaleString()} ({q.loggedData?.date})</span>
+                            </span>
+                            <div className="flex items-center gap-1.5">
+                              <button
+                                type="button"
+                                onClick={() => navigate('/expenses')}
+                                className="text-[11px] font-medium text-emerald-600 hover:underline flex items-center gap-0.5 cursor-pointer"
+                              >
+                                <span>Expenses</span>
+                                <ExternalLink className="w-3 h-3" />
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => openExpenseModal(q)}
+                                className="px-2 py-1 rounded-lg text-[10px] font-semibold bg-gray-100 dark:bg-slate-800 text-gray-700 dark:text-gray-300 hover:bg-gray-200 cursor-pointer"
+                              >
+                                Re-log
+                              </button>
+                            </div>
+                          </div>
+                        ) : (
+                          <button
+                            type="button"
+                            onClick={() => openExpenseModal(q)}
+                            className="w-full py-2 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold transition-colors flex items-center justify-center gap-1.5 shadow-xs cursor-pointer"
+                          >
+                            <DollarSign className="w-3.5 h-3.5" />
+                            <span>Log to Expenses (₱{q.potentialLoss.toLocaleString()})</span>
+                          </button>
+                        )}
+                      </div>
+                    </div>
+                  ))}
+                </div>
+
+                {/* Desktop Table View */}
+                <div className="hidden md:block overflow-x-auto">
+                  <table className="w-full border-collapse">
+                    <thead>
+                      <tr className="border-b border-gray-100 dark:border-slate-800 bg-gray-50/90 dark:bg-slate-950 text-gray-500 dark:text-gray-400 text-xs uppercase tracking-wide">
+                        <th className="text-left px-4 py-3 font-semibold min-w-[200px]">Product & Category</th>
+                        <th className="text-left px-3 py-3 font-semibold min-w-[220px]">Stock Batch Source</th>
+                        <th className="text-center px-3 py-3 font-semibold min-w-[110px]">Pieces at Risk</th>
+                        <th className="text-center px-3 py-3 font-semibold min-w-[140px]">Safe Holding / Expiry</th>
+                        <th className="text-right px-3 py-3 font-semibold min-w-[120px]">Estimated Loss</th>
+                        <th className="text-center px-4 py-3 font-semibold min-w-[200px]">Owner Action & Expense Ledger</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-gray-100 dark:divide-slate-800 text-xs">
+                      {filteredQuarantineItems.map((q) => (
+                        <tr
+                          key={q.id}
+                          className={`transition-colors ${
+                            q.isLogged
+                              ? "bg-emerald-50/30 dark:bg-emerald-950/10 hover:bg-emerald-50/50"
+                              : q.status === "expired"
+                              ? "bg-rose-50/30 dark:bg-rose-950/10 hover:bg-rose-50/50"
+                              : "hover:bg-gray-50/80 dark:hover:bg-slate-800/50"
+                          }`}
+                        >
+                          <td className="px-4 py-3 align-middle">
+                            <div className="flex items-center gap-2">
+                              <span className="font-bold text-gray-900 dark:text-white text-sm">{q.name}</span>
+                              <span className="text-[10px] px-2 py-0.5 rounded-md bg-gray-100 dark:bg-slate-800 text-gray-600 dark:text-gray-300 font-medium">
+                                {q.category}
+                              </span>
+                            </div>
+                            <p className="text-[11px] text-gray-400 dark:text-gray-500 mt-0.5">
+                              Master Catalog Stock: {q.item.currentStock} {q.unit}
+                            </p>
+                          </td>
+                          <td className="px-3 py-3 align-middle">
+                            <div className="flex items-start gap-1.5">
+                              {q.sourceType === "cart_return" ? (
+                                <RotateCcw className="w-3.5 h-3.5 text-indigo-500 shrink-0 mt-0.5" />
+                              ) : (
+                                <Calendar className="w-3.5 h-3.5 text-amber-500 shrink-0 mt-0.5" />
+                              )}
+                              <div>
+                                <span className="font-semibold text-gray-800 dark:text-gray-200 block">{q.sourceLabel}</span>
+                                <span className="text-[11px] text-gray-500 dark:text-gray-400">{q.sourceDetails}</span>
+                              </div>
+                            </div>
+                          </td>
+                          <td className="px-3 py-3 align-middle text-center whitespace-nowrap">
+                            <span className="text-sm font-bold text-rose-600 dark:text-rose-400 font-mono">
+                              {q.quantityAtRisk} {q.unit}
+                            </span>
+                          </td>
+                          <td className="px-3 py-3 align-middle text-center whitespace-nowrap">
+                            <div className="flex flex-col items-center gap-1">
+                              <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${q.badgeStyle}`}>
+                                {q.statusLabel}
+                              </span>
+                              <span className="text-[10px] text-gray-400 dark:text-gray-500 font-mono">
+                                Expiry: {q.expiryDate}
+                              </span>
+                            </div>
+                          </td>
+                          <td className="px-3 py-3 align-middle text-right whitespace-nowrap">
+                            <span className="text-sm font-bold text-rose-600 dark:text-rose-400 font-mono">
+                              ₱{q.potentialLoss.toLocaleString()}
+                            </span>
+                            <span className="text-[10px] text-gray-400 dark:text-gray-500 block font-mono">
+                              (₱{q.price} / {q.unit})
+                            </span>
+                          </td>
+                          <td className="px-4 py-3 align-middle text-center whitespace-nowrap">
+                            {q.isLogged ? (
+                              <div className="flex items-center justify-center gap-2">
+                                <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-semibold bg-emerald-100 text-emerald-800 dark:bg-emerald-950/70 dark:text-emerald-300 border border-emerald-300 dark:border-emerald-800">
+                                  <CheckCircle2 className="w-3 h-3 text-emerald-600 dark:text-emerald-400" />
+                                  <span>Logged: ₱{q.loggedData?.amount.toLocaleString()}</span>
+                                </span>
+                                <button
+                                  type="button"
+                                  onClick={() => navigate('/expenses')}
+                                  className="p-1 rounded-lg hover:bg-gray-100 dark:hover:bg-slate-800 text-gray-500 hover:text-gray-700 dark:hover:text-gray-300 cursor-pointer"
+                                  title="View in Expenses"
+                                >
+                                  <ExternalLink className="w-3.5 h-3.5" />
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={() => openExpenseModal(q)}
+                                  className="text-[11px] text-gray-500 dark:text-gray-400 hover:underline cursor-pointer"
+                                  title="Re-log or adjust recorded loss"
+                                >
+                                  Adjust
+                                </button>
+                              </div>
+                            ) : (
+                              <button
+                                type="button"
+                                onClick={() => openExpenseModal(q)}
+                                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-amber-600 hover:bg-amber-700 text-white font-bold text-xs shadow-xs transition-colors cursor-pointer"
+                              >
+                                <DollarSign className="w-3.5 h-3.5" />
+                                <span>Log to Expenses</span>
+                              </button>
+                            )}
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+
+                <div className="px-4 py-3 border-t border-gray-100 dark:border-slate-800 bg-gray-50 dark:bg-slate-950 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 text-xs text-gray-500 dark:text-gray-400">
+                  <p>Showing {filteredQuarantineItems.length} of {quarantineItems.length} quarantined batches</p>
+                  <p className="text-[11px] text-amber-700 dark:text-amber-400 font-medium">
+                    Zero-Deletion Architecture: Catalog items remain 100% preserved in the master database.
+                  </p>
+                </div>
+              </>
+            )}
+          </div>
+        </div>
+      )}
 
       {/* Add Item Modal */}
       {showAddModal && (
@@ -2139,6 +2824,234 @@ export function Inventory() {
               >
                 <Trash2 className="w-3.5 h-3.5" />
                 <span>{isDisposing ? "Writing off..." : "Confirm Disposal"}</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Owner Expense Input Modal (Zero-Deletion Spoilage Write-Off) */}
+      {selectedQuarantineItem && (
+        <div className="fixed inset-0 bg-black/50 backdrop-blur-xs flex items-center justify-center z-50 p-4 animate-in fade-in">
+          <div className="bg-white dark:bg-slate-900 rounded-2xl p-6 w-full max-w-lg border border-gray-200 dark:border-slate-800 shadow-2xl space-y-4 max-h-[90vh] overflow-y-auto">
+            {/* Header */}
+            <div className="flex items-center justify-between pb-3 border-b border-gray-100 dark:border-slate-800">
+              <div className="flex items-center gap-2.5">
+                <div className="p-2 rounded-xl bg-amber-500 text-white shadow-xs">
+                  <Receipt className="w-5 h-5" />
+                </div>
+                <div>
+                  <h3 className="font-bold text-base text-gray-900 dark:text-white">
+                    Record Spoilage / Expired Goods in Expenses
+                  </h3>
+                  <p className="text-xs text-gray-500 dark:text-gray-400">
+                    Input official financial loss without deleting the inventory item
+                  </p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setSelectedQuarantineItem(null)}
+                className="p-1.5 rounded-lg text-gray-400 hover:text-gray-600 dark:hover:text-gray-200 hover:bg-gray-100 dark:hover:bg-slate-800 cursor-pointer"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            {/* Product Summary Card */}
+            <div className="p-3.5 rounded-xl bg-gray-50 dark:bg-slate-800/60 border border-gray-200 dark:border-slate-700 space-y-2">
+              <div className="flex items-center justify-between">
+                <div>
+                  <span className="font-bold text-gray-900 dark:text-white text-sm">{selectedQuarantineItem.name}</span>
+                  <span className="ml-2 text-[10px] px-2 py-0.5 rounded-md bg-gray-200 dark:bg-slate-700 text-gray-700 dark:text-gray-300 font-medium">
+                    {selectedQuarantineItem.category}
+                  </span>
+                </div>
+                <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${selectedQuarantineItem.badgeStyle}`}>
+                  {selectedQuarantineItem.statusLabel}
+                </span>
+              </div>
+              <p className="text-xs text-gray-500 dark:text-gray-400">
+                Source: {selectedQuarantineItem.sourceLabel} ({selectedQuarantineItem.sourceDetails})
+              </p>
+              <div className="flex items-center justify-between text-xs pt-1 border-t border-gray-200 dark:border-slate-700">
+                <span className="text-gray-500 dark:text-gray-400">Total in Quarantine:</span>
+                <span className="font-bold text-gray-800 dark:text-white font-mono">
+                  {selectedQuarantineItem.quantityAtRisk} {selectedQuarantineItem.unit}
+                </span>
+              </div>
+            </div>
+
+            {/* Form Fields */}
+            <div className="space-y-3.5">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                {/* Expense Date */}
+                <div>
+                  <label className="text-xs font-semibold text-gray-700 dark:text-gray-300 block mb-1">
+                    Expense Recording Date
+                  </label>
+                  <input
+                    type="date"
+                    value={expenseForm.date}
+                    max={today}
+                    onChange={(e) => setExpenseForm({ ...expenseForm, date: e.target.value })}
+                    className="w-full px-3 py-2 rounded-xl border border-gray-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs font-medium text-gray-900 dark:text-white focus:ring-2 focus:ring-amber-500"
+                  />
+                </div>
+
+                {/* Expense Category */}
+                <div>
+                  <label className="text-xs font-semibold text-gray-700 dark:text-gray-300 block mb-1">
+                    Financial Ledger Category
+                  </label>
+                  <input
+                    type="text"
+                    value={expenseForm.category}
+                    readOnly
+                    className="w-full px-3 py-2 rounded-xl border border-gray-200 dark:border-slate-700 bg-gray-100 dark:bg-slate-800 text-xs font-semibold text-gray-700 dark:text-gray-300 cursor-not-allowed"
+                  />
+                  <span className="text-[10px] text-gray-400 dark:text-gray-500 mt-0.5 block">
+                    Directly linked to Spoilage / Net Profit deduction
+                  </span>
+                </div>
+              </div>
+
+              {/* Quantity and Unit Price */}
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <div className="flex items-center justify-between mb-1">
+                    <label className="text-xs font-semibold text-gray-700 dark:text-gray-300">
+                      Quantity to Write Off ({selectedQuarantineItem.unit})
+                    </label>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const maxQty = selectedQuarantineItem.quantityAtRisk;
+                        const newAmt = maxQty * expenseForm.unitPrice;
+                        setExpenseForm({ ...expenseForm, quantity: maxQty, amount: newAmt });
+                      }}
+                      className="text-[10px] text-amber-600 dark:text-amber-400 font-semibold hover:underline cursor-pointer"
+                    >
+                      All ({selectedQuarantineItem.quantityAtRisk})
+                    </button>
+                  </div>
+                  <input
+                    type="number"
+                    min={1}
+                    max={selectedQuarantineItem.quantityAtRisk}
+                    value={expenseForm.quantity}
+                    onChange={(e) => {
+                      const qty = Math.max(1, Math.min(selectedQuarantineItem.quantityAtRisk, parseInt(e.target.value) || 0));
+                      const autoAmt = qty * expenseForm.unitPrice;
+                      setExpenseForm({ ...expenseForm, quantity: qty, amount: autoAmt });
+                    }}
+                    className="w-full px-3 py-2 rounded-xl border border-gray-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm font-bold text-gray-900 dark:text-white font-mono focus:ring-2 focus:ring-amber-500"
+                  />
+                </div>
+
+                <div>
+                  <label className="text-xs font-semibold text-gray-700 dark:text-gray-300 block mb-1">
+                    Unit Cost Valuation (₱/{selectedQuarantineItem.unit})
+                  </label>
+                  <input
+                    type="number"
+                    step="0.25"
+                    min={0}
+                    value={expenseForm.unitPrice}
+                    onChange={(e) => {
+                      const price = Math.max(0, parseFloat(e.target.value) || 0);
+                      const autoAmt = expenseForm.quantity * price;
+                      setExpenseForm({ ...expenseForm, unitPrice: price, amount: autoAmt });
+                    }}
+                    className="w-full px-3 py-2 rounded-xl border border-gray-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm font-bold text-gray-900 dark:text-white font-mono focus:ring-2 focus:ring-amber-500"
+                  />
+                </div>
+              </div>
+
+              {/* Total Financial Loss Amount */}
+              <div>
+                <label className="text-xs font-semibold text-gray-700 dark:text-gray-300 block mb-1">
+                  Total Write-Off Expense (₱)
+                </label>
+                <div className="relative">
+                  <span className="absolute left-3 top-1/2 -translate-y-1/2 text-sm font-bold text-gray-400">₱</span>
+                  <input
+                    type="number"
+                    step="0.01"
+                    min={0}
+                    value={expenseForm.amount}
+                    onChange={(e) => setExpenseForm({ ...expenseForm, amount: parseFloat(e.target.value) || 0 })}
+                    className="w-full pl-7 pr-3 py-2 rounded-xl border border-rose-300 dark:border-rose-900/60 bg-rose-50/40 dark:bg-rose-950/20 text-rose-700 dark:text-rose-300 text-base font-bold font-mono focus:ring-2 focus:ring-rose-500"
+                  />
+                </div>
+                <span className="text-[10px] text-gray-400 dark:text-gray-500 mt-0.5 block">
+                  Auto-calculated from {expenseForm.quantity} pcs × ₱{expenseForm.unitPrice}. You may override if partial recovery or discount applies.
+                </span>
+              </div>
+
+              {/* Description / Ledger Audit Note */}
+              <div>
+                <label className="text-xs font-semibold text-gray-700 dark:text-gray-300 block mb-1">
+                  Expense Description & Audit Note
+                </label>
+                <input
+                  type="text"
+                  value={expenseForm.description}
+                  onChange={(e) => setExpenseForm({ ...expenseForm, description: e.target.value })}
+                  placeholder="e.g. [Spoilage] Expired return write-off"
+                  className="w-full px-3 py-2 rounded-xl border border-gray-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs font-medium text-gray-900 dark:text-white focus:ring-2 focus:ring-amber-500"
+                />
+              </div>
+
+              {/* Stock Deduction Option */}
+              <div className="p-3 rounded-xl bg-amber-50/70 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-900/40 space-y-1.5">
+                <label className="flex items-start gap-2.5 cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={expenseForm.deductFromStock}
+                    onChange={(e) => setExpenseForm({ ...expenseForm, deductFromStock: e.target.checked })}
+                    className="w-4 h-4 mt-0.5 text-amber-600 rounded border-gray-300 focus:ring-amber-500 cursor-pointer"
+                  />
+                  <div className="text-xs">
+                    <span className="font-semibold text-amber-900 dark:text-amber-200 block">
+                      Deduct written-off pieces ({expenseForm.quantity} {selectedQuarantineItem.unit}) from active physical stock
+                    </span>
+                    <span className="text-[11px] text-amber-700 dark:text-amber-300 block mt-0.5">
+                      Updates physical inventory balance. Master catalog item record is <strong>NEVER deleted</strong>, maintaining 100% audit integrity.
+                    </span>
+                  </div>
+                </label>
+              </div>
+
+              {/* Remaining Stock Preview */}
+              {expenseForm.deductFromStock && (
+                <div className="p-2.5 rounded-lg bg-gray-50 dark:bg-slate-800 border border-gray-200 dark:border-slate-700 text-xs flex items-center justify-between">
+                  <span className="text-gray-600 dark:text-gray-400">Remaining Inventory Stock:</span>
+                  <span className="font-bold text-gray-900 dark:text-white font-mono">
+                    {Math.max(0, Number(selectedQuarantineItem.item.currentStock || 0) - Number(expenseForm.quantity || 0))} {selectedQuarantineItem.unit}
+                  </span>
+                </div>
+              )}
+            </div>
+
+            {/* Modal Actions */}
+            <div className="flex gap-2.5 pt-2 border-t border-gray-100 dark:border-slate-800">
+              <button
+                type="button"
+                onClick={() => setSelectedQuarantineItem(null)}
+                disabled={isSubmittingExpense}
+                className="flex-1 py-2.5 rounded-xl border border-gray-200 dark:border-slate-700 text-xs font-semibold text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-slate-800 transition-colors cursor-pointer"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                onClick={handleSaveQuarantineExpense}
+                disabled={isSubmittingExpense}
+                className="flex-1 py-2.5 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold transition-colors flex items-center justify-center gap-1.5 shadow-sm cursor-pointer"
+              >
+                <Receipt className="w-3.5 h-3.5" />
+                <span>{isSubmittingExpense ? "Recording..." : `Commit Expense (₱${Number(expenseForm.amount || 0).toLocaleString()})`}</span>
               </button>
             </div>
           </div>

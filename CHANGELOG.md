@@ -20,6 +20,20 @@ Eliminated destructive permanent delete actions from the Transaction Records tab
 
 ---
 
+### [2026-09-25 10:57:25] [CODE] Quarantine Segregation Table and Zero-Deletion Spoilage Expense Logging
+Separated expiring and returned items into an automated Quarantine & Spoilage Table in Inventory.tsx without catalog deletion. Empowered owner to review quantities, unit costs, and manually record write-offs directly to the financial Expenses Ledger under Damaged / Expired Goods.
+
+**Files Touched:**
+- `Follow instructions from file/src/app/pages/Inventory.tsx` (Staged: M)
+
+**Deliverables Rebuilt:**
+- `BCD_Siomai_SYSTEM_REVISIONS_COMPLIANCE.docx` (2691 KB, 2026-09-24 14:52:14)
+- `BCD_Siomai_USER_MANUAL.docx` (39 KB, 2026-09-23 23:09:30)
+- `BCD_Siomai_DELIVERABLES_5_TO_9_MASTER.docx` (43 KB, 2026-09-23 21:53:21)
+- `BCD_Siomai_PERT_ANALYSIS_AND_CPM.docx` (769 KB, 2026-09-23 21:52:15)
+
+---
+
 ### [2026-09-25 10:35:03] [CODE] Guaranteed Fresh Stock Preservation During Expired Stock Disposal
 Implemented persistent disposedReturns tracking and live remaining batch preview so discarding expired returned stock only clears returned units and leaves fresh commissary batches 100% intact.
 
