@@ -347,6 +347,14 @@ export function Inventory() {
   const [disposeReason, setDisposeReason] = useState<string>("[Expired] Passed safe commissary shelf-life date");
   const [recordLossExpense, setRecordLossExpense] = useState<boolean>(true);
   const [isDisposing, setIsDisposing] = useState(false);
+  const [disposedReturns, setDisposedReturns] = useState<Record<string, number>>(() => {
+    try {
+      const raw = localStorage.getItem("bcd_disposed_returns");
+      return raw ? JSON.parse(raw) : {};
+    } catch (_) {
+      return {};
+    }
+  });
 
   useEffect(() => {
     const darkMode = localStorage.getItem('darkMode') === 'true';
@@ -429,9 +437,13 @@ export function Inventory() {
 
   // Helper to determine active returned stock vs fresh production
   const getItemStockComposition = (item: InventoryItem) => {
-    const ret = returnedStockMap.get(item.name.trim().toLowerCase());
+    const itemKey = item.name.trim().toLowerCase();
+    const ret = returnedStockMap.get(itemKey);
     const stock = Math.max(0, Number(item.currentStock || 0));
-    if (!ret || ret.totalReturned <= 0 || stock === 0) {
+    const alreadyDisposed = disposedReturns[itemKey] || 0;
+    const effectiveTotalReturned = Math.max(0, (ret?.totalReturned || 0) - alreadyDisposed);
+
+    if (!ret || effectiveTotalReturned <= 0 || stock === 0) {
       return {
         hasReturns: false,
         returnedQty: 0,
@@ -446,7 +458,7 @@ export function Inventory() {
       };
     }
 
-    const returnedQty = Math.min(stock, ret.totalReturned);
+    const returnedQty = Math.min(stock, effectiveTotalReturned);
     const freshQty = Math.max(0, stock - returnedQty);
 
     // Calculate returned stock safe shelf life (max 48h / 2 days from shift return date)
@@ -645,6 +657,18 @@ export function Inventory() {
       const actualDeduct = Math.min(Number(item.currentStock || 0), Number(disposeQty));
       const newStock = Math.max(0, Number(item.currentStock || 0) - actualDeduct);
       await updateInventory(item.id, { currentStock: newStock });
+
+      if (itemToDispose.isReturnStock || disposeReason.toLowerCase().includes("return")) {
+        const itemKey = item.name.trim().toLowerCase();
+        const updatedDisposed = {
+          ...disposedReturns,
+          [itemKey]: (disposedReturns[itemKey] || 0) + actualDeduct,
+        };
+        setDisposedReturns(updatedDisposed);
+        try {
+          localStorage.setItem("bcd_disposed_returns", JSON.stringify(updatedDisposed));
+        } catch (_) {}
+      }
 
       if (recordLossExpense && actualDeduct > 0) {
         const lossAmount = actualDeduct * Number(item.price || 0);
@@ -1961,6 +1985,60 @@ export function Inventory() {
                   <p className="text-sm font-bold text-gray-900 dark:text-white font-mono">₱{itemToDispose.item.price} / {itemToDispose.item.unit}</p>
                 </div>
               </div>
+
+              {/* Target Batch Selector & Live Remaining Preview */}
+              {(() => {
+                const comp = getItemStockComposition(itemToDispose.item);
+                if (!comp.hasReturns) return null;
+                const isTargetingReturn = itemToDispose.isReturnStock;
+                const remReturn = isTargetingReturn ? Math.max(0, comp.returnedQty - Number(disposeQty || 0)) : comp.returnedQty;
+                const remFresh = !isTargetingReturn ? Math.max(0, comp.freshQty - Number(disposeQty || 0)) : comp.freshQty;
+                return (
+                  <div className="p-3 rounded-xl bg-blue-50/70 dark:bg-blue-950/30 border border-blue-200 dark:border-blue-900/40 space-y-2">
+                    <div className="flex items-center justify-between text-xs font-semibold text-blue-900 dark:text-blue-200 flex-wrap gap-1">
+                      <span>Target Batch to Discard:</span>
+                      <div className="flex items-center gap-1">
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setItemToDispose({ ...itemToDispose, isReturnStock: true, defaultQty: comp.returnedQty });
+                            setDisposeQty(comp.returnedQty);
+                            setDisposeReason('[Expired] Exceeded 48-hour return holding limit');
+                          }}
+                          className={`px-2 py-0.5 rounded text-[11px] font-semibold transition-colors cursor-pointer ${
+                            itemToDispose.isReturnStock ? 'bg-indigo-600 text-white' : 'bg-white dark:bg-slate-800 text-gray-700 dark:text-gray-300 border border-gray-200 dark:border-slate-700'
+                          }`}
+                        >
+                          Returned Stock ({comp.returnedQty})
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setItemToDispose({ ...itemToDispose, isReturnStock: false, defaultQty: comp.freshQty });
+                            setDisposeQty(Math.min(10, comp.freshQty));
+                            setDisposeReason('[Expired] Passed safe commissary shelf-life date');
+                          }}
+                          className={`px-2 py-0.5 rounded text-[11px] font-semibold transition-colors cursor-pointer ${
+                            !itemToDispose.isReturnStock ? 'bg-emerald-600 text-white' : 'bg-white dark:bg-slate-800 text-gray-700 dark:text-gray-300 border border-gray-200 dark:border-slate-700'
+                          }`}
+                        >
+                          Fresh Stock ({comp.freshQty})
+                        </button>
+                      </div>
+                    </div>
+                    <div className="grid grid-cols-2 gap-2 text-xs pt-1 border-t border-blue-200/60 dark:border-blue-900/40">
+                      <div>
+                        <span className="text-[10px] text-gray-500 dark:text-gray-400 block">Fresh Stock After Disposal:</span>
+                        <span className="font-bold text-emerald-600 dark:text-emerald-400">{remFresh} {itemToDispose.item.unit} (Preserved ✨)</span>
+                      </div>
+                      <div>
+                        <span className="text-[10px] text-gray-500 dark:text-gray-400 block">Returned Stock After Disposal:</span>
+                        <span className="font-bold text-indigo-600 dark:text-indigo-400">{remReturn} {itemToDispose.item.unit}</span>
+                      </div>
+                    </div>
+                  </div>
+                );
+              })()}
 
               {/* Quantity to Dispose */}
               <div>
