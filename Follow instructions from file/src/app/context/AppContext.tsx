@@ -104,6 +104,8 @@ export type DispatchItem = {
   itemCategory: string;
   quantityOut: number;
   quantityReturned?: number | null;
+  quantityDamaged?: number | null;
+  damageReason?: string | null;
   quantitySold?: number | null;
   quantityUsed?: number | null;
   unit: string;

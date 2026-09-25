@@ -70,10 +70,13 @@ const getSoldOrUsedLabel = (item: { itemCategory?: string; itemName?: string }) 
   isConsumableItem(item) ? "Used" : "Sold"
 );
 
-const getUsedOrSoldQty = (item: { quantityOut: number; quantityReturned?: number | null; quantitySold?: number | null; quantityUsed?: number | null }) => {
+const getUsedOrSoldQty = (item: { quantityOut: number; quantityReturned?: number | null; quantityDamaged?: number | null; quantitySold?: number | null; quantityUsed?: number | null }) => {
   if (Number.isFinite(Number(item.quantityUsed))) return Number(item.quantityUsed);
   if (Number.isFinite(Number(item.quantitySold))) return Number(item.quantitySold);
-  return Math.max(0, Number(item.quantityOut || 0) - Number(item.quantityReturned || 0));
+  const out = Number(item.quantityOut || 0);
+  const ret = Number(item.quantityReturned || 0);
+  const dmg = Number(item.quantityDamaged || 0);
+  return Math.max(0, out - ret - dmg);
 };
 
 // Default items for cart load-out (matches inventory categories)
@@ -135,7 +138,13 @@ export function Dispatch() {
   // Return form state
   const [showReturnDialog, setShowReturnDialog] = useState(false);
   const [selectedDispatch, setSelectedDispatch] = useState<CartDispatch | null>(null);
-  const [returnItems, setReturnItems] = useState<Array<{itemId: number, quantityReturned: number}>>([]);
+  const [returnItems, setReturnItems] = useState<Array<{
+    itemId: number;
+    quantityReturned: number;
+    quantityDamaged: number;
+    damageReason: string;
+  }>>([]);
+  const [overallDamageNotes, setOverallDamageNotes] = useState<string>("");
 
   const [showReviewModal, setShowReviewModal] = useState(false);
   const [selectedReviewDispatch, setSelectedReviewDispatch] = useState<CartDispatch | null>(null);
@@ -150,10 +159,25 @@ export function Dispatch() {
 
   const openReturnDialogForDispatch = (dispatch: CartDispatch) => {
     setSelectedDispatch(dispatch);
+    const meta = parseDispatchMetadata(dispatch.notes);
+    const damageMap = new Map((meta.damage?.items || []).map(it => [Number(it.itemId), it]));
+    setOverallDamageNotes(meta.damage?.notes || "");
+
     const autoReturns = dispatch.items.map((i) => {
       const sold = Number(i.quantitySold || 0);
       const out = Number(i.quantityOut || 0);
-      return { itemId: i.id, quantityReturned: Math.max(0, out - sold) };
+      const dmg = damageMap.get(Number(i.id));
+      const damaged = dmg ? Number(dmg.quantityDamaged || 0) : Number(i.quantityDamaged || 0);
+      const reason = dmg ? (dmg.reason || '') : (i.damageReason || '');
+      const returned = i.quantityReturned !== null && i.quantityReturned !== undefined
+        ? Number(i.quantityReturned)
+        : Math.max(0, out - sold - damaged);
+      return {
+        itemId: i.id,
+        quantityReturned: returned,
+        quantityDamaged: damaged,
+        damageReason: reason
+      };
     });
     setReturnItems(autoReturns);
     setShowReturnDialog(true);
@@ -414,16 +438,27 @@ export function Dispatch() {
   };
 
   const parseDispatchMetadata = (notes?: string | null) => {
-    if (!notes) return { area: null, markup: null, cleanNotes: "" };
+    if (!notes) return { area: null, markup: null, damage: null, cleanNotes: "" };
     const areaMatch = notes.match(/\[Area:\s*([^\]]+)\]/i);
     const markupMatch = notes.match(/\[Markup:\s*([^\]]+)\]/i);
+    const damageMatch = notes.match(/\[Damage:\s*([^\]]+)\]/i);
+    let damage: { items: Array<{ itemId: number; itemName?: string; quantityDamaged: number; reason?: string }>; notes?: string } | null = null;
+    if (damageMatch) {
+      try {
+        damage = JSON.parse(damageMatch[1]);
+      } catch (e) {
+        damage = { items: [], notes: damageMatch[1] };
+      }
+    }
     const cleanNotes = notes
       .replace(/\[Area:\s*[^\]]+\]/gi, "")
       .replace(/\[Markup:\s*[^\]]+\]/gi, "")
+      .replace(/\[Damage:\s*[^\]]+\]/gi, "")
       .trim();
     return {
       area: areaMatch ? areaMatch[1].trim() : null,
       markup: markupMatch ? markupMatch[1].trim() : null,
+      damage,
       cleanNotes,
     };
   };
@@ -549,16 +584,25 @@ export function Dispatch() {
   const handleRecordReturn = async () => {
     if (!selectedDispatch) return;
 
-    // Warn if any siomai items are unaccounted for (neither sold nor returned)
+    // Warn if any siomai items are unaccounted for (neither sold nor returned nor damaged)
     const unaccounted = selectedDispatch.items.filter((item) => {
-      const returnQty = returnItems.find(r => r.itemId === item.id)?.quantityReturned || 0;
+      const entry = returnItems.find((r) => r.itemId === item.id);
+      const returnQty = entry ? entry.quantityReturned : 0;
+      const damagedQty = entry ? entry.quantityDamaged : 0;
       const soldQty = Number(item.quantitySold || 0);
-      return returnQty + soldQty < Number(item.quantityOut || 0);
+      return returnQty + damagedQty + soldQty < Number(item.quantityOut || 0);
     });
     if (unaccounted.length > 0) {
-      const names = unaccounted.map(i => i.itemName).join(', ');
+      const names = unaccounted.map((i) => {
+        const entry = returnItems.find((r) => r.itemId === i.id);
+        const ret = entry ? entry.quantityReturned : 0;
+        const dmg = entry ? entry.quantityDamaged : 0;
+        const sold = Number(i.quantitySold || 0);
+        const diff = Number(i.quantityOut || 0) - (ret + dmg + sold);
+        return `${i.itemName} (${diff} pcs unaccounted)`;
+      }).join(', ');
       const proceed = window.confirm(
-        `Some items are still unaccounted for:\n\n${names}\n\nThe remaining quantity will be recorded as sold. Proceed?`
+        `Some items are still unaccounted for:\n\n${names}\n\nUnaccounted pieces will be counted as sold or require cash remittance. Proceed?`
       );
       if (!proceed) return;
     }
@@ -572,9 +616,12 @@ export function Dispatch() {
           items: returnItems.map(ri => ({
             itemId: ri.itemId,
             quantityReturned: ri.quantityReturned,
+            quantityDamaged: ri.quantityDamaged || 0,
+            damageReason: ri.damageReason || '',
             inventoryId: selectedDispatch.items.find(i => i.id === ri.itemId)?.inventoryId,
             quantityOut: selectedDispatch.items.find(i => i.id === ri.itemId)?.quantityOut || 0
-          }))
+          })),
+          damageNotes: overallDamageNotes.trim() || undefined
         })
       });
       
@@ -598,6 +645,7 @@ export function Dispatch() {
         setShowReturnDialog(false);
         setSelectedDispatch(null);
         setReturnItems([]);
+        setOverallDamageNotes("");
       }
     } catch (err) {
       console.error('Failed to record return:', err);
@@ -862,10 +910,11 @@ export function Dispatch() {
   const getDispatchTotals = (dispatch: CartDispatch) => {
     const totalOut = dispatch.items.reduce((sum, i) => sum + i.quantityOut, 0);
     const totalReturned = dispatch.items.reduce((sum, i) => sum + (i.quantityReturned || 0), 0);
+    const totalDamaged = dispatch.items.reduce((sum, i) => sum + (i.quantityDamaged || 0), 0);
     const totalSold = dispatch.items.reduce((sum, i) => sum + getUsedOrSoldQty(i), 0);
     const expectedRevenue = dispatch.items.reduce((sum, i) => sum + i.expectedRevenue, 0);
     const actualRevenue = dispatch.items.reduce((sum, i) => sum + (i.actualRevenue || 0), 0);
-    return { totalOut, totalReturned, totalSold, expectedRevenue, actualRevenue };
+    return { totalOut, totalReturned, totalDamaged, totalSold, expectedRevenue, actualRevenue };
   };
 
   const getStatusBadge = (status: string) => {
@@ -890,6 +939,394 @@ export function Dispatch() {
       case 'lpg': return <Flame className="h-4 w-4" />;
       default: return <Package className="h-4 w-4" />;
     }
+  };
+
+  // ── Shift Return & Wastage Modal (Shared for Admin & Vendor Views) ──
+  const renderReturnDialog = () => {
+    if (!selectedDispatch) return null;
+
+    const totalLoaded = selectedDispatch.items.reduce((s, i) => s + Number(i.quantityOut || 0), 0);
+    const totalSold = selectedDispatch.items.reduce((s, i) => s + Number(i.quantitySold || 0), 0);
+    const totalGoodReturn = returnItems.reduce((s, r) => s + Number(r.quantityReturned || 0), 0);
+    const totalDamaged = returnItems.reduce((s, r) => s + Number(r.quantityDamaged || 0), 0);
+    const totalAccounted = totalSold + totalGoodReturn + totalDamaged;
+    const totalUnaccounted = totalLoaded - totalAccounted;
+
+    const totalDamageLoss = returnItems.reduce((sum, r) => {
+      const itm = selectedDispatch.items.find(i => i.id === r.itemId);
+      return sum + (Number(r.quantityDamaged || 0) * Number(itm?.unitPrice || 0));
+    }, 0);
+
+    return (
+      <Dialog open={showReturnDialog} onOpenChange={setShowReturnDialog}>
+        <DialogContent className="sm:max-w-4xl w-[95vw] max-h-[92vh] overflow-y-auto p-4 sm:p-6">
+          <DialogHeader className="space-y-1">
+            <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+              <div>
+                <DialogTitle className="text-lg font-bold text-gray-900 dark:text-white flex items-center gap-2">
+                  <ClipboardCheck className="w-5 h-5 text-orange-600" />
+                  <span>End-of-Shift Return & Wastage Audit</span>
+                </DialogTitle>
+                <DialogDescription className="text-xs text-gray-500 dark:text-gray-400">
+                  Record good returns to commissary freezer, log damaged/dropped items, and verify sold counts.
+                </DialogDescription>
+              </div>
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                className="text-xs font-semibold self-start sm:self-center shrink-0 border-orange-300 text-orange-600 hover:bg-orange-50 dark:border-orange-700 dark:text-orange-400 h-9"
+                onClick={() => {
+                  setReturnItems(
+                    selectedDispatch.items.map((i) => {
+                      const sold = Number(i.quantitySold || 0);
+                      const out = Number(i.quantityOut || 0);
+                      return {
+                        itemId: i.id,
+                        quantityReturned: Math.max(0, out - sold),
+                        quantityDamaged: 0,
+                        damageReason: '',
+                      };
+                    })
+                  );
+                  setOverallDamageNotes("");
+                }}
+              >
+                Auto-Fill from POS
+              </Button>
+            </div>
+          </DialogHeader>
+
+          {/* Live Balance Summary Bar */}
+          <div className="p-3 rounded-xl border border-gray-200 dark:border-slate-800 bg-gray-50/80 dark:bg-slate-900/60 space-y-2 mt-2">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="flex flex-wrap items-center gap-3 sm:gap-4 text-xs">
+                <div>
+                  <span className="text-muted-foreground">Loaded: </span>
+                  <span className="font-bold text-gray-800 dark:text-gray-100">{totalLoaded}</span>
+                </div>
+                <div>
+                  <span className="text-muted-foreground">Sold (POS): </span>
+                  <span className="font-bold text-orange-600 dark:text-orange-400">{totalSold}</span>
+                </div>
+                <div>
+                  <span className="text-muted-foreground">Good Returns: </span>
+                  <span className="font-bold text-emerald-600 dark:text-emerald-400">{totalGoodReturn}</span>
+                </div>
+                <div>
+                  <span className="text-muted-foreground">Damaged / Floor: </span>
+                  <span className="font-bold text-rose-600 dark:text-rose-400">{totalDamaged}</span>
+                </div>
+              </div>
+
+              {totalUnaccounted === 0 ? (
+                <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-semibold bg-emerald-100 text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300">
+                  <CheckCircle className="w-3.5 h-3.5" /> 100% Accounted For (₱0.00 Discrepancy)
+                </span>
+              ) : totalUnaccounted > 0 ? (
+                <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-semibold bg-amber-100 text-amber-800 dark:bg-amber-950/60 dark:text-amber-300">
+                  <AlertTriangle className="w-3.5 h-3.5" /> {totalUnaccounted} Items Unaccounted
+                </span>
+              ) : (
+                <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-semibold bg-blue-100 text-blue-800 dark:bg-blue-950/60 dark:text-blue-300">
+                  ℹ Over-accounted by {Math.abs(totalUnaccounted)} items
+                </span>
+              )}
+            </div>
+            {totalDamaged > 0 && (
+              <p className="text-[11px] text-rose-600 dark:text-rose-400 font-medium flex items-center gap-1">
+                <span>• Estimated Damaged Loss: ₱{totalDamageLoss.toFixed(2)}</span>
+                <span className="text-muted-foreground">(Recorded under Damaged Goods Loss; excluded from cash remittance)</span>
+              </p>
+            )}
+          </div>
+
+          <div className="space-y-4 my-2">
+            {/* Mobile Touch Cards (< md) */}
+            <div className="block md:hidden space-y-3">
+              {selectedDispatch.items.map((item) => {
+                const itemEntry = returnItems.find((r) => r.itemId === item.id);
+                const returnQty = itemEntry ? itemEntry.quantityReturned : 0;
+                const damagedQty = itemEntry ? itemEntry.quantityDamaged : 0;
+                const recordedSold = Number(item.quantitySold || 0);
+                const totalItemAccounted = recordedSold + returnQty + damagedQty;
+                const itemBalance = item.quantityOut - totalItemAccounted;
+
+                return (
+                  <div key={item.id} className="rounded-xl border border-gray-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-3.5 space-y-3">
+                    <div className="flex items-center justify-between">
+                      <div>
+                        <p className="font-semibold text-gray-800 dark:text-gray-100 text-sm">{item.itemName}</p>
+                        <p className="text-[11px] text-muted-foreground">₱{item.unitPrice} per {item.unit}</p>
+                      </div>
+                      {itemBalance === 0 ? (
+                        <span className="text-[10px] px-2 py-0.5 rounded-full font-semibold bg-emerald-100 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300">
+                          ✓ Balanced
+                        </span>
+                      ) : (
+                        <span className="text-[10px] px-2 py-0.5 rounded-full font-semibold bg-amber-100 text-amber-700 dark:bg-amber-950/60 dark:text-amber-300">
+                          {itemBalance > 0 ? `${itemBalance} Short` : `+${Math.abs(itemBalance)} Over`}
+                        </span>
+                      )}
+                    </div>
+
+                    <div className="grid grid-cols-3 gap-1.5 text-center text-xs">
+                      <div className="rounded-lg bg-gray-50 dark:bg-slate-950 p-1.5">
+                        <p className="text-gray-400 dark:text-gray-500 text-[10px]">Loaded</p>
+                        <p className="font-semibold text-gray-700 dark:text-gray-200 text-xs mt-0.5">{item.quantityOut} {item.unit}</p>
+                      </div>
+                      <div className="rounded-lg bg-gray-50 dark:bg-slate-950 p-1.5">
+                        <p className="text-gray-400 dark:text-gray-500 text-[10px]">Sold (POS)</p>
+                        <p className="font-semibold text-gray-700 dark:text-gray-200 text-xs mt-0.5">{recordedSold} {item.unit}</p>
+                      </div>
+                      <div className="rounded-lg bg-gray-50 dark:bg-slate-950 p-1.5">
+                        <p className="text-gray-400 dark:text-gray-500 text-[10px]">Accounted</p>
+                        <p className="font-bold text-orange-600 dark:text-orange-400 text-xs mt-0.5">{totalItemAccounted} {item.unit}</p>
+                      </div>
+                    </div>
+
+                    {/* Stepper Inputs for Good Return & Damaged */}
+                    <div className="space-y-2 pt-1 border-t border-gray-100 dark:border-slate-800">
+                      <div className="flex items-center justify-between">
+                        <span className="text-xs font-medium text-emerald-700 dark:text-emerald-400">Good Return (Restock):</span>
+                        <div className="flex items-center gap-1">
+                          <button
+                            type="button"
+                            onClick={() => {
+                              const val = Math.max(0, returnQty - 1);
+                              setReturnItems(prev => prev.map(r => r.itemId === item.id ? { ...r, quantityReturned: val } : r));
+                            }}
+                            className="w-7 h-7 rounded-lg bg-emerald-50 dark:bg-emerald-950 hover:bg-emerald-100 text-emerald-700 dark:text-emerald-300 font-bold text-xs flex items-center justify-center transition-colors active:scale-95"
+                          >
+                            −
+                          </button>
+                          <input
+                            type="text"
+                            inputMode="numeric"
+                            pattern="[0-9]*"
+                            placeholder="0"
+                            value={returnQty === 0 ? '' : returnQty}
+                            onFocus={(e) => e.target.select()}
+                            onChange={(e) => {
+                              const clean = e.target.value.replace(/[^0-9]/g, '').replace(/^0+(?=\d)/, '');
+                              const val = clean === '' ? 0 : Math.min(parseInt(clean, 10) || 0, item.quantityOut);
+                              setReturnItems(prev => prev.map(r => r.itemId === item.id ? { ...r, quantityReturned: val } : r));
+                            }}
+                            className="w-12 h-7 rounded-lg border border-emerald-200 dark:border-emerald-800 bg-white dark:bg-slate-950 font-semibold text-center text-xs text-emerald-800 dark:text-emerald-200 focus:outline-none focus:ring-1 focus:ring-emerald-400"
+                          />
+                          <button
+                            type="button"
+                            onClick={() => {
+                              const maxPossible = Math.max(0, item.quantityOut - damagedQty);
+                              const val = Math.min(maxPossible, returnQty + 1);
+                              setReturnItems(prev => prev.map(r => r.itemId === item.id ? { ...r, quantityReturned: val } : r));
+                            }}
+                            className="w-7 h-7 rounded-lg bg-emerald-50 dark:bg-emerald-950 hover:bg-emerald-100 text-emerald-700 dark:text-emerald-300 font-bold text-xs flex items-center justify-center transition-colors active:scale-95"
+                          >
+                            +
+                          </button>
+                        </div>
+                      </div>
+
+                      <div className="flex items-center justify-between">
+                        <span className="text-xs font-medium text-rose-700 dark:text-rose-400">Damaged / Floor:</span>
+                        <div className="flex items-center gap-1">
+                          <button
+                            type="button"
+                            onClick={() => {
+                              const val = Math.max(0, damagedQty - 1);
+                              setReturnItems(prev => prev.map(r => r.itemId === item.id ? { ...r, quantityDamaged: val } : r));
+                            }}
+                            className="w-7 h-7 rounded-lg bg-rose-50 dark:bg-rose-950 hover:bg-rose-100 text-rose-700 dark:text-rose-300 font-bold text-xs flex items-center justify-center transition-colors active:scale-95"
+                          >
+                            −
+                          </button>
+                          <input
+                            type="text"
+                            inputMode="numeric"
+                            pattern="[0-9]*"
+                            placeholder="0"
+                            value={damagedQty === 0 ? '' : damagedQty}
+                            onFocus={(e) => e.target.select()}
+                            onChange={(e) => {
+                              const clean = e.target.value.replace(/[^0-9]/g, '').replace(/^0+(?=\d)/, '');
+                              const val = clean === '' ? 0 : Math.min(parseInt(clean, 10) || 0, item.quantityOut);
+                              setReturnItems(prev => prev.map(r => r.itemId === item.id ? { ...r, quantityDamaged: val } : r));
+                            }}
+                            className="w-12 h-7 rounded-lg border border-rose-200 dark:border-rose-800 bg-white dark:bg-slate-950 font-semibold text-center text-xs text-rose-800 dark:text-rose-200 focus:outline-none focus:ring-1 focus:ring-rose-400"
+                          />
+                          <button
+                            type="button"
+                            onClick={() => {
+                              const maxPossible = Math.max(0, item.quantityOut - returnQty);
+                              const val = Math.min(maxPossible, damagedQty + 1);
+                              setReturnItems(prev => prev.map(r => r.itemId === item.id ? { ...r, quantityDamaged: val } : r));
+                            }}
+                            className="w-7 h-7 rounded-lg bg-rose-50 dark:bg-rose-950 hover:bg-rose-100 text-rose-700 dark:text-rose-300 font-bold text-xs flex items-center justify-center transition-colors active:scale-95"
+                          >
+                            +
+                          </button>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+
+            {/* Desktop & Tablet Table (>= md) */}
+            <div className="hidden md:block rounded-xl border border-gray-150 dark:border-slate-800 overflow-hidden">
+              <Table>
+                <TableHeader>
+                  <tr className="bg-gray-50/90 dark:bg-slate-950 border-b border-gray-200 dark:border-slate-800">
+                    <TableHead className="font-semibold text-gray-700 dark:text-gray-300">Item Name</TableHead>
+                    <TableHead className="text-center font-semibold text-gray-700 dark:text-gray-300 whitespace-nowrap">Loaded</TableHead>
+                    <TableHead className="text-center font-semibold text-gray-700 dark:text-gray-300 whitespace-nowrap">Sold (POS)</TableHead>
+                    <TableHead className="text-center font-semibold text-emerald-700 dark:text-emerald-400 whitespace-nowrap">Good Return (Restock)</TableHead>
+                    <TableHead className="text-center font-semibold text-rose-700 dark:text-rose-400 whitespace-nowrap">Damaged / Floor</TableHead>
+                    <TableHead className="text-center font-semibold text-gray-700 dark:text-gray-300 whitespace-nowrap">Accounted / Balance</TableHead>
+                  </tr>
+                </TableHeader>
+                <TableBody>
+                  {selectedDispatch.items.map((item) => {
+                    const itemEntry = returnItems.find((r) => r.itemId === item.id);
+                    const returnQty = itemEntry ? itemEntry.quantityReturned : 0;
+                    const damagedQty = itemEntry ? itemEntry.quantityDamaged : 0;
+                    const recordedSold = Number(item.quantitySold || 0);
+                    const totalAccounted = recordedSold + returnQty + damagedQty;
+                    const diff = item.quantityOut - totalAccounted;
+
+                    return (
+                      <TableRow key={item.id} className="hover:bg-gray-50/50 dark:hover:bg-slate-800/50">
+                        <TableCell className="font-semibold text-gray-900 dark:text-white py-3">
+                          {item.itemName}
+                          <span className="block text-[11px] text-muted-foreground font-normal">
+                            ₱{item.unitPrice} per {item.unit}
+                          </span>
+                        </TableCell>
+                        <TableCell className="text-center font-medium text-gray-700 dark:text-gray-300">
+                          {item.quantityOut} {item.unit}
+                        </TableCell>
+                        <TableCell className="text-center font-medium text-orange-600 dark:text-orange-400">
+                          {recordedSold} {item.unit}
+                        </TableCell>
+                        <TableCell className="text-center">
+                          <Input
+                            type="text"
+                            inputMode="numeric"
+                            pattern="[0-9]*"
+                            placeholder="0"
+                            value={returnQty === 0 ? '' : returnQty}
+                            onFocus={(e) => e.target.select()}
+                            onChange={(e) => {
+                              const clean = e.target.value.replace(/[^0-9]/g, '').replace(/^0+(?=\d)/, '');
+                              const maxPossible = Math.max(0, item.quantityOut - damagedQty);
+                              const val = clean === '' ? 0 : Math.min(parseInt(clean, 10) || 0, maxPossible);
+                              setReturnItems((prev) =>
+                                prev.map((r) => (r.itemId === item.id ? { ...r, quantityReturned: val } : r))
+                              );
+                            }}
+                            className="w-20 mx-auto text-center font-bold border-emerald-300 dark:border-emerald-800 text-emerald-800 dark:text-emerald-300 focus-visible:ring-emerald-500"
+                          />
+                        </TableCell>
+                        <TableCell className="text-center">
+                          <Input
+                            type="text"
+                            inputMode="numeric"
+                            pattern="[0-9]*"
+                            placeholder="0"
+                            value={damagedQty === 0 ? '' : damagedQty}
+                            onFocus={(e) => e.target.select()}
+                            onChange={(e) => {
+                              const clean = e.target.value.replace(/[^0-9]/g, '').replace(/^0+(?=\d)/, '');
+                              const maxPossible = Math.max(0, item.quantityOut - returnQty);
+                              const val = clean === '' ? 0 : Math.min(parseInt(clean, 10) || 0, maxPossible);
+                              setReturnItems((prev) =>
+                                prev.map((r) => (r.itemId === item.id ? { ...r, quantityDamaged: val } : r))
+                              );
+                            }}
+                            className="w-20 mx-auto text-center font-bold border-rose-300 dark:border-rose-800 text-rose-800 dark:text-rose-300 focus-visible:ring-rose-500"
+                          />
+                        </TableCell>
+                        <TableCell className="text-center font-semibold">
+                          {diff === 0 ? (
+                            <span className="text-xs text-emerald-600 dark:text-emerald-400">
+                              ✓ {totalAccounted} / {item.quantityOut}
+                            </span>
+                          ) : (
+                            <span className="text-xs text-amber-600 dark:text-amber-400">
+                              {totalAccounted} / {item.quantityOut} ({diff > 0 ? `-${diff}` : `+${Math.abs(diff)}`})
+                            </span>
+                          )}
+                        </TableCell>
+                      </TableRow>
+                    );
+                  })}
+                </TableBody>
+              </Table>
+            </div>
+
+            {/* Waste / Spoilage Incident Notes */}
+            <div className="p-3.5 rounded-xl border border-gray-200 dark:border-slate-800 bg-rose-50/40 dark:bg-rose-950/20 space-y-1.5">
+              <div className="flex items-center justify-between">
+                <Label className="text-xs font-semibold text-rose-800 dark:text-rose-300 flex items-center gap-1.5">
+                  <AlertTriangle className="h-3.5 w-3.5" />
+                  <span>Shift Spoilage & Incident Notes (Optional)</span>
+                </Label>
+                <span className="text-[11px] text-muted-foreground">Explains dropped/damaged pieces</span>
+              </div>
+              <Input
+                type="text"
+                placeholder="e.g., 3 Pork Siomai dropped on floor while steaming, 2 torn wrappers during peak rush"
+                value={overallDamageNotes}
+                onChange={(e) => setOverallDamageNotes(e.target.value)}
+                className="h-9 text-xs border-rose-200 dark:border-rose-900/60 bg-white dark:bg-slate-950"
+              />
+            </div>
+
+            {/* Shift / Warehouse Return Incidentals */}
+            <div className="p-3.5 rounded-xl border border-dashed border-gray-200 dark:border-slate-800 bg-gray-50/70 dark:bg-slate-900/60 space-y-2">
+              <div className="flex items-center justify-between">
+                <Label className="text-xs font-semibold text-gray-700 dark:text-gray-300">
+                  Warehouse Return Incidentals / Vendor Expenses (Optional)
+                </Label>
+                <span className="text-[11px] text-muted-foreground">e.g. ice, transport, barangay ticket</span>
+              </div>
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                <div className="sm:col-span-1">
+                  <Input
+                    type="number"
+                    min="0"
+                    placeholder="Amount (₱)"
+                    value={returnExpenseAmount}
+                    onChange={(e) => setReturnExpenseAmount(e.target.value)}
+                    className="h-9 text-xs"
+                  />
+                </div>
+                <div className="sm:col-span-2">
+                  <Input
+                    type="text"
+                    placeholder="Expense description / reason"
+                    value={returnExpenseNote}
+                    onChange={(e) => setReturnExpenseNote(e.target.value)}
+                    className="h-9 text-xs"
+                  />
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <DialogFooter className="flex flex-col-reverse sm:flex-row sm:justify-end gap-2.5 pt-3 border-t border-gray-100 dark:border-slate-800">
+            <Button variant="outline" onClick={() => setShowReturnDialog(false)} className="w-full sm:w-auto h-10">
+              Cancel
+            </Button>
+            <Button onClick={handleRecordReturn} className="w-full sm:w-auto h-10 bg-orange-600 hover:bg-orange-700 text-white font-semibold">
+              Submit Shift Return
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+    );
   };
 
   // ── Active Dispatch Itemized & Custody Inspector Modal (Shared for Admin & Vendor Views) ──
@@ -990,6 +1427,7 @@ export function Dispatch() {
                       <TableHead className="text-xs text-right">Load Value</TableHead>
                       <TableHead className="text-xs text-right">Sold</TableHead>
                       <TableHead className="text-xs text-right">Returned</TableHead>
+                      <TableHead className="text-xs text-right text-rose-600 dark:text-rose-400">Damaged</TableHead>
                     </TableRow>
                   </TableHeader>
                   <TableBody>
@@ -1016,6 +1454,9 @@ export function Dispatch() {
                         <TableCell className="text-xs text-right text-orange-600 font-mono font-medium">
                           {item.quantityReturned || 0}
                         </TableCell>
+                        <TableCell className="text-xs text-right text-rose-600 font-mono font-medium">
+                          {item.quantityDamaged || 0}
+                        </TableCell>
                       </TableRow>
                     ))}
                   </TableBody>
@@ -1023,10 +1464,23 @@ export function Dispatch() {
               </div>
             </div>
 
+            {/* Waste / Spoilage Incident Note Display */}
+            {meta.damage && (meta.damage.items?.length > 0 || meta.damage.notes) && (
+              <div className="p-3 rounded-xl bg-rose-50/70 dark:bg-rose-950/30 border border-rose-200 dark:border-rose-900/60 text-xs space-y-1">
+                <div className="flex items-center gap-1.5 font-bold text-rose-700 dark:text-rose-300">
+                  <AlertTriangle className="h-4 w-4" />
+                  <span>Shift Wastage / Damaged Goods Logged</span>
+                </div>
+                {meta.damage.notes && (
+                  <p className="text-gray-700 dark:text-gray-300 italic">"{meta.damage.notes}"</p>
+                )}
+              </div>
+            )}
+
             {/* Financial Tally */}
-            <div className="p-3.5 rounded-xl bg-orange-50/60 dark:bg-slate-900 border border-orange-100 dark:border-slate-800 grid grid-cols-2 sm:grid-cols-4 gap-3 text-center">
+            <div className="p-3.5 rounded-xl bg-orange-50/60 dark:bg-slate-900 border border-orange-100 dark:border-slate-800 grid grid-cols-2 sm:grid-cols-5 gap-3 text-center">
               <div>
-                <p className="text-[11px] text-muted-foreground">Total Loaded Out</p>
+                <p className="text-[11px] text-muted-foreground">Total Loaded</p>
                 <p className="text-base font-bold text-gray-800 dark:text-white">{totals.totalOut} pcs</p>
               </div>
               <div>
@@ -1034,8 +1488,12 @@ export function Dispatch() {
                 <p className="text-base font-bold text-orange-600 dark:text-orange-400">₱{totals.expectedRevenue.toLocaleString()}</p>
               </div>
               <div>
-                <p className="text-[11px] text-muted-foreground">Total Returned</p>
-                <p className="text-base font-bold text-gray-800 dark:text-white">{totals.totalReturned} pcs</p>
+                <p className="text-[11px] text-muted-foreground">Good Returns</p>
+                <p className="text-base font-bold text-emerald-600 dark:text-emerald-400">{totals.totalReturned} pcs</p>
+              </div>
+              <div>
+                <p className="text-[11px] text-muted-foreground">Damaged / Waste</p>
+                <p className="text-base font-bold text-rose-600 dark:text-rose-400">{totals.totalDamaged} pcs</p>
               </div>
               <div>
                 <p className="text-[11px] text-muted-foreground">Actual Revenue</p>
@@ -1273,235 +1731,7 @@ export function Dispatch() {
         )}
 
         {/* Return Dialog */}
-        <Dialog open={showReturnDialog} onOpenChange={setShowReturnDialog}>
-          <DialogContent className="sm:max-w-3xl w-[95vw] max-h-[92vh] overflow-y-auto p-4 sm:p-6">
-            <DialogHeader className="space-y-1">
-              <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
-                <div>
-                  <DialogTitle className="text-lg font-bold text-gray-900 dark:text-white">End-of-Shift Return Form</DialogTitle>
-                  <DialogDescription className="text-xs text-gray-500 dark:text-gray-400">
-                    Return counts are automatically calculated from POS sales. You can adjust if needed.
-                  </DialogDescription>
-                </div>
-                {selectedDispatch && (
-                  <Button
-                    type="button"
-                    variant="outline"
-                    size="sm"
-                    className="text-xs font-semibold self-start sm:self-center shrink-0 border-orange-300 text-orange-600 hover:bg-orange-50 dark:border-orange-700 dark:text-orange-400 h-9"
-                    onClick={() => {
-                      setReturnItems(
-                        selectedDispatch.items.map((i) => ({
-                          itemId: i.id,
-                          quantityReturned: Math.max(0, Number(i.quantityOut || 0) - Number(i.quantitySold || 0)),
-                        }))
-                      );
-                    }}
-                  >
-                    Auto-Fill from POS
-                  </Button>
-                )}
-              </div>
-            </DialogHeader>
-            
-            {selectedDispatch && (
-              <div className="space-y-4 my-2">
-                {/* Mobile Touch Cards (< md) */}
-                <div className="block md:hidden space-y-2.5">
-                  {selectedDispatch.items.map((item) => {
-                    const returnQty = returnItems.find(r => r.itemId === item.id)?.quantityReturned || 0;
-                    const recordedSold = Number(item.quantitySold || 0);
-                    const computedSold = item.quantityOut - returnQty;
-                    return (
-                      <div key={item.id} className="rounded-xl border border-gray-150 dark:border-slate-800 bg-white dark:bg-slate-900 p-3.5 space-y-2.5">
-                        <div className="flex items-center justify-between">
-                          <p className="font-semibold text-gray-800 dark:text-gray-100 text-sm">{item.itemName}</p>
-                          <span className="text-[10px] px-2 py-0.5 rounded-md font-medium bg-gray-100 dark:bg-slate-800 text-gray-600 dark:text-gray-400 capitalize">
-                            {item.itemCategory || "Item"}
-                          </span>
-                        </div>
-                        
-                        {/* Stats Row */}
-                        <div className="grid grid-cols-3 gap-1.5 text-center text-xs">
-                          <div className="rounded-lg bg-gray-50 dark:bg-slate-950 p-2">
-                            <p className="text-gray-400 dark:text-gray-500 text-[10px]">Loaded</p>
-                            <p className="font-semibold text-gray-700 dark:text-gray-200 text-xs mt-0.5">{item.quantityOut} {item.unit}</p>
-                          </div>
-                          <div className="rounded-lg bg-gray-50 dark:bg-slate-950 p-2">
-                            <p className="text-gray-400 dark:text-gray-500 text-[10px]">Sold (POS)</p>
-                            <p className="font-semibold text-gray-700 dark:text-gray-200 text-xs mt-0.5">{recordedSold} {item.unit}</p>
-                          </div>
-                          <div className="rounded-lg bg-gray-50 dark:bg-slate-950 p-2">
-                            <p className="text-gray-400 dark:text-gray-500 text-[10px]">Computed</p>
-                            <p className="font-semibold text-orange-600 dark:text-orange-400 text-xs mt-0.5">{computedSold} {item.unit}</p>
-                          </div>
-                        </div>
-
-                        {/* Touch Stepper */}
-                        <div className="flex items-center justify-between pt-1">
-                          <span className="text-xs text-gray-500 dark:text-gray-400">Return Unsold:</span>
-                          <div className="flex items-center gap-1">
-                            <button
-                              type="button"
-                              onClick={() => {
-                                const val = Math.max(0, returnQty - 1);
-                                setReturnItems(prev => prev.map(r => r.itemId === item.id ? { ...r, quantityReturned: val } : r));
-                              }}
-                              className="w-8 h-8 rounded-lg bg-gray-100 dark:bg-slate-800 hover:bg-gray-200 dark:hover:bg-slate-700 text-gray-700 dark:text-gray-300 font-bold text-sm flex items-center justify-center transition-colors active:scale-95"
-                            >
-                              −
-                            </button>
-                            <input
-                              type="text"
-                              inputMode="numeric"
-                              pattern="[0-9]*"
-                              placeholder="0"
-                              value={returnQty === 0 ? '' : returnQty}
-                              onFocus={(e) => e.target.select()}
-                              onChange={(e) => {
-                                const clean = e.target.value.replace(/[^0-9]/g, '').replace(/^0+(?=\d)/, '');
-                                const val = clean === '' ? 0 : Math.min(parseInt(clean, 10) || 0, item.quantityOut);
-                                setReturnItems(prev => prev.map(r => r.itemId === item.id ? { ...r, quantityReturned: val } : r));
-                              }}
-                              className="w-14 h-8 rounded-lg border border-gray-200 dark:border-slate-700 bg-white dark:bg-slate-950 font-semibold text-center text-xs text-gray-800 dark:text-gray-100 focus:outline-none focus:ring-1 focus:ring-orange-400"
-                            />
-                            <button
-                              type="button"
-                              onClick={() => {
-                                const val = Math.min(item.quantityOut, returnQty + 1);
-                                setReturnItems(prev => prev.map(r => r.itemId === item.id ? { ...r, quantityReturned: val } : r));
-                              }}
-                              className="w-8 h-8 rounded-lg bg-gray-100 dark:bg-slate-800 hover:bg-gray-200 dark:hover:bg-slate-700 text-gray-700 dark:text-gray-300 font-bold text-sm flex items-center justify-center transition-colors active:scale-95"
-                            >
-                              +
-                            </button>
-                          </div>
-                        </div>
-                      </div>
-                    );
-                  })}
-                </div>
-
-                {/* Desktop & Tablet Table (>= md) */}
-                <div className="hidden md:block rounded-xl border border-gray-100 dark:border-slate-800 overflow-hidden">
-                  <Table>
-                  <TableHeader>
-                    <tr className="bg-gray-50 dark:bg-slate-950 border-b border-gray-100 dark:border-slate-800">
-                      <TableHead className="font-semibold text-gray-700 dark:text-gray-300">Item</TableHead>
-                      <TableHead className="text-center font-semibold text-gray-700 dark:text-gray-300 whitespace-nowrap">Loaded</TableHead>
-                      <TableHead className="text-center font-semibold text-gray-700 dark:text-gray-300 whitespace-nowrap">Sold (POS)</TableHead>
-                      <TableHead className="text-center font-semibold text-gray-700 dark:text-gray-300 whitespace-nowrap">Return Count</TableHead>
-                      <TableHead className="text-center font-semibold text-gray-700 dark:text-gray-300 whitespace-nowrap">Computed Sold</TableHead>
-                    </tr>
-                  </TableHeader>
-                  <TableBody>
-                    {selectedDispatch.items.map((item) => {
-                      const returnQty = returnItems.find(r => r.itemId === item.id)?.quantityReturned || 0;
-                      const recordedSold = Number(item.quantitySold || 0);
-                      const computedSold = item.quantityOut - returnQty;
-                      return (
-                        <TableRow key={item.id} className="hover:bg-gray-50/50 dark:hover:bg-slate-800/50">
-                          <TableCell className="font-semibold text-gray-900 dark:text-white py-3">{item.itemName}</TableCell>
-                          <TableCell className="text-center font-medium text-gray-700 dark:text-gray-300">{item.quantityOut}</TableCell>
-                          <TableCell className="text-center font-medium text-gray-500 dark:text-gray-400">{recordedSold}</TableCell>
-                          <TableCell className="text-center">
-                            <Input
-                              type="text"
-                              inputMode="numeric"
-                              pattern="[0-9]*"
-                              placeholder="0"
-                              value={returnQty === 0 ? '' : returnQty}
-                              onFocus={(e) => e.target.select()}
-                              onChange={(e) => {
-                                const clean = e.target.value.replace(/[^0-9]/g, '').replace(/^0+(?=\d)/, '');
-                                const val = clean === '' ? 0 : Math.min(parseInt(clean, 10) || 0, item.quantityOut);
-                                setReturnItems(prev => 
-                                  prev.map(r => r.itemId === item.id ? { ...r, quantityReturned: val } : r)
-                                );
-                              }}
-                              className="w-20 mx-auto text-center font-bold"
-                            />
-                          </TableCell>
-                          <TableCell className="text-center font-bold text-orange-600 dark:text-orange-400">
-                            {computedSold}
-                          </TableCell>
-                        </TableRow>
-                      );
-                    })}
-                  </TableBody>
-                  </Table>
-                </div>
-              </div>
-            )}
-            
-            {/* Shift / Warehouse Return Incidentals */}
-            <div className="p-3.5 rounded-xl border border-dashed border-gray-200 dark:border-slate-800 bg-gray-50/70 dark:bg-slate-900/60 space-y-2 my-2">
-              <div className="flex items-center justify-between">
-                <Label className="text-xs font-semibold text-gray-700 dark:text-gray-300">
-                  Warehouse Return Incidentals / Vendor Expenses (Optional)
-                </Label>
-                <span className="text-[11px] text-muted-foreground">e.g. ice, transport, barangay ticket</span>
-              </div>
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
-                <div className="sm:col-span-1">
-                  <Input
-                    type="number"
-                    min="0"
-                    placeholder="Amount (₱)"
-                    value={returnExpenseAmount}
-                    onChange={(e) => setReturnExpenseAmount(e.target.value)}
-                    className="h-9 text-xs"
-                  />
-                </div>
-                <div className="sm:col-span-2">
-                  <Input
-                    type="text"
-                    placeholder="Expense description / reason"
-                    value={returnExpenseNote}
-                    onChange={(e) => setReturnExpenseNote(e.target.value)}
-                    className="h-9 text-xs"
-                  />
-                </div>
-              </div>
-            </div>
-
-            {/* Shift / Warehouse Return Incidentals */}
-            <div className="p-3.5 rounded-xl border border-dashed border-gray-200 dark:border-slate-800 bg-gray-50/70 dark:bg-slate-900/60 space-y-2 my-2">
-              <div className="flex items-center justify-between">
-                <Label className="text-xs font-semibold text-gray-700 dark:text-gray-300">
-                  Warehouse Return Incidentals / Vendor Expenses (Optional)
-                </Label>
-                <span className="text-[11px] text-muted-foreground">e.g. ice, transport, barangay ticket</span>
-              </div>
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
-                <div className="sm:col-span-1">
-                  <Input
-                    type="number"
-                    min="0"
-                    placeholder="Amount (₱)"
-                    value={returnExpenseAmount}
-                    onChange={(e) => setReturnExpenseAmount(e.target.value)}
-                    className="h-9 text-xs"
-                  />
-                </div>
-                <div className="sm:col-span-2">
-                  <Input
-                    type="text"
-                    placeholder="Expense description / reason"
-                    value={returnExpenseNote}
-                    onChange={(e) => setReturnExpenseNote(e.target.value)}
-                    className="h-9 text-xs"
-                  />
-                </div>
-              </div>
-            </div>
-
-            <DialogFooter className="flex flex-col-reverse sm:flex-row sm:justify-end gap-2.5 pt-3 border-t border-gray-100 dark:border-slate-800">
-              <Button variant="outline" onClick={() => setShowReturnDialog(false)} className="w-full sm:w-auto h-10">Cancel</Button>
-              <Button onClick={handleRecordReturn} className="w-full sm:w-auto h-10 bg-orange-600 hover:bg-orange-700 text-white font-semibold">Submit Shift Return</Button>
-            </DialogFooter>
-          </DialogContent>
-        </Dialog>
+        {renderReturnDialog()}
 
         {/* ── Active Dispatch Itemized & Custody Inspector Modal (Vendor View) ── */}
         {renderInspectDialog()}
@@ -2453,173 +2683,7 @@ export function Dispatch() {
       </Card>
 
       {/* Return Dialog */}
-      <Dialog open={showReturnDialog} onOpenChange={setShowReturnDialog}>
-        <DialogContent className="sm:max-w-3xl w-[95vw] max-h-[92vh] overflow-y-auto p-4 sm:p-6">
-          <DialogHeader className="space-y-1">
-            <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
-              <div>
-                <DialogTitle className="text-lg font-bold text-gray-900 dark:text-white">End-of-Shift: Record Returns for {selectedDispatch?.vendorName}</DialogTitle>
-                <DialogDescription className="text-xs text-gray-500 dark:text-gray-400">
-                  Return counts are automatically calculated from POS sales. You can adjust if needed.
-                </DialogDescription>
-              </div>
-              {selectedDispatch && (
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="sm"
-                  className="text-xs font-semibold self-start sm:self-center shrink-0 border-orange-300 text-orange-600 hover:bg-orange-50 dark:border-orange-700 dark:text-orange-400 h-9"
-                  onClick={() => {
-                    setReturnItems(
-                      selectedDispatch.items.map((i) => ({
-                        itemId: i.id,
-                        quantityReturned: Math.max(0, Number(i.quantityOut || 0) - Number(i.quantitySold || 0)),
-                      }))
-                    );
-                  }}
-                >
-                  Auto-Fill from POS
-                </Button>
-              )}
-            </div>
-          </DialogHeader>
-          
-          {selectedDispatch && (
-            <div className="space-y-4 my-2">
-              {/* Mobile Touch Cards (< md) */}
-              <div className="block md:hidden space-y-2.5">
-                {selectedDispatch.items.map((item) => {
-                  const returnQty = returnItems.find(r => r.itemId === item.id)?.quantityReturned || 0;
-                  const recordedSold = Number(item.quantitySold || 0);
-                  const computedSold = item.quantityOut - returnQty;
-                  return (
-                    <div key={item.id} className="rounded-xl border border-gray-150 dark:border-slate-800 bg-white dark:bg-slate-900 p-3.5 space-y-2.5">
-                      <div className="flex items-center justify-between">
-                        <p className="font-semibold text-gray-800 dark:text-gray-100 text-sm">{item.itemName}</p>
-                        <span className="text-[10px] px-2 py-0.5 rounded-md font-medium bg-gray-100 dark:bg-slate-800 text-gray-600 dark:text-gray-400 capitalize">
-                          {item.itemCategory || "Item"}
-                        </span>
-                      </div>
-                      
-                      {/* Stats Row */}
-                      <div className="grid grid-cols-3 gap-1.5 text-center text-xs">
-                        <div className="rounded-lg bg-gray-50 dark:bg-slate-950 p-2">
-                          <p className="text-gray-400 dark:text-gray-500 text-[10px]">Loaded</p>
-                          <p className="font-semibold text-gray-700 dark:text-gray-200 text-xs mt-0.5">{item.quantityOut} {item.unit}</p>
-                        </div>
-                        <div className="rounded-lg bg-gray-50 dark:bg-slate-950 p-2">
-                          <p className="text-gray-400 dark:text-gray-500 text-[10px]">Sold (POS)</p>
-                          <p className="font-semibold text-gray-700 dark:text-gray-200 text-xs mt-0.5">{recordedSold} {item.unit}</p>
-                        </div>
-                        <div className="rounded-lg bg-gray-50 dark:bg-slate-950 p-2">
-                          <p className="text-gray-400 dark:text-gray-500 text-[10px]">Computed</p>
-                          <p className="font-semibold text-orange-600 dark:text-orange-400 text-xs mt-0.5">{computedSold} {item.unit}</p>
-                        </div>
-                      </div>
-
-                      {/* Touch Stepper */}
-                      <div className="flex items-center justify-between pt-1">
-                        <span className="text-xs text-gray-500 dark:text-gray-400">Return Unsold:</span>
-                        <div className="flex items-center gap-1">
-                          <button
-                            type="button"
-                            onClick={() => {
-                              const val = Math.max(0, returnQty - 1);
-                              setReturnItems(prev => prev.map(r => r.itemId === item.id ? { ...r, quantityReturned: val } : r));
-                            }}
-                            className="w-8 h-8 rounded-lg bg-gray-100 dark:bg-slate-800 hover:bg-gray-200 dark:hover:bg-slate-700 text-gray-700 dark:text-gray-300 font-bold text-sm flex items-center justify-center transition-colors active:scale-95"
-                          >
-                            −
-                          </button>
-                          <input
-                            type="text"
-                            inputMode="numeric"
-                            pattern="[0-9]*"
-                            placeholder="0"
-                            value={returnQty === 0 ? '' : returnQty}
-                            onFocus={(e) => e.target.select()}
-                            onChange={(e) => {
-                              const clean = e.target.value.replace(/[^0-9]/g, '').replace(/^0+(?=\d)/, '');
-                              const val = clean === '' ? 0 : Math.min(parseInt(clean, 10) || 0, item.quantityOut);
-                              setReturnItems(prev => prev.map(r => r.itemId === item.id ? { ...r, quantityReturned: val } : r));
-                            }}
-                            className="w-14 h-8 rounded-lg border border-gray-200 dark:border-slate-700 bg-white dark:bg-slate-950 font-semibold text-center text-xs text-gray-800 dark:text-gray-100 focus:outline-none focus:ring-1 focus:ring-orange-400"
-                          />
-                          <button
-                            type="button"
-                            onClick={() => {
-                              const val = Math.min(item.quantityOut, returnQty + 1);
-                              setReturnItems(prev => prev.map(r => r.itemId === item.id ? { ...r, quantityReturned: val } : r));
-                            }}
-                            className="w-8 h-8 rounded-lg bg-gray-100 dark:bg-slate-800 hover:bg-gray-200 dark:hover:bg-slate-700 text-gray-700 dark:text-gray-300 font-bold text-sm flex items-center justify-center transition-colors active:scale-95"
-                          >
-                            +
-                          </button>
-                        </div>
-                      </div>
-                    </div>
-                  );
-                })}
-              </div>
-
-              {/* Desktop & Tablet Table (>= md) */}
-              <div className="hidden md:block rounded-xl border border-gray-100 dark:border-slate-800 overflow-hidden">
-                <Table>
-                <TableHeader>
-                  <tr className="bg-gray-50 dark:bg-slate-950 border-b border-gray-100 dark:border-slate-800">
-                    <TableHead className="font-semibold text-gray-700 dark:text-gray-300">Item</TableHead>
-                    <TableHead className="text-center font-semibold text-gray-700 dark:text-gray-300 whitespace-nowrap">Loaded</TableHead>
-                    <TableHead className="text-center font-semibold text-gray-700 dark:text-gray-300 whitespace-nowrap">Sold (POS)</TableHead>
-                    <TableHead className="text-center font-semibold text-gray-700 dark:text-gray-300 whitespace-nowrap">Return Count</TableHead>
-                    <TableHead className="text-center font-semibold text-gray-700 dark:text-gray-300 whitespace-nowrap">Computed Sold</TableHead>
-                  </tr>
-                </TableHeader>
-                <TableBody>
-                  {selectedDispatch.items.map((item) => {
-                    const returnQty = returnItems.find(r => r.itemId === item.id)?.quantityReturned || 0;
-                    const recordedSold = Number(item.quantitySold || 0);
-                    const computedSold = item.quantityOut - returnQty;
-                    return (
-                      <TableRow key={item.id} className="hover:bg-gray-50/50 dark:hover:bg-slate-800/50">
-                        <TableCell className="font-semibold text-gray-900 dark:text-white py-3">{item.itemName}</TableCell>
-                        <TableCell className="text-center font-medium text-gray-700 dark:text-gray-300">{item.quantityOut}</TableCell>
-                        <TableCell className="text-center font-medium text-gray-500 dark:text-gray-400">{recordedSold}</TableCell>
-                        <TableCell className="text-center">
-                          <Input
-                            type="text"
-                            inputMode="numeric"
-                            pattern="[0-9]*"
-                            placeholder="0"
-                            value={returnQty === 0 ? '' : returnQty}
-                            onFocus={(e) => e.target.select()}
-                            onChange={(e) => {
-                              const clean = e.target.value.replace(/[^0-9]/g, '').replace(/^0+(?=\d)/, '');
-                              const val = clean === '' ? 0 : Math.min(parseInt(clean, 10) || 0, item.quantityOut);
-                              setReturnItems(prev => 
-                                prev.map(r => r.itemId === item.id ? { ...r, quantityReturned: val } : r)
-                              );
-                            }}
-                            className="w-20 mx-auto text-center font-bold"
-                          />
-                        </TableCell>
-                        <TableCell className="text-center font-bold text-orange-600 dark:text-orange-400">
-                          {computedSold}
-                        </TableCell>
-                      </TableRow>
-                    );
-                  })}
-                </TableBody>
-                </Table>
-              </div>
-            </div>
-          )}
-          
-          <DialogFooter className="flex flex-col-reverse sm:flex-row sm:justify-end gap-2.5 pt-3 border-t border-gray-100 dark:border-slate-800">
-            <Button variant="outline" onClick={() => setShowReturnDialog(false)} className="w-full sm:w-auto h-10">Cancel</Button>
-            <Button onClick={handleRecordReturn} className="w-full sm:w-auto h-10 bg-orange-600 hover:bg-orange-700 text-white font-semibold">Submit Shift Return</Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
+      {renderReturnDialog()}
 
       {/* ── Cart Fleet Maintenance & Operational Readiness ── */}
       <Card className="border border-gray-200 dark:border-slate-800 overflow-hidden shadow-xs">
@@ -3074,7 +3138,7 @@ export function Dispatch() {
                         </div>
 
                         {/* Counts Grid */}
-                        <div className="grid grid-cols-3 gap-1.5 text-center text-xs bg-gray-50 dark:bg-slate-950 p-2 rounded-lg border border-gray-100 dark:border-slate-800/60">
+                        <div className="grid grid-cols-4 gap-1.5 text-center text-xs bg-gray-50 dark:bg-slate-950 p-2 rounded-lg border border-gray-100 dark:border-slate-800/60">
                           <div>
                             <p className="text-[10px] text-muted-foreground font-medium">Loaded</p>
                             <p className="font-semibold text-gray-800 dark:text-gray-200 mt-0.5">
@@ -3085,6 +3149,12 @@ export function Dispatch() {
                             <p className="text-[10px] text-blue-600 dark:text-blue-400 font-medium">Returned</p>
                             <p className="font-semibold text-blue-600 dark:text-blue-400 mt-0.5">
                               {retQty} {item.unit}
+                            </p>
+                          </div>
+                          <div>
+                            <p className="text-[10px] text-rose-600 dark:text-rose-400 font-medium">Damaged</p>
+                            <p className="font-semibold text-rose-600 dark:text-rose-400 mt-0.5">
+                              {Number(item.quantityDamaged || 0)} {item.unit}
                             </p>
                           </div>
                           <div>
@@ -3119,6 +3189,7 @@ export function Dispatch() {
                         <TableHead className="font-semibold text-gray-700 dark:text-gray-300">Item</TableHead>
                         <TableHead className="text-center font-semibold text-gray-700 dark:text-gray-300">Loaded</TableHead>
                         <TableHead className="text-center font-semibold text-gray-700 dark:text-gray-300">Returned</TableHead>
+                        <TableHead className="text-center font-semibold text-rose-600 dark:text-rose-400">Damaged</TableHead>
                         <TableHead className="text-center font-semibold text-gray-700 dark:text-gray-300">Sold</TableHead>
                         <TableHead className="text-right font-semibold text-gray-700 dark:text-gray-300">Unit Price</TableHead>
                         <TableHead className="text-right font-semibold text-gray-700 dark:text-gray-300">Expected</TableHead>
@@ -3130,6 +3201,7 @@ export function Dispatch() {
                       {selectedReviewDispatch.items.map((item) => {
                         const outQty = Number(item.quantityOut || 0);
                         const retQty = Number(item.quantityReturned || 0);
+                        const dmgQty = Number(item.quantityDamaged || 0);
                         const soldQty = getUsedOrSoldQty(item);
                         const expected = Number(item.expectedRevenue || outQty * item.unitPrice);
                         const actual = Number(item.actualRevenue || soldQty * item.unitPrice);
@@ -3146,6 +3218,9 @@ export function Dispatch() {
                             </TableCell>
                             <TableCell className="text-center font-semibold text-blue-600 dark:text-blue-400">
                               {retQty} {item.unit}
+                            </TableCell>
+                            <TableCell className="text-center font-semibold text-rose-600 dark:text-rose-400">
+                              {dmgQty} {item.unit}
                             </TableCell>
                             <TableCell className="text-center font-bold text-orange-600 dark:text-orange-400">
                               {soldQty} {item.unit}
@@ -3176,6 +3251,19 @@ export function Dispatch() {
                     </TableBody>
                   </Table>
                 </div>
+
+                {/* Spoilage / Damage Notice in Reconciliation */}
+                {selectedReviewDispatch.items.some(i => Number(i.quantityDamaged || 0) > 0) && (
+                  <div className="p-3 rounded-xl bg-rose-50/70 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-900/60 text-xs space-y-1 mt-2">
+                    <div className="flex items-center gap-1.5 font-bold text-rose-700 dark:text-rose-300">
+                      <AlertTriangle className="h-4 w-4" />
+                      <span>Approved Shift Spoilage & Damaged Goods</span>
+                    </div>
+                    <p className="text-gray-700 dark:text-gray-300">
+                      Damaged items ({selectedReviewDispatch.items.reduce((s, i) => s + Number(i.quantityDamaged || 0), 0)} pcs) are excluded from vendor remittance obligations and will automatically log into <strong>Reports &rarr; Damaged Goods Loss</strong> upon closing this shift.
+                    </p>
+                  </div>
+                )}
               </div>
 
               {/* Leftover Siomai Handling Protocol (Panel Directive: "Ask if may mabilin ano ila process") */}

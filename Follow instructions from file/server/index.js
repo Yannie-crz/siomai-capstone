@@ -2089,6 +2089,31 @@ app.post('/api/cart-maintenance/toggle', requireAuth, (req, res) => {
   res.json(payload);
 });
 
+// Helpers to parse and update damage metadata in cart_dispatches.notes
+function parseDamageFromNotes(notes) {
+  if (!notes) return { items: [], notes: '' };
+  const match = String(notes).match(/\[Damage:\s*([^\]]+)\]/i);
+  if (!match) return { items: [], notes: '' };
+  try {
+    const parsed = JSON.parse(match[1]);
+    return {
+      items: Array.isArray(parsed.items) ? parsed.items : [],
+      notes: parsed.notes || ''
+    };
+  } catch (e) {
+    return { items: [], notes: match[1] };
+  }
+}
+
+function updateNotesWithDamage(existingNotes, damageData) {
+  const current = String(existingNotes || '').replace(/\[Damage:\s*[^\]]+\]/gi, '').trim();
+  const hasDamagedItems = Array.isArray(damageData?.items) && damageData.items.some(i => Number(i.quantityDamaged || 0) > 0);
+  const hasNotes = Boolean(damageData?.notes && String(damageData.notes).trim());
+  if (!hasDamagedItems && !hasNotes) return current;
+  const tag = `[Damage: ${JSON.stringify(damageData)}]`;
+  return current ? `${current} ${tag}` : tag;
+}
+
 // Get all dispatches (admin sees all, vendor sees own)
 app.get('/api/dispatches', requireAuth, async (req, res) => {
   try {
@@ -2117,35 +2142,44 @@ app.get('/api/dispatches', requireAuth, async (req, res) => {
     const { data, error } = await query;
     if (error) throw error;
     
-    const mapped = (data || []).map(d => ({
-      id: d.id,
-      cartId: d.cart?.id || d.cart_id || null,
-      cartName: d.cart?.name || null,
-      vendorId: d.vendor_id,
-      vendorName: d.vendor?.name,
-      vendorEmail: d.vendor?.email,
-      dispatchDate: d.dispatch_date,
-      dispatchTime: d.dispatch_time,
-      returnTime: d.return_time,
-      status: d.status,
-      notes: d.notes,
-      dispatchedBy: d.dispatcher?.name,
-      items: (d.dispatch_items || []).map(i => ({
-        id: i.id,
-        inventoryId: i.inventory_id,
-        itemName: i.item_name,
-        itemCategory: i.item_category,
-        quantityOut: Number(i.quantity_out || 0),
-        quantityReturned: Number(i.quantity_returned || 0),
-        quantitySold: Number(i.quantity_sold || 0),
-        unit: i.unit,
-        unitPrice: i.unit_price,
-        expectedRevenue: i.expected_revenue,
-        actualRevenue: i.actual_revenue,
-        discrepancy: i.discrepancy
-      })),
-      createdAt: d.created_at
-    }));
+    const mapped = (data || []).map(d => {
+      const damageData = parseDamageFromNotes(d.notes);
+      const damageByItemId = new Map(damageData.items.map(it => [Number(it.itemId), it]));
+      return {
+        id: d.id,
+        cartId: d.cart?.id || d.cart_id || null,
+        cartName: d.cart?.name || null,
+        vendorId: d.vendor_id,
+        vendorName: d.vendor?.name,
+        vendorEmail: d.vendor?.email,
+        dispatchDate: d.dispatch_date,
+        dispatchTime: d.dispatch_time,
+        returnTime: d.return_time,
+        status: d.status,
+        notes: d.notes,
+        dispatchedBy: d.dispatcher?.name,
+        items: (d.dispatch_items || []).map(i => {
+          const dmg = damageByItemId.get(Number(i.id));
+          return {
+            id: i.id,
+            inventoryId: i.inventory_id,
+            itemName: i.item_name,
+            itemCategory: i.item_category,
+            quantityOut: Number(i.quantity_out || 0),
+            quantityReturned: Number(i.quantity_returned || 0),
+            quantityDamaged: dmg ? Number(dmg.quantityDamaged || 0) : 0,
+            damageReason: dmg ? (dmg.reason || '') : '',
+            quantitySold: Number(i.quantity_sold || 0),
+            unit: i.unit,
+            unitPrice: i.unit_price,
+            expectedRevenue: i.expected_revenue,
+            actualRevenue: i.actual_revenue,
+            discrepancy: i.discrepancy
+          };
+        }),
+        createdAt: d.created_at
+      };
+    });
     
     res.json(mapped);
   } catch (err) {
@@ -2171,6 +2205,8 @@ app.get('/api/dispatches/today', requireAuth, async (req, res) => {
     
     if (!data) return res.json(null);
     
+    const damageData = parseDamageFromNotes(data.notes);
+    const damageByItemId = new Map(damageData.items.map(it => [Number(it.itemId), it]));
     res.json({
       id: data.id,
       cartId: data.cart?.id || data.cart_id || null,
@@ -2181,18 +2217,23 @@ app.get('/api/dispatches/today', requireAuth, async (req, res) => {
       returnTime: data.return_time,
       status: data.status,
       notes: data.notes,
-      items: (data.dispatch_items || []).map(i => ({
-        id: i.id,
-        inventoryId: i.inventory_id,
-        itemName: i.item_name,
-        itemCategory: i.item_category,
-        quantityOut: Number(i.quantity_out || 0),
-        quantityReturned: Number(i.quantity_returned || 0),
-        quantitySold: Number(i.quantity_sold || 0),
-        unit: i.unit,
-        unitPrice: i.unit_price,
-        expectedRevenue: i.expected_revenue
-      }))
+      items: (data.dispatch_items || []).map(i => {
+        const dmg = damageByItemId.get(Number(i.id));
+        return {
+          id: i.id,
+          inventoryId: i.inventory_id,
+          itemName: i.item_name,
+          itemCategory: i.item_category,
+          quantityOut: Number(i.quantity_out || 0),
+          quantityReturned: Number(i.quantity_returned || 0),
+          quantityDamaged: dmg ? Number(dmg.quantityDamaged || 0) : 0,
+          damageReason: dmg ? (dmg.reason || '') : '',
+          quantitySold: Number(i.quantity_sold || 0),
+          unit: i.unit,
+          unitPrice: i.unit_price,
+          expectedRevenue: i.expected_revenue
+        };
+      })
     });
   } catch (err) {
     res.status(500).json({ error: err.message });
@@ -2595,7 +2636,7 @@ app.put('/api/dispatches/:id/unarchive', requireAuth, async (req, res) => {
 // Record returns (vendor or admin - when cart returns to bodega)
 app.put('/api/dispatches/:id/return', requireAuth, async (req, res) => {
   const dispatchId = parseInt(req.params.id);
-  const { items } = req.body; // Array of { itemId, quantityReturned }
+  const { items, damageNotes } = req.body; // Array of { itemId, quantityReturned, quantityDamaged, damageReason }
   
   try {
     // Get dispatch and verify ownership
@@ -2623,6 +2664,8 @@ app.put('/api/dispatches/:id/return', requireAuth, async (req, res) => {
       (dispatch.dispatch_items || []).map((item) => [Number(item.id), item])
     );
     
+    const damagedList = [];
+
     // Update each item with return quantities
     for (const item of items || []) {
       const itemId = Number(item.itemId);
@@ -2634,6 +2677,7 @@ app.put('/api/dispatches/:id/return', requireAuth, async (req, res) => {
       const quantityOut = Number(dispatchItem.quantity_out || 0);
       const currentSold = Number(dispatchItem.quantity_sold || 0);
       const quantityReturned = Number(item.quantityReturned || 0);
+      const quantityDamaged = Math.max(0, Number(item.quantityDamaged || 0));
       const previousReturned = Number(dispatchItem.quantity_returned || 0);
 
       if (!Number.isFinite(quantityReturned) || quantityReturned < 0 || quantityReturned > quantityOut) {
@@ -2641,13 +2685,28 @@ app.put('/api/dispatches/:id/return', requireAuth, async (req, res) => {
           error: `${dispatchItem.item_name} returned quantity must be between 0 and ${quantityOut}`,
         });
       }
-      if (currentSold > 0 && quantityReturned > Math.max(0, quantityOut - currentSold)) {
+      if (!Number.isFinite(quantityDamaged) || quantityDamaged < 0 || (quantityReturned + quantityDamaged) > quantityOut) {
+        return res.status(400).json({
+          error: `${dispatchItem.item_name} combined return + damaged quantity cannot exceed loaded amount (${quantityOut})`,
+        });
+      }
+      if (currentSold > 0 && (quantityReturned + quantityDamaged) > Math.max(0, quantityOut - currentSold)) {
         return res.status(400).json({
           error: `${dispatchItem.item_name} return quantity conflicts with recorded sales`,
         });
       }
 
-      const quantitySold = quantityOut - quantityReturned;
+      if (quantityDamaged > 0 || item.damageReason) {
+        damagedList.push({
+          itemId,
+          itemName: dispatchItem.item_name,
+          quantityDamaged,
+          reason: item.damageReason || ''
+        });
+      }
+
+      // Quantity sold accounts for items not returned and not damaged
+      const quantitySold = Math.max(0, quantityOut - quantityReturned - quantityDamaged);
       const { error: itemUpdateErr } = await supabase
         .from('dispatch_items')
         .update({
@@ -2658,7 +2717,7 @@ app.put('/api/dispatches/:id/return', requireAuth, async (req, res) => {
         .eq('id', itemId);
       if (itemUpdateErr) throw itemUpdateErr;
       
-      // Return unsold items to inventory (accounting for previous returns if updating counts)
+      // Return unsold items to inventory (ONLY quantityReturned, NEVER quantityDamaged)
       let targetInvId = dispatchItem.inventory_id;
       if (!targetInvId && quantityReturned > 0 && dispatchItem.item_name) {
         const { data: matchedInv } = await supabase
@@ -2685,33 +2744,47 @@ app.put('/api/dispatches/:id/return', requireAuth, async (req, res) => {
       }
     }
     
+    // Save updated notes with damage metadata
+    const updatedNotes = updateNotesWithDamage(dispatch.notes, {
+      items: damagedList,
+      notes: damageNotes || ''
+    });
+
     // Update dispatch status
     const { data: updated, error: uErr } = await supabase
       .from('cart_dispatches')
       .update({
         status: 'returned',
-        return_time: new Date().toISOString()
+        return_time: new Date().toISOString(),
+        notes: updatedNotes
       })
       .eq('id', dispatchId)
       .select(`*, dispatch_items(*)`)
       .single();
     if (uErr) throw uErr;
     
+    const damageMap = new Map(damagedList.map(d => [d.itemId, d]));
     const result = {
       id: updated.id,
       vendorId: updated.vendor_id,
       status: updated.status,
       returnTime: updated.return_time,
-      items: (updated.dispatch_items || []).map(i => ({
-        id: i.id,
-        itemName: i.item_name,
-        itemCategory: i.item_category,
-        quantityOut: i.quantity_out,
-        quantityReturned: i.quantity_returned,
-        quantitySold: i.quantity_sold,
-        quantityUsed: Math.max(0, Number(i.quantity_out || 0) - Number(i.quantity_returned || 0)),
-        unit: i.unit
-      }))
+      notes: updated.notes,
+      items: (updated.dispatch_items || []).map(i => {
+        const dmg = damageMap.get(Number(i.id));
+        return {
+          id: i.id,
+          itemName: i.item_name,
+          itemCategory: i.item_category,
+          quantityOut: i.quantity_out,
+          quantityReturned: i.quantity_returned,
+          quantityDamaged: dmg ? dmg.quantityDamaged : 0,
+          damageReason: dmg ? dmg.reason : '',
+          quantitySold: i.quantity_sold,
+          quantityUsed: Math.max(0, Number(i.quantity_out || 0) - Number(i.quantity_returned || 0) - (dmg ? dmg.quantityDamaged : 0)),
+          unit: i.unit
+        };
+      })
     };
     
     // Mark vendor location status inactive upon shift return
@@ -2739,10 +2812,10 @@ app.put('/api/dispatches/:id/reconcile', requireAuth, async (req, res) => {
   const dispatchId = parseInt(req.params.id);
   
   try {
-    // Get dispatch with items
+    // Get dispatch with items and relations
     const { data: dispatch, error: dErr } = await supabase
       .from('cart_dispatches')
-      .select(`*, dispatch_items(*)`)
+      .select(`*, cart:carts!cart_dispatches_cart_id_fkey(id, name), vendor:users!cart_dispatches_vendor_id_fkey(id, name), dispatch_items(*)`)
       .eq('id', dispatchId)
       .single();
     if (dErr) throw dErr;
@@ -2755,13 +2828,32 @@ app.put('/api/dispatches/:id/reconcile', requireAuth, async (req, res) => {
       .like('date', `${dispatch.dispatch_date}%`);
     if (sErr) throw sErr;
     
+    const damageData = parseDamageFromNotes(dispatch.notes);
+    const damageByItemId = new Map(damageData.items.map(it => [Number(it.itemId), it]));
+    let totalDamageLoss = 0;
+    const damagedItemSummaries = [];
+
     // Match sales to dispatch items and calculate discrepancies
     for (const item of dispatch.dispatch_items || []) {
+      const dmg = damageByItemId.get(Number(item.id));
+      const qtyDamaged = dmg ? Number(dmg.quantityDamaged || 0) : 0;
+      const unitPrice = Number(item.unit_price || 0);
+
+      if (qtyDamaged > 0) {
+        const itemLoss = qtyDamaged * unitPrice;
+        totalDamageLoss += itemLoss;
+        damagedItemSummaries.push(`${qtyDamaged} ${item.unit || 'pcs'} ${item.item_name} (₱${itemLoss.toFixed(2)})`);
+      }
+
       const matchingSales = (sales || []).filter(s => 
         s.product.toLowerCase() === item.item_name.toLowerCase()
       );
       const actualRevenue = matchingSales.reduce((sum, s) => sum + (s.total || 0), 0);
-      const discrepancy = item.expected_revenue - actualRevenue;
+
+      // Accountable sold quantity: loaded minus good returned minus damaged
+      const accountableSold = Math.max(0, Number(item.quantity_out || 0) - Number(item.quantity_returned || 0) - qtyDamaged);
+      const expectedRevenueForSales = accountableSold * unitPrice;
+      const discrepancy = expectedRevenueForSales - actualRevenue;
       
       await supabase
         .from('dispatch_items')
@@ -2770,6 +2862,25 @@ app.put('/api/dispatches/:id/reconcile', requireAuth, async (req, res) => {
           discrepancy: discrepancy
         })
         .eq('id', item.id);
+    }
+
+    // Auto-log damaged goods expense if damage was recorded
+    if (totalDamageLoss > 0) {
+      try {
+        const vendorName = dispatch.vendor?.name || 'Vendor';
+        const cartName = dispatch.cart?.name || 'Cart';
+        const damageNoteReason = damageData.notes ? ` - Reason: ${damageData.notes}` : '';
+        await supabase
+          .from('expenses')
+          .insert({
+            date: dispatch.dispatch_date || new Date().toISOString().split('T')[0],
+            category: 'Damaged / Expired Goods',
+            description: `[${cartName} Shift Damage] ${damagedItemSummaries.join(', ')}${damageNoteReason} (Vendor: ${vendorName})`,
+            amount: Number(totalDamageLoss.toFixed(2))
+          });
+      } catch (expErr) {
+        console.warn('[dispatch] auto-log damage expense warning:', expErr.message);
+      }
     }
     
     // Update dispatch status
@@ -2785,18 +2896,24 @@ app.put('/api/dispatches/:id/reconcile', requireAuth, async (req, res) => {
       id: updated.id,
       vendorId: updated.vendor_id,
       status: updated.status,
-      items: (updated.dispatch_items || []).map(i => ({
-        id: i.id,
-        itemName: i.item_name,
-        itemCategory: i.item_category,
-        quantityOut: i.quantity_out,
-        quantityReturned: i.quantity_returned,
-        quantitySold: i.quantity_sold,
-        quantityUsed: Math.max(0, Number(i.quantity_out || 0) - Number(i.quantity_returned || 0)),
-        expectedRevenue: i.expected_revenue,
-        actualRevenue: i.actual_revenue,
-        discrepancy: i.discrepancy
-      }))
+      notes: updated.notes,
+      items: (updated.dispatch_items || []).map(i => {
+        const dmg = damageByItemId.get(Number(i.id));
+        return {
+          id: i.id,
+          itemName: i.item_name,
+          itemCategory: i.item_category,
+          quantityOut: i.quantity_out,
+          quantityReturned: i.quantity_returned,
+          quantityDamaged: dmg ? Number(dmg.quantityDamaged || 0) : 0,
+          damageReason: dmg ? (dmg.reason || '') : '',
+          quantitySold: i.quantity_sold,
+          quantityUsed: Math.max(0, Number(i.quantity_out || 0) - Number(i.quantity_returned || 0) - (dmg ? Number(dmg.quantityDamaged || 0) : 0)),
+          expectedRevenue: i.expected_revenue,
+          actualRevenue: i.actual_revenue,
+          discrepancy: i.discrepancy
+        };
+      })
     };
     
     emitToUserAndAdmin(updated.vendor_id, 'dispatch:reconciled', result);
