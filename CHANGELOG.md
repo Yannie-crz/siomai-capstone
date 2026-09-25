@@ -20,6 +20,20 @@ Eliminated destructive permanent delete actions from the Transaction Records tab
 
 ---
 
+### [2026-09-25 09:36:32] [CODE] Coexistent Display of Returned Stock and Fresh Production
+Implemented dual stock composition display enabling owners to simultaneously view returned cart stock (FIFO priority) alongside newly prepared/released kitchen production with detailed counts and tooltips.
+
+**Files Touched:**
+- `Follow instructions from file/src/app/pages/Inventory.tsx` (Staged: M)
+
+**Deliverables Rebuilt:**
+- `BCD_Siomai_SYSTEM_REVISIONS_COMPLIANCE.docx` (2691 KB, 2026-09-24 14:52:14)
+- `BCD_Siomai_USER_MANUAL.docx` (39 KB, 2026-09-23 23:09:30)
+- `BCD_Siomai_DELIVERABLES_5_TO_9_MASTER.docx` (43 KB, 2026-09-23 21:53:21)
+- `BCD_Siomai_PERT_ANALYSIS_AND_CPM.docx` (769 KB, 2026-09-23 21:52:15)
+
+---
+
 ### [2026-09-25 09:28:39] [CODE] Clear Stale Return Badges on Fresh Batches and Uncap Restock Button
 Fixed returned stock badge so it only shows if returned after the item batch date, cleared historical return badges on freshly prepped batches, and enabled restock/fresh batch button for all active items regardless of stock level.
 
