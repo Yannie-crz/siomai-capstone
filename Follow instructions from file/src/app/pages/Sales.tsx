@@ -1,4 +1,4 @@
-import React, { useMemo, useState, useEffect, useCallback } from "react";
+import React, { useMemo, useState, useEffect, useCallback, useRef } from "react";
 import { Plus, Search, Filter, ShoppingCart, X, Trash2, TrendingUp, Clock, Edit2, Check, Eye, Receipt, MapPin, ChevronDown, ChevronRight, Archive, ArchiveRestore } from "lucide-react";
 import { useApp } from "../context/AppContext";
 import { Input } from "../components/ui/input";
