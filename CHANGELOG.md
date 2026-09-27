@@ -26,6 +26,17 @@ Fixed the issue where the Dispatch Custody Modal displayed `""{"items":[""` unde
 
 ---
 
+### [2026-09-28 03:26:54] [CODE] Enforce Cash Received Validation and Prevent Underpaid Sales
+Blocked checkout when cash received is less than cartTotal. Added insufficient cash banner with short amount, dynamic red input styling, disabled checkout button, and alert guard in submitTransaction().
+
+**Deliverables Rebuilt:**
+- `MINUTES-OF-PREORAL-DEFENSE.docx` (37 KB, 2026-09-25 12:11:00)
+- `FINAL-DEFENSE-COMPLIANCE-SHEET.docx` (17 KB, 2026-09-25 12:10:15)
+- `PRE-ORAL-COMPLIANCE-SHEET.docx` (17 KB, 2026-09-25 12:10:15)
+- `PRE-ORAL-COMPLIANCE-SHEET-TEMPLATE-BACKUP.docx` (26 KB, 2026-09-25 10:59:18)
+
+---
+
 ### [2026-09-28 03:07:22] [UI/UX & Bugfix] Update Record Expense for Vendor Accounts
 Updated Record Expense modal for vendors with dynamic street operational placeholders, active cart awareness, real-time local state sync in addExpense, shift expense isolation, and uniform feedback toast.
 
