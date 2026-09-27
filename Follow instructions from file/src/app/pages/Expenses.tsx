@@ -1,7 +1,6 @@
 import { useEffect, useState } from "react";
-import { Plus, Trash2, X, TrendingDown, TrendingUp, DollarSign, CalendarDays } from "lucide-react";
+import { Plus, Trash2, X, TrendingDown, TrendingUp, DollarSign, CalendarDays, AlertTriangle } from "lucide-react";
 import { useApp } from "../context/AppContext";
-import { AccessDenied } from "../components/AccessDenied";
 
 const DEFAULT_CATEGORIES = [
   "Ingredients",
@@ -73,7 +72,6 @@ export function Expenses() {
     localStorage.setItem("bcd_mobile_view", mobileView);
   }, [mobileView]);
 
-  if (!isAdmin) return <AccessDenied pageName="Expenses" />;
 
   const visibleExpenses = expenses;
 
@@ -299,13 +297,15 @@ export function Expenses() {
                     <span className={`px-2.5 py-1 rounded-full text-xs font-medium ${categoryColors[e.category] || "bg-gray-100 dark:bg-slate-800 text-gray-600 dark:text-gray-400"}`}>
                       {e.category}
                     </span>
-                    <button
-                      onClick={() => handleDeleteExpense(e.id, e.description, e.amount)}
-                      className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-medium rounded-lg border border-red-200 text-red-600 hover:bg-red-50"
-                    >
-                      <Trash2 className="w-3.5 h-3.5" />
-                      Delete
-                    </button>
+                    {isAdmin && (
+                      <button
+                        onClick={() => handleDeleteExpense(e.id, e.description, e.amount)}
+                        className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-medium rounded-lg border border-red-200 text-red-600 hover:bg-red-50"
+                      >
+                        <Trash2 className="w-3.5 h-3.5" />
+                        Delete
+                      </button>
+                    )}
                   </div>
                 </div>
               ))}
@@ -352,12 +352,14 @@ export function Expenses() {
                       <td className="px-4 py-3 text-sm text-gray-700 dark:text-gray-300">{e.description}</td>
                       <td className="px-4 py-3 text-sm font-semibold text-red-600">₱{e.amount.toLocaleString()}</td>
                       <td className="px-4 py-3">
-                        <button
-                          onClick={() => handleDeleteExpense(e.id, e.description, e.amount)}
-                          className="p-1.5 rounded-lg text-gray-400 dark:text-gray-500 hover:bg-red-50 hover:text-red-500 transition-colors"
-                        >
-                          <Trash2 className="w-3.5 h-3.5" />
-                        </button>
+                        {isAdmin && (
+                          <button
+                            onClick={() => handleDeleteExpense(e.id, e.description, e.amount)}
+                            className="p-1.5 rounded-lg text-gray-400 dark:text-gray-500 hover:bg-red-50 hover:text-red-500 transition-colors"
+                          >
+                            <Trash2 className="w-3.5 h-3.5" />
+                          </button>
+                        )}
                       </td>
                     </tr>
                   ))

@@ -737,20 +737,13 @@ export function Dashboard() {
                           <p className="text-[10px] text-gray-400 truncate max-w-[155px]" title={c.lastLocation?.updatedAt ? `Last seen: ${formatCartLastSeen(c.lastLocation.updatedAt)}` : '—'}>
                             {c.lastLocation?.updatedAt ? `Last seen: ${formatCartLastSeen(c.lastLocation.updatedAt)}` : 'No GPS update'}
                           </p>
-                          <div className="flex gap-1.5 items-center whitespace-nowrap">
-                            <button 
-                              onClick={() => { setSelectedCart(c); setModalOpen(true); }} 
-                              className="px-2 py-0.5 text-[11px] font-semibold text-orange-600 dark:text-orange-400 bg-orange-50 dark:bg-orange-950/40 hover:bg-orange-100 dark:hover:bg-orange-900/40 border border-orange-200 dark:border-orange-800/60 rounded-md transition-colors"
-                            >
-                              Route
-                            </button>
-                            <button 
-                              onClick={() => { setSelectedCart(c); setModalOpen(true); }} 
-                              className="px-2 py-0.5 text-[11px] font-semibold text-blue-600 dark:text-blue-400 bg-blue-50 dark:bg-blue-950/40 hover:bg-blue-100 dark:hover:bg-blue-900/40 border border-blue-200 dark:border-blue-800/60 rounded-md transition-colors"
-                            >
-                              Txns
-                            </button>
-                          </div>
+                          <button 
+                            onClick={() => { setSelectedCart(c); setModalOpen(true); }} 
+                            className="px-2.5 py-0.5 text-[11px] font-semibold text-orange-600 dark:text-orange-400 bg-orange-50 dark:bg-orange-950/40 hover:bg-orange-100 dark:hover:bg-orange-900/40 border border-orange-200 dark:border-orange-800/60 rounded-md transition-colors shrink-0"
+                            title="View Route History & Shift Transactions"
+                          >
+                            Route
+                          </button>
                         </div>
                       </div>
                     );

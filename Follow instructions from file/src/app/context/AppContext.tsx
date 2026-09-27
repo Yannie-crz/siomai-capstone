@@ -20,13 +20,13 @@ export type AppUser = {
 const API_BASE = import.meta.env.VITE_API_BASE || "http://localhost:4000";
 
 // ---- Permission helpers ----
-export const ADMIN_ONLY_PAGES = ["/reports", "/forecasting", "/expenses"];
+export const ADMIN_ONLY_PAGES = ["/reports", "/forecasting"];
 
 export const PAGE_PERMISSIONS: Record<string, UserRole[]> = {
   "/dashboard": ["admin", "vendor"],
   "/inventory": ["admin", "vendor"],
   "/sales": ["admin", "vendor"],
-  "/expenses": ["admin"],
+  "/expenses": ["admin", "vendor"],
   "/location": ["admin", "vendor"],
   "/dispatch": ["admin", "vendor"],
   "/settings": ["admin", "vendor"],
@@ -758,13 +758,12 @@ export function AppProvider({ children }: { children: ReactNode }) {
       fetch(`${API_BASE}/api/sales`, { credentials: 'include' }).then((r) => r.ok ? r.json() : []).then((data) => setSales((Array.isArray(data) ? data : []).map(normalizeSaleItem).filter(Boolean) as SaleTransaction[])).catch(() => {}),
     ];
 
-    if (currentUser.role === 'admin') {
-      fetchPromises.push(
-        fetch(`${API_BASE}/api/expenses`, { credentials: 'include' }).then((r) => r.ok ? r.json() : []).then((data) => setExpenses((Array.isArray(data) ? data : []).map(normalizeExpenseItem).filter(Boolean) as ExpenseRecord[])).catch(() => {})
-      );
-    } else {
-      setExpenses([]);
-    }
+    fetchPromises.push(
+      fetch(`${API_BASE}/api/expenses`, { credentials: 'include' })
+        .then((r) => r.ok ? r.json() : [])
+        .then((data) => setExpenses((Array.isArray(data) ? data : []).map(normalizeExpenseItem).filter(Boolean) as ExpenseRecord[]))
+        .catch(() => {})
+    );
 
     Promise.all(fetchPromises).finally(() => setDataReady(true));
   }, [currentUser]);

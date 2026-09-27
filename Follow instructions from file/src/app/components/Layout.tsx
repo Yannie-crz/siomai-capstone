@@ -12,7 +12,7 @@ const ALL_NAV_ITEMS = [
   { path: "/dashboard", label: "Dashboard", icon: LayoutDashboard, roles: ["admin", "vendor"] as const },
   { path: "/inventory", label: "Inventory", icon: Package, roles: ["admin", "vendor"] as const },
   { path: "/sales", label: "Sales", icon: ShoppingCart, roles: ["admin", "vendor"] as const },
-  { path: "/expenses", label: "Expenses", icon: Receipt, roles: ["admin"] as const },
+  { path: "/expenses", label: "Expenses", icon: Receipt, roles: ["admin", "vendor"] as const },
   { path: "/dispatch", label: "Cart Dispatch", icon: ClipboardList, roles: ["admin", "vendor"] as const },
   { path: "/forecasting", label: "Forecasting", icon: TrendingUp, roles: ["admin"] as const },
   { path: "/location", label: "Location Monitor", icon: MapPin, roles: ["admin", "vendor"] as const },

@@ -353,6 +353,38 @@ export function Reports() {
     : reportType === "monthly" ? liveMonthly
     : liveCustom;
 
+  const profitTrendData = useMemo(() => {
+    return chartData.map((d) => ({
+      ...d,
+      profit: Number(d.sales || 0) - Number(d.expenses || 0),
+    }));
+  }, [chartData]);
+
+  const profitTrendMeta = useMemo(() => {
+    if (!profitTrendData || profitTrendData.length === 0) {
+      return { isGoingDown: false, strokeColor: "#22c55e", dotColor: "#22c55e", activeColor: "#16a34a", latest: 0, totalProfit: 0 };
+    }
+    const latest = profitTrendData[profitTrendData.length - 1]?.profit ?? 0;
+    const first = profitTrendData[0]?.profit ?? 0;
+    const prev = profitTrendData.length > 1 ? (profitTrendData[profitTrendData.length - 2]?.profit ?? 0) : first;
+    const totalProfit = profitTrendData.reduce((sum, d) => sum + d.profit, 0);
+
+    // Trending down: latest is net loss (< 0), or latest dropped compared to previous day / start, or total period in net loss
+    const isGoingDown = latest < 0 || latest < prev || latest < first || totalProfit < 0;
+    const strokeColor = isGoingDown ? "#ef4444" : "#22c55e";
+    const dotColor = isGoingDown ? "#ef4444" : "#22c55e";
+    const activeColor = isGoingDown ? "#dc2626" : "#16a34a";
+
+    return {
+      isGoingDown,
+      strokeColor,
+      dotColor,
+      activeColor,
+      latest,
+      totalProfit,
+    };
+  }, [profitTrendData]);
+
   const getConsumableColor = (name: string, index: number) => {
     const n = (name || "").toLowerCase();
     if (n.includes("lpg") || n.includes("gas")) return "#f97316";
@@ -860,7 +892,9 @@ export function Reports() {
     .card-expenses { border-top: 3px solid #64748b; }
     .card-damage { border-top: 3px solid #ef4444; }
     .card-profit { border-top: 3px solid #16a34a; }
+    .card-profit-loss { border-top: 3px solid #dc2626; }
     .card-margin { border-top: 3px solid #0284c7; }
+    .card-margin-loss { border-top: 3px solid #dc2626; }
     .kpi-label {
       font-size: 10px;
       font-weight: 700;
@@ -1093,16 +1127,16 @@ export function Reports() {
         <div class="kpi-value ${periodDamageLoss > 0 ? 'text-red' : ''}">₱${periodDamageLoss.toLocaleString('en-PH', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</div>
         <div class="kpi-sub">Inventory Spoilage</div>
       </div>
-      <div class="kpi-card card-profit">
+      <div class="kpi-card ${netProfit >= 0 ? 'card-profit' : 'card-profit-loss'}">
         <div class="kpi-label">Net Profit</div>
         <div class="kpi-value ${netProfit >= 0 ? 'text-green' : 'text-red'}">
-          ${netProfit >= 0 ? '+' : '-'}₱${Math.abs(netProfit).toLocaleString('en-PH', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+          ${netProfit > 0 ? '+' : netProfit < 0 ? '-' : ''}₱${Math.abs(netProfit).toLocaleString('en-PH', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
         </div>
         <div class="kpi-sub">Sales - Total Expenses</div>
       </div>
-      <div class="kpi-card card-margin">
+      <div class="kpi-card ${Number(netMargin) >= 0 ? 'card-margin' : 'card-margin-loss'}">
         <div class="kpi-label">Profit Margin</div>
-        <div class="kpi-value text-blue">${netMargin}%</div>
+        <div class="kpi-value ${Number(netMargin) >= 0 ? 'text-blue' : 'text-red'}">${netMargin}%</div>
         <div class="kpi-sub">Return on Sales</div>
       </div>
     </div>
@@ -1122,15 +1156,17 @@ export function Reports() {
         <tbody>
           ${chartData.map((row) => {
             const profit = row.sales - (row.expenses || 0);
-            const margin = row.sales > 0 ? ((profit / row.sales) * 100).toFixed(1) : "0.0";
+            const margin = row.sales > 0 ? `${((profit / row.sales) * 100).toFixed(1)}%` : (row.expenses || 0) > 0 ? "—" : "0.0%";
+            const profitSign = profit > 0 ? "+" : profit < 0 ? "-" : "";
+            const profitColor = profit > 0 ? 'color: #16a34a;' : profit < 0 ? 'color: #dc2626;' : 'color: #64748b;';
             return `<tr>
               <td><strong>${row.label}</strong></td>
               <td class="text-right">₱${row.sales.toLocaleString('en-PH', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</td>
               <td class="text-right">₱${(row.expenses || 0).toLocaleString('en-PH', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</td>
-              <td class="text-right" style="font-weight: 700; ${profit >= 0 ? 'color: #16a34a;' : 'color: #dc2626;'}">
-                ${profit >= 0 ? "+" : "-"}₱${Math.abs(profit).toLocaleString('en-PH', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+              <td class="text-right" style="font-weight: 700; ${profitColor}">
+                ${profitSign}₱${Math.abs(profit).toLocaleString('en-PH', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
               </td>
-              <td class="text-right" style="font-weight: 600;">${margin}%</td>
+              <td class="text-right" style="font-weight: 600;">${margin}</td>
             </tr>`;
           }).join("")}
         </tbody>
@@ -1139,8 +1175,8 @@ export function Reports() {
             <td>TOTAL SUMMARY</td>
             <td class="text-right">₱${totalSales.toLocaleString('en-PH', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</td>
             <td class="text-right">₱${totalExpenses.toLocaleString('en-PH', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</td>
-            <td class="text-right" style="${netProfit >= 0 ? 'color: #16a34a;' : 'color: #dc2626;'}">
-              ${netProfit >= 0 ? "+" : "-"}₱${Math.abs(netProfit).toLocaleString('en-PH', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+            <td class="text-right" style="${netProfit > 0 ? 'color: #16a34a;' : netProfit < 0 ? 'color: #dc2626;' : 'color: #64748b;'}">
+              ${netProfit > 0 ? "+" : netProfit < 0 ? "-" : ""}₱${Math.abs(netProfit).toLocaleString('en-PH', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
             </td>
             <td class="text-right">${netMargin}%</td>
           </tr>
@@ -1355,13 +1391,14 @@ export function Reports() {
 
       const tableRows = chartData.map((row) => {
         const profit = row.sales - (row.expenses || 0);
-        const margin = row.sales > 0 ? ((profit / row.sales) * 100).toFixed(1) : "0.0";
+        const margin = row.sales > 0 ? `${((profit / row.sales) * 100).toFixed(1)}%` : (row.expenses || 0) > 0 ? "—" : "0.0%";
+        const profitSign = profit > 0 ? "+" : profit < 0 ? "-" : "";
         return [
           row.label,
           `PHP ${row.sales.toLocaleString()}`,
           `PHP ${(row.expenses || 0).toLocaleString()}`,
-          `${profit >= 0 ? "+" : "-"}PHP ${Math.abs(profit).toLocaleString()}`,
-          `${margin}%`,
+          `${profitSign}PHP ${Math.abs(profit).toLocaleString()}`,
+          margin,
         ];
       });
 
@@ -1854,18 +1891,63 @@ export function Reports() {
           </div>
 
           <div className="bg-white dark:bg-slate-900 rounded-xl p-5 border border-gray-200 dark:border-slate-800">
-            <h3 className="font-semibold text-gray-800 dark:text-white mb-1">Profit Trend</h3>
+            <div className="flex items-center justify-between mb-1">
+              <h3 className="font-semibold text-gray-800 dark:text-white">Profit Trend</h3>
+              <span className={`text-[11px] font-semibold px-2 py-0.5 rounded-full inline-flex items-center gap-1 ${
+                profitTrendMeta.isGoingDown
+                  ? "bg-rose-50 text-rose-600 border border-rose-200 dark:bg-rose-950/60 dark:text-rose-400 dark:border-rose-900/50"
+                  : "bg-emerald-50 text-emerald-600 border border-emerald-200 dark:bg-emerald-950/60 dark:text-emerald-400 dark:border-emerald-900/50"
+              }`}>
+                {profitTrendMeta.isGoingDown ? (
+                  <>
+                    <TrendingDown className="w-3 h-3 shrink-0" />
+                    <span>Declining {profitTrendMeta.latest < 0 ? "(Loss)" : ""}</span>
+                  </>
+                ) : (
+                  <>
+                    <TrendingUp className="w-3 h-3 shrink-0" />
+                    <span>Profitable</span>
+                  </>
+                )}
+              </span>
+            </div>
             <p className="text-xs text-gray-400 dark:text-gray-500 mb-4">Net profit over time</p>
             <ResponsiveContainer width="100%" height={220}>
-              <LineChart data={chartData.map((d) => ({ ...d, profit: d.sales - (d.expenses || 0) }))}>
+              <LineChart data={profitTrendData}>
                 <CartesianGrid strokeDasharray="3 3" stroke={isDark ? "#475569" : "#f3f4f6"} />
                 <XAxis dataKey="label" tick={{ fontSize: 10, fill: isDark ? "#9ca3af" : "#9ca3af" }} />
                 <YAxis tick={{ fontSize: 10, fill: isDark ? "#9ca3af" : "#9ca3af" }} tickFormatter={(v) => `₱${(v / 1000).toFixed(0)}k`} />
                 <Tooltip
                   contentStyle={{ borderRadius: "12px", border: "none", boxShadow: "0 4px 20px rgba(0,0,0,0.1)", fontSize: 12, backgroundColor: isDark ? "#1e293b" : "#ffffff", color: isDark ? "#f1f5f9" : "#1f2937" }}
-                  formatter={(val) => [`₱${Number(val).toLocaleString()}`, "Net Profit"]}
+                  formatter={(val) => {
+                    const num = Number(val);
+                    return [`${num < 0 ? "-" : "+"}₱${Math.abs(num).toLocaleString()}`, num < 0 ? "Net Loss" : "Net Profit"];
+                  }}
                 />
-                <Line type="monotone" dataKey="profit" stroke="#22c55e" strokeWidth={2.5} dot={{ fill: "#22c55e", r: 4 }} />
+                <Line
+                  type="monotone"
+                  dataKey="profit"
+                  stroke={profitTrendMeta.strokeColor}
+                  strokeWidth={2.5}
+                  dot={(props: any) => {
+                    const { cx, cy, payload } = props;
+                    if (cx === undefined || cy === undefined) return null;
+                    const isPointLoss = (payload?.profit || 0) < 0;
+                    const fill = isPointLoss || profitTrendMeta.isGoingDown ? "#ef4444" : "#22c55e";
+                    return (
+                      <circle
+                        key={`${cx}-${cy}`}
+                        cx={cx}
+                        cy={cy}
+                        r={4}
+                        fill={fill}
+                        stroke={isDark ? "#0f172a" : "#ffffff"}
+                        strokeWidth={1.5}
+                      />
+                    );
+                  }}
+                  activeDot={{ r: 6, fill: profitTrendMeta.activeColor }}
+                />
               </LineChart>
             </ResponsiveContainer>
           </div>
@@ -2550,8 +2632,9 @@ export function Reports() {
           <div className={mobileView === "cards" ? "md:hidden p-4 space-y-3" : "hidden"}>
             {chartData.map((row, idx) => {
               const profit = row.sales - (row.expenses || 0);
-              const margin = row.sales > 0 ? ((profit / row.sales) * 100).toFixed(1) : "0.0";
+              const margin = row.sales > 0 ? `${((profit / row.sales) * 100).toFixed(1)}%` : (row.expenses || 0) > 0 ? "—" : "0.0%";
               const isProfit = profit >= 0;
+              const profitSign = profit > 0 ? "+" : "";
               return (
                 <div key={idx} className="rounded-2xl border border-gray-100 dark:border-slate-800 bg-gray-50 dark:bg-slate-950 p-4">
                   <div className="flex items-start justify-between gap-3">
@@ -2577,12 +2660,12 @@ export function Reports() {
                     <div className="rounded-lg bg-white dark:bg-slate-900 border border-gray-100 dark:border-slate-800 p-2">
                       <p className="text-[11px]">Net Profit</p>
                       <p className={`text-sm font-semibold ${isProfit ? "text-green-600" : "text-red-600"}`}>
-                        {isProfit ? "+" : ""}₱{profit.toLocaleString()}
+                        {profitSign}₱{profit.toLocaleString()}
                       </p>
                     </div>
                     <div className="rounded-lg bg-white dark:bg-slate-900 border border-gray-100 dark:border-slate-800 p-2">
                       <p className="text-[11px]">Margin</p>
-                      <p className="text-sm text-gray-800 dark:text-white">{margin}%</p>
+                      <p className="text-sm text-gray-800 dark:text-white">{margin}</p>
                     </div>
                   </div>
                 </div>
@@ -2611,8 +2694,10 @@ export function Reports() {
             <tbody className="divide-y divide-gray-50">
               {chartData.map((row, idx) => {
                 const profit = row.sales - (row.expenses || 0);
-                const margin = row.sales > 0 ? ((profit / row.sales) * 100).toFixed(1) : "0.0";
+                const margin = row.sales > 0 ? `${((profit / row.sales) * 100).toFixed(1)}%` : (row.expenses || 0) > 0 ? "—" : "0.0%";
                 const isProfit = profit >= 0;
+                const profitSign = profit > 0 ? "+" : "";
+                const numericMargin = row.sales > 0 ? Number(((profit / row.sales) * 100).toFixed(1)) : 0;
                 return (
                   <tr key={idx} className="hover:bg-gray-50 dark:hover:bg-slate-800 dark:bg-slate-950 transition-colors">
                     <td className="px-4 py-3 text-sm font-medium text-gray-800 dark:text-white">{row.label}</td>
@@ -2620,21 +2705,21 @@ export function Reports() {
                     <td className="px-4 py-3 text-sm text-red-500">₱{(row.expenses || 0).toLocaleString()}</td>
                     <td className="px-4 py-3 text-sm font-semibold">
                       <span className={isProfit ? "text-green-600" : "text-red-600"}>
-                        {isProfit ? "+" : ""}₱{profit.toLocaleString()}
+                        {profitSign}₱{profit.toLocaleString()}
                       </span>
                     </td>
                     <td className="px-4 py-3">
                       <div className="flex items-center gap-2">
                         <div className="flex-1 h-1.5 bg-gray-100 dark:bg-slate-800 rounded-full w-16 overflow-hidden">
                           <div
-                            className={`h-full rounded-full ${Number(margin) >= 35 ? "bg-green-400" : Number(margin) >= 20 ? "bg-orange-400" : "bg-red-400"}`}
-                            style={{ width: `${Math.min(100, Math.max(0, Number(margin)))}%` }}
+                            className={`h-full rounded-full ${numericMargin >= 35 ? "bg-green-400" : numericMargin >= 20 ? "bg-orange-400" : "bg-red-400"}`}
+                            style={{ width: `${Math.min(100, Math.max(0, numericMargin))}%` }}
                           />
                         </div>
                         <span className={`px-2 py-0.5 rounded-full text-xs font-medium ${
-                          Number(margin) >= 30 ? (isDark ? "bg-green-900 text-green-400" : "bg-green-50 text-green-600") : (isDark ? "bg-yellow-900 text-yellow-400" : "bg-yellow-50 text-yellow-600")
+                          numericMargin >= 30 ? (isDark ? "bg-green-900 text-green-400" : "bg-green-50 text-green-600") : (isDark ? "bg-yellow-900 text-yellow-400" : "bg-yellow-50 text-yellow-600")
                         }`}>
-                          {margin}%
+                          {margin}
                         </span>
                       </div>
                     </td>

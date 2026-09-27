@@ -356,6 +356,7 @@ export function Inventory() {
   const [editId, setEditId] = useState<number | null>(null);
   const [editValues, setEditValues] = useState<Partial<InventoryItem>>({});
   const [showAddModal, setShowAddModal] = useState(false);
+  const [addError, setAddError] = useState<string | null>(null);
   const [vendorDispatchItems, setVendorDispatchItems] = useState<any[]>([]);
   const [allDispatches, setAllDispatches] = useState<any[]>([]);
   const [isDark, setIsDark] = useState(false);

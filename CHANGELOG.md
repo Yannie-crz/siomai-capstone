@@ -20,6 +20,38 @@ Eliminated destructive permanent delete actions from the Transaction Records tab
 
 ---
 
+### [2026-09-27 23:21:26] [CODE] Enabled Vendor Shift Expense Logging and Completed System Deduplication
+Aligned system with Chapter 1 Section 1.4 Scope and Chapter 4 TC-0032 by enabling cart vendors to log daily shift expenses, while keeping expense deletion admin-only. Verified 24/24 white-box tests and production build.
+
+**Files Touched:**
+- `HANGELOG.md` (Staged: M)
+- `Follow instructions from file/server/index.js` (Staged: M)
+- `Follow instructions from file/src/app/components/Layout.tsx` (Staged: M)
+- `Follow instructions from file/src/app/context/AppContext.tsx` (Staged: M)
+- `Follow instructions from file/src/app/pages/Dashboard.tsx` (Staged: M)
+- `Follow instructions from file/src/app/pages/Expenses.tsx` (Staged: M)
+- `Follow instructions from file/src/app/pages/Inventory.tsx` (Staged: M)
+- `Follow instructions from file/src/app/pages/Reports.tsx` (Staged: M)
+
+**Deliverables Rebuilt:**
+- `MINUTES-OF-PREORAL-DEFENSE.docx` (37 KB, 2026-09-25 12:11:00)
+- `FINAL-DEFENSE-COMPLIANCE-SHEET.docx` (17 KB, 2026-09-25 12:10:15)
+- `PRE-ORAL-COMPLIANCE-SHEET.docx` (17 KB, 2026-09-25 12:10:15)
+- `PRE-ORAL-COMPLIANCE-SHEET-TEMPLATE-BACKUP.docx` (26 KB, 2026-09-25 10:59:18)
+
+---
+
+### [2026-09-25 19:12:41] [CONFIG] Session Checkpoint & State Preservation Prior to Laptop Restart
+Logged full session continuity state before user laptop reboot: 1) Cart fleet readiness table in Dispatch.tsx refactored with minimalist styling; 2) Quarantine and spoilage interface in Inventory.tsx streamlined with Eye toggle function; 3) FINAL-DEFENSE-COMPLIANCE-SHEET.docx and PRE-ORAL-COMPLIANCE-SHEET.docx standardized to 100% template fidelity with checkmark on Final Defense, proponent roles assigned (Mia: Project Manager, Edrei: Programmer, Ian: Systems Analyst), and 3.5-inch Word tab-stops applied; 4) MINUTES-OF-PREORAL-DEFENSE.docx generated matching the signed defense minutes; 5) All 24 whitebox test cases verified passing; 6) Confirmed zero git pushes without explicit user permission.
+
+**Deliverables Rebuilt:**
+- `MINUTES-OF-PREORAL-DEFENSE.docx` (37 KB, 2026-09-25 12:11:00)
+- `FINAL-DEFENSE-COMPLIANCE-SHEET.docx` (17 KB, 2026-09-25 12:10:15)
+- `PRE-ORAL-COMPLIANCE-SHEET.docx` (17 KB, 2026-09-25 12:10:15)
+- `PRE-ORAL-COMPLIANCE-SHEET-TEMPLATE-BACKUP.docx` (26 KB, 2026-09-25 10:59:18)
+
+---
+
 ### [2026-09-25 12:12:37] [DOCS] Corrected Proponent Roles and Formatted Clean Signatory Columns
 Realigned proponent roles according to official assignments: Mia Allysa T. Bretaña as Project Manager, Edrei Josh Cruz as Programmer, and Neil Ian G. Huevos as Systems Analyst. Rebuilt the signatory block in PRE-ORAL-COMPLIANCE-SHEET.docx and FINAL-DEFENSE-COMPLIANCE-SHEET.docx using precise 3.5-inch Word tab-stops, eliminating proportional font drifting and ensuring exact horizontal column alignment across names and roles.
 

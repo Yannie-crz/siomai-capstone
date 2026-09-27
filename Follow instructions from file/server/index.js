@@ -1774,7 +1774,6 @@ app.delete('/api/sales/:id', requireAuth, async (req, res) => {
 });
 
 app.get('/api/expenses', requireAuth, async (req, res) => {
-  if (req.user.role !== 'admin') return res.status(403).json({ error: 'Admin only' });
   try {
     const { data, error } = await supabase.from('expenses').select('*').order('id', { ascending: false });
     if (error) throw error;
@@ -1785,19 +1784,24 @@ app.get('/api/expenses', requireAuth, async (req, res) => {
 });
 
 app.post('/api/expenses', requireAuth, async (req, res) => {
-  if (req.user.role !== 'admin') return res.status(403).json({ error: 'Admin only' });
   const { date, category, description, amount } = req.body;
+  const numAmount = Number(amount);
+  if (!description || !String(description).trim() || !amount || isNaN(numAmount) || numAmount <= 0) {
+    return res.status(400).json({ error: 'Valid positive amount and description are required' });
+  }
   try {
     const { data, error } = await supabase
       .from('expenses')
       .insert({
         date: date || new Date().toISOString(),
-        category, description, amount
+        category: category || 'Other',
+        description: String(description).trim(),
+        amount: numAmount
       })
       .select()
       .single();
     if (error) throw error;
-    io.to('admin').emit('expenses:created', data);
+    io.emit('expenses:created', data);
     res.json(data);
   } catch (err) {
     res.status(500).json({ error: err.message });
@@ -1810,7 +1814,7 @@ app.delete('/api/expenses/:id', requireAuth, async (req, res) => {
   try {
     const { error } = await supabase.from('expenses').delete().eq('id', id);
     if (error) throw error;
-    io.to('admin').emit('expenses:deleted', { id });
+    io.emit('expenses:deleted', { id });
     res.json({ success: true });
   } catch (err) {
     res.status(500).json({ error: err.message });
