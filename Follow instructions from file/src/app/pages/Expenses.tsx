@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Plus, Trash2, X, TrendingDown, TrendingUp, DollarSign, CalendarDays, AlertTriangle } from "lucide-react";
+import { Plus, Trash2, X, TrendingDown, TrendingUp, DollarSign, CalendarDays, AlertTriangle, CheckCircle2, MapPin } from "lucide-react";
 import { useApp } from "../context/AppContext";
 
 const DEFAULT_CATEGORIES = [
@@ -49,6 +49,12 @@ export function Expenses() {
   const [damageCost, setDamageCost] = useState<string>("4.50");
   const [filterDate, setFilterDate] = useState("");
   const [isDark, setIsDark] = useState(false);
+  const [activeCartId, setActiveCartId] = useState<number | null>(null);
+  const [activeCartName, setActiveCartName] = useState<string | null>(null);
+  const [dispatchArea, setDispatchArea] = useState<string | null>(null);
+  const [expenseSuccessToast, setExpenseSuccessToast] = useState<{ description: string; amount: number; category: string } | null>(null);
+  const [isSubmitting, setIsSubmitting] = useState(false);
+
   const [categories, setCategories] = useState<string[]>(() => {
     try {
       const saved = localStorage.getItem("bcd_expense_categories");
@@ -81,10 +87,35 @@ export function Expenses() {
     localStorage.setItem("bcd_mobile_view", mobileView);
   }, [mobileView]);
 
+  useEffect(() => {
+    if (!isVendor) return;
+    fetch(`${import.meta.env.VITE_API_BASE || "http://localhost:4000"}/api/dispatches/today`, { credentials: "include" })
+      .then((r) => r.ok ? r.json() : null)
+      .then((data) => {
+        setActiveCartId(data?.cartId ?? null);
+        setActiveCartName(data?.cartName ?? null);
+        setDispatchArea(data?.notes ?? null);
+      })
+      .catch(() => {
+        setActiveCartId(null);
+        setActiveCartName(null);
+        setDispatchArea(null);
+      });
+  }, [isVendor]);
+
+  const cartLabel = activeCartName
+    ? (activeCartName.startsWith("Cart") ? activeCartName : `Cart ${activeCartName}`)
+    : (activeCartId ? `Cart #${activeCartId}` : null);
 
   const visibleExpenses = isAdmin
     ? expenses
-    : expenses.filter((e) => !OWNER_ONLY_CATEGORIES.includes(e.category));
+    : expenses.filter((e) => {
+        if (OWNER_ONLY_CATEGORIES.includes(e.category)) return false;
+        if (currentUser?.name && e.description.includes(currentUser.name)) return true;
+        if (cartLabel && e.description.includes(cartLabel)) return true;
+        if ((e as any).userId && Number((e as any).userId) === Number(currentUser?.id)) return true;
+        return !e.description.startsWith("[");
+      });
 
   const totalExpenses = visibleExpenses.reduce((s, e) => s + e.amount, 0);
   const effectiveTodayExpenses = visibleExpenses
@@ -98,6 +129,24 @@ export function Expenses() {
     ? categories.filter((c) => !OWNER_ONLY_CATEGORIES.includes(c))
     : categories;
 
+  const getExpensePlaceholder = (category: string) => {
+    if (!isVendor) return "e.g. Pork ingredients from market, commissary supplies";
+    switch (category) {
+      case "Ice & Utilities":
+        return "e.g. Tube ice for siomai cooler, mineral water";
+      case "LPG & Fuel":
+        return "e.g. 11kg LPG tank refill, lighter fluid";
+      case "Transportation":
+        return "e.g. Tricycle fare to route spot, jeepney fare";
+      case "Packaging":
+        return "e.g. Extra paper plates, toothpicks, sauce cups";
+      case "Other":
+        return "e.g. Vendor cart cleaning supplies, street permit";
+      default:
+        return "e.g. Tube ice for cooler, LPG refill, tricycle fare";
+    }
+  };
+
   const handleOpenModal = () => {
     setForm({
       date: TODAY,
@@ -109,19 +158,49 @@ export function Expenses() {
     setShowModal(true);
   };
 
-  const handleAdd = () => {
+  const handleAdd = async () => {
     const numAmount = Number(form.amount);
     if (!form.description.trim() || !form.amount || isNaN(numAmount) || numAmount <= 0) {
       setAmountError("Amount must be greater than ₱0.00");
       return;
     }
-    const finalDescription = isVendor && currentUser?.name
-      ? `[Vendor: ${currentUser.name}] ${form.description.trim()}`
-      : form.description.trim();
-    addExpense({ id: Date.now(), ...form, description: finalDescription, amount: numAmount });
-    setForm({ date: TODAY, category: isVendor ? "Ice & Utilities" : "Ingredients", description: "", amount: "" });
-    setAmountError(null);
-    setShowModal(false);
+    setIsSubmitting(true);
+    try {
+      const vendorTag = cartLabel && currentUser?.name
+        ? `[${cartLabel} • Vendor: ${currentUser.name}]`
+        : currentUser?.name
+        ? `[Vendor: ${currentUser.name}]`
+        : cartLabel
+        ? `[${cartLabel}]`
+        : "";
+      const finalDescription = isVendor && vendorTag
+        ? `${vendorTag} ${form.description.trim()}`
+        : form.description.trim();
+
+      await addExpense({
+        id: Date.now(),
+        date: form.date,
+        category: form.category,
+        description: finalDescription,
+        amount: numAmount,
+        userId: currentUser?.id,
+        cartId: activeCartId,
+      } as any);
+
+      setExpenseSuccessToast({
+        description: form.description.trim(),
+        amount: numAmount,
+        category: form.category,
+      });
+
+      setForm({ date: TODAY, category: isVendor ? "Ice & Utilities" : "Ingredients", description: "", amount: "" });
+      setAmountError(null);
+      setShowModal(false);
+    } catch (err) {
+      setAmountError("Failed to save expense. Please try again.");
+    } finally {
+      setIsSubmitting(false);
+    }
   };
 
   const handleDeleteExpense = (id: number, desc?: string, amount?: number) => {
@@ -215,8 +294,52 @@ export function Expenses() {
         </div>
       </div>
 
+      {/* Active Shift / Appointed Cart Notice (Vendor View) */}
+      {isVendor && activeCartId && (
+        <div className="rounded-xl border border-amber-300 dark:border-amber-800 bg-amber-50/80 dark:bg-amber-950/40 p-3 text-xs text-amber-900 dark:text-amber-200 flex items-center justify-between gap-2 shadow-xs">
+          <div className="flex items-center gap-2.5 min-w-0">
+            <MapPin className="w-4 h-4 text-amber-600 dark:text-amber-400 shrink-0" />
+            <div className="min-w-0">
+              <p className="font-bold text-amber-950 dark:text-amber-100">
+                Active Shift: {cartLabel}
+              </p>
+              <p className="text-[11px] text-amber-800 dark:text-amber-300 mt-0.5">
+                Log street operational expenses (ice, LPG, fare) for this cart shift
+              </p>
+            </div>
+          </div>
+          <span className="px-2.5 py-1 rounded-full text-[10px] font-bold bg-amber-200 text-amber-900 dark:bg-amber-900 dark:text-amber-100 border border-amber-300 dark:border-amber-700 shrink-0">
+            {cartLabel}
+          </span>
+        </div>
+      )}
+
+      {/* Expense Success Notification */}
+      {expenseSuccessToast && (
+        <div className="rounded-xl border border-emerald-300 dark:border-emerald-800 bg-emerald-50/80 dark:bg-emerald-950/40 p-3 text-xs text-emerald-900 dark:text-emerald-200 flex items-center justify-between gap-2 shadow-xs animate-in fade-in slide-in-from-top-1">
+          <div className="flex items-center gap-2.5 min-w-0">
+            <CheckCircle2 className="w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0" />
+            <div className="min-w-0">
+              <p className="font-bold text-emerald-950 dark:text-emerald-100">
+                Expense Recorded Successfully • ₱{expenseSuccessToast.amount.toLocaleString()}
+              </p>
+              <p className="text-[11px] text-emerald-700 dark:text-emerald-300 mt-0.5">
+                {expenseSuccessToast.description} ({expenseSuccessToast.category})
+              </p>
+            </div>
+          </div>
+          <button
+            onClick={() => setExpenseSuccessToast(null)}
+            className="text-emerald-700 dark:text-emerald-300 hover:text-emerald-950 dark:hover:text-white p-1 rounded-lg hover:bg-emerald-200/50 dark:hover:bg-emerald-800/50 transition-colors shrink-0"
+            aria-label="Close notification"
+          >
+            <X className="w-3.5 h-3.5" />
+          </button>
+        </div>
+      )}
+
       {/* Summary Cards */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-4">
+      <div className={`grid grid-cols-1 sm:grid-cols-2 ${isAdmin ? "md:grid-cols-4" : "md:grid-cols-3"} gap-4`}>
         <div className="bg-white dark:bg-slate-900 rounded-xl p-4 sm:p-5 border border-gray-200 dark:border-slate-800 flex flex-col justify-between">
           <div className="flex items-center justify-between mb-2.5 min-h-[36px]">
             <div className="w-9 h-9 rounded-lg flex items-center justify-center bg-rose-50 dark:bg-rose-950/60 text-rose-600 dark:text-rose-400 border border-rose-200 dark:border-rose-900/50">
@@ -525,8 +648,17 @@ export function Expenses() {
       {showModal && (
         <div className="fixed inset-0 bg-black/50 backdrop-blur-sm flex items-center justify-center z-50 p-4">
           <div className="bg-white dark:bg-slate-900 rounded-xl p-6 w-full max-w-md border border-gray-200 dark:border-slate-800 shadow-lg">
-            <div className="flex items-center justify-between mb-5">
-              <h3 className="font-bold text-gray-900 dark:text-white">Record Expense</h3>
+            <div className="flex items-center justify-between mb-4">
+              <div>
+                <h3 className="font-bold text-gray-900 dark:text-white">
+                  {isVendor ? "Record Shift Expense" : "Record Expense"}
+                </h3>
+                {isVendor && (
+                  <p className="text-xs text-orange-600 dark:text-orange-400 mt-0.5 font-medium">
+                    {cartLabel ? `${cartLabel} • ` : ""}{currentUser?.name || "Assigned Vendor"}
+                  </p>
+                )}
+              </div>
               <button onClick={() => setShowModal(false)} className="p-1.5 rounded-lg text-gray-400 hover:text-gray-600 dark:hover:text-gray-200">
                 <X className="w-4 h-4" />
               </button>
@@ -745,9 +877,13 @@ export function Expenses() {
 
               <div>
                 <label className="text-xs font-semibold text-gray-700 dark:text-gray-300 block mb-1">Description</label>
-                <input type="text" placeholder="e.g. Pork ingredients from market" value={form.description}
+                <input
+                  type="text"
+                  placeholder={getExpensePlaceholder(form.category)}
+                  value={form.description}
                   onChange={(e) => setForm({ ...form, description: e.target.value })}
-                  className="w-full px-3 py-2 rounded-lg border border-gray-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm text-gray-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-orange-500" />
+                  className="w-full px-3 py-2 rounded-lg border border-gray-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm text-gray-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-orange-500"
+                />
               </div>
               <div>
                 <label className="text-xs font-semibold text-gray-700 dark:text-gray-300 block mb-1">Amount (₱)</label>
@@ -810,10 +946,10 @@ export function Expenses() {
               </button>
               <button
                 onClick={handleAdd}
-                disabled={!form.description.trim() || !form.amount || Number(form.amount) <= 0 || isNaN(Number(form.amount))}
-                className="flex-1 py-2 rounded-lg bg-orange-600 hover:bg-orange-700 disabled:opacity-50 disabled:cursor-not-allowed text-white text-sm font-medium transition-colors"
+                disabled={isSubmitting || !form.description.trim() || !form.amount || Number(form.amount) <= 0 || isNaN(Number(form.amount))}
+                className="flex-1 py-2 rounded-lg bg-orange-600 hover:bg-orange-700 disabled:opacity-50 disabled:cursor-not-allowed text-white text-sm font-medium transition-colors flex items-center justify-center gap-1.5"
               >
-                Save Expense
+                {isSubmitting ? "Saving..." : "Save Expense"}
               </button>
             </div>
           </div>

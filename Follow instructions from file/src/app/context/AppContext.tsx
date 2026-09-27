@@ -667,7 +667,10 @@ export function AppProvider({ children }: { children: ReactNode }) {
     socket.on('expenses:created', (row) => {
       const normalized = normalizeExpenseItem(row);
       if (!normalized) return;
-      setExpenses((prev) => [normalized, ...prev]);
+      setExpenses((prev) => {
+        const exists = prev.some((e) => e.id === normalized.id);
+        return exists ? prev.map((e) => e.id === normalized.id ? normalized : e) : [normalized, ...prev];
+      });
       addNotification({ id: `exp-${normalized.id}`, type: 'expenses', text: `Expense added: ${normalized.category} ₱${normalized.amount}` });
     });
     socket.on('expenses:deleted', ({ id }) => {
@@ -1042,8 +1045,12 @@ export function AppProvider({ children }: { children: ReactNode }) {
         return exp;
       }
       const saved = await res.json();
-      // Socket expenses:created will update state — no local update needed
-      return saved;
+      const normalized = normalizeExpenseItem(saved) || { ...exp, ...saved };
+      setExpenses((prev) => {
+        const exists = prev.some((e) => e.id === normalized.id);
+        return exists ? prev.map((e) => e.id === normalized.id ? normalized : e) : [normalized, ...prev];
+      });
+      return normalized;
     } catch (e) {
       setExpenses((prev) => [exp, ...prev]);
       return exp;
@@ -1153,7 +1160,12 @@ export function AppProvider({ children }: { children: ReactNode }) {
     ? sales.filter((s) => getDateOnly(s.date) === TODAY && s.userId === currentUser.id).reduce((sum, s) => sum + s.total, 0)
     : todaySalesAll;
   const todayExpensesByUser = isVendor && currentUser
-    ? expenses.filter((e) => getDateOnly(e.date) === TODAY && (e as any).userId === currentUser.id).reduce((sum, e) => sum + e.amount, 0)
+    ? expenses.filter((e) => {
+        if (getDateOnly(e.date) !== TODAY) return false;
+        if ((e as any).userId && Number((e as any).userId) === Number(currentUser.id)) return true;
+        if (currentUser.name && e.description.includes(currentUser.name)) return true;
+        return false;
+      }).reduce((sum, e) => sum + e.amount, 0)
     : todayExpensesAll;
   const todayTransactionsByUser = isVendor && currentUser
     ? sales.filter((s) => getDateOnly(s.date) === TODAY && s.userId === currentUser.id)
