@@ -1,5 +1,5 @@
 import React, { useMemo, useState, useEffect, useCallback, useRef } from "react";
-import { Plus, Search, Filter, ShoppingCart, X, Trash2, TrendingUp, Clock, Edit2, Check, Eye, Receipt, MapPin, ChevronDown, ChevronRight, Archive, ArchiveRestore, CheckCircle2 } from "lucide-react";
+import { Plus, Search, Filter, ShoppingCart, X, Trash2, TrendingUp, Clock, Edit2, Check, Eye, Receipt, MapPin, ChevronDown, ChevronRight, Archive, ArchiveRestore, CheckCircle2, AlertTriangle } from "lucide-react";
 import { useApp } from "../context/AppContext";
 import { Input } from "../components/ui/input";
 import { isSellableMenuProduct, normalizeCategoryKey, normalizeProductKey } from "../utils/products";
@@ -600,6 +600,11 @@ export function Sales() {
     if (cart.length === 0) return;
     if (isVendor && !activeCartId) {
       window.alert("No active dispatched cart found. Ask admin to dispatch your cart first.");
+      return;
+    }
+    const numCash = cashReceived.trim() === "" ? cartTotal : Number(cashReceived);
+    if (isNaN(numCash) || numCash < cartTotal) {
+      window.alert(`Cannot complete transaction: Cash received (₱${Number(cashReceived) || 0}) is less than total amount due (₱${cartTotal}). Short by ₱${cartTotal - (Number(cashReceived) || 0)}.`);
       return;
     }
     if (cart.length > MAX_CART_ITEMS) {
@@ -1924,10 +1929,15 @@ export function Sales() {
                     <input
                       type="number"
                       min={0}
+                      step="any"
                       placeholder={String(cartTotal)}
                       value={cashReceived}
                       onChange={(e) => setCashReceived(e.target.value)}
-                      className="w-28 px-3 py-1.5 rounded-xl border border-gray-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-sm text-right font-bold text-gray-800 dark:text-white focus:outline-none focus:ring-2 focus:ring-orange-400"
+                      className={`w-32 px-3 py-1.5 rounded-xl border text-sm text-right font-bold transition-colors focus:outline-none focus:ring-2 ${
+                        cashReceived !== "" && Number(cashReceived) < cartTotal
+                          ? "border-red-500 bg-red-50/50 dark:bg-red-950/30 text-red-600 dark:text-red-400 focus:ring-red-400"
+                          : "border-gray-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-gray-800 dark:text-white focus:ring-orange-400"
+                      }`}
                     />
                   </div>
                   
@@ -1949,12 +1959,25 @@ export function Sales() {
                     ))}
                   </div>
 
+                  {/* Short Cash Warning */}
+                  {cashReceived !== "" && Number(cashReceived) < cartTotal && (
+                    <div className="flex items-center justify-between pt-2 border-t border-dashed border-red-200 dark:border-red-900/60 text-xs">
+                      <span className="font-bold text-red-600 dark:text-red-400 flex items-center gap-1">
+                        <AlertTriangle className="w-3.5 h-3.5 shrink-0" />
+                        Insufficient Cash:
+                      </span>
+                      <span className="font-bold text-red-600 dark:text-red-400 text-sm">
+                        Short by ₱{(cartTotal - (Number(cashReceived) || 0)).toLocaleString()}
+                      </span>
+                    </div>
+                  )}
+
                   {/* Change Preview */}
-                  {Number(cashReceived) >= cartTotal && (
-                    <div className="flex items-center justify-between pt-2 border-t border-dashed border-gray-200 dark:border-slate-800">
-                      <span className="text-xs font-bold text-emerald-600 dark:text-emerald-400">Change Due:</span>
+                  {(cashReceived === "" || Number(cashReceived) >= cartTotal) && (
+                    <div className="flex items-center justify-between pt-2 border-t border-dashed border-gray-200 dark:border-slate-800 text-xs">
+                      <span className="font-bold text-emerald-600 dark:text-emerald-400">Change Due:</span>
                       <span className="text-sm font-bold text-emerald-600 dark:text-emerald-400">
-                        ₱{Number(cashReceived) - cartTotal}
+                        ₱{cashReceived === "" ? 0 : (Number(cashReceived) - cartTotal).toLocaleString()}
                       </span>
                     </div>
                   )}
@@ -1968,10 +1991,19 @@ export function Sales() {
               </button>
               <button
                 onClick={submitTransaction}
-                disabled={isSubmitting || cart.length === 0 || (isVendor && !activeCartId)}
+                disabled={
+                  isSubmitting ||
+                  cart.length === 0 ||
+                  (isVendor && !activeCartId) ||
+                  (cashReceived.trim() !== "" && Number(cashReceived) < cartTotal)
+                }
                 className="flex-1 py-2 rounded-lg bg-orange-600 hover:bg-orange-700 disabled:opacity-50 disabled:cursor-not-allowed text-white text-sm font-medium transition-colors"
               >
-                {isSubmitting ? (gpsInProgress ? "Getting GPS..." : "Recording...") : `Record Sale ${cart.length > 0 ? `(₱${cartTotal})` : ""}`}
+                {isSubmitting
+                  ? (gpsInProgress ? "Getting GPS..." : "Recording...")
+                  : cashReceived.trim() !== "" && Number(cashReceived) < cartTotal
+                  ? `Short by ₱${cartTotal - (Number(cashReceived) || 0)}`
+                  : `Record Sale ${cart.length > 0 ? `(₱${cartTotal})` : ""}`}
               </button>
             </div>
           </div>
