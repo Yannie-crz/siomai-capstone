@@ -441,21 +441,26 @@ const MultiCartMap = ({
     window.addEventListener("toggleBodegaSpiderfy", handleToggleDropbar);
     window.addEventListener("toggleBodegaDropbar", handleToggleDropbar);
 
-    // Clicking map background collapses dropbar
-    map.on("click", (e: any) => {
-      if (!e.originalEvent?.defaultPrevented) {
-        setIsBodegaDropbarOpen(false);
-      }
-    });
-
-    // Dismiss open popups and tooltips immediately when user drags/pans the map with mouse
-    map.on("dragstart", () => {
-      map.closePopup();
+    // Dismiss open tooltips helper
+    const dismissAllTooltips = () => {
       map.eachLayer((layer: any) => {
         if (typeof layer.closeTooltip === "function") {
           layer.closeTooltip();
         }
       });
+    };
+
+    // Clicking map background collapses dropbar and dismisses open tooltips
+    map.on("click", (e: any) => {
+      dismissAllTooltips();
+      if (!e.originalEvent?.defaultPrevented) {
+        setIsBodegaDropbarOpen(false);
+      }
+    });
+
+    // Dismiss open popups and tooltips immediately when user pans, zooms, touches, or opens a popup
+    map.on("dragstart movestart touchstart zoomstart popupopen", () => {
+      dismissAllTooltips();
     });
 
     const resizeTimer = setTimeout(() => {
@@ -663,6 +668,7 @@ const MultiCartMap = ({
     }).addTo(bodegaLayerRef.current);
 
     bodegaMarker.on("click", (e: any) => {
+      bodegaMarker.closeTooltip();
       L.DomEvent.stopPropagation(e);
       if (dockedCount > 0) {
         setIsBodegaDropbarOpen((prev) => !prev);
@@ -756,6 +762,10 @@ const MultiCartMap = ({
         offset: [0, -48],
         opacity: 1,
         className: "cart-status-leaflet-tooltip",
+      });
+
+      marker.on("click", () => {
+        marker.closeTooltip();
       });
 
       const popupLastSeen = formatCartLastSeen(loc.lastSeen);
