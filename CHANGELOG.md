@@ -26,6 +26,31 @@ Fixed the issue where the Dispatch Custody Modal displayed `""{"items":[""` unde
 
 ---
 
+### [2026-09-28 03:07:22] [UI/UX & Bugfix] Update Record Expense for Vendor Accounts
+Updated Record Expense modal for vendors with dynamic street operational placeholders, active cart awareness, real-time local state sync in addExpense, shift expense isolation, and uniform feedback toast.
+
+**Files Touched:**
+- `HANGELOG.md` (Staged: M)
+
+**Deliverables Rebuilt:**
+- `MINUTES-OF-PREORAL-DEFENSE.docx` (37 KB, 2026-09-25 12:11:00)
+- `FINAL-DEFENSE-COMPLIANCE-SHEET.docx` (17 KB, 2026-09-25 12:10:15)
+- `PRE-ORAL-COMPLIANCE-SHEET.docx` (17 KB, 2026-09-25 12:10:15)
+- `PRE-ORAL-COMPLIANCE-SHEET-TEMPLATE-BACKUP.docx` (26 KB, 2026-09-25 10:59:18)
+
+---
+
+### [2026-09-28 02:58:11] [UI/UX] Unify notice banner styling and remove emojis across app
+Unified sales page notice cards to share identical padding, 16px icon boxes, bold headers, 11px subtitles, and right-aligned pill badges. Removed emojis across banners, toasts, and popups. Fixed duplicate Cart Cart 7 prefix.
+
+**Deliverables Rebuilt:**
+- `MINUTES-OF-PREORAL-DEFENSE.docx` (37 KB, 2026-09-25 12:11:00)
+- `FINAL-DEFENSE-COMPLIANCE-SHEET.docx` (17 KB, 2026-09-25 12:10:15)
+- `PRE-ORAL-COMPLIANCE-SHEET.docx` (17 KB, 2026-09-25 12:10:15)
+- `PRE-ORAL-COMPLIANCE-SHEET-TEMPLATE-BACKUP.docx` (26 KB, 2026-09-25 10:59:18)
+
+---
+
 ### [2026-09-28 00:10:00] [CODE] Role Isolation: Vendor Cart Operational Expenses vs. Owner Commissary Overhead
 Isolated central owner commissary overhead from vendor cart operational expenses on `/expenses`:
 - **Role-Based Visibility Filtering**:
