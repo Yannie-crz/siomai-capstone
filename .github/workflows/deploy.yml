@@ -41,12 +41,17 @@ jobs:
       - name: Sync files from GitHub to VPS
         run: |
           echo "Syncing code directly to VPS..."
-          rsync -avz --timeout=60 -e "ssh -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -o ConnectTimeout=30 -o ConnectionAttempts=3" \
-            --exclude 'node_modules' \
-            --exclude '.env' \
-            --exclude 'dist' \
-            --exclude '*.db' \
-            "Follow instructions from file/" root@${{ secrets.VPS_HOST }}:/var/www/bcdsiomai/
+          for i in 1 2 3; do
+            rsync -avz --timeout=120 -e "ssh -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -o ConnectTimeout=30 -o ConnectionAttempts=3" \
+              --exclude 'node_modules' \
+              --exclude '.env' \
+              --exclude 'dist' \
+              --exclude '*.db' \
+              "Follow instructions from file/" root@${{ secrets.VPS_HOST }}:/var/www/bcdsiomai/ && break || {
+                echo "Sync attempt $i failed, retrying in 5s..."
+                sleep 5
+              }
+          done
 
       - name: Build & Restart Services on VPS
         run: |
