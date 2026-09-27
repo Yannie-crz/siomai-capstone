@@ -537,6 +537,15 @@ export function AppProvider({ children }: { children: ReactNode }) {
     // connect socket and fetch initial locations (send cookies)
     const socket = io(API_BASE, { withCredentials: true });
 
+    let refreshCartsTimer: any = null;
+    const debouncedRefreshCarts = (delay = 2000) => {
+      if (refreshCartsTimer) clearTimeout(refreshCartsTimer);
+      refreshCartsTimer = setTimeout(() => {
+        refreshCarts();
+        refreshCartsTimer = null;
+      }, delay);
+    };
+
     const refreshCarts = () => {
       fetch(`${API_BASE}/api/carts`, { credentials: 'include' })
         .then((r) => r.ok ? r.json() : [])
@@ -557,30 +566,45 @@ export function AppProvider({ children }: { children: ReactNode }) {
     refreshCarts();
 
     socket.on("location:update", (loc) => {
+      if (!loc?.id) return;
+
       // Skip if this update was already handled by the HTTP response
       const updateKey = `${loc.id}-${loc.updatedAt}`;
       if (recentLocationUpdates.current.has(updateKey)) {
         return; // Already handled by addLocation
       }
-      
-      console.log('[AppContext] Socket location:update raw:', loc);
+
+      // Deduplicate rapid identical broadcasts (same coordinates, status, and sales within 3s)
+      const dedupKey = `loc-${loc.id}-${loc.lat}-${loc.lng}-${loc.status}-${loc.sales}`;
+      if (recentLocationUpdates.current.has(dedupKey)) {
+        return;
+      }
+      recentLocationUpdates.current.add(dedupKey);
+      setTimeout(() => recentLocationUpdates.current.delete(dedupKey), 3000);
+
       const mapped: LocationRecord = mapLocationRecord(loc);
-      console.log('[AppContext] Socket location:update mapped:', {
-        id: mapped.id,
-        userId: mapped.userId,
-        status: mapped.status,
-        quadrantKey: mapped.quadrantKey,
-      });
-      // Update or insert the location, preserving other users' locations
+      // Update or insert the location, avoiding identical re-renders
       setLocationHistory((prev) => {
-        const existing = prev.find((p) => p.id === mapped.id);
-        if (existing) {
-          return prev.map((p) => p.id === mapped.id ? mapped : p);
+        const existingIdx = prev.findIndex((p) => p.id === mapped.id);
+        if (existingIdx >= 0) {
+          const existing = prev[existingIdx];
+          if (
+            existing.lat === mapped.lat &&
+            existing.lng === mapped.lng &&
+            existing.status === mapped.status &&
+            existing.sales === mapped.sales &&
+            existing.quadrantKey === mapped.quadrantKey
+          ) {
+            return prev;
+          }
+          const next = [...prev];
+          next[existingIdx] = mapped;
+          return next;
         }
         return [mapped, ...prev];
       });
-      // refresh carts list so admin sees path updates
-      refreshCarts();
+      // Debounce refresh carts list so rapid location updates don't spam network or cause render loops
+      debouncedRefreshCarts(2500);
     });
 
     socket.on("location:sale", (loc) => {
@@ -1048,7 +1072,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
     }
   };
 
-  const addLocation = async (loc: any): Promise<boolean> => {
+  const addLocation = useCallback(async (loc: any): Promise<boolean> => {
     // send to backend which will broadcast update
     try {
       const res = await fetch(`${API_BASE}/api/locations`, {
@@ -1114,7 +1138,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
       )]);
       return false;
     }
-  };
+  }, []);
 
   const isAdmin = currentUser?.role === "admin";
   const isVendor = currentUser?.role === "vendor";
