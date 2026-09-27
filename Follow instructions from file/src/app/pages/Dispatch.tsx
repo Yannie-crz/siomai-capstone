@@ -1941,7 +1941,7 @@ export function Dispatch() {
                       return (
                         <SelectItem key={c.id} value={c.id.toString()} disabled={inUse || inMaint}>
                           {c.name}
-                          {inMaint ? ' ⚠️ (Under Maintenance — Docked at BCD Siomai)' : inUse ? ' (In Use)' : ''}
+                          {inMaint ? ' (Under Maintenance — Docked at BCD Siomai)' : inUse ? ' (In Use)' : ''}
                         </SelectItem>
                       );
                     })}

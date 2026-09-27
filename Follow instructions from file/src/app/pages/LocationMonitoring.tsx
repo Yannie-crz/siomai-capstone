@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef, useCallback, useMemo } from "react";
-import { MapPin, Navigation, Clock, Plus, X, ExternalLink, Grid3X3, AlertTriangle, ChevronDown, ChevronUp, Wrench, Search, CheckCircle2, Warehouse, ShoppingCart } from "lucide-react";
+import { MapPin, Navigation, Clock, Plus, X, ExternalLink, Grid3X3, AlertTriangle, ChevronDown, ChevronUp, Wrench, Search, CheckCircle2, Warehouse, ShoppingCart, Target } from "lucide-react";
 import L from "leaflet";
 import "leaflet/dist/leaflet.css";
 import { useApp } from "../context/AppContext";
@@ -172,7 +172,7 @@ function createBodegaMarkerIcon(L: any, dockedCount: number = 0, isDropbarOpen: 
       </svg>
       ${dockedCount > 0 ? `
         <div class="bodega-docked-pill ${isDropbarOpen ? 'spiderfied' : ''}" title="${isDropbarOpen ? 'Click to close parked fleet dropbar' : 'Click to view parked fleet inside base (Dropbar)'}">
-          <span style="font-size: 9px;">🅿️</span>
+          <span style="font-size: 9px; font-weight: 800;">P</span>
           <span>${dockedCount}</span>
           <span style="font-size: 8px; opacity: 0.85;">${isDropbarOpen ? '✕' : '▾'}</span>
         </div>
@@ -298,7 +298,7 @@ function buildCartTooltipHtml(loc: CartMapLocation) {
         ${isMaint ? `
         <div class="cart-tooltip-row">
           <span class="cart-tooltip-label">Status:</span>
-          <span class="cart-tooltip-val" style="color:#d97706;font-weight:700;">⚠️ Repairs Needed</span>
+          <span class="cart-tooltip-val" style="color:#d97706;font-weight:700;">Repairs Needed</span>
         </div>` : ""}
         ${loc.quadrantLabel ? `
         <div class="cart-tooltip-row">
@@ -678,7 +678,7 @@ const MultiCartMap = ({
     bodegaMarker.bindTooltip(`
       <div class="cart-map-hover-card" style="border-left: 4px solid #ea580c; min-width: 250px;">
         <div class="cart-tooltip-header">
-          <span class="cart-tooltip-title" style="color: #ea580c; font-size: 14px;">🏢 ${BODEGA_BASE_COORDS.name}</span>
+          <span class="cart-tooltip-title" style="color: #ea580c; font-size: 14px;">${BODEGA_BASE_COORDS.name}</span>
           <span class="cart-tooltip-badge" style="background: #fff7ed; color: #ea580c; border: 1px solid #fdba74;">
             Main Base
           </span>
@@ -700,11 +700,11 @@ const MultiCartMap = ({
           ${maintCount > 0 ? `
           <div class="cart-tooltip-row">
             <span class="cart-tooltip-label">Maintenance:</span>
-            <span class="cart-tooltip-val" style="color: #d97706; font-weight: 700;">⚠️ ${maintCount} Under Repair</span>
+            <span class="cart-tooltip-val" style="color: #d97706; font-weight: 700;">${maintCount} Under Repair</span>
           </div>` : ""}
           ${dockedCount > 0 ? `
           <div style="margin-top: 6px; padding-top: 6px; border-top: 1px dashed rgba(226, 232, 240, 0.9); font-size: 11px; color: #ea580c; font-weight: 600; text-align: center;">
-            ${isBodegaDropbarOpen ? "✕ Click marker to close parked fleet dropbar" : `👆 Click marker to open dropbar with ${dockedCount} parked carts`}
+            ${isBodegaDropbarOpen ? "Close parked fleet dropbar" : `Click marker to open dropbar with ${dockedCount} parked carts`}
           </div>` : ""}
         </div>
       </div>
@@ -717,10 +717,10 @@ const MultiCartMap = ({
 
     bodegaMarker.bindPopup(`
       <div style="font-size: 12px; min-width: 220px; max-width: 290px; padding: 2px;">
-        <p style="font-weight: bold; margin: 0; color: #ea580c; font-size: 13px;">🏢 ${BODEGA_BASE_COORDS.name}</p>
+        <p style="font-weight: bold; margin: 0; color: #ea580c; font-size: 13px;">${BODEGA_BASE_COORDS.name}</p>
         <p style="margin: 2px 0 6px 0; color: #64748b; font-size: 11px;">${BODEGA_BASE_COORDS.subtitle}</p>
         <div style="display: inline-block; font-size: 10px; font-weight: 600; padding: 2px 8px; border-radius: 999px; background: #fff7ed; color: #c2410c; border: 1px solid #fed7aa; margin-bottom: 6px;">
-          📍 ${BODEGA_BASE_COORDS.address} (${BODEGA_BASE_COORDS.lat.toFixed(4)}° N, ${BODEGA_BASE_COORDS.lng.toFixed(4)}° E)
+          ${BODEGA_BASE_COORDS.address} (${BODEGA_BASE_COORDS.lat.toFixed(4)}° N, ${BODEGA_BASE_COORDS.lng.toFixed(4)}° E)
         </div>
         <p style="margin: 2px 0 0 0; color: #475569; font-size: 11px;">Primary hub where food carts load siomai inventory at start of shift and park overnight after shift closing.</p>
         <div style="margin-top: 8px; padding: 6px 8px; background: #f8fafc; border-radius: 6px; border: 1px solid #e2e8f0; font-size: 11px;">
@@ -739,7 +739,7 @@ const MultiCartMap = ({
           onclick="window.dispatchEvent(new CustomEvent('toggleBodegaDropbar'))" 
           style="margin-top: 8px; width: 100%; padding: 6px 8px; font-size: 11px; font-weight: 600; color: #fff; background: #ea580c; border: none; border-radius: 6px; cursor: pointer;"
         >
-          ${isBodegaDropbarOpen ? "✕ Close Fleet Dropbar" : `📋 View ${dockedCount} Carts Inside Base`}
+          ${isBodegaDropbarOpen ? "Close Fleet Dropbar" : `View ${dockedCount} Carts Inside Base`}
         </button>
         ` : ""}
       </div>
@@ -774,7 +774,7 @@ const MultiCartMap = ({
           <p style="font-weight: bold; margin: 0; color: #0f172a; word-break: break-word;">${loc.cartName || loc.label}</p>
           <p style="margin: 2px 0 6px 0; color: #64748b; font-size: 11px; word-break: break-word;">Vendor: ${loc.vendorName || "Assigned Vendor"}</p>
           <div style="display: inline-block; font-size: 10px; font-weight: 600; padding: 2px 8px; border-radius: 999px; background: ${isMaint ? "#fffbeb" : isOnline ? "#ecfdf5" : "#f1f5f9"}; color: ${isMaint ? "#b45309" : isOnline ? "#059669" : "#64748b"}; border: 1px solid ${isMaint ? "#fde68a" : isOnline ? "#a7f3d0" : "#cbd5e1"}; margin-bottom: 6px;">
-            ${isMaint ? "⚠️ UNDER MAINTENANCE" : isOnline ? "● ACTIVE ON ROUTE" : isDocked ? "○ OFFLINE (PARKED AT DEPOT)" : "○ OFFLINE (LAST SEEN ON ROUTE)"}
+            ${isMaint ? "UNDER MAINTENANCE" : isOnline ? "● ACTIVE ON ROUTE" : isDocked ? "○ OFFLINE (PARKED AT DEPOT)" : "○ OFFLINE (LAST SEEN ON ROUTE)"}
           </div>
           <p style="margin: 2px 0 0 0; color: #475569; font-size: 11px;">${loc.lat.toFixed(4)}° N, ${loc.lng.toFixed(4)}° E</p>
           ${loc.quadrantLabel ? `<p style="margin: 2px 0 0 0; color: #ea580c; font-weight: 600; font-size: 11px; word-break: break-word;">Area: ${loc.quadrantLabel}</p>` : ""}
@@ -785,7 +785,7 @@ const MultiCartMap = ({
             onclick="window.dispatchEvent(new CustomEvent('toggleCartMaintenanceQuick', { detail: { cartId: ${loc.cartId} } }))" 
             style="margin-top: 6px; width: 100%; padding: 6px 8px; font-size: 11px; font-weight: 600; color: ${isMaint ? '#15803d' : '#b45309'}; background: ${isMaint ? '#dcfce7' : '#fef3c7'}; border: 1px solid ${isMaint ? '#86efac' : '#fde68a'}; border-radius: 6px; cursor: pointer;"
           >
-            ${isMaint ? '✓ Mark as Repaired & Ready' : '⚠️ Report Cart Maintenance'}
+            ${isMaint ? 'Mark as Repaired & Ready' : 'Report Cart Maintenance'}
           </button>
           ` : ""}
           ${loc.id ? `
@@ -1987,7 +1987,7 @@ export function LocationMonitoring() {
         <div className="bg-emerald-50/90 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800 rounded-2xl p-3.5 shadow-xs flex items-center justify-between gap-3">
           <div className="flex items-center gap-2.5">
             <div className="w-8 h-8 rounded-xl bg-emerald-500/10 dark:bg-emerald-400/10 flex items-center justify-center text-emerald-600 dark:text-emerald-400 font-bold text-sm">
-              🛒
+              <ShoppingCart className="w-4 h-4" />
             </div>
             <div>
               <p className="text-xs font-semibold text-emerald-800 dark:text-emerald-300">
@@ -2569,7 +2569,7 @@ export function LocationMonitoring() {
                     : 'bg-white hover:bg-green-100/60 text-green-700 border border-green-200'
                 }`}
               >
-                <span>🎯</span>
+                <Target className="w-3.5 h-3.5" />
                 <span>Center on My Cart</span>
               </button>
             </div>

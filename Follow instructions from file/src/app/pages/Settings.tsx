@@ -1102,7 +1102,7 @@ export function Settings() {
                       addNotification({
                         id: `test-notif-${Date.now()}`,
                         type: "success",
-                        text: "🔔 Test Notification: System alert channels and audio chime are operational!"
+                        text: "Test Notification: System alert channels and audio chime are operational!"
                       });
                       toast.success("Test notification sent! Check the bell icon at the top header.");
                     }}

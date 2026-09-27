@@ -1,5 +1,5 @@
 import React, { useMemo, useState, useEffect, useCallback, useRef } from "react";
-import { Plus, Search, Filter, ShoppingCart, X, Trash2, TrendingUp, Clock, Edit2, Check, Eye, Receipt, MapPin, ChevronDown, ChevronRight, Archive, ArchiveRestore } from "lucide-react";
+import { Plus, Search, Filter, ShoppingCart, X, Trash2, TrendingUp, Clock, Edit2, Check, Eye, Receipt, MapPin, ChevronDown, ChevronRight, Archive, ArchiveRestore, CheckCircle2 } from "lucide-react";
 import { useApp } from "../context/AppContext";
 import { Input } from "../components/ui/input";
 import { isSellableMenuProduct, normalizeCategoryKey, normalizeProductKey } from "../utils/products";
@@ -267,7 +267,7 @@ export function Sales() {
   const [search, setSearch] = useState("");
   const [stockWarning, setStockWarning] = useState<string | null>(null);
   const [cashReceived, setCashReceived] = useState<string>("");
-  const [saleSuccessToast, setSaleSuccessToast] = useState<{ message: string; change?: number } | null>(null);
+  const [saleSuccessToast, setSaleSuccessToast] = useState<{ message: string; total?: number; change?: number } | null>(null);
   const [dispatchNotes, setDispatchNotes] = useState<string | null>(null);
   const [filterDate, setFilterDate] = useState("");
   const [filterDateTo, setFilterDateTo] = useState("");
@@ -648,7 +648,8 @@ export function Sales() {
         setCashReceived("");
         setShowForm(false);
         setSaleSuccessToast({
-          message: `Sale recorded successfully! Total: ₱${totalRecorded} (📍 Live GPS Ping Broadcasted to Owner)`,
+          message: "Live GPS ping broadcasted to commissary fleet map",
+          total: totalRecorded,
           change: numCash >= totalRecorded && numCash > 0 ? changeDue : undefined,
         });
 
@@ -921,40 +922,56 @@ export function Sales() {
 
       {/* Sale Success Notification */}
       {saleSuccessToast && (
-        <div className="p-4 rounded-2xl bg-emerald-50 dark:bg-emerald-950/60 border border-emerald-300 dark:border-emerald-800 text-emerald-900 dark:text-emerald-200 text-sm font-semibold flex items-center justify-between shadow-sm animate-in fade-in slide-in-from-top-1">
-          <div>
-            <p>{saleSuccessToast.message}</p>
-            {typeof saleSuccessToast.change === "number" && (
-              <p className="text-xs text-emerald-700 dark:text-emerald-300 mt-0.5 font-bold">
-                Change: ₱{saleSuccessToast.change}
+        <div className="rounded-xl border border-emerald-300 dark:border-emerald-800 bg-emerald-50/80 dark:bg-emerald-950/40 p-3 text-xs text-emerald-900 dark:text-emerald-200 flex items-center justify-between gap-2 shadow-xs animate-in fade-in slide-in-from-top-1">
+          <div className="flex items-center gap-2.5 min-w-0">
+            <CheckCircle2 className="w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0" />
+            <div className="min-w-0">
+              <p className="font-bold text-emerald-950 dark:text-emerald-100">
+                Sale Recorded Successfully {saleSuccessToast.total !== undefined ? `• Total: ₱${saleSuccessToast.total}` : ""}
               </p>
-            )}
+              <p className="text-[11px] text-emerald-700 dark:text-emerald-300 mt-0.5">
+                {saleSuccessToast.message}
+              </p>
+            </div>
           </div>
-          <button onClick={() => setSaleSuccessToast(null)} className="text-emerald-700 dark:text-emerald-300 hover:text-emerald-900 ml-2" aria-label="Close"><X className="w-4 h-4" /></button>
+          <div className="flex items-center gap-2 shrink-0">
+            {typeof saleSuccessToast.change === "number" && (
+              <span className="px-2.5 py-1 rounded-full text-[10px] font-bold bg-emerald-200 text-emerald-900 dark:bg-emerald-900 dark:text-emerald-100 border border-emerald-300 dark:border-emerald-700 shrink-0">
+                Change: ₱{saleSuccessToast.change}
+              </span>
+            )}
+            <button
+              onClick={() => setSaleSuccessToast(null)}
+              className="text-emerald-700 dark:text-emerald-300 hover:text-emerald-950 dark:hover:text-white p-1 rounded-lg hover:bg-emerald-200/50 dark:hover:bg-emerald-800/50 transition-colors shrink-0"
+              aria-label="Close notification"
+            >
+              <X className="w-3.5 h-3.5" />
+            </button>
+          </div>
         </div>
       )}
 
       {isVendor && !activeCartId && (
-        <div className="bg-gray-50 dark:bg-slate-900 border border-gray-200/80 dark:border-slate-800 rounded-xl px-3.5 py-2.5 text-xs text-gray-600 dark:text-gray-400">
+        <div className="bg-gray-50 dark:bg-slate-900 border border-gray-200/80 dark:border-slate-800 rounded-xl px-3.5 py-2.5 text-xs text-gray-600 dark:text-gray-400 shadow-xs">
           Sales locked until cart is dispatched by admin.
         </div>
       )}
 
       {isVendor && activeCartId && (dispatchMeta.area || dispatchMeta.markup) && (
-        <div className="rounded-xl border border-amber-300 dark:border-amber-800 bg-amber-50/80 dark:bg-amber-950/40 p-3.5 text-xs text-amber-900 dark:text-amber-200 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 shadow-xs">
-          <div className="flex items-center gap-2.5">
-            <MapPin className="w-4 h-4 text-orange-600 dark:text-orange-400 shrink-0" />
-            <div>
-              <p className="font-bold text-gray-900 dark:text-white">
+        <div className="rounded-xl border border-amber-300 dark:border-amber-800 bg-amber-50/80 dark:bg-amber-950/40 p-3 text-xs text-amber-900 dark:text-amber-200 flex items-center justify-between gap-2 shadow-xs">
+          <div className="flex items-center gap-2.5 min-w-0">
+            <MapPin className="w-4 h-4 text-amber-600 dark:text-amber-400 shrink-0" />
+            <div className="min-w-0">
+              <p className="font-bold text-amber-950 dark:text-amber-100">
                 Appointed Route: {dispatchMeta.area || "Standard Commissary Route"}
               </p>
               <p className="text-[11px] text-amber-800 dark:text-amber-300 mt-0.5">
-                Cart {activeCartName || `#${activeCartId}`} • {dispatchMeta.markup ? `Location Mark-Up (${dispatchMeta.markup}) included in menu prices` : "Standard Pricing"}
+                {activeCartName ? (activeCartName.startsWith("Cart") ? activeCartName : `Cart ${activeCartName}`) : `Cart #${activeCartId}`} • {dispatchMeta.markup ? `Location Mark-Up (${dispatchMeta.markup}) included in menu prices` : "Standard Pricing"}
               </p>
             </div>
           </div>
           {dispatchMeta.markup && (
-            <span className="self-start sm:self-center px-2.5 py-1 rounded-full text-[11px] font-bold bg-amber-200 text-amber-900 dark:bg-amber-900 dark:text-amber-100 border border-amber-300 dark:border-amber-700">
+            <span className="px-2.5 py-1 rounded-full text-[10px] font-bold bg-amber-200 text-amber-900 dark:bg-amber-900 dark:text-amber-100 border border-amber-300 dark:border-amber-700 shrink-0">
               {dispatchMeta.markup} Active
             </span>
           )}
@@ -963,12 +980,14 @@ export function Sales() {
 
       {isVendor && activeCartId && (
         <div className="rounded-xl border border-emerald-300 dark:border-emerald-800 bg-emerald-50/80 dark:bg-emerald-950/40 p-3 text-xs text-emerald-900 dark:text-emerald-200 flex items-center justify-between gap-2 shadow-xs">
-          <div className="flex items-center gap-2.5">
-            <span className="relative flex h-2.5 w-2.5 shrink-0">
-              <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
-              <span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-emerald-500"></span>
-            </span>
-            <div>
+          <div className="flex items-center gap-2.5 min-w-0">
+            <div className="w-4 h-4 flex items-center justify-center shrink-0">
+              <span className="relative flex h-2.5 w-2.5">
+                <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
+                <span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-emerald-500"></span>
+              </span>
+            </div>
+            <div className="min-w-0">
               <p className="font-bold text-emerald-950 dark:text-emerald-100">
                 GPS Route Tracking Active
               </p>

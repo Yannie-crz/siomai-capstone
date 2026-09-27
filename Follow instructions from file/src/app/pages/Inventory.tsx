@@ -817,7 +817,7 @@ export function Inventory() {
         localStorage.setItem("bcd_logged_quarantine_expenses", JSON.stringify(updatedLogs));
       } catch (_) {}
 
-      setSaveToast(`✅ Recorded ₱${numAmount.toLocaleString()} to Expenses Ledger under "Damaged / Expired Goods". Master item "${item.name}" preserved.`);
+      setSaveToast(`Recorded ₱${numAmount.toLocaleString()} to Expenses Ledger under "Damaged / Expired Goods". Master item "${item.name}" preserved.`);
       setTimeout(() => setSaveToast(null), 5000);
       setSelectedQuarantineItem(null);
     } catch (err: any) {
@@ -1000,7 +1000,7 @@ export function Inventory() {
         }
       }
 
-      setSaveToast(`✅ Disposed ${actualDeduct} ${item.unit} of ${item.name} (${disposeReason}).`);
+      setSaveToast(`Disposed ${actualDeduct} ${item.unit} of ${item.name} (${disposeReason}).`);
       setTimeout(() => setSaveToast(null), 5000);
       setItemToDispose(null);
     } catch (err: any) {
@@ -2738,7 +2738,7 @@ export function Inventory() {
                     <div className="grid grid-cols-2 gap-2 text-xs pt-1 border-t border-blue-200/60 dark:border-blue-900/40">
                       <div>
                         <span className="text-[10px] text-gray-500 dark:text-gray-400 block">Fresh Stock After Disposal:</span>
-                        <span className="font-bold text-emerald-600 dark:text-emerald-400">{remFresh} {itemToDispose.item.unit} (Preserved ✨)</span>
+                        <span className="font-bold text-emerald-600 dark:text-emerald-400">{remFresh} {itemToDispose.item.unit} (Preserved)</span>
                       </div>
                       <div>
                         <span className="text-[10px] text-gray-500 dark:text-gray-400 block">Returned Stock After Disposal:</span>

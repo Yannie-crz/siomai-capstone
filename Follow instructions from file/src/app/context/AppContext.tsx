@@ -737,13 +737,13 @@ export function AppProvider({ children }: { children: ReactNode }) {
             addNotification({
               id: `maint-remote-${payload.cartId}-${Date.now()}`,
               type: 'danger',
-              text: `⚠️ ${payload.cartName || `Cart ${payload.cartId}`} marked UNDER MAINTENANCE by ${payload.updatedBy || 'Central Admin'}`,
+              text: `${payload.cartName || `Cart ${payload.cartId}`} marked UNDER MAINTENANCE by ${payload.updatedBy || 'Central Admin'}`,
             });
           } else {
             addNotification({
               id: `service-remote-${payload.cartId}-${Date.now()}`,
               type: 'success',
-              text: `✅ ${payload.cartName || `Cart ${payload.cartId}`} marked REPAIRED & READY for service`,
+              text: `${payload.cartName || `Cart ${payload.cartId}`} marked REPAIRED & READY for service`,
             });
           }
         }

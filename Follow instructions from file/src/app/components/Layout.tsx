@@ -364,7 +364,7 @@ export function Layout() {
                     }}
                     className="text-xs text-gray-500 hover:text-orange-600 dark:text-gray-400 dark:hover:text-orange-400 font-medium transition-colors"
                   >
-                    Notification options ⚙️
+                    Notification settings
                   </button>
                   {isAdmin && (
                     <button onClick={() => { setNotifOpen(false); navigate("/inventory"); }}
