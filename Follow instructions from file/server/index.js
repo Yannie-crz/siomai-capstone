@@ -2084,28 +2084,66 @@ app.post('/api/cart-maintenance/toggle', requireAuth, (req, res) => {
 });
 
 // Helpers to parse and update damage metadata in cart_dispatches.notes
+function extractDamageTag(notes) {
+  if (!notes) return null;
+  const str = String(notes);
+  const startIdx = str.toLowerCase().indexOf('[damage:');
+  if (startIdx === -1) return null;
+  let depth = 0;
+  let endIdx = -1;
+  for (let i = startIdx; i < str.length; i++) {
+    if (str[i] === '[') depth++;
+    else if (str[i] === ']') {
+      depth--;
+      if (depth === 0) {
+        endIdx = i;
+        break;
+      }
+    }
+  }
+  if (endIdx === -1) {
+    endIdx = str.indexOf(']', startIdx);
+    if (endIdx === -1) endIdx = str.length - 1;
+  }
+  return {
+    rawTag: str.substring(startIdx, endIdx + 1),
+    content: str.substring(startIdx + '[damage:'.length, endIdx).trim(),
+    startIdx,
+    endIdx
+  };
+}
+
 function parseDamageFromNotes(notes) {
   if (!notes) return { items: [], notes: '' };
-  const match = String(notes).match(/\[Damage:\s*([^\]]+)\]/i);
-  if (!match) return { items: [], notes: '' };
+  const tag = extractDamageTag(notes);
+  if (!tag) return { items: [], notes: '' };
   try {
-    const parsed = JSON.parse(match[1]);
+    const parsed = JSON.parse(tag.content);
     return {
       items: Array.isArray(parsed.items) ? parsed.items : [],
-      notes: parsed.notes || ''
+      notes: typeof parsed.notes === 'string' ? parsed.notes : ''
     };
   } catch (e) {
-    return { items: [], notes: match[1] };
+    if (!tag.content.startsWith('{') && !tag.content.includes('{"items":')) {
+      return { items: [], notes: tag.content };
+    }
+    return { items: [], notes: '' };
   }
 }
 
 function updateNotesWithDamage(existingNotes, damageData) {
-  const current = String(existingNotes || '').replace(/\[Damage:\s*[^\]]+\]/gi, '').trim();
+  const str = String(existingNotes || '');
+  const tag = extractDamageTag(str);
+  let current = str;
+  if (tag) {
+    current = (str.substring(0, tag.startIdx) + str.substring(tag.endIdx + 1)).trim();
+  }
   const hasDamagedItems = Array.isArray(damageData?.items) && damageData.items.some(i => Number(i.quantityDamaged || 0) > 0);
-  const hasNotes = Boolean(damageData?.notes && String(damageData.notes).trim());
+  const cleanNote = typeof damageData?.notes === 'string' ? damageData.notes.trim() : '';
+  const hasNotes = Boolean(cleanNote && !cleanNote.startsWith('{') && !/^[0-9]+$/.test(cleanNote));
   if (!hasDamagedItems && !hasNotes) return current;
-  const tag = `[Damage: ${JSON.stringify(damageData)}]`;
-  return current ? `${current} ${tag}` : tag;
+  const newTag = `[Damage: ${JSON.stringify({ items: damageData?.items || [], notes: cleanNote })}]`;
+  return current ? `${current} ${newTag}` : newTag;
 }
 
 // Get all dispatches (admin sees all, vendor sees own)

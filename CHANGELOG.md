@@ -2,6 +2,30 @@
 
 All modifications, document builds, and system updates are tracked chronologically below.
 
+### [2026-09-28 00:24:00] [BUGFIX] Resolved Shift Wastage Broken JSON Display and False Alarm Banner
+Fixed the issue where the Dispatch Custody Modal displayed `""{"items":[""` under Shift Wastage / Damaged Goods Logged:
+- **Root Cause Identified**:
+  - The regex `notes.match(/\[Damage:\s*([^\]]+)\]/i)` was stopping at the first `]` of the inner JSON array `items: []`.
+  - This caused `JSON.parse` to fail on the truncated fragment `{"items":[`, falling back to storing the broken JSON fragment as `damage.notes`.
+  - The UI then rendered `""{"items":[""` and raised a false alarm wastage alert even when total damaged goods was 0 pcs.
+- **Bracket-Aware Parsing Engine (`extractDamageTag` & `extractDamageMetadata`)**:
+  - Implemented balanced bracket-depth counting in both `server/index.js` and `Dispatch.tsx` so nested arrays `items: [...]` and objects inside `[Damage: {...}]` are fully parsed without truncation.
+  - Added JSON syntax sanitization ensuring raw JSON strings or single-number noise never render as incident notes.
+- **Inspect Modal UI Refinement**:
+  - Guarded the Shift Wastage card so it does not display a false alarm when total damaged goods is 0 pcs and no legitimate text incident note exists.
+  - When damage does occur, displays an itemized breakdown of damaged varieties, quantities, reasons, loss count badge, and clean vendor incident notes.
+- **Database Sanitization**:
+  - Cleaned up corrupted legacy notes on dispatch record #26 in Supabase.
+- **Verification**:
+  - All 24 whitebox tests passed (`npm test`).
+  - Vite production bundle built in 36s with 0 errors.
+
+**Files Touched:**
+- `Follow instructions from file/server/index.js`
+- `Follow instructions from file/src/app/pages/Dispatch.tsx`
+
+---
+
 ### [2026-09-28 00:10:00] [CODE] Role Isolation: Vendor Cart Operational Expenses vs. Owner Commissary Overhead
 Isolated central owner commissary overhead from vendor cart operational expenses on `/expenses`:
 - **Role-Based Visibility Filtering**:

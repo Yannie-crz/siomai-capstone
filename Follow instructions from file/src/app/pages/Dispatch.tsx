@@ -437,24 +437,69 @@ export function Dispatch() {
     );
   };
 
+  const extractDamageMetadata = (notes?: string | null) => {
+    if (!notes) return { damage: null, cleanNotes: "" };
+    const marker = "[Damage:";
+    const lowerNotes = notes.toLowerCase();
+    const startIdx = lowerNotes.indexOf("[damage:");
+    if (startIdx === -1) {
+      return { damage: null, cleanNotes: notes };
+    }
+
+    let depth = 0;
+    let endIdx = -1;
+    for (let i = startIdx; i < notes.length; i++) {
+      if (notes[i] === '[') depth++;
+      else if (notes[i] === ']') {
+        depth--;
+        if (depth === 0) {
+          endIdx = i;
+          break;
+        }
+      }
+    }
+
+    if (endIdx === -1) {
+      endIdx = notes.indexOf(']', startIdx);
+      if (endIdx === -1) endIdx = notes.length - 1;
+    }
+
+    const rawContent = notes.substring(startIdx + marker.length, endIdx).trim();
+    let damage: { items: Array<{ itemId: number; itemName?: string; quantityDamaged: number; reason?: string }>; notes?: string } | null = null;
+
+    if (rawContent) {
+      try {
+        const parsed = JSON.parse(rawContent);
+        if (parsed && typeof parsed === 'object') {
+          const items = Array.isArray(parsed.items) ? parsed.items : [];
+          const cleanNote = typeof parsed.notes === 'string' ? parsed.notes.trim() : '';
+          if (items.length > 0 || cleanNote) {
+            damage = { items, notes: cleanNote };
+          }
+        }
+      } catch (e) {
+        if (!rawContent.startsWith('{') && !rawContent.startsWith('[') && !rawContent.includes('{"items":')) {
+          damage = { items: [], notes: rawContent };
+        }
+      }
+    }
+
+    const cleanNotes = (notes.substring(0, startIdx) + notes.substring(endIdx + 1)).trim();
+    return { damage, cleanNotes };
+  };
+
   const parseDispatchMetadata = (notes?: string | null) => {
     if (!notes) return { area: null, markup: null, damage: null, cleanNotes: "" };
     const areaMatch = notes.match(/\[Area:\s*([^\]]+)\]/i);
     const markupMatch = notes.match(/\[Markup:\s*([^\]]+)\]/i);
-    const damageMatch = notes.match(/\[Damage:\s*([^\]]+)\]/i);
-    let damage: { items: Array<{ itemId: number; itemName?: string; quantityDamaged: number; reason?: string }>; notes?: string } | null = null;
-    if (damageMatch) {
-      try {
-        damage = JSON.parse(damageMatch[1]);
-      } catch (e) {
-        damage = { items: [], notes: damageMatch[1] };
-      }
-    }
-    const cleanNotes = notes
+
+    const { damage, cleanNotes: notesWithoutDamage } = extractDamageMetadata(notes);
+
+    const cleanNotes = notesWithoutDamage
       .replace(/\[Area:\s*[^\]]+\]/gi, "")
       .replace(/\[Markup:\s*[^\]]+\]/gi, "")
-      .replace(/\[Damage:\s*[^\]]+\]/gi, "")
       .trim();
+
     return {
       area: areaMatch ? areaMatch[1].trim() : null,
       markup: markupMatch ? markupMatch[1].trim() : null,
@@ -1465,17 +1510,51 @@ export function Dispatch() {
             </div>
 
             {/* Waste / Spoilage Incident Note Display */}
-            {meta.damage && (meta.damage.items?.length > 0 || meta.damage.notes) && (
-              <div className="p-3 rounded-xl bg-rose-50/70 dark:bg-rose-950/30 border border-rose-200 dark:border-rose-900/60 text-xs space-y-1">
-                <div className="flex items-center gap-1.5 font-bold text-rose-700 dark:text-rose-300">
-                  <AlertTriangle className="h-4 w-4" />
-                  <span>Shift Wastage / Damaged Goods Logged</span>
+            {(() => {
+              const damagedItems = (inspectingDispatch.items || []).filter(i => Number(i.quantityDamaged || 0) > 0);
+              const metaDamagedItems = (meta.damage?.items || []).filter(i => Number(i.quantityDamaged || 0) > 0);
+              const hasDamage = totals.totalDamaged > 0 || damagedItems.length > 0 || metaDamagedItems.length > 0;
+              const rawNote = meta.damage?.notes?.trim();
+              const isInvalidNote = !rawNote || rawNote.startsWith('{') || rawNote.includes('{"items":') || /^[0-9]+$/.test(rawNote);
+              const hasRealNote = Boolean(rawNote && !isInvalidNote);
+
+              if (!hasDamage && !hasRealNote) return null;
+
+              return (
+                <div className="p-3 rounded-xl bg-rose-50/70 dark:bg-rose-950/30 border border-rose-200 dark:border-rose-900/60 text-xs space-y-1.5">
+                  <div className="flex items-center justify-between">
+                    <div className="flex items-center gap-1.5 font-bold text-rose-700 dark:text-rose-300">
+                      <AlertTriangle className="h-4 w-4 shrink-0" />
+                      <span>Shift Wastage / Damaged Goods Logged</span>
+                    </div>
+                    {totals.totalDamaged > 0 && (
+                      <span className="text-[11px] font-semibold text-rose-600 dark:text-rose-400 bg-rose-100 dark:bg-rose-900/60 px-2 py-0.5 rounded-full">
+                        {totals.totalDamaged} pcs loss
+                      </span>
+                    )}
+                  </div>
+
+                  {damagedItems.length > 0 && (
+                    <div className="space-y-0.5 pt-0.5 text-gray-700 dark:text-gray-300">
+                      {damagedItems.map((item, idx) => (
+                        <p key={idx} className="flex items-center justify-between">
+                          <span>• {item.itemName}:</span>
+                          <span className="font-semibold text-rose-600 dark:text-rose-400">
+                            {item.quantityDamaged} {item.unit || 'pcs'} {item.damageReason ? `(${item.damageReason})` : ''}
+                          </span>
+                        </p>
+                      ))}
+                    </div>
+                  )}
+
+                  {hasRealNote && (
+                    <p className="text-gray-700 dark:text-gray-300 italic pt-1 border-t border-rose-200/60 dark:border-rose-900/40">
+                      Note: "{rawNote}"
+                    </p>
+                  )}
                 </div>
-                {meta.damage.notes && (
-                  <p className="text-gray-700 dark:text-gray-300 italic">"{meta.damage.notes}"</p>
-                )}
-              </div>
-            )}
+              );
+            })()}
 
             {/* Financial Tally */}
             <div className="p-3.5 rounded-xl bg-orange-50/60 dark:bg-slate-900 border border-orange-100 dark:border-slate-800 grid grid-cols-2 sm:grid-cols-5 gap-3 text-center">
