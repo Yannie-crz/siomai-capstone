@@ -1730,7 +1730,7 @@ app.post('/api/sales', requireAuth, async (req, res) => {
           created_at: historyCreatedAt,
         })
         .select('id, created_at')
-        .single();
+        .maybeSingle();
       if (histErr) {
         console.warn('[sales] location history sale log failed:', histErr.message);
       } else {

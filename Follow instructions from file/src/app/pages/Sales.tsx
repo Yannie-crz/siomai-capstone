@@ -522,39 +522,81 @@ export function Sales() {
       window.alert("Please sign in again before recording a sale.");
       return null;
     }
-    if (!navigator.geolocation) {
+
+    // 1. Check if we already have recent GPS coordinates from active location or heartbeat
+    const fallbackCoords = latestGpsCoords
+      || (activeLocation?.lat && activeLocation?.lng ? { lat: Number(activeLocation.lat), lng: Number(activeLocation.lng) } : null);
+
+    if (typeof navigator === "undefined" || !navigator.geolocation) {
+      if (fallbackCoords) return fallbackCoords;
       window.alert("GPS is not available in this browser. Please use a GPS-enabled device before recording sales.");
       return null;
     }
 
     setGpsInProgress(true);
     try {
-      const position = await new Promise<GeolocationPosition>((resolve, reject) => {
-        navigator.geolocation.getCurrentPosition(resolve, reject, {
-          timeout: 10000,
-          enableHighAccuracy: true,
-          maximumAge: 10000,
-        });
+      // 2. Fast position fetch with graceful fallback (don't stall on mobile satellite search)
+      const freshPosition = await new Promise<{ lat: number; lng: number } | null>((resolve) => {
+        let resolved = false;
+
+        const timer = setTimeout(() => {
+          if (!resolved) {
+            resolved = true;
+            // High accuracy timed out, try quick low-accuracy fix (cell/wifi, returns immediately)
+            navigator.geolocation.getCurrentPosition(
+              (p) => resolve({ lat: p.coords.latitude, lng: p.coords.longitude }),
+              () => resolve(null),
+              { enableHighAccuracy: false, timeout: 3000, maximumAge: 300000 }
+            );
+          }
+        }, 3500);
+
+        navigator.geolocation.getCurrentPosition(
+          (pos) => {
+            if (!resolved) {
+              resolved = true;
+              clearTimeout(timer);
+              resolve({ lat: pos.coords.latitude, lng: pos.coords.longitude });
+            }
+          },
+          () => {
+            if (!resolved) {
+              resolved = true;
+              clearTimeout(timer);
+              // Try fallback low accuracy
+              navigator.geolocation.getCurrentPosition(
+                (p) => resolve({ lat: p.coords.latitude, lng: p.coords.longitude }),
+                () => resolve(null),
+                { enableHighAccuracy: false, timeout: 3000, maximumAge: 300000 }
+              );
+            }
+          },
+          { enableHighAccuracy: true, timeout: 3500, maximumAge: 60000 }
+        );
       });
-      const lat = position.coords.latitude;
-      const lng = position.coords.longitude;
-      setLatestGpsCoords({ lat, lng });
-      const saved = await addLocation({
-        userId: currentUser.id,
-        date: TODAY,
-        lat,
-        lng,
-        location: "Live POS",
-        coordinates: `${lat},${lng}`,
-        sales: activeLocation?.sales,
-        status: "active",
-      } as any);
-      if (!saved) {
-        window.alert("Could not save GPS location. Check your connection and try again.");
-        return null;
+
+      const effective = freshPosition || fallbackCoords;
+      if (effective) {
+        setLatestGpsCoords(effective);
+        // Non-blocking background sync to server — do NOT block sale processing
+        addLocation({
+          userId: currentUser.id,
+          date: TODAY,
+          lat: effective.lat,
+          lng: effective.lng,
+          location: "Live POS",
+          coordinates: `${effective.lat},${effective.lng}`,
+          sales: activeLocation?.sales,
+          status: "active",
+        } as any).catch(() => {});
+        return effective;
       }
-      return { lat, lng };
+
+      if (fallbackCoords) return fallbackCoords;
+      window.alert("Please allow GPS location access on your device so this sale can be assigned to your area.");
+      return null;
     } catch (e) {
+      if (fallbackCoords) return fallbackCoords;
       window.alert("Please allow GPS access so this sale can be assigned to the correct area.");
       return null;
     } finally {
@@ -576,9 +618,13 @@ export function Sales() {
     setIsSubmitting(true);
     try {
       const gpsResult = await refreshGpsBeforeSale();
-      if (isVendor && !gpsResult) return;
-      const saleLat = gpsResult?.lat ?? latestGpsCoords?.lat ?? null;
-      const saleLng = gpsResult?.lng ?? latestGpsCoords?.lng ?? null;
+      const saleLat = gpsResult?.lat ?? latestGpsCoords?.lat ?? (activeLocation?.lat ? Number(activeLocation.lat) : null);
+      const saleLng = gpsResult?.lng ?? latestGpsCoords?.lng ?? (activeLocation?.lng ? Number(activeLocation.lng) : null);
+
+      if (isVendor && (!saleLat || !saleLng)) {
+        window.alert("GPS coordinates are required to record a sale. Please enable location on your device.");
+        return;
+      }
 
       // Generate continuous sequential receipt ID: OR-YYYYMMDD-XXXX
       const dateKey = TODAY.replace(/-/g, "");
