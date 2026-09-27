@@ -699,11 +699,13 @@ app.post("/api/locations", requireAuth, async (req, res) => {
   const now = new Date().toISOString();
   
   try {
-    const { data: existing } = await supabase
+    const { data: existingRows } = await supabase
       .from('locations')
       .select('id, sales')
       .eq('user_id', userId)
-      .single();
+      .order('updated_at', { ascending: false })
+      .limit(1);
+    const existing = existingRows?.[0] || null;
     
     let result;
     const quadrant_key = getQuadrantKey(lat, lng);
@@ -721,7 +723,7 @@ app.post("/api/locations", requireAuth, async (req, res) => {
           quadrant_key,
           updated_at: now
         })
-        .eq('user_id', userId)
+        .eq('id', existing.id)
         .select()
         .single();
       if (error) throw error;
@@ -866,11 +868,13 @@ app.get('/api/carts', requireAuth, async (req, res) => {
       const cartObj = (allCarts || []).find(c => c.id === vendorDispatch.cart_id);
       const cartName = cartObj?.name || `Cart ${vendorDispatch.cart_id}`;
 
-      const { data: userLoc } = await supabase
+      const { data: userLocRows } = await supabase
         .from('locations')
         .select('id, user_id, lat, lng, location, coordinates, sales, status, quadrant_key, updated_at')
         .eq('user_id', req.user.id)
-        .maybeSingle();
+        .order('updated_at', { ascending: false })
+        .limit(1);
+      const userLoc = userLocRows?.[0] || null;
 
       return res.json([{
         id: vendorDispatch.cart_id,
@@ -1502,12 +1506,14 @@ app.post('/api/sales', requireAuth, async (req, res) => {
       }
     }
 
-    let { data: locRow, error: locErr } = await supabase
+    let { data: locRows, error: locErr } = await supabase
       .from('locations')
       .select('id, lat, lng, location, coordinates, sales, status, quadrant_key, updated_at')
       .eq('user_id', resolvedUserId)
-      .maybeSingle();
+      .order('updated_at', { ascending: false })
+      .limit(1);
     if (locErr) throw locErr;
+    let locRow = locRows?.[0] || null;
 
     const hasLivePayloadCoords = Number.isFinite(Number(bodyLat)) && Number.isFinite(Number(bodyLng));
     const effectiveLat = hasLivePayloadCoords ? Number(bodyLat) : (locRow ? Number(locRow.lat) : null);
@@ -1531,7 +1537,7 @@ app.post('/api/sales', requireAuth, async (req, res) => {
           })
           .eq('id', locRow.id)
           .select()
-          .single();
+          .maybeSingle();
         if (updatedLoc) locRow = updatedLoc;
       } else {
         const { data: createdLoc } = await supabase
@@ -1548,7 +1554,7 @@ app.post('/api/sales', requireAuth, async (req, res) => {
             updated_at: pingNow,
           })
           .select()
-          .single();
+          .maybeSingle();
         if (createdLoc) locRow = createdLoc;
       }
     }
@@ -2312,6 +2318,8 @@ app.post('/api/dispatches', requireAuth, async (req, res) => {
       `)
       .eq('cart_id', normalizedCartId)
       .eq('status', 'dispatched')
+      .order('dispatch_time', { ascending: false })
+      .limit(1)
       .maybeSingle();
     if (cartInUseErr) throw cartInUseErr;
 
@@ -2329,6 +2337,8 @@ app.post('/api/dispatches', requireAuth, async (req, res) => {
       `)
       .eq('vendor_id', normalizedVendorId)
       .eq('status', 'dispatched')
+      .order('dispatch_time', { ascending: false })
+      .limit(1)
       .maybeSingle();
     if (vendorActiveErr) throw vendorActiveErr;
 
@@ -2592,6 +2602,7 @@ app.put('/api/dispatches/:id/unarchive', requireAuth, async (req, res) => {
         .eq('vendor_id', existing.vendor_id)
         .eq('status', 'dispatched')
         .neq('id', dispatchId)
+        .limit(1)
         .maybeSingle();
       if (vendorConflictErr) throw vendorConflictErr;
       if (vendorConflict) {
@@ -2605,6 +2616,7 @@ app.put('/api/dispatches/:id/unarchive', requireAuth, async (req, res) => {
           .eq('cart_id', existing.cart_id)
           .eq('status', 'dispatched')
           .neq('id', dispatchId)
+          .limit(1)
           .maybeSingle();
         if (cartConflictErr) throw cartConflictErr;
         if (cartConflict) {
