@@ -65,6 +65,8 @@ export type SaleTransaction = {
   paymentType: string;
   userId?: number | null;
   cartId?: number | null;
+  cartName?: string | null;
+  isCurrentCart?: boolean;
   inventoryId?: number | null;
   transactionId?: string | null;
   productCategory?: string | null;
@@ -480,6 +482,8 @@ export function AppProvider({ children }: { children: ReactNode }) {
       paymentType: String(row?.paymentType || row?.payment_type || "cash"),
       userId: row?.userId ?? row?.user_id ?? null,
       cartId: row?.cartId ?? row?.cart_id ?? null,
+      cartName: row?.cartName ?? row?.cart_name ?? null,
+      isCurrentCart: Boolean(row?.isCurrentCart),
       inventoryId: row?.inventoryId ?? row?.inventory_id ?? null,
       transactionId: row?.transactionId ?? row?.transaction_id ?? null,
       productCategory: row?.productCategory ?? row?.product_category ?? null,

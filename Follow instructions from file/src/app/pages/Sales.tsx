@@ -271,6 +271,7 @@ export function Sales() {
   const [dispatchNotes, setDispatchNotes] = useState<string | null>(null);
   const [filterDate, setFilterDate] = useState("");
   const [filterDateTo, setFilterDateTo] = useState("");
+  const [vendorShiftFilter, setVendorShiftFilter] = useState<"shift" | "all">("shift");
   const [selectedCartFilter, setSelectedCartFilter] = useState<string>("all");
   const [selectedTxnIds, setSelectedTxnIds] = useState<Set<number>>(new Set());
   const [selectedReceiptGroup, setSelectedReceiptGroup] = useState<any[] | null>(null);
@@ -696,6 +697,12 @@ export function Sales() {
   const filtered = visibleTransactions.filter((t) => {
     const matchSearch = t.product.toLowerCase().includes(search.toLowerCase());
     const normalizedDate = dateOnly(t.date);
+
+    // If vendor selected "Today's Shift" (default), isolate to today's transactions unless an explicit date filter was chosen
+    if (isVendor && vendorShiftFilter === "shift" && !filterDate && !filterDateTo) {
+      if (normalizedDate !== TODAY) return false;
+    }
+
     const matchFrom = !filterDate || normalizedDate >= filterDate;
     const matchTo = !filterDateTo || normalizedDate <= filterDateTo;
     
@@ -710,6 +717,41 @@ export function Sales() {
 
     return matchSearch && matchFrom && matchTo && matchCart;
   });
+
+  // Helper to resolve cart identifier for any transaction group (awareness of past vs current cart)
+  const resolveGroupCart = useCallback((group: typeof filtered) => {
+    const first = group[0];
+    const explicitName = first?.cartName;
+    const explicitId = first?.cartId;
+    if (explicitName) {
+      const isCurrent = Boolean(first?.isCurrentCart || (activeCartName && explicitName === activeCartName));
+      return { name: explicitName, isCurrent };
+    }
+    if (explicitId) {
+      const isCurrent = Boolean(activeCartId && explicitId === activeCartId);
+      return { name: `Cart ${explicitId}`, isCurrent };
+    }
+    if (isVendor && activeCartName) {
+      const isToday = dateOnly(first?.date) === TODAY;
+      return { name: activeCartName, isCurrent: isToday };
+    }
+    return null;
+  }, [activeCartId, activeCartName, isVendor, TODAY]);
+
+  // Vendor group counts for segmented filter
+  const vendorTodayGroupCount = useMemo(() => {
+    const set = new Set<string>();
+    visibleTransactions
+      .filter((t) => dateOnly(t.date) === TODAY)
+      .forEach((t) => set.add(t.transactionId || `solo-${t.id}`));
+    return set.size;
+  }, [visibleTransactions, TODAY]);
+
+  const vendorAllGroupCount = useMemo(() => {
+    const set = new Set<string>();
+    visibleTransactions.forEach((t) => set.add(t.transactionId || `solo-${t.id}`));
+    return set.size;
+  }, [visibleTransactions]);
 
   // Group line items that share the same transactionId into a single transaction.
   // Old rows without a transactionId each become their own solo group.
@@ -1035,50 +1077,79 @@ export function Sales() {
                 {isVendor ? "My Transactions" : "Transaction Records"}
               </h3>
               <p className="text-xs text-gray-400 dark:text-gray-500">
-                {showOnlyRecent
+                {isVendor && vendorShiftFilter === "shift"
+                  ? `${transactionGroups.length} transaction(s) recorded in today's active shift`
+                  : showOnlyRecent
                   ? `Showing most recent ${Math.min(RECENT_TXN_LIMIT, transactionGroups.length)} of ${transactionGroups.length} transactions`
                   : `Showing all ${transactionGroups.length} transactions`}
               </p>
             </div>
           </div>
           <div className="flex flex-wrap items-center gap-2">
-            {/* Segmented Filter: Active vs Archived */}
-            <div className="flex items-center gap-1 bg-gray-100 dark:bg-slate-800 p-1 rounded-xl">
-              <button
-                type="button"
-                onClick={() => setTransactionArchiveFilter("active")}
-                className={`px-2.5 py-1 text-xs font-semibold rounded-lg transition-colors cursor-pointer ${
-                  transactionArchiveFilter === "active"
-                    ? "bg-white dark:bg-slate-900 text-gray-800 dark:text-white shadow-xs"
-                    : "text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-200"
-                }`}
-              >
-                Active ({activeTxnCount})
-              </button>
-              <button
-                type="button"
-                onClick={() => setTransactionArchiveFilter("archived")}
-                className={`inline-flex items-center gap-1.5 px-2.5 py-1 text-xs font-semibold rounded-lg transition-colors cursor-pointer ${
-                  transactionArchiveFilter === "archived"
-                    ? "bg-white dark:bg-slate-900 text-amber-700 dark:text-amber-400 shadow-xs"
-                    : "text-gray-500 dark:text-gray-400 hover:text-amber-600 dark:hover:text-amber-400"
-                }`}
-              >
-                <Archive className="w-3 h-3 text-amber-500" />
-                Archived ({archivedTxnCount})
-              </button>
-              <button
-                type="button"
-                onClick={() => setTransactionArchiveFilter("all")}
-                className={`px-2.5 py-1 text-xs font-semibold rounded-lg transition-colors cursor-pointer ${
-                  transactionArchiveFilter === "all"
-                    ? "bg-white dark:bg-slate-900 text-gray-800 dark:text-white shadow-xs"
-                    : "text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-200"
-                }`}
-              >
-                All
-              </button>
-            </div>
+            {/* Segmented Filter: For Vendor, Today's Shift vs All History. For Admin, Active vs Archived */}
+            {isVendor ? (
+              <div className="flex items-center gap-1 bg-gray-100 dark:bg-slate-800 p-1 rounded-xl">
+                <button
+                  type="button"
+                  onClick={() => setVendorShiftFilter("shift")}
+                  className={`px-3 py-1.5 text-xs font-semibold rounded-lg transition-colors cursor-pointer ${
+                    vendorShiftFilter === "shift"
+                      ? "bg-white dark:bg-slate-900 text-orange-600 dark:text-orange-400 shadow-xs"
+                      : "text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-200"
+                  }`}
+                >
+                  Today's Shift ({vendorTodayGroupCount})
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setVendorShiftFilter("all")}
+                  className={`px-3 py-1.5 text-xs font-semibold rounded-lg transition-colors cursor-pointer ${
+                    vendorShiftFilter === "all"
+                      ? "bg-white dark:bg-slate-900 text-gray-800 dark:text-white shadow-xs"
+                      : "text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-200"
+                  }`}
+                >
+                  All History ({vendorAllGroupCount})
+                </button>
+              </div>
+            ) : (
+              <div className="flex items-center gap-1 bg-gray-100 dark:bg-slate-800 p-1 rounded-xl">
+                <button
+                  type="button"
+                  onClick={() => setTransactionArchiveFilter("active")}
+                  className={`px-2.5 py-1 text-xs font-semibold rounded-lg transition-colors cursor-pointer ${
+                    transactionArchiveFilter === "active"
+                      ? "bg-white dark:bg-slate-900 text-gray-800 dark:text-white shadow-xs"
+                      : "text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-200"
+                  }`}
+                >
+                  Active ({activeTxnCount})
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setTransactionArchiveFilter("archived")}
+                  className={`inline-flex items-center gap-1.5 px-2.5 py-1 text-xs font-semibold rounded-lg transition-colors cursor-pointer ${
+                    transactionArchiveFilter === "archived"
+                      ? "bg-white dark:bg-slate-900 text-amber-700 dark:text-amber-400 shadow-xs"
+                      : "text-gray-500 dark:text-gray-400 hover:text-amber-600 dark:hover:text-amber-400"
+                  }`}
+                >
+                  <Archive className="w-3 h-3 text-amber-500" />
+                  Archived ({archivedTxnCount})
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setTransactionArchiveFilter("all")}
+                  className={`px-2.5 py-1 text-xs font-semibold rounded-lg transition-colors cursor-pointer ${
+                    transactionArchiveFilter === "all"
+                      ? "bg-white dark:bg-slate-900 text-gray-800 dark:text-white shadow-xs"
+                      : "text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-200"
+                  }`}
+                >
+                  All
+                </button>
+              </div>
+            )}
 
             {transactionGroups.length > RECENT_TXN_LIMIT && (
               <button
@@ -1131,6 +1202,23 @@ export function Sales() {
                         <span className="font-mono text-xs font-bold text-orange-700 dark:text-orange-400 bg-white dark:bg-slate-900 px-2 py-0.5 rounded border border-orange-200 dark:border-orange-800 shadow-xs">
                           {getReceiptNumber(group)}
                         </span>
+                        {(() => {
+                          const cartInfo = resolveGroupCart(group);
+                          if (!cartInfo) return null;
+                          return (
+                            <span
+                              className={`inline-flex items-center gap-1 text-[11px] font-semibold px-2 py-0.5 rounded-full border shadow-2xs ${
+                                cartInfo.isCurrent
+                                  ? 'bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 border-emerald-200 dark:border-emerald-800'
+                                  : 'bg-amber-50 dark:bg-amber-950/60 text-amber-700 dark:text-amber-300 border-amber-200 dark:border-amber-800'
+                              }`}
+                              title={cartInfo.isCurrent ? "Recorded during your current active cart dispatch" : "Recorded during a past cart assignment"}
+                            >
+                              <ShoppingCart className="w-3 h-3" />
+                              {cartInfo.name} {cartInfo.isCurrent ? '(Current)' : '(Past)'}
+                            </span>
+                          );
+                        })()}
                         {isToday && <span className={`text-[10px] ${isDark ? 'bg-slate-700 text-orange-400' : 'bg-orange-100 text-orange-600'} px-1.5 py-0.5 rounded-full font-semibold`}>Today</span>}
                       </div>
                       <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">{firstDate}</p>
@@ -1279,9 +1367,28 @@ export function Sales() {
                           </td>
                         )}
                         <td className="px-4 py-3 whitespace-nowrap">
-                          <span className="font-mono text-xs font-bold text-orange-700 dark:text-orange-400 bg-white dark:bg-slate-900 px-2.5 py-1 rounded border border-orange-200 dark:border-orange-800 shadow-2xs">
-                            {receiptNo}
-                          </span>
+                          <div className="flex items-center gap-1.5 flex-wrap">
+                            <span className="font-mono text-xs font-bold text-orange-700 dark:text-orange-400 bg-white dark:bg-slate-900 px-2.5 py-1 rounded border border-orange-200 dark:border-orange-800 shadow-2xs">
+                              {receiptNo}
+                            </span>
+                            {(() => {
+                              const cartInfo = resolveGroupCart(group);
+                              if (!cartInfo) return null;
+                              return (
+                                <span
+                                  className={`inline-flex items-center gap-1 text-[11px] font-semibold px-2 py-0.5 rounded border shadow-2xs ${
+                                    cartInfo.isCurrent
+                                      ? 'bg-emerald-50 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-400 border-emerald-200 dark:border-emerald-800'
+                                      : 'bg-amber-50 dark:bg-amber-950/50 text-amber-700 dark:text-amber-400 border-amber-200 dark:border-amber-800'
+                                  }`}
+                                  title={cartInfo.isCurrent ? "Recorded during your current active cart dispatch" : "Recorded during a past cart assignment"}
+                                >
+                                  <ShoppingCart className="w-3 h-3" />
+                                  {cartInfo.name} {cartInfo.isCurrent ? '(Current)' : '(Past)'}
+                                </span>
+                              );
+                            })()}
+                          </div>
                         </td>
                         <td className="px-4 py-3 whitespace-nowrap">
                           <span className={`text-sm font-semibold ${isDark ? 'text-gray-200' : 'text-gray-700'}`}>{firstDate}</span>

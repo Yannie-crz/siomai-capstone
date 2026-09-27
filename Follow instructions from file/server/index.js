@@ -1293,19 +1293,55 @@ app.get('/api/sales', requireAuth, async (req, res) => {
     }
     const { data, error } = await query;
     if (error) throw error;
-    // Map to camelCase
-    const mapped = (data || []).map(row => ({
-      id: row.id,
-      date: row.date,
-      product: row.product,
-      quantity: row.quantity,
-      unitPrice: row.unit_price,
-      total: row.total,
-      paymentType: row.payment_type,
-      userId: row.user_id,
-      transactionId: row.transaction_id || null,
-      productCategory: row.product_category || null,
-    }));
+
+    // Fetch dispatches to associate transactions with their respective carts (past or current)
+    let dispatchQuery = supabase
+      .from('cart_dispatches')
+      .select('id, cart_id, vendor_id, dispatch_date, dispatch_time, return_time, status, cart:carts!cart_dispatches_cart_id_fkey(id, name)');
+    if (req.user.role !== 'admin') {
+      dispatchQuery = dispatchQuery.eq('vendor_id', req.user.id);
+    }
+    const { data: dispatches } = await dispatchQuery;
+
+    // Index dispatches by vendor
+    const dispatchesByVendor = new Map();
+    for (const d of dispatches || []) {
+      if (!dispatchesByVendor.has(d.vendor_id)) {
+        dispatchesByVendor.set(d.vendor_id, []);
+      }
+      dispatchesByVendor.get(d.vendor_id).push(d);
+    }
+
+    // Map to camelCase and attach cart awareness
+    const mapped = (data || []).map(row => {
+      const vendorDispatches = dispatchesByVendor.get(row.user_id) || [];
+      const rowDate = (row.date || '').split('T')[0];
+
+      // Match dispatch on the exact date of the sale, or active dispatch, or closest
+      const matchedDispatch = vendorDispatches.find(d => d.dispatch_date === rowDate)
+        || vendorDispatches.find(d => d.status === 'dispatched')
+        || (vendorDispatches.length === 1 ? vendorDispatches[0] : null);
+
+      const resolvedCartId = matchedDispatch?.cart_id || null;
+      const resolvedCartName = matchedDispatch?.cart?.name || (resolvedCartId ? `Cart ${resolvedCartId}` : null);
+      const isCurrentCart = Boolean(matchedDispatch && matchedDispatch.status === 'dispatched');
+
+      return {
+        id: row.id,
+        date: row.date,
+        product: row.product,
+        quantity: row.quantity,
+        unitPrice: row.unit_price,
+        total: row.total,
+        paymentType: row.payment_type,
+        userId: row.user_id,
+        transactionId: row.transaction_id || null,
+        productCategory: row.product_category || null,
+        cartId: resolvedCartId,
+        cartName: resolvedCartName,
+        isCurrentCart,
+      };
+    });
     res.json(mapped);
   } catch (err) {
     res.status(500).json({ error: err.message });
