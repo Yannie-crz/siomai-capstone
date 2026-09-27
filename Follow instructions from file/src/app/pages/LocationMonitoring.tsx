@@ -1575,7 +1575,7 @@ export function LocationMonitoring() {
       return sortedCarts
         .map((cart: any) => {
           const online = isCartOnline(cart);
-          const isLocActive = cart.lastLocation?.status === "active";
+          const isLocActive = !cart.lastLocation?.status || cart.lastLocation.status === "active";
           const isActive = online && isLocActive;
           const cartId = Number(cart.assignedCartId || cart.id || 0);
           const isMaint = isCartInMaintenance(cartId);
@@ -1887,10 +1887,10 @@ export function LocationMonitoring() {
 
   const isLocationOnline = (loc: any) => {
     if (!loc) return false;
-    const ts = loc.updatedAt || loc.date;
+    const ts = loc.updatedAt || loc.updated_at || loc.date;
     if (!ts) return false;
     const minutesAgo = (Date.now() - new Date(ts).getTime()) / 60000;
-    return loc.status === "active" && minutesAgo <= CART_ONLINE_THRESHOLD_MINUTES;
+    return (!loc.status || loc.status === "active") && minutesAgo >= -10 && minutesAgo <= CART_ONLINE_THRESHOLD_MINUTES;
   };
 
   return (

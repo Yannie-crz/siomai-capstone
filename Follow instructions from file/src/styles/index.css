@@ -197,6 +197,33 @@
   border: 1px solid rgba(5, 150, 105, 0.6);
 }
 
+.cart-pin-pulse-ring {
+  position: absolute;
+  top: 6px;
+  left: 10px;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: rgba(16, 185, 129, 0.5);
+  animation: cart-pin-pulse-anim 2s cubic-bezier(0.24, 0, 0.38, 1) infinite;
+  pointer-events: none;
+}
+
+@keyframes cart-pin-pulse-anim {
+  0% {
+    transform: scale(0.9);
+    opacity: 0.85;
+  }
+  70% {
+    transform: scale(2.2);
+    opacity: 0;
+  }
+  100% {
+    transform: scale(2.2);
+    opacity: 0;
+  }
+}
+
 .cart-pin-maintenance-pulse-ring {
   position: absolute;
   top: 6px;

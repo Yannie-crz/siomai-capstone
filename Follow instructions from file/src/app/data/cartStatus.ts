@@ -1,7 +1,15 @@
 export const CART_ONLINE_THRESHOLD_MINUTES = 15;
 
 export function getCartLastSeen(cart: any) {
-  return cart?.lastLocation?.updatedAt || (cart?.path?.length ? cart.path[cart.path.length - 1]?.createdAt : null);
+  return (
+    cart?.lastLocation?.updatedAt ||
+    cart?.lastLocation?.updated_at ||
+    cart?.lastLocation?.date ||
+    (cart?.path?.length ? (cart.path[cart.path.length - 1]?.createdAt || cart.path[cart.path.length - 1]?.created_at) : null) ||
+    cart?.activeDispatchTime ||
+    cart?.active_dispatch_time ||
+    null
+  );
 }
 
 export function isCartOnline(cart: any, thresholdMinutes = CART_ONLINE_THRESHOLD_MINUTES) {
@@ -9,7 +17,10 @@ export function isCartOnline(cart: any, thresholdMinutes = CART_ONLINE_THRESHOLD
   if (!lastSeen) return false;
   const status = cart?.lastLocation?.status;
   if (status && status !== "active") return false;
-  return Date.now() - new Date(lastSeen).getTime() <= thresholdMinutes * 60 * 1000;
+  const diffMs = Date.now() - new Date(lastSeen).getTime();
+  if (isNaN(diffMs)) return false;
+  // Consider online if updated within thresholdMinutes (allowing 10 minutes forward drift for client/server clock variance)
+  return diffMs >= -600000 && diffMs <= thresholdMinutes * 60 * 1000;
 }
 
 export function getCartRelativeTime(ts: string | null | undefined) {

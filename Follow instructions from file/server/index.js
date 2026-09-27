@@ -875,6 +875,13 @@ app.get('/api/carts', requireAuth, async (req, res) => {
         .order('updated_at', { ascending: false })
         .limit(1);
       const userLoc = userLocRows?.[0] || null;
+      const formattedUserLoc = userLoc ? {
+        ...userLoc,
+        userId: userLoc.user_id,
+        quadrantKey: userLoc.quadrant_key,
+        updatedAt: userLoc.updated_at,
+        updated_at: userLoc.updated_at,
+      } : null;
 
       return res.json([{
         id: vendorDispatch.cart_id,
@@ -888,7 +895,7 @@ app.get('/api/carts', requireAuth, async (req, res) => {
         dispatchStatus: 'dispatched',
         activeDispatchId: vendorDispatch.id,
         activeDispatchTime: vendorDispatch.dispatch_time,
-        lastLocation: userLoc || null,
+        lastLocation: formattedUserLoc,
         path: []
       }]);
     }
@@ -927,6 +934,7 @@ app.get('/api/carts', requireAuth, async (req, res) => {
             coordinates: h.coordinates,
             quadrantKey: h.quadrant_key,
             createdAt: h.created_at,
+            created_at: h.created_at,
             sales: Number(h.sales || 0)
           });
         }
@@ -940,6 +948,14 @@ app.get('/api/carts', requireAuth, async (req, res) => {
       const loc = vendor ? locationByVendor[vendor.id] : null;
       const path = vendor ? (historyByVendor[vendor.id] || []) : [];
 
+      const formattedLoc = loc ? {
+        ...loc,
+        userId: loc.user_id,
+        quadrantKey: loc.quadrant_key,
+        updatedAt: loc.updated_at,
+        updated_at: loc.updated_at,
+      } : null;
+
       return {
         id: cart.id,
         name: cart.name,
@@ -952,7 +968,7 @@ app.get('/api/carts', requireAuth, async (req, res) => {
         dispatchStatus: dispatch ? 'dispatched' : null,
         activeDispatchId: dispatch?.id || null,
         activeDispatchTime: dispatch?.dispatch_time || null,
-        lastLocation: loc || null,
+        lastLocation: formattedLoc,
         path: path
       };
     });
