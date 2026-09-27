@@ -2,6 +2,29 @@
 
 All modifications, document builds, and system updates are tracked chronologically below.
 
+### [2026-09-28 00:10:00] [CODE] Role Isolation: Vendor Cart Operational Expenses vs. Owner Commissary Overhead
+Isolated central owner commissary overhead from vendor cart operational expenses on `/expenses`:
+- **Role-Based Visibility Filtering**:
+  - Defined `OWNER_ONLY_CATEGORIES` (`Ingredients`, `Space / Rent`, `Rent/Space`, `Salaries`, `Damaged / Expired Goods`) representing central commissary and business overhead.
+  - Cart vendors now strictly see and record operational street expenses (`LPG & Fuel`, `Ice & Utilities`, `Transportation`, `Packaging`, `Other`), keeping wholesale commissary costs private.
+  - Business Owner / Admin maintains 100% visibility over all expenses across the company for accurate company-wide Net Profit.
+- **Vendor-Specific Metric Cards**:
+  - When viewed by a cart vendor, `/expenses` displays 3 tailored shift cards: `Shift Expenses (Today)` (`effectiveTodayExpenses`), `Today's Cart Sales` (`todaySales`), and `Shift Net Cash` (`netProfit = todaySales - effectiveTodayExpenses`).
+- **Modal Category Selection & Tag Management**:
+  - Modal category buttons filter dynamically to operational street categories for vendors, defaulting to `Ice & Utilities` or `LPG & Fuel`.
+  - Tag creation, tag deletion, and damaged/expired goods valuation are restricted strictly to Admin.
+  - Submissions from vendors automatically tag description with `[Vendor: Name]`.
+- **Category Breakdown & P&L Alignment**:
+  - `By Category` progress bars dynamically reflect visible categories according to role.
+- **Verification**:
+  - All 24 white-box test cases passed (Vitest).
+  - Vite production bundle built in 44s with 0 errors.
+
+**Files Touched:**
+- `Follow instructions from file/src/app/pages/Expenses.tsx`
+
+---
+
 ### [2026-09-24 21:35:00] [COMPLIANCE/AUDIT] Replaced Transaction Delete Action with Soft-State Archive Toggle (Recommendation #4)
 Eliminated destructive permanent delete actions from the Transaction Records table in compliance with CHMSU Defense Panel Recommendation #4:
 - **Soft-State Archive Architecture**:

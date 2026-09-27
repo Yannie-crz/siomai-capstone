@@ -29,10 +29,19 @@ const categoryColors: Record<string, string> = {
 
 const TODAY = new Date().toISOString().split("T")[0];
 
+const OWNER_ONLY_CATEGORIES = [
+  "Ingredients",
+  "Space / Rent",
+  "Rent/Space",
+  "Salaries",
+  "Damaged / Expired Goods",
+];
+
 export function Expenses() {
-  const { expenses, addExpense, deleteExpense, todaySales, todayExpenses, isAdmin } = useApp();
+  const { expenses, addExpense, deleteExpense, todaySales, isAdmin, isVendor, currentUser } = useApp();
   const [showModal, setShowModal] = useState(false);
-  const [form, setForm] = useState({ date: TODAY, category: "Ingredients", description: "", amount: "" });
+  const defaultCategory = isVendor ? "Ice & Utilities" : "Ingredients";
+  const [form, setForm] = useState({ date: TODAY, category: defaultCategory, description: "", amount: "" });
   const [amountError, setAmountError] = useState<string | null>(null);
   const [damageType, setDamageType] = useState<string>("Expired");
   const [damageItem, setDamageItem] = useState<string>("Pork Siomai");
@@ -73,12 +82,32 @@ export function Expenses() {
   }, [mobileView]);
 
 
-  const visibleExpenses = expenses;
+  const visibleExpenses = isAdmin
+    ? expenses
+    : expenses.filter((e) => !OWNER_ONLY_CATEGORIES.includes(e.category));
 
   const totalExpenses = visibleExpenses.reduce((s, e) => s + e.amount, 0);
-  const netProfit = todaySales - todayExpenses;
+  const effectiveTodayExpenses = visibleExpenses
+    .filter((e) => e.date.split("T")[0] === TODAY)
+    .reduce((s, e) => s + e.amount, 0);
+  const netProfit = todaySales - effectiveTodayExpenses;
 
   const filtered = visibleExpenses.filter((e) => !filterDate || e.date.split('T')[0] === filterDate);
+
+  const availableCategories = isVendor
+    ? categories.filter((c) => !OWNER_ONLY_CATEGORIES.includes(c))
+    : categories;
+
+  const handleOpenModal = () => {
+    setForm({
+      date: TODAY,
+      category: isVendor ? "Ice & Utilities" : "Ingredients",
+      description: "",
+      amount: "",
+    });
+    setAmountError(null);
+    setShowModal(true);
+  };
 
   const handleAdd = () => {
     const numAmount = Number(form.amount);
@@ -86,8 +115,11 @@ export function Expenses() {
       setAmountError("Amount must be greater than ₱0.00");
       return;
     }
-    addExpense({ id: Date.now(), ...form, amount: numAmount });
-    setForm({ date: TODAY, category: "Ingredients", description: "", amount: "" });
+    const finalDescription = isVendor && currentUser?.name
+      ? `[Vendor: ${currentUser.name}] ${form.description.trim()}`
+      : form.description.trim();
+    addExpense({ id: Date.now(), ...form, description: finalDescription, amount: numAmount });
+    setForm({ date: TODAY, category: isVendor ? "Ice & Utilities" : "Ingredients", description: "", amount: "" });
     setAmountError(null);
     setShowModal(false);
   };
@@ -137,11 +169,11 @@ export function Expenses() {
     } catch {}
   };
 
-  // Admin only: category breakdown uses all known active and recorded categories
-  const allKnownCategories = Array.from(new Set([...categories, ...expenses.map((e) => e.category || "Other")]));
+  // Category breakdown uses visible active and recorded categories
+  const allKnownCategories = Array.from(new Set([...availableCategories, ...visibleExpenses.map((e) => e.category || "Other")]));
   const byCategory = allKnownCategories.map((cat) => ({
     cat,
-    total: expenses.filter((e) => e.category === cat).reduce((s, e) => s + e.amount, 0),
+    total: visibleExpenses.filter((e) => e.category === cat).reduce((s, e) => s + e.amount, 0),
   })).filter((c) => c.total > 0);
 
   return (
@@ -174,7 +206,7 @@ export function Expenses() {
             </button>
           </div>
           <button
-            onClick={() => setShowModal(true)}
+            onClick={handleOpenModal}
             className="flex items-center gap-2 bg-orange-600 hover:bg-orange-700 text-white px-4 py-2 rounded-lg text-sm font-semibold transition-colors"
           >
             <Plus className="w-4 h-4" />
@@ -193,12 +225,12 @@ export function Expenses() {
             <span className="text-xs text-gray-400 dark:text-gray-500">Today</span>
           </div>
           <div>
-            <p className="text-xl sm:text-2xl font-bold text-gray-900 dark:text-white mt-1 leading-tight tracking-tight">₱{todayExpenses.toLocaleString()}</p>
-            <p className="text-sm font-semibold text-gray-700 dark:text-gray-300 mt-0.5">Today's Expenses</p>
-            <p className="text-xs text-gray-400 dark:text-gray-500 mt-0.5">Operational costs today</p>
+            <p className="text-xl sm:text-2xl font-bold text-gray-900 dark:text-white mt-1 leading-tight tracking-tight">₱{effectiveTodayExpenses.toLocaleString()}</p>
+            <p className="text-sm font-semibold text-gray-700 dark:text-gray-300 mt-0.5">{isAdmin ? "Today's Expenses" : "Shift Expenses (Today)"}</p>
+            <p className="text-xs text-gray-400 dark:text-gray-500 mt-0.5">{isAdmin ? "Operational costs today" : "Cart operational costs today"}</p>
           </div>
         </div>
-        {isAdmin && (
+        {isAdmin ? (
           <>
             <div className="bg-white dark:bg-slate-900 rounded-xl p-4 sm:p-5 border border-gray-200 dark:border-slate-800 flex flex-col justify-between">
               <div className="flex items-center justify-between mb-2.5 min-h-[36px]">
@@ -245,6 +277,43 @@ export function Expenses() {
                 <p className="text-xl sm:text-2xl font-bold text-gray-900 dark:text-white mt-1 leading-tight tracking-tight">₱{todaySales.toLocaleString()}</p>
                 <p className="text-sm font-semibold text-gray-700 dark:text-gray-300 mt-0.5">Today's Sales</p>
                 <p className="text-xs text-gray-400 dark:text-gray-500 mt-0.5">Revenue recorded today</p>
+              </div>
+            </div>
+          </>
+        ) : (
+          <>
+            <div className="bg-white dark:bg-slate-900 rounded-xl p-4 sm:p-5 border border-gray-200 dark:border-slate-800 flex flex-col justify-between">
+              <div className="flex items-center justify-between mb-2.5 min-h-[36px]">
+                <div className="w-9 h-9 rounded-lg flex items-center justify-center bg-blue-50 dark:bg-blue-950/60 text-blue-600 dark:text-blue-400 border border-blue-200 dark:border-blue-900/50">
+                  <CalendarDays className="w-4 h-4" />
+                </div>
+                <span className="text-xs text-gray-400 dark:text-gray-500">Today</span>
+              </div>
+              <div>
+                <p className="text-xl sm:text-2xl font-bold text-gray-900 dark:text-white mt-1 leading-tight tracking-tight">₱{todaySales.toLocaleString()}</p>
+                <p className="text-sm font-semibold text-gray-700 dark:text-gray-300 mt-0.5">Today's Cart Sales</p>
+                <p className="text-xs text-gray-400 dark:text-gray-500 mt-0.5">Gross revenue from POS</p>
+              </div>
+            </div>
+            <div className="bg-white dark:bg-slate-900 rounded-xl p-4 sm:p-5 border border-gray-200 dark:border-slate-800 flex flex-col justify-between">
+              <div className="flex items-center justify-between mb-2.5 min-h-[36px]">
+                <div className={`w-9 h-9 rounded-lg flex items-center justify-center ${netProfit >= 0 ? "bg-emerald-50 dark:bg-emerald-950/60 text-emerald-600 dark:text-emerald-400 border border-emerald-200 dark:border-emerald-900/50" : "bg-rose-50 dark:bg-rose-950/60 text-rose-600 dark:text-rose-400 border border-rose-200 dark:border-rose-900/50"}`}>
+                  <TrendingUp className="w-4 h-4" />
+                </div>
+                <span className={`inline-flex items-center text-[11px] font-semibold px-2 py-0.5 rounded border ${
+                  netProfit >= 0 
+                    ? "bg-emerald-50 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-400 border-emerald-200 dark:border-emerald-800/60" 
+                    : "bg-rose-50 text-rose-700 dark:bg-rose-950/60 dark:text-rose-400 border-rose-200 dark:border-rose-800/60"
+                }`}>
+                  {netProfit >= 0 ? "Net Positive" : "Deficit"}
+                </span>
+              </div>
+              <div>
+                <p className={`text-xl sm:text-2xl font-bold mt-1 leading-tight tracking-tight ${netProfit >= 0 ? "text-emerald-600 dark:text-emerald-400" : "text-rose-600 dark:text-rose-400"}`}>
+                  {netProfit >= 0 ? "+" : ""}₱{netProfit.toLocaleString()}
+                </p>
+                <p className="text-sm font-semibold text-gray-700 dark:text-gray-300 mt-0.5">Shift Net Cash</p>
+                <p className="text-xs text-gray-400 dark:text-gray-500 mt-0.5">Cart Sales − Shift Expenses</p>
               </div>
             </div>
           </>
@@ -431,7 +500,7 @@ export function Expenses() {
                 </div>
                 <div className="flex justify-between items-center text-sm">
                   <span className="text-gray-500 dark:text-gray-400">Total Expenses</span>
-                  <span className="font-semibold text-rose-600 dark:text-rose-400">− ₱{todayExpenses.toLocaleString()}</span>
+                  <span className="font-semibold text-rose-600 dark:text-rose-400">− ₱{effectiveTodayExpenses.toLocaleString()}</span>
                 </div>
                 <div className="h-px bg-gray-100 dark:bg-slate-800 my-2" />
                 <div className="flex justify-between items-center">
@@ -471,32 +540,34 @@ export function Expenses() {
               <div>
                 <div className="flex items-center justify-between mb-2">
                   <label className="text-xs font-semibold text-gray-700 dark:text-gray-300">Category</label>
-                  <div className="flex items-center gap-2">
-                    {isManagingTags && (
+                  {isAdmin && (
+                    <div className="flex items-center gap-2">
+                      {isManagingTags && (
+                        <button
+                          type="button"
+                          onClick={handleResetCategories}
+                          className="text-[11px] text-gray-400 hover:text-gray-600 dark:hover:text-gray-300 transition-colors"
+                          title="Reset to default category tags"
+                        >
+                          Reset Defaults
+                        </button>
+                      )}
                       <button
                         type="button"
-                        onClick={handleResetCategories}
-                        className="text-[11px] text-gray-400 hover:text-gray-600 dark:hover:text-gray-300 transition-colors"
-                        title="Reset to default category tags"
+                        onClick={() => {
+                          setIsManagingTags(!isManagingTags);
+                          setShowNewTagInput(false);
+                        }}
+                        className="text-[11px] text-orange-600 dark:text-orange-400 hover:underline font-medium"
                       >
-                        Reset Defaults
+                        {isManagingTags ? "Done" : "Manage Tags"}
                       </button>
-                    )}
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setIsManagingTags(!isManagingTags);
-                        setShowNewTagInput(false);
-                      }}
-                      className="text-[11px] text-orange-600 dark:text-orange-400 hover:underline font-medium"
-                    >
-                      {isManagingTags ? "Done" : "Manage Tags"}
-                    </button>
-                  </div>
+                    </div>
+                  )}
                 </div>
 
                 <div className="flex flex-wrap gap-1.5 items-center">
-                  {categories.map((c) => (
+                  {availableCategories.map((c) => (
                     <div key={c} className="inline-flex items-center group">
                       <button
                         type="button"
@@ -509,7 +580,7 @@ export function Expenses() {
                       >
                         {c}
                       </button>
-                      {isManagingTags && (
+                      {isAdmin && isManagingTags && (
                         <button
                           type="button"
                           onClick={() => handleDeleteCategory(c)}
@@ -522,56 +593,58 @@ export function Expenses() {
                     </div>
                   ))}
 
-                  {/* Add New Tag */}
-                  {showNewTagInput ? (
-                    <div className="flex items-center gap-1 bg-white dark:bg-slate-800 p-0.5 rounded-md border border-orange-500 shadow-xs animate-in fade-in">
-                      <input
-                        type="text"
-                        placeholder="Tag name..."
-                        value={newTagText}
-                        onChange={(e) => setNewTagText(e.target.value)}
-                        onKeyDown={(e) => {
-                          if (e.key === "Enter") {
-                            e.preventDefault();
-                            handleAddNewCategory();
-                          } else if (e.key === "Escape") {
-                            setShowNewTagInput(false);
-                            setNewTagText("");
-                          }
-                        }}
-                        className="px-2 py-0.5 text-xs bg-transparent text-gray-800 dark:text-gray-200 w-28 focus:outline-none"
-                        autoFocus
-                      />
+                  {/* Add New Tag - Admin only */}
+                  {isAdmin && (
+                    showNewTagInput ? (
+                      <div className="flex items-center gap-1 bg-white dark:bg-slate-800 p-0.5 rounded-md border border-orange-500 shadow-xs animate-in fade-in">
+                        <input
+                          type="text"
+                          placeholder="Tag name..."
+                          value={newTagText}
+                          onChange={(e) => setNewTagText(e.target.value)}
+                          onKeyDown={(e) => {
+                            if (e.key === "Enter") {
+                              e.preventDefault();
+                              handleAddNewCategory();
+                            } else if (e.key === "Escape") {
+                              setShowNewTagInput(false);
+                              setNewTagText("");
+                            }
+                          }}
+                          className="px-2 py-0.5 text-xs bg-transparent text-gray-800 dark:text-gray-200 w-28 focus:outline-none"
+                          autoFocus
+                        />
+                        <button
+                          type="button"
+                          onClick={handleAddNewCategory}
+                          className="px-2 py-0.5 bg-orange-600 hover:bg-orange-700 text-white rounded text-[11px] font-medium"
+                        >
+                          Add
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => { setShowNewTagInput(false); setNewTagText(""); }}
+                          className="text-gray-400 hover:text-gray-600 dark:hover:text-gray-200 p-0.5"
+                        >
+                          <X className="w-3.5 h-3.5" />
+                        </button>
+                      </div>
+                    ) : (
                       <button
                         type="button"
-                        onClick={handleAddNewCategory}
-                        className="px-2 py-0.5 bg-orange-600 hover:bg-orange-700 text-white rounded text-[11px] font-medium"
+                        onClick={() => setShowNewTagInput(true)}
+                        className="px-2 py-1 rounded-md text-xs font-medium border border-dashed border-gray-300 dark:border-slate-700 text-gray-500 dark:text-gray-400 hover:border-orange-500 hover:text-orange-600 dark:hover:text-orange-400 flex items-center gap-1 transition-colors"
+                        title="Add a custom category tag"
                       >
-                        Add
+                        <Plus className="w-3 h-3" />
+                        <span>New Tag</span>
                       </button>
-                      <button
-                        type="button"
-                        onClick={() => { setShowNewTagInput(false); setNewTagText(""); }}
-                        className="text-gray-400 hover:text-gray-600 dark:hover:text-gray-200 p-0.5"
-                      >
-                        <X className="w-3.5 h-3.5" />
-                      </button>
-                    </div>
-                  ) : (
-                    <button
-                      type="button"
-                      onClick={() => setShowNewTagInput(true)}
-                      className="px-2 py-1 rounded-md text-xs font-medium border border-dashed border-gray-300 dark:border-slate-700 text-gray-500 dark:text-gray-400 hover:border-orange-500 hover:text-orange-600 dark:hover:text-orange-400 flex items-center gap-1 transition-colors"
-                      title="Add a custom category tag"
-                    >
-                      <Plus className="w-3 h-3" />
-                      <span>New Tag</span>
-                    </button>
+                    )
                   )}
                 </div>
               </div>
 
-              {form.category === "Damaged / Expired Goods" && (
+              {isAdmin && form.category === "Damaged / Expired Goods" && (
                 <div className="p-3 rounded-xl bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-900/60 space-y-2.5 animate-in fade-in">
                   <p className="text-xs font-bold text-rose-700 dark:text-rose-300">Damaged &amp; Expired Goods Loss Valuation</p>
                   <div className="grid grid-cols-2 gap-2">
