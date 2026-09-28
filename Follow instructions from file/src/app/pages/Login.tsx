@@ -1,6 +1,6 @@
 import { useState, useEffect } from "react";
 import { useNavigate } from "react-router";
-import { Eye, EyeOff, Lock, Mail, Shield, ShoppingCart, CheckCircle, Loader2, AlertTriangle, X } from "lucide-react";
+import { Eye, EyeOff, Lock, Mail, Shield, ShoppingCart, CheckCircle, Loader2, AlertTriangle, X, Sun, Moon } from "lucide-react";
 import { useApp } from "../context/AppContext";
 
 const API_BASE = import.meta.env.VITE_API_BASE || "http://localhost:4000";
@@ -45,7 +45,10 @@ export function Login() {
   const [error, setError] = useState("");
   const [sessionExpired, setSessionExpired] = useState(false);
   const [selectedDemo, setSelectedDemo] = useState<"admin" | "vendor" | null>(null);
-  const [isDark, setIsDark] = useState(false);
+  const [isDark, setIsDark] = useState(() => {
+    if (typeof window === "undefined") return false;
+    return localStorage.getItem('darkMode') === 'true';
+  });
   const [forgotModalOpen, setForgotModalOpen] = useState(false);
   const [forgotEmail, setForgotEmail] = useState("");
   const [forgotLoading, setForgotLoading] = useState(false);
@@ -95,13 +98,27 @@ export function Login() {
   }, []);
 
   useEffect(() => {
-    const darkMode = localStorage.getItem('darkMode') === 'true';
-    setIsDark(darkMode);
+    const applyTheme = (dark: boolean) => {
+      setIsDark(dark);
+      if (dark) {
+        document.documentElement.classList.add('dark');
+      } else {
+        document.documentElement.classList.remove('dark');
+      }
+    };
+    const saved = localStorage.getItem('darkMode') === 'true';
+    applyTheme(saved);
+
     const handleStorageChange = () => {
-      setIsDark(localStorage.getItem('darkMode') === 'true');
+      const cur = localStorage.getItem('darkMode') === 'true';
+      applyTheme(cur);
     };
     const handleDarkModeChange = (e: any) => {
-      setIsDark(e.detail.isDark);
+      if (e?.detail?.isDark !== undefined) {
+        applyTheme(e.detail.isDark);
+      } else {
+        handleStorageChange();
+      }
     };
     window.addEventListener('storage', handleStorageChange);
     window.addEventListener('darkModeChange', handleDarkModeChange);
@@ -110,6 +127,18 @@ export function Login() {
       window.removeEventListener('darkModeChange', handleDarkModeChange);
     };
   }, []);
+
+  const toggleDarkMode = () => {
+    const next = !isDark;
+    setIsDark(next);
+    if (next) {
+      document.documentElement.classList.add('dark');
+    } else {
+      document.documentElement.classList.remove('dark');
+    }
+    localStorage.setItem('darkMode', String(next));
+    window.dispatchEvent(new CustomEvent('darkModeChange', { detail: { isDark: next } }));
+  };
 
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -126,16 +155,31 @@ export function Login() {
   };
 
   return (
-    <div className={`min-h-screen ${isDark ? 'bg-slate-950' : 'bg-gray-50'} flex items-center justify-center p-4`}>
+    <div className="min-h-screen bg-gray-50 dark:bg-slate-950 flex items-center justify-center p-4 transition-colors">
+      {/* Theme Toggle Button */}
+      <div className="fixed top-4 right-4 z-50">
+        <button
+          type="button"
+          onClick={toggleDarkMode}
+          className="p-2.5 rounded-xl border border-gray-200 dark:border-slate-800 bg-white/90 dark:bg-slate-900/90 backdrop-blur-sm text-gray-600 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-slate-800 shadow-sm transition-all cursor-pointer"
+          title={isDark ? "Switch to Light Mode" : "Switch to Dark Mode"}
+          aria-label={isDark ? "Switch to Light Mode" : "Switch to Dark Mode"}
+        >
+          {isDark ? <Sun className="w-4 h-4 text-amber-400" /> : <Moon className="w-4 h-4 text-slate-700" />}
+        </button>
+      </div>
+
       <div className="relative w-full max-w-md">
         {/* Logo */}
         <div className="text-center mb-6">
-          <img src="/siomai-logo.png" alt="BCD Siomai" className="w-20 h-20 mx-auto mb-3" />
+          <div className="w-20 h-20 mx-auto mb-3 rounded-2xl bg-white dark:bg-slate-900 border border-gray-200 dark:border-slate-800 p-2 shadow-sm flex items-center justify-center">
+            <img src="/siomai-logo.png" alt="BCD Siomai" className="w-full h-full object-contain rounded-xl" />
+          </div>
           <h1 className="text-2xl font-bold text-gray-900 dark:text-white tracking-tight">BCD Siomai</h1>
           <p className="text-gray-500 dark:text-gray-400 text-sm mt-1">Food Cart Management System</p>
         </div>
 
-        <div className="bg-white dark:bg-slate-900 rounded-xl p-8 border border-gray-200 dark:border-slate-800">
+        <div className="bg-white dark:bg-slate-900 rounded-2xl p-8 border border-gray-200 dark:border-slate-800 shadow-xl dark:shadow-2xl transition-colors">
           <div className="flex items-center justify-between mb-6">
             <div>
               <h2 className="text-lg font-semibold text-gray-900 dark:text-white">Log-In</h2>
@@ -250,15 +294,15 @@ export function Login() {
           </form>
         </div>
 
-        <p className="text-center text-xs text-gray-400 mt-4">
+        <p className="text-center text-xs text-gray-400 dark:text-gray-500 mt-5">
           © 2026 BCD Siomai · All rights reserved
         </p>
       </div>
 
       {/* Forgot Password Modal */}
       {forgotModalOpen && (
-        <div className="fixed inset-0 z-[10000] flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm animate-in fade-in">
-          <div className={`w-full max-w-md ${isDark ? 'bg-slate-900 border-slate-800 text-white' : 'bg-white border-gray-200 text-gray-800'} rounded-xl p-6 border shadow-lg relative`}>
+        <div className="fixed inset-0 z-[10000] flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm animate-in fade-in">
+          <div className="w-full max-w-md bg-white dark:bg-slate-900 border border-gray-200 dark:border-slate-800 text-gray-900 dark:text-white rounded-2xl p-6 shadow-2xl relative">
             <div className="flex items-center justify-between pb-4 border-b border-gray-200 dark:border-slate-800 mb-4">
               <div className="flex items-center gap-3">
                 <div className="w-9 h-9 rounded-lg bg-orange-50 dark:bg-orange-950/60 border border-orange-200 dark:border-orange-800/60 flex items-center justify-center text-orange-600 dark:text-orange-400">

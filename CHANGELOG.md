@@ -26,6 +26,22 @@ Fixed the issue where the Dispatch Custody Modal displayed `""{"items":[""` unde
 
 ---
 
+### [2026-09-28 21:15:47] [CODE] Fix Dark Mode Synchronization and Non-Uniform Login Styles
+Fixed non-uniform dark mode on Login page by synchronizing class='dark' directly on document.documentElement, adding an instant theme script in index.html, adding a global dark sync effect in App.tsx, adding a theme toggle button on the login screen, and styling the login card, inputs, and logo container with native dark classes.
+
+**Files Touched:**
+- `Follow instructions from file/index.html` (Staged: M)
+- `Follow instructions from file/src/app/App.tsx` (Staged: M)
+- `Follow instructions from file/src/app/pages/Login.tsx` (Staged: M)
+
+**Deliverables Rebuilt:**
+- `BCD_Siomai_DEFENSE_ROLE_BASED_STUDY_GUIDE.docx` (43 KB, 2026-09-28 03:45:53)
+- `BCD_Siomai_FINAL_DEFENSE_COMPREHENSIVE_STUDY_GUIDE.docx` (48 KB, 2026-09-28 03:41:48)
+- `MINUTES-OF-PREORAL-DEFENSE.docx` (37 KB, 2026-09-25 12:11:00)
+- `FINAL-DEFENSE-COMPLIANCE-SHEET.docx` (17 KB, 2026-09-25 12:10:15)
+
+---
+
 ### [2026-09-28 18:07:59] [CODE] Add Animated Loading Spinner and Remove Emojis
 Replaced unstyled raw text 'Loading...' with an animated double-ring circular loader component (LoadingScreen.tsx) with dark mode support. Wrapped Layout Outlet in Suspense. Removed unicode emojis from inventory and sales buttons.
 

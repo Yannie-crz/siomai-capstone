@@ -7,6 +7,18 @@
       <link rel="icon" type="image/png" href="/logo.png" />
       <link rel="apple-touch-icon" href="/logo.png" />
       <title>BCD Siomai</title>
+      <script>
+        (function() {
+          try {
+            var isDark = localStorage.getItem('darkMode') === 'true';
+            if (isDark) {
+              document.documentElement.classList.add('dark');
+            } else {
+              document.documentElement.classList.remove('dark');
+            }
+          } catch (e) {}
+        })();
+      </script>
     </head>
 
     <body>
