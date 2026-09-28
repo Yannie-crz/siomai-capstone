@@ -26,6 +26,20 @@ Fixed the issue where the Dispatch Custody Modal displayed `""{"items":[""` unde
 
 ---
 
+### [2026-09-28 17:47:26] [CODE] Fix Mobile Inventory Card Action Buttons Layout
+Refactored cramped 4-button horizontal row on mobile inventory cards into a balanced 2-tier layout: a 3-column grid for Edit/Deactivate/Restock and a full-width action button for Quarantine/Spoilage Write-Off.
+
+**Files Touched:**
+- `Follow instructions from file/src/app/pages/Inventory.tsx` (Staged: M)
+
+**Deliverables Rebuilt:**
+- `BCD_Siomai_DEFENSE_ROLE_BASED_STUDY_GUIDE.docx` (43 KB, 2026-09-28 03:45:53)
+- `BCD_Siomai_FINAL_DEFENSE_COMPREHENSIVE_STUDY_GUIDE.docx` (48 KB, 2026-09-28 03:41:48)
+- `MINUTES-OF-PREORAL-DEFENSE.docx` (37 KB, 2026-09-25 12:11:00)
+- `FINAL-DEFENSE-COMPLIANCE-SHEET.docx` (17 KB, 2026-09-25 12:10:15)
+
+---
+
 ### [2026-09-28 10:41:33] [CODE] Configurable Bundle Pricing Toggle and Scope Audit
 Added ability to choose and toggle 3-for-₱20 promotional bundle pricing per item in POS and in active cart. Audited all recent system updates against thesis scope.
 

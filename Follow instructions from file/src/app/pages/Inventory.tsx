@@ -1499,53 +1499,80 @@ export function Inventory() {
                     )}
                   </div>
 
-                  <div className="mt-4 flex flex-wrap gap-2">
+                  <div className="mt-4 space-y-2">
                     {isAdmin ? (
                       isEditing ? (
-                        <>
-                          <button onClick={() => saveEdit(item.id)} className="flex-1 py-2.5 rounded-xl bg-green-100 text-green-600 hover:bg-green-200 text-xs font-medium">Save</button>
-                          <button onClick={() => setEditId(null)} className="flex-1 py-2.5 rounded-xl bg-gray-100 dark:bg-slate-800 text-gray-600 dark:text-gray-400 hover:bg-gray-200 text-xs font-medium">Cancel</button>
-                        </>
+                        <div className="grid grid-cols-2 gap-2">
+                          <button onClick={() => saveEdit(item.id)} className="py-2.5 rounded-xl bg-green-100 text-green-700 hover:bg-green-200 text-xs font-semibold transition-colors">Save</button>
+                          <button onClick={() => setEditId(null)} className="py-2.5 rounded-xl bg-gray-100 dark:bg-slate-800 text-gray-600 dark:text-gray-400 hover:bg-gray-200 text-xs font-semibold transition-colors">Cancel</button>
+                        </div>
                       ) : (
                         <>
-                          {!isInactive && (
-                            <button onClick={() => startEdit(item)} className={`flex-1 py-2.5 rounded-xl ${isDark ? "bg-slate-700 text-orange-400 hover:bg-slate-600" : "bg-orange-50 text-orange-600 hover:bg-orange-100"} text-xs font-medium`}>Edit</button>
-                          )}
-                          <button
-                            onClick={() => toggleActive(item as InventoryItem)}
-                            className={`flex-1 py-2.5 rounded-xl flex items-center justify-center gap-1 text-xs font-medium ${isInactive ? isDark ? "bg-slate-700 text-green-400 hover:bg-slate-600" : "bg-green-50 text-green-600 hover:bg-green-100" : isDark ? "bg-slate-700 text-gray-400 hover:bg-slate-600" : "bg-gray-100 text-gray-500 hover:bg-gray-200"}`}
-                          >
-                            {isInactive ? <><Eye className="w-3 h-3" /> Activate</> : <><EyeOff className="w-3 h-3" /> Deactivate</>}
-                          </button>
-                          {!isInactive && (
-                            <button onClick={() => restock(item)} className={`flex-1 py-2.5 rounded-xl ${isDark ? "bg-slate-700 text-blue-400 hover:bg-slate-600" : "bg-blue-50 text-blue-600 hover:bg-blue-100"} text-xs font-medium`}>Restock</button>
-                          )}
-                          {!isInactive && (
+                          {isInactive ? (
                             <button
-                              onClick={() => {
+                              onClick={() => toggleActive(item as InventoryItem)}
+                              className={`w-full py-2.5 rounded-xl flex items-center justify-center gap-1.5 text-xs font-semibold transition-colors ${
+                                isDark ? "bg-slate-800 text-green-400 hover:bg-slate-700" : "bg-green-50 text-green-700 hover:bg-green-100 border border-green-200"
+                              }`}
+                            >
+                              <Eye className="w-3.5 h-3.5" /> Activate Item
+                            </button>
+                          ) : (
+                            <>
+                              {/* Primary Row: Edit, Deactivate, Restock */}
+                              <div className="grid grid-cols-3 gap-2">
+                                <button
+                                  onClick={() => startEdit(item)}
+                                  className={`py-2 px-2 rounded-xl text-center text-xs font-semibold transition-colors cursor-pointer ${
+                                    isDark ? "bg-slate-800 text-orange-400 hover:bg-slate-700 border border-slate-700" : "bg-orange-50 text-orange-600 hover:bg-orange-100 border border-orange-200/60"
+                                  }`}
+                                >
+                                  Edit
+                                </button>
+                                <button
+                                  onClick={() => toggleActive(item as InventoryItem)}
+                                  className={`py-2 px-2 rounded-xl flex items-center justify-center gap-1 text-xs font-semibold transition-colors cursor-pointer ${
+                                    isDark ? "bg-slate-800 text-gray-300 hover:bg-slate-700 border border-slate-700" : "bg-gray-100 text-gray-600 hover:bg-gray-200 border border-gray-200"
+                                  }`}
+                                >
+                                  <EyeOff className="w-3.5 h-3.5 shrink-0" />
+                                  <span>Deactivate</span>
+                                </button>
+                                <button
+                                  onClick={() => restock(item)}
+                                  className={`py-2 px-2 rounded-xl text-center text-xs font-semibold transition-colors cursor-pointer ${
+                                    isDark ? "bg-slate-800 text-blue-400 hover:bg-slate-700 border border-slate-700" : "bg-blue-50 text-blue-600 hover:bg-blue-100 border border-blue-200/60"
+                                  }`}
+                                >
+                                  Restock
+                                </button>
+                              </div>
+
+                              {/* Secondary Row: Full-width Spoilage / Quarantine Action */}
+                              {(() => {
                                 const comp = getItemStockComposition(item);
                                 const isRetExpired = comp.hasReturns && comp.returnedExpiryDays !== null && comp.returnedExpiryDays <= 0;
-                                const isFreshExpired = item.expirationDate && new Date(item.expirationDate + 'T00:00:00').getTime() <= new Date(today + 'T00:00:00').getTime();
-                                const defaultQty = isRetExpired ? comp.returnedQty : isFreshExpired ? Number(item.currentStock) : Math.min(10, Number(item.currentStock));
-                                const defaultReason = isRetExpired
-                                  ? '[Expired] Exceeded 48-hour return holding limit'
-                                  : isFreshExpired
-                                  ? '[Expired] Passed safe commissary shelf-life date'
-                                  : '[Damaged / Spoilage] General inventory write-off';
+                                const isFreshExpired = Boolean(item.expirationDate && new Date(item.expirationDate + 'T00:00:00').getTime() <= new Date(today + 'T00:00:00').getTime());
+                                const isExpired = isRetExpired || isFreshExpired;
 
-                                handleOpenExpenseModalFromItem(item as InventoryItem);
-                              }}
-                              className={`flex-1 py-2.5 rounded-xl text-xs font-semibold flex items-center justify-center gap-1.5 transition-colors cursor-pointer ${
-                                (item.expirationDate && new Date(item.expirationDate + 'T00:00:00').getTime() <= new Date(today + 'T00:00:00').getTime()) ||
-                                (getItemStockComposition(item).hasReturns && getItemStockComposition(item).returnedExpiryDays !== null && getItemStockComposition(item).returnedExpiryDays! <= 0)
-                                  ? "bg-rose-600 hover:bg-rose-700 text-white shadow-xs"
-                                  : isDark ? "bg-slate-700 text-amber-300 hover:bg-slate-600" : "bg-amber-50 text-amber-700 hover:bg-amber-100 border border-amber-200"
-                              }`}
-                              title="Segregate / Log Spoilage Expense into Financial Ledger (Audit Trail Safe)"
-                            >
-                              <ShieldAlert className="w-3.5 h-3.5 shrink-0" />
-                              <span>Quarantine / Expense</span>
-                            </button>
+                                return (
+                                  <button
+                                    onClick={() => handleOpenExpenseModalFromItem(item as InventoryItem)}
+                                    className={`w-full py-2 px-3 rounded-xl text-xs font-semibold flex items-center justify-center gap-1.5 transition-all cursor-pointer ${
+                                      isExpired
+                                        ? "bg-rose-600 hover:bg-rose-700 text-white shadow-xs"
+                                        : isDark
+                                        ? "bg-slate-800 hover:bg-slate-750 text-amber-300 border border-amber-800/60"
+                                        : "bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200"
+                                    }`}
+                                    title="Segregate / Log Spoilage Expense into Financial Ledger (Audit Trail Safe)"
+                                  >
+                                    <ShieldAlert className="w-3.5 h-3.5 shrink-0" />
+                                    <span>{isExpired ? "⚠️ Write Off Expired Stock (Quarantine)" : "Quarantine / Spoilage Expense"}</span>
+                                  </button>
+                                );
+                              })()}
+                            </>
                           )}
                         </>
                       )
