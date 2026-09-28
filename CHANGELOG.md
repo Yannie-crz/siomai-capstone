@@ -26,6 +26,17 @@ Fixed the issue where the Dispatch Custody Modal displayed `""{"items":[""` unde
 
 ---
 
+### [2026-09-28 09:34:47] [CODE] Continuous 30-Day Sales Data Seeding & Query Limit Expansion
+Expanded seed_sales.js to generate rolling 30-day sales up to today (Sep 28, 2026) across registered vendors and menu items. Solved empty chart flatlining caused by the previous fixed Aug 18 - Sep 1 date range missing the 10-day dashboard and weekly report windows. Added .limit(5000) to server /api/sales query and aligned vendor 8 territory to Bacolod in Forecasting.tsx.
+
+**Deliverables Rebuilt:**
+- `BCD_Siomai_DEFENSE_ROLE_BASED_STUDY_GUIDE.docx` (43 KB, 2026-09-28 03:45:53)
+- `BCD_Siomai_FINAL_DEFENSE_COMPREHENSIVE_STUDY_GUIDE.docx` (48 KB, 2026-09-28 03:41:48)
+- `MINUTES-OF-PREORAL-DEFENSE.docx` (37 KB, 2026-09-25 12:11:00)
+- `FINAL-DEFENSE-COMPLIANCE-SHEET.docx` (17 KB, 2026-09-25 12:10:15)
+
+---
+
 ### [2026-09-28 09:11:57] [CODE] Synchronized Fleet GPS Coordinates, Dates and Route Timestamps to Bacolod City
 Realigned stale April 2026 test locations in Supabase database to active Bacolod City terminal waypoints. Synchronized CartRouteModal default shift timestamps dynamically with getTodayIso() to eliminate UTC+8 time drift (04:00 PM -> 08:00 AM) and tied modal Last GPS indicator directly to the terminal route ping.
 
