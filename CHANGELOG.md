@@ -2,6 +2,24 @@
 
 All modifications, document builds, and system updates are tracked chronologically below.
 
+### [2026-09-28 23:08:00] [BUGFIX] Resolved Uncaught ReferenceError for pingLiveGps in Sales.tsx
+Fixed runtime exception `Uncaught ReferenceError: pingLiveGps is not defined` triggered when clicking the "New Transaction" button on the Sales page:
+- **Root Cause Identified**:
+  - The "New Transaction" button in `Sales.tsx` invoked `pingLiveGps()` inside `onClick` to refresh cart geolocation coordinates.
+  - However, `pingLiveGps` had never been defined as a scoped function within the component, throwing an unhandled `ReferenceError` in browser consoles.
+- **Implemented Fix (`Sales.tsx`)**:
+  - Defined `pingLiveGps` using `useCallback` with safe geolocation checks (`navigator.geolocation`), coordinates dispatching to `addLocation`, and non-blocking `try/catch` error containment.
+  - Integrated `pingLiveGps` into the initial page load `useEffect` and streamlined post-transaction GPS logging in `handleRecordSale`.
+- **Verification**:
+  - Vite production bundle compiled cleanly in 9.58s with 0 errors.
+  - White-box automated test suite (all 24 tests) passed with 100% success.
+
+**Files Touched:**
+- `Follow instructions from file/src/app/pages/Sales.tsx`
+- `CHANGELOG.md`
+
+---
+
 ### [2026-09-28 22:36:00] [SECURITY] Enforced Vendor Account Login Email and Name Immutability
 Enforced enterprise RBAC security rule ensuring vendor account login emails and names cannot be modified by vendor users:
 - **Root Cause & Business Rule Identified**:

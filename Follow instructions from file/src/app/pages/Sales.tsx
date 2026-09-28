@@ -355,35 +355,45 @@ export function Sales() {
   // Automatically activate GPS once when vendor enters Sales page with an active cart (throttled to at most once per 3 minutes)
   const lastGpsPingTimeRef = useRef<number>(0);
 
+  const pingLiveGps = useCallback((locationDesc = "Live POS") => {
+    if (!currentUser?.id) return;
+    if (typeof navigator === "undefined" || !navigator.geolocation) return;
+
+    try {
+      navigator.geolocation.getCurrentPosition(
+        (pos) => {
+          const lat = pos.coords.latitude;
+          const lng = pos.coords.longitude;
+          setLatestGpsCoords({ lat, lng });
+          addLocation({
+            userId: currentUser.id,
+            date: TODAY,
+            lat,
+            lng,
+            location: locationDesc,
+            coordinates: `${lat},${lng}`,
+            status: "active",
+          } as any).catch(() => {});
+        },
+        (err) => {
+          console.warn("[sales] live GPS ping warning:", err?.message || err);
+        },
+        { enableHighAccuracy: false, timeout: 5000, maximumAge: 60000 }
+      );
+    } catch (e: any) {
+      console.warn("[sales] live GPS ping exception:", e?.message || e);
+    }
+  }, [currentUser?.id, TODAY, addLocation]);
+
   useEffect(() => {
     if (!isVendor || !currentUser?.id || !activeCartId) return;
-    if (typeof navigator === "undefined" || !navigator.geolocation) return;
 
     const now = Date.now();
     if (now - lastGpsPingTimeRef.current < 180000) return;
     lastGpsPingTimeRef.current = now;
 
-    navigator.geolocation.getCurrentPosition(
-      (pos) => {
-        const lat = pos.coords.latitude;
-        const lng = pos.coords.longitude;
-        setLatestGpsCoords({ lat, lng });
-        addLocation({
-          userId: currentUser.id,
-          date: TODAY,
-          lat,
-          lng,
-          location: "Live POS",
-          coordinates: `${lat},${lng}`,
-          status: "active",
-        } as any).catch(() => {});
-      },
-      (err) => {
-        console.warn("[sales] auto GPS ping warning:", err.message);
-      },
-      { enableHighAccuracy: false, timeout: 5000, maximumAge: 60000 }
-    );
-  }, [isVendor, currentUser?.id, activeCartId, TODAY]);
+    pingLiveGps("Live POS");
+  }, [isVendor, currentUser?.id, activeCartId, pingLiveGps]);
 
   const dispatchMeta = useMemo(() => {
     if (!dispatchNotes) return { area: null, markup: null };
@@ -682,26 +692,7 @@ export function Sales() {
         });
 
         // Trigger immediate background GPS verification ping to update owner map
-        if (typeof navigator !== "undefined" && navigator.geolocation && currentUser?.id) {
-          navigator.geolocation.getCurrentPosition(
-            (pos) => {
-              const pLat = pos.coords.latitude;
-              const pLng = pos.coords.longitude;
-              setLatestGpsCoords({ lat: pLat, lng: pLng });
-              addLocation({
-                userId: currentUser.id,
-                date: TODAY,
-                lat: pLat,
-                lng: pLng,
-                location: "Transaction Completed",
-                coordinates: `${pLat},${pLng}`,
-                status: "active",
-              } as any).catch(() => {});
-            },
-            () => {},
-            { enableHighAccuracy: true, timeout: 6000, maximumAge: 0 }
-          );
-        }
+        pingLiveGps("Transaction Completed");
         return;
       }
 
