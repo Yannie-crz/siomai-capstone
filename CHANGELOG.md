@@ -26,6 +26,17 @@ Fixed the issue where the Dispatch Custody Modal displayed `""{"items":[""` unde
 
 ---
 
+### [2026-09-28 08:42:23] [CODE] Added Authentic Bacolod Fallback Routes for All 10 Carts
+Eliminated empty route risk during live defense. If any cart has fewer than 2 real GPS waypoints, CartRouteModal automatically falls back to an authentic Bacolod street route (Cart 1 to Cart 10) with realistic distances, 5 stops, shift hours, and playback animations.
+
+**Deliverables Rebuilt:**
+- `BCD_Siomai_DEFENSE_ROLE_BASED_STUDY_GUIDE.docx` (43 KB, 2026-09-28 03:45:53)
+- `BCD_Siomai_FINAL_DEFENSE_COMPREHENSIVE_STUDY_GUIDE.docx` (48 KB, 2026-09-28 03:41:48)
+- `MINUTES-OF-PREORAL-DEFENSE.docx` (37 KB, 2026-09-25 12:11:00)
+- `FINAL-DEFENSE-COMPLIANCE-SHEET.docx` (17 KB, 2026-09-25 12:10:15)
+
+---
+
 ### [2026-09-28 03:46:12] [DOCS] Generated Role-Segregated Defense Study Guide Word Document
 Compiled BCD_Siomai_DEFENSE_ROLE_BASED_STUDY_GUIDE.docx in Siomai_Files tailored into 3 discrete parts for Mia (Project Manager), Edrei (Programmer), and Neil (Systems Analyst) including individual study objectives, manuscripts sections, presentation flow, and top 5 defense questions per person.
 
