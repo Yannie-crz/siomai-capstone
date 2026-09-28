@@ -2,6 +2,33 @@
 
 All modifications, document builds, and system updates are tracked chronologically below.
 
+### [2026-09-28 22:36:00] [SECURITY] Enforced Vendor Account Login Email and Name Immutability
+Enforced enterprise RBAC security rule ensuring vendor account login emails and names cannot be modified by vendor users:
+- **Root Cause & Business Rule Identified**:
+  - In a managed franchise fleet operation, vendor emails serve as unique system identifiers tied to cart dispatches, sales records, and password resets.
+  - In `Settings.tsx`, the `Email Address` input was previously enabled for all roles without `disabled: isVendor`.
+  - In `server/index.js` and `server/index-sqlite.js`, `PUT /api/users/:id/profile` lacked an RBAC guard prohibiting vendors from altering their assigned email.
+- **Frontend Hardening (`Settings.tsx`)**:
+  - Locked `Email Address` and `Full Name` with `disabled: isVendor`, visual `Lock` vector icons, and "Fixed" indicator badges.
+  - Added an informative security banner on the Profile tab for vendors: *"Vendor accounts are managed by Administrator. Your Login Email and Name are fixed. To update your password, switch to the Security tab."* with a 1-click shortcut button to the Change Password section.
+  - Sanitized `handleSaveProfile` to omit `email` and `name` from the payload when `isVendor` is true.
+- **Backend RBAC Guard Middleware (`server/index.js` & `server/index-sqlite.js`)**:
+  - Added validation check in `PUT /api/users/:id/profile`: Rejects any attempt by a vendor (`req.user.role === 'vendor'`) to modify their email address with `403 Forbidden` (`"Vendors are not permitted to change their email address. Vendor login emails are fixed by the administrator."`).
+  - Added corresponding check preventing vendors from modifying their account name via API without admin authorization.
+- **Automated Testing & Build Verification**:
+  - Enhanced `WB-SEC-03` in `run_whitebox_tests.js` to assert profile field immutability guards (admin permitted to modify email; vendor prohibited from modifying login email; phone updates allowed).
+  - All 24 white-box automated tests passing with 100% success.
+  - Vite production bundle compiled in 12.57s with 0 errors.
+
+**Files Touched:**
+- `Follow instructions from file/src/app/pages/Settings.tsx`
+- `Follow instructions from file/server/index.js`
+- `Follow instructions from file/server/index-sqlite.js`
+- `run_whitebox_tests.js`
+- `CHANGELOG.md`
+
+---
+
 ### [2026-09-28 00:24:00] [BUGFIX] Resolved Shift Wastage Broken JSON Display and False Alarm Banner
 Fixed the issue where the Dispatch Custody Modal displayed `""{"items":[""` under Shift Wastage / Damaged Goods Logged:
 - **Root Cause Identified**:

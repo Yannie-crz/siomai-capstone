@@ -103,11 +103,29 @@ app.put('/api/users/:id/profile', requireAuth, (req, res) => {
     return res.status(403).json({ error: 'Not authorized' });
   }
   const { name, email, phone } = req.body;
-  db.run(`UPDATE users SET name=?, email=? WHERE id=?`, [name, email, id], function (err) {
-    if (err) return res.status(500).json({ error: err.message });
-    db.get(`SELECT id,name,email,role,initials,title FROM users WHERE id=?`, [id], (e, row) => {
-      if (e || !row) return res.status(404).json({ error: 'User not found' });
-      res.json(row);
+
+  db.get(`SELECT id, name, email, role FROM users WHERE id=?`, [id], (err, userRow) => {
+    if (err || !userRow) return res.status(404).json({ error: 'User not found' });
+
+    // RBAC: Vendor accounts cannot change their login email
+    if (req.user.role === 'vendor' && req.user.id === Number(id)) {
+      if (email !== undefined && String(email).trim().toLowerCase() !== String(userRow.email).trim().toLowerCase()) {
+        return res.status(403).json({ error: 'Vendors are not permitted to change their email address. Vendor login emails are fixed by the administrator.' });
+      }
+      if (name !== undefined && String(name).trim() !== String(userRow.name).trim()) {
+        return res.status(403).json({ error: 'Vendors are not permitted to change their account name. Please contact an administrator.' });
+      }
+    }
+
+    const updatedName = req.user.role === 'vendor' ? userRow.name : (name || userRow.name);
+    const updatedEmail = req.user.role === 'vendor' ? userRow.email : (email ? String(email).trim().toLowerCase() : userRow.email);
+
+    db.run(`UPDATE users SET name=?, email=?, phone=? WHERE id=?`, [updatedName, updatedEmail, phone || null, id], function (err2) {
+      if (err2) return res.status(500).json({ error: err2.message });
+      db.get(`SELECT id,name,email,role,initials,title,phone FROM users WHERE id=?`, [id], (e, row) => {
+        if (e || !row) return res.status(404).json({ error: 'User not found' });
+        res.json(row);
+      });
     });
   });
 });

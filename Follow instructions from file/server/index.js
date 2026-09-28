@@ -323,13 +323,38 @@ app.put('/api/users/:id/profile', requireAuth, async (req, res) => {
     if (name !== undefined) {
       const normalizedName = String(name || '').trim();
       if (!normalizedName) return res.status(400).json({ error: 'Name is required' });
-      updateFields.name = normalizedName;
-      updateFields.initials = normalizedName.split(' ').filter(Boolean).map(n => n[0]).join('').toUpperCase().slice(0, 2);
+      // RBAC: Vendor account names are provisioned by Admin and cannot be modified by the vendor
+      if (req.user.role === 'vendor' && req.user.id === id) {
+        const { data: currentUserRow } = await supabase
+          .from('users')
+          .select('name')
+          .eq('id', id)
+          .single();
+        if (currentUserRow && currentUserRow.name && normalizedName !== currentUserRow.name.trim()) {
+          return res.status(403).json({ error: 'Vendors are not permitted to change their account name. Please contact an administrator.' });
+        }
+      } else {
+        updateFields.name = normalizedName;
+        updateFields.initials = normalizedName.split(' ').filter(Boolean).map(n => n[0]).join('').toUpperCase().slice(0, 2);
+      }
     }
     if (email !== undefined) {
       const normalizedEmail = String(email || '').trim().toLowerCase();
       if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(normalizedEmail)) return res.status(400).json({ error: 'Invalid email address' });
-      updateFields.email = normalizedEmail;
+
+      // RBAC: Vendor login emails are fixed identifiers and cannot be altered by vendors
+      if (req.user.role === 'vendor' && req.user.id === id) {
+        const { data: currentUserRow } = await supabase
+          .from('users')
+          .select('email')
+          .eq('id', id)
+          .single();
+        if (currentUserRow && currentUserRow.email && normalizedEmail !== currentUserRow.email.trim().toLowerCase()) {
+          return res.status(403).json({ error: 'Vendors are not permitted to change their email address. Vendor login emails are fixed by the administrator.' });
+        }
+      } else {
+        updateFields.email = normalizedEmail;
+      }
     }
     if (phone !== undefined) updateFields.phone = String(phone || '').trim() || null;
     const { data, error } = await supabase

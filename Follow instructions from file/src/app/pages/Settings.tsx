@@ -218,11 +218,15 @@ export function Settings() {
   const handleSaveProfile = async () => {
     setSaveError("");
     try {
-      const updatedUser = await updateUserProfile({
-        name: profile.name,
-        email: profile.email,
+      const payload: { name?: string; email?: string; phone?: string } = {
         phone: profile.phone,
-      });
+      };
+      // Admin accounts can update their full name and email; vendor accounts have fixed credentials
+      if (!isVendor) {
+        payload.name = profile.name;
+        payload.email = profile.email;
+      }
+      const updatedUser = await updateUserProfile(payload);
       setProfile({
         name: updatedUser.name,
         email: updatedUser.email,
@@ -645,22 +649,91 @@ export function Settings() {
                   </span>
                 </div>
               </div>
+              {/* Vendor Account Fixed Credentials Notice */}
+              {isVendor && (
+                <div className={`p-4 rounded-xl border flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 text-xs ${
+                  isDark ? 'bg-slate-800/70 border-slate-700 text-slate-300' : 'bg-orange-50/80 border-orange-200 text-orange-950'
+                }`}>
+                  <div className="flex items-start sm:items-center gap-2.5">
+                    <Lock className="w-4 h-4 text-orange-500 shrink-0 mt-0.5 sm:mt-0" />
+                    <span>
+                      Vendor accounts are managed by Administrator. Your <strong>Login Email</strong> and <strong>Name</strong> are fixed. To update your password, switch to the <strong>Security</strong> tab.
+                    </span>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setActiveTab("security");
+                      setSearchParams({ tab: "security" }, { replace: true });
+                    }}
+                    className={`shrink-0 px-3 py-1.5 rounded-lg text-xs font-semibold ${
+                      isDark ? 'bg-orange-600 hover:bg-orange-700 text-white' : 'bg-orange-500 hover:bg-orange-600 text-white'
+                    } transition-colors flex items-center gap-1.5 shadow-sm`}
+                  >
+                    <KeyRound className="w-3.5 h-3.5" />
+                    <span>Change Password</span>
+                  </button>
+                </div>
+              )}
+
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 {[
-                  { label: "Full Name", key: "name" as const, type: "text" },
-                  { label: "Email Address", key: "email" as const, type: "email" },
-                  { label: "Phone Number", key: "phone" as const, type: "tel" },
-                  { label: "Role", key: "role" as const, type: "text", disabled: true },
+                  { 
+                    label: "Full Name", 
+                    key: "name" as const, 
+                    type: "text", 
+                    disabled: isVendor,
+                    helpText: isVendor ? "Account name is assigned by Administrator" : undefined,
+                  },
+                  { 
+                    label: "Email Address", 
+                    key: "email" as const, 
+                    type: "email", 
+                    disabled: isVendor,
+                    helpText: isVendor ? "Login email is fixed. Contact Admin to change." : undefined,
+                  },
+                  { 
+                    label: "Phone Number", 
+                    key: "phone" as const, 
+                    type: "tel",
+                    helpText: isVendor ? "Direct contact number for cart shift coordination" : undefined,
+                  },
+                  { 
+                    label: "Role", 
+                    key: "role" as const, 
+                    type: "text", 
+                    disabled: true,
+                    helpText: undefined,
+                  },
                 ].map((f) => (
                   <div key={f.key}>
-                    <label className={`text-sm font-medium ${isDark ? 'text-gray-400' : 'text-gray-600'} block mb-1`}>{f.label}</label>
-                    <input
-                      type={f.type}
-                      value={profile[f.key]}
-                      disabled={f.disabled}
-                      onChange={(e) => setProfile({ ...profile, [f.key]: e.target.value })}
-                      className={`w-full px-3 py-2.5 rounded-xl border ${isDark ? 'border-slate-800 bg-slate-800 text-white' : 'border-gray-200 bg-gray-50 text-gray-800'} text-sm disabled:opacity-50 disabled:cursor-not-allowed focus:outline-none focus:ring-2 ${isDark ? 'focus:ring-orange-500' : 'focus:ring-orange-400'}`}
-                    />
+                    <div className="flex items-center justify-between mb-1">
+                      <label className={`text-sm font-medium ${isDark ? 'text-gray-400' : 'text-gray-600'}`}>{f.label}</label>
+                      {f.disabled && (
+                        <span className="text-[11px] text-gray-400 dark:text-gray-500 flex items-center gap-1 font-medium">
+                          <Lock className="w-3 h-3 text-gray-400 dark:text-gray-500" /> Fixed
+                        </span>
+                      )}
+                    </div>
+                    <div className="relative">
+                      <input
+                        type={f.type}
+                        value={profile[f.key]}
+                        disabled={f.disabled}
+                        onChange={(e) => setProfile({ ...profile, [f.key]: e.target.value })}
+                        className={`w-full px-3 py-2.5 rounded-xl border ${
+                          f.disabled
+                            ? isDark ? 'border-slate-800 bg-slate-800/40 text-gray-400 cursor-not-allowed select-none' : 'border-gray-200 bg-gray-100 text-gray-500 cursor-not-allowed select-none'
+                            : isDark ? 'border-slate-800 bg-slate-800 text-white' : 'border-gray-200 bg-gray-50 text-gray-800'
+                        } text-sm focus:outline-none focus:ring-2 ${isDark ? 'focus:ring-orange-500' : 'focus:ring-orange-400'} ${f.disabled ? 'pr-9' : ''}`}
+                      />
+                      {f.disabled && (
+                        <Lock className="w-3.5 h-3.5 text-gray-400 dark:text-gray-500 absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+                      )}
+                    </div>
+                    {f.helpText && (
+                      <p className={`text-[11px] mt-1 ${isDark ? 'text-gray-500' : 'text-gray-400'}`}>{f.helpText}</p>
+                    )}
                   </div>
                 ))}
               </div>
