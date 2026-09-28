@@ -34,7 +34,6 @@ const OWNER_ONLY_CATEGORIES = [
   "Space / Rent",
   "Rent/Space",
   "Salaries",
-  "Damaged / Expired Goods",
 ];
 
 export function Expenses() {
@@ -140,6 +139,8 @@ export function Expenses() {
         return "e.g. Tricycle fare to route spot, jeepney fare";
       case "Packaging":
         return "e.g. Extra paper plates, toothpicks, sauce cups";
+      case "Damaged / Expired Goods":
+        return "e.g. Nahulog ang mga siomai (dropped food), steamer overcooked, spoilage";
       case "Other":
         return "e.g. Vendor cart cleaning supplies, street permit";
       default:
@@ -670,8 +671,10 @@ export function Expenses() {
                   className="w-full px-3 py-2 rounded-lg border border-gray-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm text-gray-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-orange-500" />
               </div>
               <div>
-                <div className="flex items-center justify-between mb-2">
-                  <label className="text-xs font-semibold text-gray-700 dark:text-gray-300">Category</label>
+                <div className="flex items-center justify-between mb-1.5">
+                  <label className="text-xs font-semibold text-gray-700 dark:text-gray-300">
+                    Expense Category / Tag
+                  </label>
                   {isAdmin && (
                     <div className="flex items-center gap-2">
                       {isManagingTags && (
@@ -698,90 +701,115 @@ export function Expenses() {
                   )}
                 </div>
 
-                <div className="flex flex-wrap gap-1.5 items-center">
+                {/* Dropdown Selector for Fast and Accurate Choice */}
+                <select
+                  value={form.category}
+                  onChange={(e) => setForm({ ...form, category: e.target.value })}
+                  className="w-full px-3 py-2 mb-2 rounded-lg border border-gray-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm font-medium text-gray-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-orange-500 shadow-xs"
+                >
                   {availableCategories.map((c) => (
-                    <div key={c} className="inline-flex items-center group">
-                      <button
-                        type="button"
-                        onClick={() => setForm({ ...form, category: c })}
-                        className={`px-2.5 py-1 rounded-md text-xs font-medium transition-colors ${
-                          form.category === c 
-                            ? "bg-orange-600 text-white shadow-xs" 
-                            : "bg-gray-100 dark:bg-slate-800 text-gray-700 dark:text-gray-300 hover:bg-gray-200 dark:hover:bg-slate-700"
-                        }`}
-                      >
-                        {c}
-                      </button>
-                      {isAdmin && isManagingTags && (
-                        <button
-                          type="button"
-                          onClick={() => handleDeleteCategory(c)}
-                          className="ml-0.5 p-0.5 rounded-full hover:bg-rose-100 dark:hover:bg-rose-900/50 text-rose-500 transition-colors"
-                          title={`Remove "${c}" tag`}
-                        >
-                          <X className="w-3 h-3" />
-                        </button>
-                      )}
-                    </div>
+                    <option key={c} value={c}>
+                      {c === "Damaged / Expired Goods" ? "Damaged / Dropped Goods (Nahulog / Spoilage)" : c}
+                    </option>
                   ))}
+                </select>
 
-                  {/* Add New Tag - Admin only */}
-                  {isAdmin && (
-                    showNewTagInput ? (
-                      <div className="flex items-center gap-1 bg-white dark:bg-slate-800 p-0.5 rounded-md border border-orange-500 shadow-xs animate-in fade-in">
-                        <input
-                          type="text"
-                          placeholder="Tag name..."
-                          value={newTagText}
-                          onChange={(e) => setNewTagText(e.target.value)}
-                          onKeyDown={(e) => {
-                            if (e.key === "Enter") {
-                              e.preventDefault();
-                              handleAddNewCategory();
-                            } else if (e.key === "Escape") {
-                              setShowNewTagInput(false);
-                              setNewTagText("");
-                            }
-                          }}
-                          className="px-2 py-0.5 text-xs bg-transparent text-gray-800 dark:text-gray-200 w-28 focus:outline-none"
-                          autoFocus
-                        />
+                {/* Interactive Category Tag Pills */}
+                <div className="space-y-1">
+                  <p className="text-[11px] text-gray-400 dark:text-gray-500 font-medium">Quick Category Tags:</p>
+                  <div className="flex flex-wrap gap-1.5 items-center">
+                    {availableCategories.map((c) => (
+                      <div key={c} className="inline-flex items-center group">
                         <button
                           type="button"
-                          onClick={handleAddNewCategory}
-                          className="px-2 py-0.5 bg-orange-600 hover:bg-orange-700 text-white rounded text-[11px] font-medium"
+                          onClick={() => setForm({ ...form, category: c })}
+                          className={`px-2.5 py-1 rounded-md text-xs font-medium transition-colors ${
+                            form.category === c 
+                              ? "bg-orange-600 text-white shadow-xs font-semibold ring-2 ring-orange-400/40" 
+                              : "bg-gray-100 dark:bg-slate-800 text-gray-700 dark:text-gray-300 hover:bg-gray-200 dark:hover:bg-slate-700"
+                          }`}
                         >
-                          Add
+                          {c === "Damaged / Expired Goods" ? "Damaged / Dropped Goods" : c}
                         </button>
-                        <button
-                          type="button"
-                          onClick={() => { setShowNewTagInput(false); setNewTagText(""); }}
-                          className="text-gray-400 hover:text-gray-600 dark:hover:text-gray-200 p-0.5"
-                        >
-                          <X className="w-3.5 h-3.5" />
-                        </button>
+                        {isAdmin && isManagingTags && (
+                          <button
+                            type="button"
+                            onClick={() => handleDeleteCategory(c)}
+                            className="ml-0.5 p-0.5 rounded-full hover:bg-rose-100 dark:hover:bg-rose-900/50 text-rose-500 transition-colors"
+                            title={`Remove "${c}" tag`}
+                          >
+                            <X className="w-3 h-3" />
+                          </button>
+                        )}
                       </div>
-                    ) : (
-                      <button
-                        type="button"
-                        onClick={() => setShowNewTagInput(true)}
-                        className="px-2 py-1 rounded-md text-xs font-medium border border-dashed border-gray-300 dark:border-slate-700 text-gray-500 dark:text-gray-400 hover:border-orange-500 hover:text-orange-600 dark:hover:text-orange-400 flex items-center gap-1 transition-colors"
-                        title="Add a custom category tag"
-                      >
-                        <Plus className="w-3 h-3" />
-                        <span>New Tag</span>
-                      </button>
-                    )
-                  )}
+                    ))}
+
+                    {/* Add New Tag - Admin only */}
+                    {isAdmin && (
+                      showNewTagInput ? (
+                        <div className="flex items-center gap-1 bg-white dark:bg-slate-800 p-0.5 rounded-md border border-orange-500 shadow-xs animate-in fade-in">
+                          <input
+                            type="text"
+                            placeholder="Tag name..."
+                            value={newTagText}
+                            onChange={(e) => setNewTagText(e.target.value)}
+                            onKeyDown={(e) => {
+                              if (e.key === "Enter") {
+                                e.preventDefault();
+                                handleAddNewCategory();
+                              } else if (e.key === "Escape") {
+                                setShowNewTagInput(false);
+                                setNewTagText("");
+                              }
+                            }}
+                            className="px-2 py-0.5 text-xs bg-transparent text-gray-800 dark:text-gray-200 w-28 focus:outline-none"
+                            autoFocus
+                          />
+                          <button
+                            type="button"
+                            onClick={handleAddNewCategory}
+                            className="px-2 py-0.5 bg-orange-600 hover:bg-orange-700 text-white rounded text-[11px] font-medium"
+                          >
+                            Add
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => { setShowNewTagInput(false); setNewTagText(""); }}
+                            className="text-gray-400 hover:text-gray-600 dark:hover:text-gray-200 p-0.5"
+                          >
+                            <X className="w-3.5 h-3.5" />
+                          </button>
+                        </div>
+                      ) : (
+                        <button
+                          type="button"
+                          onClick={() => setShowNewTagInput(true)}
+                          className="px-2 py-1 rounded-md text-xs font-medium border border-dashed border-gray-300 dark:border-slate-700 text-gray-500 dark:text-gray-400 hover:border-orange-500 hover:text-orange-600 dark:hover:text-orange-400 flex items-center gap-1 transition-colors"
+                          title="Add a custom category tag"
+                        >
+                          <Plus className="w-3 h-3" />
+                          <span>New Tag</span>
+                        </button>
+                      )
+                    )}
+                  </div>
                 </div>
               </div>
 
-              {isAdmin && form.category === "Damaged / Expired Goods" && (
+              {/* Damaged & Dropped Goods Loss Valuation (Accessible to both Admin and Vendor) */}
+              {form.category === "Damaged / Expired Goods" && (
                 <div className="p-3 rounded-xl bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-900/60 space-y-2.5 animate-in fade-in">
-                  <p className="text-xs font-bold text-rose-700 dark:text-rose-300">Damaged &amp; Expired Goods Loss Valuation</p>
+                  <div className="flex items-center justify-between">
+                    <p className="text-xs font-bold text-rose-700 dark:text-rose-300">
+                      Damaged &amp; Dropped Goods Loss Valuation
+                    </p>
+                    <span className="text-[10px] px-2 py-0.5 rounded-full bg-rose-200 dark:bg-rose-900 text-rose-800 dark:text-rose-200 font-semibold">
+                      Auto-Calculator
+                    </span>
+                  </div>
                   <div className="grid grid-cols-2 gap-2">
                     <div>
-                      <label className="text-[11px] font-medium text-gray-600 dark:text-gray-400 block mb-1">Damage Type</label>
+                      <label className="text-[11px] font-medium text-gray-600 dark:text-gray-400 block mb-1">Damage / Loss Reason</label>
                       <select
                         value={damageType}
                         onChange={(e) => {
@@ -798,10 +826,11 @@ export function Expenses() {
                         }}
                         className="w-full px-2 py-1.5 rounded-lg border border-rose-200 dark:border-rose-800 bg-white dark:bg-slate-900 text-xs"
                       >
-                        <option value="Expired">Expired in Storage</option>
-                        <option value="Steamer Overcooked">Steamer Overcooked</option>
+                        <option value="Dropped / Mishandled">Dropped / Mishandled (Nahulog)</option>
+                        <option value="Steamer Overcooked">Steamer Overcooked / Burnt</option>
+                        <option value="Expired in Cart">Expired in Cart / Storage</option>
                         <option value="Customer Return">Customer Return</option>
-                        <option value="Dropped / Mishandled">Mishandled / Dropped</option>
+                        <option value="Contaminated / Spoilage">Contaminated / Spoilage</option>
                       </select>
                     </div>
                     <div>
@@ -832,7 +861,7 @@ export function Expenses() {
                       <input
                         type="number"
                         min="1"
-                        placeholder="e.g. 20"
+                        placeholder="e.g. 4"
                         value={damageQty}
                         onChange={(e) => {
                           const q = e.target.value;

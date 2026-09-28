@@ -2,6 +2,30 @@
 
 All modifications, document builds, and system updates are tracked chronologically below.
 
+### [2026-09-28 23:20:00] [FEAT] Enable Expense Category Selector and Damaged/Dropped Food Tracking for Vendors
+Resolved the issue where vendor accounts lacked a category tag choice when recording shift incident expenses (such as dropped siomai on cart shifts falling back to "Ice & Utilities"):
+- **Root Cause Identified**:
+  - `"Damaged / Expired Goods"` was previously placed in `OWNER_ONLY_CATEGORIES`, completely hiding it from the vendor's available category tags.
+  - The Damaged Goods loss calculator was restricted to `{isAdmin && ...}`, and vendor-logged damage records were filtered out from their expense view.
+  - As a result, when a vendor incurred dropped siomai (`"nahulog ang mga siomai"`), it defaulted to `Ice & Utilities`, distorting utility expense analytics.
+- **Frontend Enhancements (`Expenses.tsx`)**:
+  - Removed `"Damaged / Expired Goods"` from `OWNER_ONLY_CATEGORIES`, making it fully available for cart vendor accounts.
+  - Added a dual category selector: A primary `<select>` dropdown and interactive quick-tag pills (`Damaged / Dropped Goods`, `Ice & Utilities`, `LPG & Fuel`, `Transportation`, `Packaging`, `Other`).
+  - Unlocked the Damaged Goods loss auto-calculator for vendors with incident reasons including `Dropped / Mishandled (Nahulog)`, `Steamer Overcooked / Burnt`, `Expired in Cart`, `Customer Return`, and `Contaminated / Spoilage`.
+  - Added descriptive input placeholders for damaged/dropped items.
+  - Enabled vendors to view their own recorded damage/dropped expenses in the expense list.
+- **Data Remediation**:
+  - Sanitized existing Expense #12 in Supabase (`[Cart 6 • Vendor: Random Kid :>] nahulog ang mga siomai`), updating its category from `Ice & Utilities` to `Damaged / Expired Goods` with tagged description.
+- **Verification**:
+  - Vite production bundle compiled in 10.27s with 0 errors.
+  - White-box automated test suite (all 24 tests) passed with 100% success.
+
+**Files Touched:**
+- `Follow instructions from file/src/app/pages/Expenses.tsx`
+- `CHANGELOG.md`
+
+---
+
 ### [2026-09-28 23:08:00] [BUGFIX] Resolved Uncaught ReferenceError for pingLiveGps in Sales.tsx
 Fixed runtime exception `Uncaught ReferenceError: pingLiveGps is not defined` triggered when clicking the "New Transaction" button on the Sales page:
 - **Root Cause Identified**:
