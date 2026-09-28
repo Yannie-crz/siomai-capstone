@@ -26,6 +26,17 @@ Fixed the issue where the Dispatch Custody Modal displayed `""{"items":[""` unde
 
 ---
 
+### [2026-09-28 09:11:57] [CODE] Synchronized Fleet GPS Coordinates, Dates and Route Timestamps to Bacolod City
+Realigned stale April 2026 test locations in Supabase database to active Bacolod City terminal waypoints. Synchronized CartRouteModal default shift timestamps dynamically with getTodayIso() to eliminate UTC+8 time drift (04:00 PM -> 08:00 AM) and tied modal Last GPS indicator directly to the terminal route ping.
+
+**Deliverables Rebuilt:**
+- `BCD_Siomai_DEFENSE_ROLE_BASED_STUDY_GUIDE.docx` (43 KB, 2026-09-28 03:45:53)
+- `BCD_Siomai_FINAL_DEFENSE_COMPREHENSIVE_STUDY_GUIDE.docx` (48 KB, 2026-09-28 03:41:48)
+- `MINUTES-OF-PREORAL-DEFENSE.docx` (37 KB, 2026-09-25 12:11:00)
+- `FINAL-DEFENSE-COMPLIANCE-SHEET.docx` (17 KB, 2026-09-25 12:10:15)
+
+---
+
 ### [2026-09-28 08:42:23] [CODE] Added Authentic Bacolod Fallback Routes for All 10 Carts
 Eliminated empty route risk during live defense. If any cart has fewer than 2 real GPS waypoints, CartRouteModal automatically falls back to an authentic Bacolod street route (Cart 1 to Cart 10) with realistic distances, 5 stops, shift hours, and playback animations.
 
