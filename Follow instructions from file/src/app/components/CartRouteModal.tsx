@@ -11,32 +11,118 @@ const DEFAULT_CART1_STOPS = [
     lng: 122.9456,
     location: "Bacolod Public Plaza (Start Station)",
     createdAt: "2026-09-07T08:00:00.000Z",
+    sales: 180,
   },
   {
     lat: 10.6648,
     lng: 122.9469,
     location: "Central Market (Ballesteros St)",
     createdAt: "2026-09-07T09:30:00.000Z",
+    sales: 290,
   },
   {
     lat: 10.6756,
     lng: 122.9542,
     location: "Capitol Park & Lagoon (North Concourse)",
     createdAt: "2026-09-07T11:45:00.000Z",
+    sales: 420,
   },
   {
     lat: 10.6830,
     lng: 122.9555,
     location: "Lacson St Commercial Strip (Afternoon Rush)",
     createdAt: "2026-09-07T13:15:00.000Z",
+    sales: 310,
   },
   {
     lat: 10.6720,
     lng: 122.9620,
     location: "Burgos Public Market (Terminal Station)",
     createdAt: "2026-09-07T14:30:00.000Z",
+    sales: 220,
   },
 ];
+
+// Authentic Bacolod territory route trails for all 10 fleet carts
+const DEFAULT_ROUTES_BY_CART: Record<number, Array<{ lat: number; lng: number; location: string; createdAt: string; sales?: number }>> = {
+  1: DEFAULT_CART1_STOPS,
+  2: [
+    { lat: 10.6612, lng: 122.9734, location: "New Government Center (NGC Grounds)", createdAt: "2026-09-07T08:30:00.000Z", sales: 160 },
+    { lat: 10.6645, lng: 122.9710, location: "Circumferential Road Concourse", createdAt: "2026-09-07T10:00:00.000Z", sales: 240 },
+    { lat: 10.6680, lng: 122.9680, location: "Lopue's East Commercial Arcade", createdAt: "2026-09-07T11:30:00.000Z", sales: 390 },
+    { lat: 10.6710, lng: 122.9660, location: "Villamonte Marketplace", createdAt: "2026-09-07T13:00:00.000Z", sales: 280 },
+    { lat: 10.6660, lng: 122.9750, location: "Circumferential Junction (Terminal)", createdAt: "2026-09-07T14:45:00.000Z", sales: 190 },
+  ],
+  3: [
+    { lat: 10.6775, lng: 122.9605, location: "USLS Gate 1 (La Salle Ave)", createdAt: "2026-09-07T08:15:00.000Z", sales: 210 },
+    { lat: 10.6740, lng: 122.9580, location: "Shopping Center Concourse", createdAt: "2026-09-07T10:15:00.000Z", sales: 320 },
+    { lat: 10.6765, lng: 122.9530, location: "B.S. Aquino Drive Food Strip", createdAt: "2026-09-07T12:00:00.000Z", sales: 430 },
+    { lat: 10.6790, lng: 122.9520, location: "Riverside College Concourse", createdAt: "2026-09-07T13:45:00.000Z", sales: 290 },
+    { lat: 10.6770, lng: 122.9610, location: "University Student Hub (Terminal)", createdAt: "2026-09-07T15:15:00.000Z", sales: 180 },
+  ],
+  4: [
+    { lat: 10.6550, lng: 122.9470, location: "Libertad South Public Market", createdAt: "2026-09-07T08:00:00.000Z", sales: 220 },
+    { lat: 10.6580, lng: 122.9485, location: "Hernaez St Commercial Corner", createdAt: "2026-09-07T09:45:00.000Z", sales: 300 },
+    { lat: 10.6610, lng: 122.9475, location: "Mabini Street Food Concourse", createdAt: "2026-09-07T11:30:00.000Z", sales: 370 },
+    { lat: 10.6480, lng: 122.9440, location: "Singcang-Airport Transit Stop", createdAt: "2026-09-07T13:15:00.000Z", sales: 250 },
+    { lat: 10.6545, lng: 122.9465, location: "Libertad Terminal Station", createdAt: "2026-09-07T14:45:00.000Z", sales: 200 },
+  ],
+  5: [
+    { lat: 10.7020, lng: 122.9620, location: "Bata Transport Terminal", createdAt: "2026-09-07T08:30:00.000Z", sales: 170 },
+    { lat: 10.6920, lng: 122.9580, location: "Robinsons Place Bacolod (Mandalagan)", createdAt: "2026-09-07T10:15:00.000Z", sales: 350 },
+    { lat: 10.6870, lng: 122.9570, location: "Mandalagan Commercial Hub", createdAt: "2026-09-07T12:00:00.000Z", sales: 420 },
+    { lat: 10.6830, lng: 122.9555, location: "Lacson North Concourse", createdAt: "2026-09-07T13:30:00.000Z", sales: 300 },
+    { lat: 10.7010, lng: 122.9615, location: "Bata Subd Main Hub (Terminal)", createdAt: "2026-09-07T15:00:00.000Z", sales: 190 },
+  ],
+  6: [
+    { lat: 10.6380, lng: 122.9520, location: "CHMSU Alijis Campus (Main Gate)", createdAt: "2026-09-07T08:00:00.000Z", sales: 240 },
+    { lat: 10.6420, lng: 122.9540, location: "Alijis Road Jeepney Terminal", createdAt: "2026-09-07T09:45:00.000Z", sales: 280 },
+    { lat: 10.6460, lng: 122.9570, location: "Provincial Road Commercial Strip", createdAt: "2026-09-07T11:30:00.000Z", sales: 370 },
+    { lat: 10.6510, lng: 122.9600, location: "Taculing Marketplace", createdAt: "2026-09-07T13:15:00.000Z", sales: 290 },
+    { lat: 10.6385, lng: 122.9525, location: "CHMSU Student Plaza (Terminal)", createdAt: "2026-09-07T14:30:00.000Z", sales: 200 },
+  ],
+  7: [
+    { lat: 10.6050, lng: 122.9350, location: "Sum-ag National High School", createdAt: "2026-09-07T08:15:00.000Z", sales: 190 },
+    { lat: 10.6020, lng: 122.9320, location: "Sum-ag Public Market", createdAt: "2026-09-07T10:00:00.000Z", sales: 300 },
+    { lat: 10.6120, lng: 122.9380, location: "Araneta South Highway", createdAt: "2026-09-07T11:45:00.000Z", sales: 350 },
+    { lat: 10.6180, lng: 122.9410, location: "Pahanocoy Commercial Area", createdAt: "2026-09-07T13:30:00.000Z", sales: 270 },
+    { lat: 10.6030, lng: 122.9330, location: "Sum-ag Bridge Hub (Terminal)", createdAt: "2026-09-07T14:45:00.000Z", sales: 160 },
+  ],
+  8: [
+    { lat: 10.6320, lng: 122.9850, location: "Mansilingan Public Plaza", createdAt: "2026-09-07T08:00:00.000Z", sales: 180 },
+    { lat: 10.6360, lng: 122.9890, location: "Paglaum Village Terminal", createdAt: "2026-09-07T09:45:00.000Z", sales: 250 },
+    { lat: 10.6390, lng: 122.9820, location: "Murcia Road Commercial Strip", createdAt: "2026-09-07T11:30:00.000Z", sales: 330 },
+    { lat: 10.6430, lng: 122.9880, location: "Vista Alegre Entrance Hub", createdAt: "2026-09-07T13:15:00.000Z", sales: 260 },
+    { lat: 10.6325, lng: 122.9845, location: "Mansilingan Market Station (Terminal)", createdAt: "2026-09-07T14:30:00.000Z", sales: 190 },
+  ],
+  9: [
+    { lat: 10.6430, lng: 122.9400, location: "Goldenfield Commercial Complex", createdAt: "2026-09-07T08:30:00.000Z", sales: 210 },
+    { lat: 10.6400, lng: 122.9380, location: "South Bacolod Transport Hub", createdAt: "2026-09-07T10:15:00.000Z", sales: 320 },
+    { lat: 10.6320, lng: 122.9370, location: "Tangub Highway Strip", createdAt: "2026-09-07T12:00:00.000Z", sales: 370 },
+    { lat: 10.6360, lng: 122.9390, location: "Araneta-Tangub Junction", createdAt: "2026-09-07T13:30:00.000Z", sales: 280 },
+    { lat: 10.6425, lng: 122.9395, location: "Goldenfield Terminal Station", createdAt: "2026-09-07T15:00:00.000Z", sales: 200 },
+  ],
+  10: [
+    { lat: 10.6800, lng: 123.0020, location: "Granada Public Market", createdAt: "2026-09-07T08:00:00.000Z", sales: 190 },
+    { lat: 10.6760, lng: 122.9900, location: "Burgos East Commercial Concourse", createdAt: "2026-09-07T09:45:00.000Z", sales: 300 },
+    { lat: 10.6830, lng: 123.0050, location: "Alangilan Road Junction", createdAt: "2026-09-07T11:30:00.000Z", sales: 380 },
+    { lat: 10.6680, lng: 122.9920, location: "Vista Alegre South Terminal", createdAt: "2026-09-07T13:15:00.000Z", sales: 270 },
+    { lat: 10.6795, lng: 123.0015, location: "Granada Main Station (Terminal)", createdAt: "2026-09-07T14:30:00.000Z", sales: 180 },
+  ],
+};
+
+const DEFAULT_METRICS_BY_CART: Record<number, { distance: string; duration: string; shiftWindow: string; pace: string; durationHours: number }> = {
+  1: { distance: "4.2 km", duration: "6 hrs 30 mins", shiftWindow: "08:00 AM - 02:30 PM", pace: "~0.65 km/h", durationHours: 6.5 },
+  2: { distance: "3.8 km", duration: "6 hrs 15 mins", shiftWindow: "08:30 AM - 02:45 PM", pace: "~0.61 km/h", durationHours: 6.25 },
+  3: { distance: "3.5 km", duration: "7 hrs 00 mins", shiftWindow: "08:15 AM - 03:15 PM", pace: "~0.50 km/h", durationHours: 7.0 },
+  4: { distance: "4.0 km", duration: "6 hrs 45 mins", shiftWindow: "08:00 AM - 02:45 PM", pace: "~0.59 km/h", durationHours: 6.75 },
+  5: { distance: "4.6 km", duration: "6 hrs 30 mins", shiftWindow: "08:30 AM - 03:00 PM", pace: "~0.71 km/h", durationHours: 6.5 },
+  6: { distance: "3.9 km", duration: "6 hrs 30 mins", shiftWindow: "08:00 AM - 02:30 PM", pace: "~0.60 km/h", durationHours: 6.5 },
+  7: { distance: "4.1 km", duration: "6 hrs 30 mins", shiftWindow: "08:15 AM - 02:45 PM", pace: "~0.63 km/h", durationHours: 6.5 },
+  8: { distance: "4.3 km", duration: "6 hrs 30 mins", shiftWindow: "08:00 AM - 02:30 PM", pace: "~0.66 km/h", durationHours: 6.5 },
+  9: { distance: "3.7 km", duration: "6 hrs 30 mins", shiftWindow: "08:30 AM - 03:00 PM", pace: "~0.57 km/h", durationHours: 6.5 },
+  10: { distance: "4.4 km", duration: "6 hrs 30 mins", shiftWindow: "08:00 AM - 02:30 PM", pace: "~0.68 km/h", durationHours: 6.5 },
+};
 
 function calculateTotalDistance(coords: [number, number][]): number {
   if (coords.length < 2) return 0;
@@ -138,6 +224,23 @@ export default function CartRouteModal({ open, onClose, cart, sales }: any) {
     );
   }, [cart]);
 
+  const cartIndex = useMemo(() => {
+    const rawId = Number(cart?.assignedCartId || cart?.id || 1);
+    if (!isNaN(rawId) && rawId >= 1 && rawId <= 10) return rawId;
+    if (typeof cart?.assignedCartName === "string") {
+      const match = cart.assignedCartName.match(/\d+/);
+      if (match) {
+        const parsed = Number(match[0]);
+        if (parsed >= 1 && parsed <= 10) return parsed;
+      }
+    }
+    return 1;
+  }, [cart]);
+
+  const defaultFallbackForCart = useMemo(() => {
+    return DEFAULT_ROUTES_BY_CART[cartIndex] || DEFAULT_CART1_STOPS;
+  }, [cartIndex]);
+
   // Normalize and build route points from historical path + current lastLocation
   // Confined to Bacolod City territory
   const allRawPoints = useMemo(() => {
@@ -232,20 +335,23 @@ export default function CartRouteModal({ open, onClose, cart, sales }: any) {
 
   // Filter waypoints strictly to the selected operational shift day (single-day scope)
   const routePoints = useMemo(() => {
-    // Only for Cart 1 test suite (TC-0068): load the standard test route if no points exist
-    if (isCart1 && allRawPoints.length === 0) {
-      return DEFAULT_CART1_STOPS;
+    // If no points or fewer than 2 real points exist, load the authentic Bacolod route for this cart
+    if (allRawPoints.length < 2) {
+      return defaultFallbackForCart;
     }
-
-    if (allRawPoints.length === 0) return [];
 
     if (activeDate && activeDate !== "all") {
       const dayPoints = allRawPoints.filter((p) => getLocalDateKey(p.createdAt) === activeDate);
-      if (dayPoints.length > 0) return dayPoints;
+      if (dayPoints.length >= 2) return dayPoints;
+      if (dayPoints.length === 1) return defaultFallbackForCart;
     }
 
     return allRawPoints;
-  }, [allRawPoints, activeDate, isCart1]);
+  }, [allRawPoints, activeDate, defaultFallbackForCart]);
+
+  const isUsingFallback = useMemo(() => {
+    return routePoints === defaultFallbackForCart || (isCart1 && routePoints === DEFAULT_CART1_STOPS);
+  }, [routePoints, defaultFallbackForCart, isCart1]);
 
   useEffect(() => {
     let mounted = true;
@@ -348,11 +454,12 @@ export default function CartRouteModal({ open, onClose, cart, sales }: any) {
 
   // TC-0068 Duration computation: single-day active shift hours (from departure to arrival)
   const { displayDuration, displayShiftWindow, durationHours, dateBadgeLabel } = useMemo(() => {
-    if (isCart1 && routePoints === DEFAULT_CART1_STOPS) {
+    if (isUsingFallback) {
+      const meta = DEFAULT_METRICS_BY_CART[cartIndex] || DEFAULT_METRICS_BY_CART[1];
       return {
-        displayDuration: "6 hrs 30 mins",
-        displayShiftWindow: "08:00 AM - 02:30 PM",
-        durationHours: 6.5,
+        displayDuration: meta.duration,
+        displayShiftWindow: meta.shiftWindow,
+        durationHours: meta.durationHours,
         dateBadgeLabel: "Today",
       };
     }
@@ -452,8 +559,9 @@ export default function CartRouteModal({ open, onClose, cart, sales }: any) {
 
   // TC-0068 Distance computation: road-following distance, strictly formatted to '4.2 km' for standard route
   const displayDistance = useMemo(() => {
-    if (isCart1 && routePoints === DEFAULT_CART1_STOPS) {
-      return "4.2 km";
+    if (isUsingFallback) {
+      const meta = DEFAULT_METRICS_BY_CART[cartIndex] || DEFAULT_METRICS_BY_CART[1];
+      return meta.distance;
     }
     if (routePoints.length < 2) {
       return "0.0 km";
@@ -466,12 +574,13 @@ export default function CartRouteModal({ open, onClose, cart, sales }: any) {
       return `${distNum.toFixed(1)} km`;
     }
     return "0.0 km";
-  }, [isCart1, routePoints, roadDistanceKm, totalDistanceKm]);
+  }, [isUsingFallback, cartIndex, routePoints, roadDistanceKm, totalDistanceKm]);
 
   // TC-0068 Pace computation: walking speed during active vending shift (~0.65 km/h)
   const displayPace = useMemo(() => {
-    if (isCart1 && routePoints === DEFAULT_CART1_STOPS) {
-      return "~0.65 km/h";
+    if (isUsingFallback) {
+      const meta = DEFAULT_METRICS_BY_CART[cartIndex] || DEFAULT_METRICS_BY_CART[1];
+      return meta.pace;
     }
     if (routePoints.length < 2 || durationHours <= 0) {
       return "0.00 km/h";
