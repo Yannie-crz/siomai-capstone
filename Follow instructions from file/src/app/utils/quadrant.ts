@@ -63,6 +63,9 @@ export function parseQuadrantKey(key: string): { row: number; col: number } | nu
  * Format grid key to standard format: "Grid R8-C4"
  */
 export function formatQuadrantCode(key: string): string {
+  if (!key || typeof key !== "string" || key.includes("NaN") || key.toLowerCase().includes("offline")) {
+    return "Offline POS";
+  }
   const parsed = parseQuadrantKey(key);
   if (!parsed) return key;
   return `Grid R${parsed.row}-C${parsed.col}`;
@@ -105,8 +108,17 @@ export const getGridLabel = getQuadrantLabel;
  * Format: "Q{row:2d}{col:2d}" e.g., "Q2340" for row 23, col 40
  */
 export function getQuadrantKey(lat: number, lng: number): string {
-  const row = Math.floor((lat - GRID_CONFIG.minLat) / GRID_CONFIG.cellSize);
-  const col = Math.floor((lng - GRID_CONFIG.minLng) / GRID_CONFIG.cellSize);
+  const numLat = Number(lat);
+  const numLng = Number(lng);
+  if (!Number.isFinite(numLat) || !Number.isFinite(numLng) || numLat === 0 || numLng === 0) {
+    return "";
+  }
+
+  const row = Math.floor((numLat - GRID_CONFIG.minLat) / GRID_CONFIG.cellSize);
+  const col = Math.floor((numLng - GRID_CONFIG.minLng) / GRID_CONFIG.cellSize);
+  if (isNaN(row) || isNaN(col)) {
+    return "";
+  }
 
   // Calculate max indices based on grid size
   const maxRow = Math.ceil((GRID_CONFIG.maxLat - GRID_CONFIG.minLat) / GRID_CONFIG.cellSize) - 1;

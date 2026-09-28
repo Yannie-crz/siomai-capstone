@@ -2,6 +2,26 @@
 
 All modifications, document builds, and system updates are tracked chronologically below.
 
+### [2026-09-29 07:28:00] [FIX] Format Geographic Sales Territory Cards and Eliminate QNaNNaN Bug in Reports.tsx
+Reformatted the "Sales Revenue by Geographic Area & Spatial Grid" cards and table in `Reports.tsx` to eliminate redundant area names, badge line-wrapping, and unhandled NaN coordinates:
+- **Card Header & Pill Badge Formatting**:
+  - Removed duplicate area names from the top-left card badge pill (which previously caused awkward 2-line wrapped text blocks like `Circumferential Junction (Terminal) (Grid R8-C7)` and `Bacolod Central (Grid R16-C5)` colliding with `#1/#2/#3 Territory`).
+  - Streamlined the badge pill to strictly display the clean spatial grid code (`Grid R16-C5`, `Grid R8-C7`, `Grid R0-C9`) or `Offline POS`.
+  - Positioned the full resolved area name cleanly in the primary bold card title header below the pill.
+- **Elimination of `QNaNNaN` Bug**:
+  - Added strict finite-number validation in `getQuadrantKey` and `formatQuadrantCode` in `quadrant.ts`. Invalid, unparsed, or missing GPS coordinates now gracefully resolve to `Offline POS` rather than computing `NaN` arithmetic (`QNaNNaN`).
+  - Integrated `resolveLocationName` in `Reports.tsx` (`areaRevenueData`) to reverse-resolve generic placeholder labels (`"Live GPS"` and `"Offline"`) into real Bacolod landmark districts or `Offline (Direct Cart Sales)`.
+- **Verification**:
+  - Vite production bundle compiled cleanly in 10.04s with 0 errors.
+  - All 24 White-Box automated tests passed with 100% success.
+
+**Files Touched:**
+- `Follow instructions from file/src/app/pages/Reports.tsx`
+- `Follow instructions from file/src/app/utils/quadrant.ts`
+- `CHANGELOG.md`
+
+---
+
 ### [2026-09-28 23:28:00] [FEAT] Standardize Vendor Expense Modal Layout & Real-Time Cross-Role Category Tag Sync
 Unified the Record Expense modal layout between Admin and Vendor accounts and implemented real-time backend/WebSocket synchronization of expense category tags:
 - **Layout Alignment & Description Cleanup**:

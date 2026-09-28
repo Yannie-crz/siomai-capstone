@@ -8,7 +8,7 @@ import { Link } from "react-router";
 import { toast } from "sonner";
 import jsPDF from "jspdf";
 import autoTable from "jspdf-autotable";
-import { getQuadrantKey, getQuadrantLabel, formatQuadrantCode } from "../utils/quadrant";
+import { getQuadrantKey, getQuadrantLabel, formatQuadrantCode, resolveLocationName } from "../utils/quadrant";
 import { useApp } from "../context/AppContext";
 import { AccessDenied } from "../components/AccessDenied";
 
@@ -575,24 +575,50 @@ export function Reports() {
       );
 
       let quadrantKey = matchingLoc?.quadrantKey;
-      let areaName = matchingLoc?.location;
+      let rawLocation = matchingLoc?.location;
 
-      if (!quadrantKey && matchingLoc?.lat && matchingLoc?.lng) {
-        quadrantKey = getQuadrantKey(matchingLoc.lat, matchingLoc.lng);
+      const numLat = Number(matchingLoc?.lat);
+      const numLng = Number(matchingLoc?.lng);
+      const hasCoords = Number.isFinite(numLat) && Number.isFinite(numLng) && numLat !== 0 && numLng !== 0;
+
+      if (!quadrantKey && hasCoords) {
+        quadrantKey = getQuadrantKey(numLat, numLng);
       }
-      if (!areaName && quadrantKey) {
-        areaName = getQuadrantLabel(quadrantKey);
+
+      if (quadrantKey && (quadrantKey.includes("NaN") || quadrantKey.toLowerCase().includes("offline"))) {
+        quadrantKey = "";
       }
-      if (!areaName) {
-        areaName = s.cartId === 2 ? "Bacolod South" : s.cartId === 3 ? "Talisay City Area" : "Bacolod Central";
-        quadrantKey = s.cartId === 2 ? "Q1406" : s.cartId === 3 ? "Q2007" : "Q1605";
+
+      let areaName = resolveLocationName(
+        rawLocation,
+        hasCoords ? numLat : undefined,
+        hasCoords ? numLng : undefined,
+        quadrantKey
+      );
+
+      if (!areaName || areaName.toLowerCase() === "live gps" || areaName.toLowerCase() === "unknown" || areaName.toLowerCase() === "unknown location") {
+        if (quadrantKey) {
+          areaName = getQuadrantLabel(quadrantKey);
+        } else if (s.cartId === 2) {
+          areaName = "Bacolod South";
+          quadrantKey = "Q1406";
+        } else if (s.cartId === 3) {
+          areaName = "Talisay City Area";
+          quadrantKey = "Q2007";
+        } else {
+          areaName = "Bacolod Central";
+          quadrantKey = "Q1605";
+        }
+      } else if (areaName.toLowerCase() === "offline") {
+        areaName = "Offline (Direct Cart Sales)";
+        quadrantKey = "";
       }
 
       const key = areaName;
       if (!areaStats[key]) {
         areaStats[key] = {
           areaName,
-          quadrantKey: quadrantKey || "Q1605",
+          quadrantKey: quadrantKey || "",
           revenue: 0,
           txnCount: 0,
           unitsSold: 0,
@@ -2219,24 +2245,34 @@ export function Reports() {
           <div className="p-4 space-y-4">
             {/* Territory Cards */}
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
-              {areaRevenueData.slice(0, 4).map((area, idx) => (
-                <div key={area.areaName} className="rounded-xl border border-gray-100 dark:border-slate-800 bg-gray-50/50 dark:bg-slate-800/40 p-3 flex flex-col justify-between">
-                  <div className="flex items-center justify-between">
-                    <span className="text-xs font-mono font-bold text-blue-600 dark:text-blue-400 bg-blue-50 dark:bg-blue-950/60 px-2 py-0.5 rounded border border-blue-200 dark:border-blue-900/40">
-                      {area.areaName} ({formatQuadrantCode(area.quadrantKey)})
-                    </span>
-                    <span className="text-[11px] text-gray-400 font-medium">#{idx + 1} Territory</span>
+              {areaRevenueData.slice(0, 4).map((area, idx) => {
+                const isOffline = !area.quadrantKey || area.quadrantKey.toLowerCase().includes("offline");
+                const gridBadge = isOffline ? "Offline POS" : formatQuadrantCode(area.quadrantKey);
+                return (
+                  <div key={area.areaName} className="rounded-xl border border-gray-100 dark:border-slate-800 bg-gray-50/50 dark:bg-slate-800/40 p-3.5 flex flex-col justify-between hover:border-blue-200 dark:hover:border-blue-900/60 transition-all shadow-xs">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-xs font-mono font-bold text-blue-600 dark:text-blue-400 bg-blue-50 dark:bg-blue-950/60 px-2.5 py-0.5 rounded border border-blue-200 dark:border-blue-900/40 whitespace-nowrap">
+                        {gridBadge}
+                      </span>
+                      <span className="text-[11px] text-gray-400 dark:text-gray-500 font-semibold whitespace-nowrap">
+                        #{idx + 1} Territory
+                      </span>
+                    </div>
+                    <div className="my-2.5">
+                      <h4 className="font-bold text-gray-800 dark:text-white text-sm truncate" title={area.areaName}>
+                        {area.areaName}
+                      </h4>
+                      <p className="text-xs text-gray-500 dark:text-gray-400 mt-0.5">
+                        {area.txnCount} orders · {area.unitsSold} units
+                      </p>
+                    </div>
+                    <div className="pt-2 border-t border-gray-200/60 dark:border-slate-700/60 flex items-center justify-between">
+                      <span className="text-xs text-gray-500 dark:text-gray-400 font-medium">{area.percentage}% of sales</span>
+                      <span className="text-sm font-bold text-orange-600 dark:text-orange-400">₱{area.revenue.toLocaleString()}</span>
+                    </div>
                   </div>
-                  <div className="my-2">
-                    <h4 className="font-bold text-gray-800 dark:text-white text-sm truncate">{area.areaName}</h4>
-                    <p className="text-xs text-gray-500 dark:text-gray-400">{area.txnCount} orders · {area.unitsSold} units</p>
-                  </div>
-                  <div className="pt-2 border-t border-gray-200/60 dark:border-slate-700/60 flex items-center justify-between">
-                    <span className="text-xs text-gray-500 dark:text-gray-400">{area.percentage}% of sales</span>
-                    <span className="text-sm font-bold text-orange-600 dark:text-orange-400">₱{area.revenue.toLocaleString()}</span>
-                  </div>
-                </div>
-              ))}
+                );
+              })}
             </div>
 
             {/* Territory Breakdown Table */}
@@ -2254,37 +2290,45 @@ export function Reports() {
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-gray-100 dark:divide-slate-800">
-                  {areaRevenueData.map((area) => (
-                    <tr key={area.areaName} className="hover:bg-gray-50 dark:hover:bg-slate-800/50 transition-colors">
-                      <td className="px-4 py-3 font-semibold text-gray-900 dark:text-white flex items-center gap-1.5">
-                        <MapPin className="w-3.5 h-3.5 text-orange-500 flex-shrink-0" />
-                        <span>{area.areaName}</span>
-                      </td>
-                      <td className="px-4 py-3 font-mono text-blue-600 dark:text-blue-400 font-medium">
-                        {area.areaName} ({formatQuadrantCode(area.quadrantKey)})
-                      </td>
-                      <td className="px-4 py-3 text-center text-gray-600 dark:text-gray-400">
-                        {area.cartCount}
-                      </td>
-                      <td className="px-4 py-3 text-center text-gray-700 dark:text-gray-300">
-                        {area.txnCount}
-                      </td>
-                      <td className="px-4 py-3 text-center text-gray-700 dark:text-gray-300">
-                        {area.unitsSold}
-                      </td>
-                      <td className="px-4 py-3 text-right font-bold text-orange-600 dark:text-orange-400">
-                        ₱{area.revenue.toLocaleString()}
-                      </td>
-                      <td className="px-4 py-3 text-right">
-                        <div className="flex items-center justify-end gap-2">
-                          <span className="font-semibold text-gray-700 dark:text-gray-300">{area.percentage}%</span>
-                          <div className="w-16 h-1.5 bg-gray-100 dark:bg-slate-800 rounded-full overflow-hidden">
-                            <div className="h-full bg-blue-500 rounded-full" style={{ width: `${Math.min(100, Number(area.percentage))}%` }} />
+                  {areaRevenueData.map((area) => {
+                    const isOffline = !area.quadrantKey || area.quadrantKey.toLowerCase().includes("offline");
+                    const gridCode = isOffline ? "Direct POS (No GPS Grid)" : formatQuadrantCode(area.quadrantKey);
+                    return (
+                      <tr key={area.areaName} className="hover:bg-gray-50 dark:hover:bg-slate-800/50 transition-colors">
+                        <td className="px-4 py-3 font-semibold text-gray-900 dark:text-white flex items-center gap-1.5">
+                          <MapPin className="w-3.5 h-3.5 text-orange-500 flex-shrink-0" />
+                          <span>{area.areaName}</span>
+                        </td>
+                        <td className="px-4 py-3 font-mono text-blue-600 dark:text-blue-400 font-medium">
+                          {isOffline ? (
+                            <span className="text-gray-400 dark:text-gray-500 font-sans">Direct POS (Offline)</span>
+                          ) : (
+                            <span>{gridCode}</span>
+                          )}
+                        </td>
+                        <td className="px-4 py-3 text-center text-gray-600 dark:text-gray-400">
+                          {area.cartCount}
+                        </td>
+                        <td className="px-4 py-3 text-center text-gray-700 dark:text-gray-300">
+                          {area.txnCount}
+                        </td>
+                        <td className="px-4 py-3 text-center text-gray-700 dark:text-gray-300">
+                          {area.unitsSold}
+                        </td>
+                        <td className="px-4 py-3 text-right font-bold text-orange-600 dark:text-orange-400">
+                          ₱{area.revenue.toLocaleString()}
+                        </td>
+                        <td className="px-4 py-3 text-right">
+                          <div className="flex items-center justify-end gap-2">
+                            <span className="font-semibold text-gray-700 dark:text-gray-300">{area.percentage}%</span>
+                            <div className="w-16 h-1.5 bg-gray-100 dark:bg-slate-800 rounded-full overflow-hidden">
+                              <div className="h-full bg-blue-500 rounded-full" style={{ width: `${Math.min(100, Number(area.percentage))}%` }} />
+                            </div>
                           </div>
-                        </div>
-                      </td>
-                    </tr>
-                  ))}
+                        </td>
+                      </tr>
+                    );
+                  })}
                 </tbody>
               </table>
             </div>
