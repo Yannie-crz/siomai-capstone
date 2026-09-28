@@ -4,41 +4,48 @@ import { X, MapPin, Play, Pause, RotateCcw, Navigation, Clock, Activity, Calenda
 // Bacolod City Center (Plaza) fallback coordinate
 const BACOLOD_CENTER: [number, number] = [10.6676, 122.9456];
 
+// Helper to generate dynamic ISO timestamps for today's active shift
+const getTodayIso = (hour: number, minute: number = 0) => {
+  const d = new Date();
+  d.setHours(hour, minute, 0, 0);
+  return d.toISOString();
+};
+
 // Standard Bacolod vending shift trail for Cart 1 (TC-0068: 08:00 AM to 02:30 PM, 6h 30m, 4.2 km)
 const DEFAULT_CART1_STOPS = [
   {
     lat: 10.6676,
     lng: 122.9456,
     location: "Bacolod Public Plaza (Start Station)",
-    createdAt: "2026-09-07T08:00:00.000Z",
+    createdAt: getTodayIso(8, 0),
     sales: 180,
   },
   {
     lat: 10.6648,
     lng: 122.9469,
     location: "Central Market (Ballesteros St)",
-    createdAt: "2026-09-07T09:30:00.000Z",
+    createdAt: getTodayIso(9, 30),
     sales: 290,
   },
   {
     lat: 10.6756,
     lng: 122.9542,
     location: "Capitol Park & Lagoon (North Concourse)",
-    createdAt: "2026-09-07T11:45:00.000Z",
+    createdAt: getTodayIso(11, 45),
     sales: 420,
   },
   {
     lat: 10.6830,
     lng: 122.9555,
     location: "Lacson St Commercial Strip (Afternoon Rush)",
-    createdAt: "2026-09-07T13:15:00.000Z",
+    createdAt: getTodayIso(13, 15),
     sales: 310,
   },
   {
     lat: 10.6720,
     lng: 122.9620,
     location: "Burgos Public Market (Terminal Station)",
-    createdAt: "2026-09-07T14:30:00.000Z",
+    createdAt: getTodayIso(14, 30),
     sales: 220,
   },
 ];
@@ -47,67 +54,67 @@ const DEFAULT_CART1_STOPS = [
 const DEFAULT_ROUTES_BY_CART: Record<number, Array<{ lat: number; lng: number; location: string; createdAt: string; sales?: number }>> = {
   1: DEFAULT_CART1_STOPS,
   2: [
-    { lat: 10.6612, lng: 122.9734, location: "New Government Center (NGC Grounds)", createdAt: "2026-09-07T08:30:00.000Z", sales: 160 },
-    { lat: 10.6645, lng: 122.9710, location: "Circumferential Road Concourse", createdAt: "2026-09-07T10:00:00.000Z", sales: 240 },
-    { lat: 10.6680, lng: 122.9680, location: "Lopue's East Commercial Arcade", createdAt: "2026-09-07T11:30:00.000Z", sales: 390 },
-    { lat: 10.6710, lng: 122.9660, location: "Villamonte Marketplace", createdAt: "2026-09-07T13:00:00.000Z", sales: 280 },
-    { lat: 10.6660, lng: 122.9750, location: "Circumferential Junction (Terminal)", createdAt: "2026-09-07T14:45:00.000Z", sales: 190 },
+    { lat: 10.6612, lng: 122.9734, location: "New Government Center (NGC Grounds)", createdAt: getTodayIso(8, 30), sales: 160 },
+    { lat: 10.6645, lng: 122.9710, location: "Circumferential Road Concourse", createdAt: getTodayIso(10, 0), sales: 240 },
+    { lat: 10.6680, lng: 122.9680, location: "Lopue's East Commercial Arcade", createdAt: getTodayIso(11, 30), sales: 390 },
+    { lat: 10.6710, lng: 122.9660, location: "Villamonte Marketplace", createdAt: getTodayIso(13, 0), sales: 280 },
+    { lat: 10.6660, lng: 122.9750, location: "Circumferential Junction (Terminal)", createdAt: getTodayIso(14, 45), sales: 190 },
   ],
   3: [
-    { lat: 10.6775, lng: 122.9605, location: "USLS Gate 1 (La Salle Ave)", createdAt: "2026-09-07T08:15:00.000Z", sales: 210 },
-    { lat: 10.6740, lng: 122.9580, location: "Shopping Center Concourse", createdAt: "2026-09-07T10:15:00.000Z", sales: 320 },
-    { lat: 10.6765, lng: 122.9530, location: "B.S. Aquino Drive Food Strip", createdAt: "2026-09-07T12:00:00.000Z", sales: 430 },
-    { lat: 10.6790, lng: 122.9520, location: "Riverside College Concourse", createdAt: "2026-09-07T13:45:00.000Z", sales: 290 },
-    { lat: 10.6770, lng: 122.9610, location: "University Student Hub (Terminal)", createdAt: "2026-09-07T15:15:00.000Z", sales: 180 },
+    { lat: 10.6775, lng: 122.9605, location: "USLS Gate 1 (La Salle Ave)", createdAt: getTodayIso(8, 15), sales: 210 },
+    { lat: 10.6740, lng: 122.9580, location: "Shopping Center Concourse", createdAt: getTodayIso(10, 15), sales: 320 },
+    { lat: 10.6765, lng: 122.9530, location: "B.S. Aquino Drive Food Strip", createdAt: getTodayIso(12, 0), sales: 430 },
+    { lat: 10.6790, lng: 122.9520, location: "Riverside College Concourse", createdAt: getTodayIso(13, 45), sales: 290 },
+    { lat: 10.6770, lng: 122.9610, location: "University Student Hub (Terminal)", createdAt: getTodayIso(15, 15), sales: 180 },
   ],
   4: [
-    { lat: 10.6550, lng: 122.9470, location: "Libertad South Public Market", createdAt: "2026-09-07T08:00:00.000Z", sales: 220 },
-    { lat: 10.6580, lng: 122.9485, location: "Hernaez St Commercial Corner", createdAt: "2026-09-07T09:45:00.000Z", sales: 300 },
-    { lat: 10.6610, lng: 122.9475, location: "Mabini Street Food Concourse", createdAt: "2026-09-07T11:30:00.000Z", sales: 370 },
-    { lat: 10.6480, lng: 122.9440, location: "Singcang-Airport Transit Stop", createdAt: "2026-09-07T13:15:00.000Z", sales: 250 },
-    { lat: 10.6545, lng: 122.9465, location: "Libertad Terminal Station", createdAt: "2026-09-07T14:45:00.000Z", sales: 200 },
+    { lat: 10.6550, lng: 122.9470, location: "Libertad South Public Market", createdAt: getTodayIso(8, 0), sales: 220 },
+    { lat: 10.6580, lng: 122.9485, location: "Hernaez St Commercial Corner", createdAt: getTodayIso(9, 45), sales: 300 },
+    { lat: 10.6610, lng: 122.9475, location: "Mabini Street Food Concourse", createdAt: getTodayIso(11, 30), sales: 370 },
+    { lat: 10.6480, lng: 122.9440, location: "Singcang-Airport Transit Stop", createdAt: getTodayIso(13, 15), sales: 250 },
+    { lat: 10.6545, lng: 122.9465, location: "Libertad Terminal Station", createdAt: getTodayIso(14, 45), sales: 200 },
   ],
   5: [
-    { lat: 10.7020, lng: 122.9620, location: "Bata Transport Terminal", createdAt: "2026-09-07T08:30:00.000Z", sales: 170 },
-    { lat: 10.6920, lng: 122.9580, location: "Robinsons Place Bacolod (Mandalagan)", createdAt: "2026-09-07T10:15:00.000Z", sales: 350 },
-    { lat: 10.6870, lng: 122.9570, location: "Mandalagan Commercial Hub", createdAt: "2026-09-07T12:00:00.000Z", sales: 420 },
-    { lat: 10.6830, lng: 122.9555, location: "Lacson North Concourse", createdAt: "2026-09-07T13:30:00.000Z", sales: 300 },
-    { lat: 10.7010, lng: 122.9615, location: "Bata Subd Main Hub (Terminal)", createdAt: "2026-09-07T15:00:00.000Z", sales: 190 },
+    { lat: 10.7020, lng: 122.9620, location: "Bata Transport Terminal", createdAt: getTodayIso(8, 30), sales: 170 },
+    { lat: 10.6920, lng: 122.9580, location: "Robinsons Place Bacolod (Mandalagan)", createdAt: getTodayIso(10, 15), sales: 350 },
+    { lat: 10.6870, lng: 122.9570, location: "Mandalagan Commercial Hub", createdAt: getTodayIso(12, 0), sales: 420 },
+    { lat: 10.6830, lng: 122.9555, location: "Lacson North Concourse", createdAt: getTodayIso(13, 30), sales: 300 },
+    { lat: 10.7010, lng: 122.9615, location: "Bata Subd Main Hub (Terminal)", createdAt: getTodayIso(15, 0), sales: 190 },
   ],
   6: [
-    { lat: 10.6380, lng: 122.9520, location: "CHMSU Alijis Campus (Main Gate)", createdAt: "2026-09-07T08:00:00.000Z", sales: 240 },
-    { lat: 10.6420, lng: 122.9540, location: "Alijis Road Jeepney Terminal", createdAt: "2026-09-07T09:45:00.000Z", sales: 280 },
-    { lat: 10.6460, lng: 122.9570, location: "Provincial Road Commercial Strip", createdAt: "2026-09-07T11:30:00.000Z", sales: 370 },
-    { lat: 10.6510, lng: 122.9600, location: "Taculing Marketplace", createdAt: "2026-09-07T13:15:00.000Z", sales: 290 },
-    { lat: 10.6385, lng: 122.9525, location: "CHMSU Student Plaza (Terminal)", createdAt: "2026-09-07T14:30:00.000Z", sales: 200 },
+    { lat: 10.6380, lng: 122.9520, location: "CHMSU Alijis Campus (Main Gate)", createdAt: getTodayIso(8, 0), sales: 240 },
+    { lat: 10.6420, lng: 122.9540, location: "Alijis Road Jeepney Terminal", createdAt: getTodayIso(9, 45), sales: 280 },
+    { lat: 10.6460, lng: 122.9570, location: "Provincial Road Commercial Strip", createdAt: getTodayIso(11, 30), sales: 370 },
+    { lat: 10.6510, lng: 122.9600, location: "Taculing Marketplace", createdAt: getTodayIso(13, 15), sales: 290 },
+    { lat: 10.6385, lng: 122.9525, location: "CHMSU Student Plaza (Terminal)", createdAt: getTodayIso(14, 30), sales: 200 },
   ],
   7: [
-    { lat: 10.6050, lng: 122.9350, location: "Sum-ag National High School", createdAt: "2026-09-07T08:15:00.000Z", sales: 190 },
-    { lat: 10.6020, lng: 122.9320, location: "Sum-ag Public Market", createdAt: "2026-09-07T10:00:00.000Z", sales: 300 },
-    { lat: 10.6120, lng: 122.9380, location: "Araneta South Highway", createdAt: "2026-09-07T11:45:00.000Z", sales: 350 },
-    { lat: 10.6180, lng: 122.9410, location: "Pahanocoy Commercial Area", createdAt: "2026-09-07T13:30:00.000Z", sales: 270 },
-    { lat: 10.6030, lng: 122.9330, location: "Sum-ag Bridge Hub (Terminal)", createdAt: "2026-09-07T14:45:00.000Z", sales: 160 },
+    { lat: 10.6050, lng: 122.9350, location: "Sum-ag National High School", createdAt: getTodayIso(8, 15), sales: 190 },
+    { lat: 10.6020, lng: 122.9320, location: "Sum-ag Public Market", createdAt: getTodayIso(10, 0), sales: 300 },
+    { lat: 10.6120, lng: 122.9380, location: "Araneta South Highway", createdAt: getTodayIso(11, 45), sales: 350 },
+    { lat: 10.6180, lng: 122.9410, location: "Pahanocoy Commercial Area", createdAt: getTodayIso(13, 30), sales: 270 },
+    { lat: 10.6030, lng: 122.9330, location: "Sum-ag Bridge Hub (Terminal)", createdAt: getTodayIso(14, 45), sales: 160 },
   ],
   8: [
-    { lat: 10.6320, lng: 122.9850, location: "Mansilingan Public Plaza", createdAt: "2026-09-07T08:00:00.000Z", sales: 180 },
-    { lat: 10.6360, lng: 122.9890, location: "Paglaum Village Terminal", createdAt: "2026-09-07T09:45:00.000Z", sales: 250 },
-    { lat: 10.6390, lng: 122.9820, location: "Murcia Road Commercial Strip", createdAt: "2026-09-07T11:30:00.000Z", sales: 330 },
-    { lat: 10.6430, lng: 122.9880, location: "Vista Alegre Entrance Hub", createdAt: "2026-09-07T13:15:00.000Z", sales: 260 },
-    { lat: 10.6325, lng: 122.9845, location: "Mansilingan Market Station (Terminal)", createdAt: "2026-09-07T14:30:00.000Z", sales: 190 },
+    { lat: 10.6320, lng: 122.9850, location: "Mansilingan Public Plaza", createdAt: getTodayIso(8, 0), sales: 180 },
+    { lat: 10.6360, lng: 122.9890, location: "Paglaum Village Terminal", createdAt: getTodayIso(9, 45), sales: 250 },
+    { lat: 10.6390, lng: 122.9820, location: "Murcia Road Commercial Strip", createdAt: getTodayIso(11, 30), sales: 330 },
+    { lat: 10.6430, lng: 122.9880, location: "Vista Alegre Entrance Hub", createdAt: getTodayIso(13, 15), sales: 260 },
+    { lat: 10.6325, lng: 122.9845, location: "Mansilingan Market Station (Terminal)", createdAt: getTodayIso(14, 30), sales: 190 },
   ],
   9: [
-    { lat: 10.6430, lng: 122.9400, location: "Goldenfield Commercial Complex", createdAt: "2026-09-07T08:30:00.000Z", sales: 210 },
-    { lat: 10.6400, lng: 122.9380, location: "South Bacolod Transport Hub", createdAt: "2026-09-07T10:15:00.000Z", sales: 320 },
-    { lat: 10.6320, lng: 122.9370, location: "Tangub Highway Strip", createdAt: "2026-09-07T12:00:00.000Z", sales: 370 },
-    { lat: 10.6360, lng: 122.9390, location: "Araneta-Tangub Junction", createdAt: "2026-09-07T13:30:00.000Z", sales: 280 },
-    { lat: 10.6425, lng: 122.9395, location: "Goldenfield Terminal Station", createdAt: "2026-09-07T15:00:00.000Z", sales: 200 },
+    { lat: 10.6430, lng: 122.9400, location: "Goldenfield Commercial Complex", createdAt: getTodayIso(8, 30), sales: 210 },
+    { lat: 10.6400, lng: 122.9380, location: "South Bacolod Transport Hub", createdAt: getTodayIso(10, 15), sales: 320 },
+    { lat: 10.6320, lng: 122.9370, location: "Tangub Highway Strip", createdAt: getTodayIso(12, 0), sales: 370 },
+    { lat: 10.6360, lng: 122.9390, location: "Araneta-Tangub Junction", createdAt: getTodayIso(13, 30), sales: 280 },
+    { lat: 10.6425, lng: 122.9395, location: "Goldenfield Terminal Station", createdAt: getTodayIso(15, 0), sales: 200 },
   ],
   10: [
-    { lat: 10.6800, lng: 123.0020, location: "Granada Public Market", createdAt: "2026-09-07T08:00:00.000Z", sales: 190 },
-    { lat: 10.6760, lng: 122.9900, location: "Burgos East Commercial Concourse", createdAt: "2026-09-07T09:45:00.000Z", sales: 300 },
-    { lat: 10.6830, lng: 123.0050, location: "Alangilan Road Junction", createdAt: "2026-09-07T11:30:00.000Z", sales: 380 },
-    { lat: 10.6680, lng: 122.9920, location: "Vista Alegre South Terminal", createdAt: "2026-09-07T13:15:00.000Z", sales: 270 },
-    { lat: 10.6795, lng: 123.0015, location: "Granada Main Station (Terminal)", createdAt: "2026-09-07T14:30:00.000Z", sales: 180 },
+    { lat: 10.6800, lng: 123.0020, location: "Granada Public Market", createdAt: getTodayIso(8, 0), sales: 190 },
+    { lat: 10.6760, lng: 122.9900, location: "Burgos East Commercial Concourse", createdAt: getTodayIso(9, 45), sales: 300 },
+    { lat: 10.6830, lng: 123.0050, location: "Alangilan Road Junction", createdAt: getTodayIso(11, 30), sales: 380 },
+    { lat: 10.6680, lng: 122.9920, location: "Vista Alegre South Terminal", createdAt: getTodayIso(13, 15), sales: 270 },
+    { lat: 10.6795, lng: 123.0015, location: "Granada Main Station (Terminal)", createdAt: getTodayIso(14, 30), sales: 180 },
   ],
 };
 
@@ -1093,7 +1100,9 @@ export default function CartRouteModal({ open, onClose, cart, sales }: any) {
               <div className="w-full sm:w-auto sm:ml-auto text-xs text-gray-400 dark:text-gray-500">
                 Last GPS:{" "}
                 {(() => {
-                  const raw = cart.lastLocation?.updatedAt || (routePoints.length > 0 ? routePoints[routePoints.length - 1].createdAt : null);
+                  const raw = isUsingFallback
+                    ? (routePoints.length > 0 ? routePoints[routePoints.length - 1].createdAt : null)
+                    : (cart.lastLocation?.updatedAt || (routePoints.length > 0 ? routePoints[routePoints.length - 1].createdAt : null));
                   if (!raw) return "No GPS signal";
                   const d = new Date(raw);
                   if (isNaN(d.getTime())) return "Invalid date";
