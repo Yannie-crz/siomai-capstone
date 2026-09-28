@@ -1303,7 +1303,7 @@ app.patch('/api/inventory/:id/toggle', requireAuth, async (req, res) => {
 
 app.get('/api/sales', requireAuth, async (req, res) => {
   try {
-    let query = supabase.from('sales').select('*').order('id', { ascending: false });
+    let query = supabase.from('sales').select('*').order('id', { ascending: false }).limit(5000);
     if (req.user.role !== 'admin') {
       query = query.eq('user_id', req.user.id);
     }

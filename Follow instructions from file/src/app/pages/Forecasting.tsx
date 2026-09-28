@@ -443,8 +443,8 @@ export function Forecasting() {
         areaName = "Bacolod City Government Center East Wing";
         quadrantKey = "Q0707";
       } else if (uid === 8) {
-        areaName = "Silay City Heritage Zone";
-        quadrantKey = "Q2510";
+        areaName = "Burgos Public Market / Downtown Bacolod";
+        quadrantKey = "Q0906";
       } else if (uid === 10 || uid === 12) {
         areaName = "Victorias Commercial District";
         quadrantKey = "Q3216";
