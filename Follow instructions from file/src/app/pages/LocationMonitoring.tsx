@@ -386,6 +386,7 @@ const MultiCartMap = ({
   const bodegaLayerRef = useRef<any>(null);
   const hasFittedBoundsRef = useRef<boolean>(false);
   const hasCenteredVendorRef = useRef<boolean>(false);
+  const bodegaDropbarRef = useRef<HTMLDivElement>(null);
   const [isBodegaDropbarOpen, setIsBodegaDropbarOpen] = useState<boolean>(() => cartStatusFilter === "offline");
   const [dropbarSearch, setDropbarSearch] = useState<string>("");
   const [dropbarTab, setDropbarTab] = useState<"all" | "ready" | "maintenance">("all");
@@ -397,6 +398,18 @@ const MultiCartMap = ({
       setIsBodegaDropbarOpen(false);
     }
   }, [cartStatusFilter]);
+
+  // Close Bodega dropbar when clicking outside
+  useEffect(() => {
+    if (!isBodegaDropbarOpen) return;
+    const handleClickOutside = (e: MouseEvent) => {
+      if (bodegaDropbarRef.current && !bodegaDropbarRef.current.contains(e.target as Node)) {
+        setIsBodegaDropbarOpen(false);
+      }
+    };
+    document.addEventListener("mousedown", handleClickOutside);
+    return () => document.removeEventListener("mousedown", handleClickOutside);
+  }, [isBodegaDropbarOpen]);
 
   // Initialize Leaflet map instance ONCE on mount
   useEffect(() => {
@@ -902,7 +915,7 @@ const MultiCartMap = ({
   const maintCount = useMemo(() => dockedFleet.filter((c) => c.isMaintenance).length, [dockedFleet]);
 
   return (
-    <div className="relative w-full">
+    <div className="relative w-full z-0">
       {/* Quick toggle pill when dropbar is closed */}
       {!isBodegaDropbarOpen && dockedFleet.length > 0 && !isVendorView && (
         <button
@@ -923,7 +936,8 @@ const MultiCartMap = ({
       {/* Bodega Depot Parked Fleet Dropbar Drawer */}
       {isBodegaDropbarOpen && dockedFleet.length > 0 && !isVendorView && (
         <div 
-          className="absolute top-3 right-3 z-[1000] w-[calc(100%-24px)] sm:w-96 max-h-[470px] bg-white/98 dark:bg-slate-900/98 backdrop-blur-md border border-gray-200 dark:border-slate-800 rounded-2xl shadow-xl flex flex-col overflow-hidden animate-in fade-in slide-in-from-top-2 duration-150"
+          ref={bodegaDropbarRef}
+          className="absolute top-3 right-3 z-[450] w-[calc(100%-24px)] sm:w-96 max-h-[470px] bg-white/98 dark:bg-slate-900/98 backdrop-blur-md border border-gray-200 dark:border-slate-800 rounded-2xl shadow-xl flex flex-col overflow-hidden animate-in fade-in slide-in-from-top-2 duration-150"
           onClick={(e) => e.stopPropagation()}
         >
           {/* Header */}
@@ -2495,7 +2509,7 @@ export function LocationMonitoring() {
 
           {isAdmin ? (
             activeCartLocations.length > 0 ? (
-              <div className="relative">
+              <div className="relative z-0">
                 <MapErrorBoundary>
                   <MultiCartMap
                     locations={filteredCartLocations}

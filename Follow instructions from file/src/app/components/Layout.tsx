@@ -237,7 +237,7 @@ export function Layout() {
       {/* Main Content */}
       <div className="flex-1 flex flex-col overflow-hidden min-w-0 w-full">
         {/* Top Header */}
-        <header className="h-16 bg-white dark:bg-slate-900 border-b border-gray-200 dark:border-slate-800 flex items-center px-4 gap-4 flex-shrink-0 z-10">
+        <header className={`relative h-16 bg-white dark:bg-slate-900 border-b border-gray-200 dark:border-slate-800 flex items-center px-4 gap-4 flex-shrink-0 ${profileOpen || notifOpen ? "z-40" : "z-30"}`}>
           <button
             onClick={() => setSidebarOpen(!sidebarOpen)}
             className="p-2 rounded-lg hover:bg-gray-100 dark:hover:bg-slate-800 dark:hover:bg-slate-800 text-gray-500 dark:text-gray-400 transition-colors flex-shrink-0"
