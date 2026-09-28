@@ -13,7 +13,7 @@ import { Separator } from "../components/ui/separator";
 import {
   Package, Truck, ClipboardCheck, AlertTriangle, Plus, Minus,
   CheckCircle, Clock, ArrowRight, Fuel, Flame, ShoppingCart, Trash2,
-  Archive, RotateCcw, Eye, DollarSign, TrendingUp, MapPin, Info, Tag, X, Wrench
+  Archive, RotateCcw, Eye, DollarSign, TrendingUp, MapPin, Info, Tag, X, Wrench, Loader2
 } from "lucide-react";
 
 type ConsumableRecord = {
@@ -1599,7 +1599,15 @@ export function Dispatch() {
   };
 
   if (loading) {
-    return <div className="flex items-center justify-center h-64">Loading dispatches...</div>;
+    return (
+      <div className="flex flex-col items-center justify-center h-80 gap-3 text-gray-500 dark:text-gray-400">
+        <div className="relative flex items-center justify-center">
+          <div className="w-10 h-10 rounded-full border-3 border-orange-100 dark:border-orange-950/40" />
+          <Loader2 className="w-10 h-10 text-orange-500 animate-spin absolute" />
+        </div>
+        <p className="text-xs font-medium">Loading dispatches...</p>
+      </div>
+    );
   }
 
   // Vendor view - show their active dispatch

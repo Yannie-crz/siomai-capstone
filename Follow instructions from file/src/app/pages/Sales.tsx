@@ -1948,7 +1948,7 @@ export function Sales() {
                               }`}
                               title="Click to toggle bundle pricing for this item"
                             >
-                              {item.allowBundle !== false ? "🏷️ 3-for-₱20 Promo Active (Click to disable)" : "🏷️ Regular Price (Click to apply promo)"}
+                              {item.allowBundle !== false ? "3-for-₱20 Promo Active (Click to disable)" : "Regular Price (Click to apply promo)"}
                             </button>
                           </div>
                         )}

@@ -1,4 +1,4 @@
-import { useState, useRef, useEffect } from "react";
+import { useState, useRef, useEffect, Suspense } from "react";
 import { NavLink, Outlet, useNavigate, useLocation } from "react-router";
 import {
   LayoutDashboard, Package, ShoppingCart, Receipt, TrendingUp,
@@ -7,6 +7,7 @@ import {
   Lock, ClipboardList, X,
 } from "lucide-react";
 import { useApp, canAccess, ADMIN_ONLY_PAGES } from "../context/AppContext";
+import { LoadingScreen } from "./LoadingScreen";
 
 const ALL_NAV_ITEMS = [
   { path: "/dashboard", label: "Dashboard", icon: LayoutDashboard, roles: ["admin", "vendor"] as const },
@@ -442,7 +443,9 @@ export function Layout() {
 
         {/* Page Content */}
         <main ref={mainRef} className="flex-1 overflow-y-auto overflow-x-hidden min-w-0 bg-gray-50 dark:bg-slate-950">
-          <Outlet />
+          <Suspense fallback={<LoadingScreen message="Loading page..." />}>
+            <Outlet />
+          </Suspense>
         </main>
       </div>
 

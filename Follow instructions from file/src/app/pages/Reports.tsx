@@ -2346,7 +2346,10 @@ export function Reports() {
             </div>
           </div>
         ) : consumablesLoading ? (
-          <div className="px-4 py-8 text-sm text-gray-500 dark:text-gray-400">Loading consumables data...</div>
+          <div className="px-4 py-8 flex items-center justify-center gap-2.5 text-xs font-medium text-gray-500 dark:text-gray-400">
+            <Loader2 className="w-4 h-4 text-orange-500 animate-spin" />
+            <span>Loading consumables data...</span>
+          </div>
         ) : consumablesError ? (
           <div className="px-4 py-8 text-sm text-red-600">{consumablesError}</div>
         ) : consumablesReport.byItem.length === 0 ? (

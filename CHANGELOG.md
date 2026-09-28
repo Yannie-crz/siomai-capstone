@@ -26,6 +26,25 @@ Fixed the issue where the Dispatch Custody Modal displayed `""{"items":[""` unde
 
 ---
 
+### [2026-09-28 18:07:59] [CODE] Add Animated Loading Spinner and Remove Emojis
+Replaced unstyled raw text 'Loading...' with an animated double-ring circular loader component (LoadingScreen.tsx) with dark mode support. Wrapped Layout Outlet in Suspense. Removed unicode emojis from inventory and sales buttons.
+
+**Files Touched:**
+- `Follow instructions from file/src/app/App.tsx` (Staged: M)
+- `Follow instructions from file/src/app/components/Layout.tsx` (Staged: M)
+- `Follow instructions from file/src/app/pages/Dispatch.tsx` (Staged: M)
+- `Follow instructions from file/src/app/pages/Inventory.tsx` (Staged: M)
+- `Follow instructions from file/src/app/pages/Reports.tsx` (Staged: M)
+- `Follow instructions from file/src/app/pages/Sales.tsx` (Staged: M)
+
+**Deliverables Rebuilt:**
+- `BCD_Siomai_DEFENSE_ROLE_BASED_STUDY_GUIDE.docx` (43 KB, 2026-09-28 03:45:53)
+- `BCD_Siomai_FINAL_DEFENSE_COMPREHENSIVE_STUDY_GUIDE.docx` (48 KB, 2026-09-28 03:41:48)
+- `MINUTES-OF-PREORAL-DEFENSE.docx` (37 KB, 2026-09-25 12:11:00)
+- `FINAL-DEFENSE-COMPLIANCE-SHEET.docx` (17 KB, 2026-09-25 12:10:15)
+
+---
+
 ### [2026-09-28 17:47:26] [CODE] Fix Mobile Inventory Card Action Buttons Layout
 Refactored cramped 4-button horizontal row on mobile inventory cards into a balanced 2-tier layout: a 3-column grid for Edit/Deactivate/Restock and a full-width action button for Quarantine/Spoilage Write-Off.
 

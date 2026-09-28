@@ -1568,7 +1568,7 @@ export function Inventory() {
                                     title="Segregate / Log Spoilage Expense into Financial Ledger (Audit Trail Safe)"
                                   >
                                     <ShieldAlert className="w-3.5 h-3.5 shrink-0" />
-                                    <span>{isExpired ? "⚠️ Write Off Expired Stock (Quarantine)" : "Quarantine / Spoilage Expense"}</span>
+                                    <span>{isExpired ? "Write Off Expired Stock (Quarantine)" : "Quarantine / Spoilage Expense"}</span>
                                   </button>
                                 );
                               })()}

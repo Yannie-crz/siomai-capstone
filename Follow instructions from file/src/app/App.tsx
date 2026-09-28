@@ -3,12 +3,13 @@ import { Suspense } from "react";
 import { router } from "./routes";
 import { AppProvider } from "./context/AppContext";
 import ErrorBoundary from "./components/ErrorBoundary";
+import { LoadingScreen } from "./components/LoadingScreen";
 
 export default function App() {
   return (
     <AppProvider>
       <ErrorBoundary>
-        <Suspense fallback={<div className="-">Loading...</div>}>
+        <Suspense fallback={<LoadingScreen fullPage />}>
           <RouterProvider router={router} />
         </Suspense>
       </ErrorBoundary>
