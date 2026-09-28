@@ -29,6 +29,7 @@ type CartItem = {
   total: number;
   bundleApplied: boolean;
   bundleSummary?: string;
+  allowBundle?: boolean;
 };
 
 type ProductOption = {
@@ -74,11 +75,11 @@ const buildSelectionKey = (inventoryId?: number | null, fallbackName?: string, f
   return `name:${nameKey}:${fallbackKey}`;
 };
 
-const calculateItemTotals = (qty: number, unitPrice: number, addOnPrice: number) => {
+const calculateItemTotals = (qty: number, unitPrice: number, addOnPrice: number, allowBundle: boolean = true) => {
   const safeQty = clamp(Number(qty) || 1, 1, MAX_QTY_PER_ITEM);
   const safeUnitPrice = Math.max(0, Number(unitPrice) || 0);
-  const bundles = Math.floor(safeQty / BUNDLE_QTY);
-  const remainder = safeQty % BUNDLE_QTY;
+  const bundles = allowBundle ? Math.floor(safeQty / BUNDLE_QTY) : 0;
+  const remainder = allowBundle ? safeQty % BUNDLE_QTY : safeQty;
   const baseTotal = bundles * BUNDLE_PRICE + remainder * safeUnitPrice;
   return {
     qty: safeQty,
@@ -264,6 +265,7 @@ export function Sales() {
   const [selectedProductIndex, setSelectedProductIndex] = useState<number>(0);
   const [qty, setQty] = useState(1);
   const [selectedAddOns, setSelectedAddOns] = useState<number[]>([]);
+  const [applyBundleForSelected, setApplyBundleForSelected] = useState<boolean>(true);
   const [search, setSearch] = useState("");
   const [stockWarning, setStockWarning] = useState<string | null>(null);
   const [cashReceived, setCashReceived] = useState<string>("");
@@ -408,10 +410,29 @@ export function Sales() {
   const selectProductByIndex = (index: number) => {
     if (!Number.isFinite(index) || inventoryProducts.length === 0) {
       setSelectedProductIndex(0);
+      setApplyBundleForSelected(true);
       return;
     }
     const safeIndex = Math.min(inventoryProducts.length - 1, Math.max(0, index));
     setSelectedProductIndex(safeIndex);
+    const prod = inventoryProducts[safeIndex];
+    const isSiomai = prod?.category?.toLowerCase() === 'siomai' || (prod?.name && prod.name.toLowerCase().includes('siomai'));
+    setApplyBundleForSelected(Boolean(isSiomai));
+  };
+
+  const toggleCartItemBundle = (index: number) => {
+    setCart((prev) => prev.map((item, idx) => {
+      if (idx !== index) return item;
+      const nextAllowBundle = item.allowBundle === false ? true : false;
+      const next = calculateItemTotals(item.qty, item.unitPrice, item.addOnPrice, nextAllowBundle);
+      return {
+        ...item,
+        allowBundle: nextAllowBundle,
+        total: next.total,
+        bundleApplied: next.bundleApplied,
+        bundleSummary: next.bundleSummary,
+      };
+    }));
   };
 
   const updateCartItem = (index: number, updates: Partial<Pick<CartItem, "qty" | "unitPrice">>) => {
@@ -440,7 +461,8 @@ export function Sales() {
       const next = calculateItemTotals(
         nextQty,
         nextUnitPrice,
-        item.addOnPrice
+        item.addOnPrice,
+        item.allowBundle !== false
       );
       return {
         ...item,
@@ -496,7 +518,7 @@ export function Sales() {
     setStockWarning(null);
     const chosenAddOns = addOnList.filter((a) => selectedAddOns.includes(a.id));
     const addOnPrice = chosenAddOns.reduce((s, a) => s + a.price, 0);
-    const computed = calculateItemTotals(qty, product.price, addOnPrice);
+    const computed = calculateItemTotals(qty, product.price, addOnPrice, applyBundleForSelected);
     const inventoryId = Number.isFinite(Number(product.inventoryId)) ? Number(product.inventoryId) : null;
 
     setCart([...cart, {
@@ -511,6 +533,7 @@ export function Sales() {
       total: computed.total,
       bundleApplied: computed.bundleApplied,
       bundleSummary: computed.bundleSummary,
+      allowBundle: applyBundleForSelected,
     }]);
     setQty(1);
     setSelectedAddOns([]);
@@ -1793,14 +1816,46 @@ export function Sales() {
                 </div>
               </div>
 
+              {/* Promotional Bundle Selector (TC-W-Log001 & WB-LOG-02) */}
+              <div className="flex items-center justify-between p-2.5 rounded-xl bg-gray-50/80 dark:bg-slate-900 border border-gray-200 dark:border-slate-800">
+                <div className="min-w-0 pr-2">
+                  <div className="flex items-center gap-1.5">
+                    <span className="text-xs font-semibold text-gray-800 dark:text-gray-200">
+                      3-for-₱20 Promo Bundle
+                    </span>
+                    <span className={`text-[10px] font-bold px-1.5 py-0.5 rounded-full ${
+                      applyBundleForSelected
+                        ? "bg-emerald-100 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800"
+                        : "bg-gray-100 text-gray-500 dark:bg-slate-800 dark:text-gray-400 border border-gray-200 dark:border-slate-700"
+                    }`}>
+                      {applyBundleForSelected ? "Active" : "Disabled"}
+                    </span>
+                  </div>
+                  <p className="text-[11px] text-gray-400 dark:text-gray-500 mt-0.5">
+                    {applyBundleForSelected ? "3 pcs = ₱20 applied to this item" : "Regular per-piece pricing (no bundle discount)"}
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setApplyBundleForSelected((prev) => !prev)}
+                  className={`shrink-0 text-xs font-semibold px-2.5 py-1 rounded-lg transition-colors cursor-pointer border ${
+                    applyBundleForSelected
+                      ? "bg-orange-500 hover:bg-orange-600 text-white border-orange-500"
+                      : "bg-white hover:bg-gray-50 dark:bg-slate-800 dark:hover:bg-slate-750 text-gray-700 dark:text-gray-300 border-gray-200 dark:border-slate-700"
+                  }`}
+                >
+                  {applyBundleForSelected ? "Disable Promo" : "Enable Promo"}
+                </button>
+              </div>
+
               {/* Price Preview */}
               <div className={`rounded-xl p-3 border ${isDark ? 'bg-slate-800 border-slate-700' : 'bg-orange-50 border-orange-100'}`}>
                 {(() => {
                   const product = inventoryProducts[selectedProductIndex];
                   const unitPrice = product?.price ?? 0;
                   const safeQty = Math.min(MAX_QTY_PER_ITEM, Math.max(1, qty));
-                  const bundles = Math.floor(safeQty / BUNDLE_QTY);
-                  const remainder = safeQty % BUNDLE_QTY;
+                  const bundles = applyBundleForSelected ? Math.floor(safeQty / BUNDLE_QTY) : 0;
+                  const remainder = applyBundleForSelected ? safeQty % BUNDLE_QTY : safeQty;
                   const baseTotal = bundles * BUNDLE_PRICE + remainder * unitPrice;
                   const addOnOnce = addOnList.filter((a) => selectedAddOns.includes(a.id)).reduce((s, a) => s + a.price, 0);
                   const total = baseTotal + addOnOnce;
@@ -1880,6 +1935,22 @@ export function Sales() {
                         )}
                         {item.bundleApplied && (
                           <p className="text-xs text-orange-500 mt-0.5">{item.bundleSummary}</p>
+                        )}
+                        {item.qty >= 3 && (
+                          <div className="mt-1">
+                            <button
+                              type="button"
+                              onClick={() => toggleCartItemBundle(idx)}
+                              className={`text-[10px] font-semibold px-2 py-0.5 rounded-md transition-colors cursor-pointer border ${
+                                item.allowBundle !== false
+                                  ? "bg-orange-50 text-orange-700 dark:bg-orange-950/60 dark:text-orange-300 border-orange-200 dark:border-orange-900"
+                                  : "bg-gray-100 text-gray-600 dark:bg-slate-800 dark:text-gray-400 border border-gray-200 dark:border-slate-700"
+                              }`}
+                              title="Click to toggle bundle pricing for this item"
+                            >
+                              {item.allowBundle !== false ? "🏷️ 3-for-₱20 Promo Active (Click to disable)" : "🏷️ Regular Price (Click to apply promo)"}
+                            </button>
+                          </div>
                         )}
                         <div className="mt-2 flex items-center gap-2">
                           <label className="text-[11px] text-gray-500 dark:text-gray-400">Qty</label>

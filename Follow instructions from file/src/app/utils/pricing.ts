@@ -14,10 +14,11 @@ export interface ItemTotalsResult {
 export function calculateItemTotals(
   qty: number,
   unitPrice: number,
-  addOnPrice: number = 0
+  addOnPrice: number = 0,
+  allowBundle: boolean = true
 ): ItemTotalsResult {
-  const bundles = Math.floor(qty / 3);
-  const remainder = qty % 3;
+  const bundles = allowBundle ? Math.floor(qty / 3) : 0;
+  const remainder = allowBundle ? qty % 3 : qty;
   const subtotal = bundles * 20 + remainder * unitPrice + addOnPrice;
   const standardCost = qty * unitPrice + addOnPrice;
   const savings = Math.max(0, standardCost - subtotal);
