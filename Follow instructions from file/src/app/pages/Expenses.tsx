@@ -1,18 +1,8 @@
 import { useEffect, useState } from "react";
 import { Plus, Trash2, X, TrendingDown, TrendingUp, DollarSign, CalendarDays, AlertTriangle, CheckCircle2, MapPin } from "lucide-react";
-import { useApp } from "../context/AppContext";
+import { useApp, DEFAULT_EXPENSE_CATEGORIES } from "../context/AppContext";
 
-const DEFAULT_CATEGORIES = [
-  "Ingredients",
-  "LPG & Fuel",
-  "Transportation",
-  "Ice & Utilities",
-  "Packaging",
-  "Space / Rent",
-  "Salaries",
-  "Damaged / Expired Goods",
-  "Other",
-];
+const DEFAULT_CATEGORIES = DEFAULT_EXPENSE_CATEGORIES;
 
 const categoryColors: Record<string, string> = {
   Ingredients: "bg-orange-100 text-orange-700 dark:bg-orange-950/60 dark:text-orange-300",
@@ -24,28 +14,34 @@ const categoryColors: Record<string, string> = {
   Packaging: "bg-gray-100 dark:bg-slate-800 text-gray-700 dark:text-gray-300",
   Salaries: "bg-green-100 text-green-700 dark:bg-green-950/60 dark:text-green-300",
   "Damaged / Expired Goods": "bg-rose-100 text-rose-700 dark:bg-rose-950/60 dark:text-rose-300",
+  "Damaged / Dropped Goods": "bg-rose-100 text-rose-700 dark:bg-rose-950/60 dark:text-rose-300",
   Other: "bg-yellow-100 text-yellow-700 dark:bg-yellow-950/60 dark:text-yellow-300",
 };
 
 const TODAY = new Date().toISOString().split("T")[0];
 
 const OWNER_ONLY_CATEGORIES = [
-  "Ingredients",
   "Space / Rent",
   "Rent/Space",
   "Salaries",
 ];
 
 export function Expenses() {
-  const { expenses, addExpense, deleteExpense, todaySales, isAdmin, isVendor, currentUser } = useApp();
+  const {
+    expenses,
+    addExpense,
+    deleteExpense,
+    todaySales,
+    isAdmin,
+    isVendor,
+    currentUser,
+    expenseCategories,
+    updateExpenseCategories,
+  } = useApp();
   const [showModal, setShowModal] = useState(false);
   const defaultCategory = isVendor ? "Ice & Utilities" : "Ingredients";
   const [form, setForm] = useState({ date: TODAY, category: defaultCategory, description: "", amount: "" });
   const [amountError, setAmountError] = useState<string | null>(null);
-  const [damageType, setDamageType] = useState<string>("Expired");
-  const [damageItem, setDamageItem] = useState<string>("Pork Siomai");
-  const [damageQty, setDamageQty] = useState<string>("");
-  const [damageCost, setDamageCost] = useState<string>("4.50");
   const [filterDate, setFilterDate] = useState("");
   const [isDark, setIsDark] = useState(false);
   const [activeCartId, setActiveCartId] = useState<number | null>(null);
@@ -54,16 +50,7 @@ export function Expenses() {
   const [expenseSuccessToast, setExpenseSuccessToast] = useState<{ description: string; amount: number; category: string } | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
 
-  const [categories, setCategories] = useState<string[]>(() => {
-    try {
-      const saved = localStorage.getItem("bcd_expense_categories");
-      if (saved) {
-        const parsed = JSON.parse(saved);
-        if (Array.isArray(parsed) && parsed.length > 0) return parsed;
-      }
-    } catch {}
-    return DEFAULT_CATEGORIES;
-  });
+  const categories = expenseCategories && expenseCategories.length > 0 ? expenseCategories : DEFAULT_CATEGORIES;
   const [isManagingTags, setIsManagingTags] = useState(false);
   const [showNewTagInput, setShowNewTagInput] = useState(false);
   const [newTagText, setNewTagText] = useState("");
@@ -129,8 +116,9 @@ export function Expenses() {
     : categories;
 
   const getExpensePlaceholder = (category: string) => {
-    if (!isVendor) return "e.g. Pork ingredients from market, commissary supplies";
     switch (category) {
+      case "Ingredients":
+        return "e.g. Pork ingredients from market, commissary supplies";
       case "Ice & Utilities":
         return "e.g. Tube ice for siomai cooler, mineral water";
       case "LPG & Fuel":
@@ -139,12 +127,13 @@ export function Expenses() {
         return "e.g. Tricycle fare to route spot, jeepney fare";
       case "Packaging":
         return "e.g. Extra paper plates, toothpicks, sauce cups";
+      case "Damaged / Dropped Goods":
       case "Damaged / Expired Goods":
-        return "e.g. Nahulog ang mga siomai (dropped food), steamer overcooked, spoilage";
+        return "e.g. Dropped food, spoiled or expired items";
       case "Other":
-        return "e.g. Vendor cart cleaning supplies, street permit";
+        return "e.g. Vendor cart cleaning supplies, miscellaneous";
       default:
-        return "e.g. Tube ice for cooler, LPG refill, tricycle fare";
+        return "e.g. Describe expense or purchase details";
     }
   };
 
@@ -211,7 +200,7 @@ export function Expenses() {
     }
   };
 
-  const handleAddNewCategory = () => {
+  const handleAddNewCategory = async () => {
     const trimmed = newTagText.trim();
     if (!trimmed) return;
     if (categories.includes(trimmed)) {
@@ -221,32 +210,23 @@ export function Expenses() {
       return;
     }
     const updated = [...categories, trimmed];
-    setCategories(updated);
     setForm({ ...form, category: trimmed });
-    try {
-      localStorage.setItem("bcd_expense_categories", JSON.stringify(updated));
-    } catch {}
     setShowNewTagInput(false);
     setNewTagText("");
+    await updateExpenseCategories(updated);
   };
 
-  const handleDeleteCategory = (catToDelete: string) => {
+  const handleDeleteCategory = async (catToDelete: string) => {
     if (categories.length <= 2) return;
     const updated = categories.filter((c) => c !== catToDelete);
-    setCategories(updated);
     if (form.category === catToDelete) {
       setForm({ ...form, category: updated[0] || "Other" });
     }
-    try {
-      localStorage.setItem("bcd_expense_categories", JSON.stringify(updated));
-    } catch {}
+    await updateExpenseCategories(updated);
   };
 
-  const handleResetCategories = () => {
-    setCategories(DEFAULT_CATEGORIES);
-    try {
-      localStorage.setItem("bcd_expense_categories", JSON.stringify(DEFAULT_CATEGORIES));
-    } catch {}
+  const handleResetCategories = async () => {
+    await updateExpenseCategories(DEFAULT_CATEGORIES);
   };
 
   // Category breakdown uses visible active and recorded categories
@@ -652,11 +632,11 @@ export function Expenses() {
             <div className="flex items-center justify-between mb-4">
               <div>
                 <h3 className="font-bold text-gray-900 dark:text-white">
-                  {isVendor ? "Record Shift Expense" : "Record Expense"}
+                  Record Expense
                 </h3>
-                {isVendor && (
+                {isVendor && cartLabel && (
                   <p className="text-xs text-orange-600 dark:text-orange-400 mt-0.5 font-medium">
-                    {cartLabel ? `${cartLabel} • ` : ""}{currentUser?.name || "Assigned Vendor"}
+                    {cartLabel} • {currentUser?.name || "Assigned Vendor"}
                   </p>
                 )}
               </div>
@@ -709,7 +689,7 @@ export function Expenses() {
                 >
                   {availableCategories.map((c) => (
                     <option key={c} value={c}>
-                      {c === "Damaged / Expired Goods" ? "Damaged / Dropped Goods (Nahulog / Spoilage)" : c}
+                      {c === "Damaged / Expired Goods" ? "Damaged / Dropped Goods" : c}
                     </option>
                   ))}
                 </select>
@@ -795,114 +775,6 @@ export function Expenses() {
                   </div>
                 </div>
               </div>
-
-              {/* Damaged & Dropped Goods Loss Valuation (Accessible to both Admin and Vendor) */}
-              {form.category === "Damaged / Expired Goods" && (
-                <div className="p-3 rounded-xl bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-900/60 space-y-2.5 animate-in fade-in">
-                  <div className="flex items-center justify-between">
-                    <p className="text-xs font-bold text-rose-700 dark:text-rose-300">
-                      Damaged &amp; Dropped Goods Loss Valuation
-                    </p>
-                    <span className="text-[10px] px-2 py-0.5 rounded-full bg-rose-200 dark:bg-rose-900 text-rose-800 dark:text-rose-200 font-semibold">
-                      Auto-Calculator
-                    </span>
-                  </div>
-                  <div className="grid grid-cols-2 gap-2">
-                    <div>
-                      <label className="text-[11px] font-medium text-gray-600 dark:text-gray-400 block mb-1">Damage / Loss Reason</label>
-                      <select
-                        value={damageType}
-                        onChange={(e) => {
-                          const dt = e.target.value;
-                          setDamageType(dt);
-                          if (damageQty) {
-                            const loss = (Number(damageQty) || 0) * (Number(damageCost) || 0);
-                            setForm({
-                              ...form,
-                              amount: loss.toFixed(2),
-                              description: `[Damage: ${dt}] ${damageQty} pcs ${damageItem} @ ₱${damageCost}/pc`,
-                            });
-                          }
-                        }}
-                        className="w-full px-2 py-1.5 rounded-lg border border-rose-200 dark:border-rose-800 bg-white dark:bg-slate-900 text-xs"
-                      >
-                        <option value="Dropped / Mishandled">Dropped / Mishandled (Nahulog)</option>
-                        <option value="Steamer Overcooked">Steamer Overcooked / Burnt</option>
-                        <option value="Expired in Cart">Expired in Cart / Storage</option>
-                        <option value="Customer Return">Customer Return</option>
-                        <option value="Contaminated / Spoilage">Contaminated / Spoilage</option>
-                      </select>
-                    </div>
-                    <div>
-                      <label className="text-[11px] font-medium text-gray-600 dark:text-gray-400 block mb-1">Item Damaged</label>
-                      <input
-                        type="text"
-                        value={damageItem}
-                        placeholder="e.g. Pork Siomai"
-                        onChange={(e) => {
-                          const itm = e.target.value;
-                          setDamageItem(itm);
-                          if (damageQty) {
-                            const loss = (Number(damageQty) || 0) * (Number(damageCost) || 0);
-                            setForm({
-                              ...form,
-                              amount: loss.toFixed(2),
-                              description: `[Damage: ${damageType}] ${damageQty} pcs ${itm} @ ₱${damageCost}/pc`,
-                            });
-                          }
-                        }}
-                        className="w-full px-2 py-1.5 rounded-lg border border-rose-200 dark:border-rose-800 bg-white dark:bg-slate-900 text-xs"
-                      />
-                    </div>
-                  </div>
-                  <div className="grid grid-cols-2 gap-2">
-                    <div>
-                      <label className="text-[11px] font-medium text-gray-600 dark:text-gray-400 block mb-1">Quantity (pcs)</label>
-                      <input
-                        type="number"
-                        min="1"
-                        placeholder="e.g. 4"
-                        value={damageQty}
-                        onChange={(e) => {
-                          const q = e.target.value;
-                          setDamageQty(q);
-                          const loss = (Number(q) || 0) * (Number(damageCost) || 0);
-                          setForm({
-                            ...form,
-                            amount: loss > 0 ? loss.toFixed(2) : "",
-                            description: `[Damage: ${damageType}] ${q} pcs ${damageItem} @ ₱${damageCost}/pc`,
-                          });
-                        }}
-                        className="w-full px-2 py-1.5 rounded-lg border border-rose-200 dark:border-rose-800 bg-white dark:bg-slate-900 text-xs font-mono"
-                      />
-                    </div>
-                    <div>
-                      <label className="text-[11px] font-medium text-gray-600 dark:text-gray-400 block mb-1">Unit Cost (₱/pc)</label>
-                      <input
-                        type="number"
-                        step="0.1"
-                        min="0"
-                        value={damageCost}
-                        onChange={(e) => {
-                          const c = e.target.value;
-                          setDamageCost(c);
-                          const loss = (Number(damageQty) || 0) * (Number(c) || 0);
-                          setForm({
-                            ...form,
-                            amount: loss > 0 ? loss.toFixed(2) : "",
-                            description: `[Damage: ${damageType}] ${damageQty} pcs ${damageItem} @ ₱${c}/pc`,
-                          });
-                        }}
-                        className="w-full px-2 py-1.5 rounded-lg border border-rose-200 dark:border-rose-800 bg-white dark:bg-slate-900 text-xs font-mono"
-                      />
-                    </div>
-                  </div>
-                  <div className="text-[11px] text-rose-700 dark:text-rose-300 font-semibold flex justify-between pt-1 border-t border-rose-200 dark:border-rose-900/40">
-                    <span>Valued Profit Loss:</span>
-                    <span>₱{((Number(damageQty) || 0) * (Number(damageCost) || 0)).toFixed(2)}</span>
-                  </div>
-                </div>
-              )}
 
               <div>
                 <label className="text-xs font-semibold text-gray-700 dark:text-gray-300 block mb-1">Description</label>

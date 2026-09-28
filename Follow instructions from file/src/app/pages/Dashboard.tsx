@@ -298,7 +298,7 @@ export function Dashboard() {
   const periodExpenses = filteredExpensesTxns.reduce((sum, e) => sum + e.amount, 0);
   const periodDamagedGoodsLoss = useMemo(() => {
     return filteredExpensesTxns
-      .filter((e) => e.category === "Damaged / Expired Goods" || e.description?.toLowerCase().includes("expired") || e.description?.toLowerCase().includes("damage"))
+      .filter((e) => e.category === "Damaged / Expired Goods" || e.category === "Damaged / Dropped Goods" || e.description?.toLowerCase().includes("expired") || e.description?.toLowerCase().includes("damage"))
       .reduce((sum, e) => sum + Number(e.amount || 0), 0);
   }, [filteredExpensesTxns]);
   const periodNetProfit = periodSales - periodExpenses;

@@ -179,7 +179,21 @@ type AppContextType = {
   maintenanceCartIds: Set<number>;
   toggleCartMaintenance: (cartId: number, cartName?: string) => Promise<void>;
   isCartInMaintenance: (cartId: number | null | undefined) => boolean;
+  expenseCategories: string[];
+  updateExpenseCategories: (categories: string[]) => Promise<boolean>;
 };
+
+export const DEFAULT_EXPENSE_CATEGORIES = [
+  "Ingredients",
+  "LPG & Fuel",
+  "Transportation",
+  "Ice & Utilities",
+  "Packaging",
+  "Space / Rent",
+  "Salaries",
+  "Damaged / Dropped Goods",
+  "Other",
+];
 
 export type NotificationPreferences = {
   lowStock: boolean;
@@ -301,6 +315,53 @@ export function AppProvider({ children }: { children: ReactNode }) {
       return false;
     }
   }, [notificationPreferences]);
+
+  // Shared Expense Categories (persisted in localStorage and synced to backend)
+  const [expenseCategories, setExpenseCategories] = useState<string[]>(() => {
+    try {
+      const cached = localStorage.getItem("bcd_expense_categories");
+      if (cached) {
+        const parsed = JSON.parse(cached);
+        if (Array.isArray(parsed) && parsed.length > 0) return parsed;
+      }
+    } catch (_) {}
+    return DEFAULT_EXPENSE_CATEGORIES;
+  });
+
+  useEffect(() => {
+    if (!currentUser) return;
+    fetch(`${API_BASE}/api/expense-categories`, { credentials: 'include' })
+      .then((r) => r.ok ? r.json() : null)
+      .then((data) => {
+        if (Array.isArray(data) && data.length > 0) {
+          setExpenseCategories(data);
+          try {
+            localStorage.setItem("bcd_expense_categories", JSON.stringify(data));
+          } catch (_) {}
+        }
+      })
+      .catch(() => {});
+  }, [currentUser?.id]);
+
+  const updateExpenseCategories = useCallback(async (newCategories: string[]) => {
+    setExpenseCategories(newCategories);
+    try {
+      localStorage.setItem("bcd_expense_categories", JSON.stringify(newCategories));
+    } catch (_) {}
+
+    try {
+      const res = await fetch(`${API_BASE}/api/expense-categories`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        credentials: 'include',
+        body: JSON.stringify({ categories: newCategories }),
+      });
+      return res.ok;
+    } catch (err) {
+      console.warn('[AppContext] Failed to sync expense categories to server:', err);
+      return false;
+    }
+  }, []);
 
   const playDing = () => {
     // Respect sound alert option
@@ -676,6 +737,16 @@ export function AppProvider({ children }: { children: ReactNode }) {
     socket.on('expenses:deleted', ({ id }) => {
       setExpenses((prev) => prev.filter((e) => e.id !== id));
       addNotification({ id: `exp-deleted-${id}`, type: 'expenses', text: `Expense removed (id:${id})` });
+    });
+
+    // Shared expense categories synced in real-time across all devices
+    socket.on('expense-categories:updated', (newCats: string[]) => {
+      if (Array.isArray(newCats) && newCats.length > 0) {
+        setExpenseCategories(newCats);
+        try {
+          localStorage.setItem("bcd_expense_categories", JSON.stringify(newCats));
+        } catch (_) {}
+      }
     });
 
     // Password reset request alerts (admin only)
@@ -1202,6 +1273,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
         notificationPreferences, updateNotificationPreferences,
         passwordResetRequests, refreshPasswordResetRequests,
         maintenanceCartIds, toggleCartMaintenance, isCartInMaintenance,
+        expenseCategories, updateExpenseCategories,
       }}
     >
       {children}

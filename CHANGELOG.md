@@ -2,6 +2,31 @@
 
 All modifications, document builds, and system updates are tracked chronologically below.
 
+### [2026-09-28 23:28:00] [FEAT] Standardize Vendor Expense Modal Layout & Real-Time Cross-Role Category Tag Sync
+Unified the Record Expense modal layout between Admin and Vendor accounts and implemented real-time backend/WebSocket synchronization of expense category tags:
+- **Layout Alignment & Description Cleanup**:
+  - Removed ad-hoc description text `(Nahulog / Spoilage)` and `(dropped food)` from dropdown options, category tag pills, and input placeholders, keeping category names canonical (`Damaged / Dropped Goods`).
+  - Removed the complex valuation calculator box from the modal, streamlining the vendor's expense entry into an identical, clean flow matching the Admin's "Record Expense" modal (Date picker, Category select dropdown, Quick Category Tag pills, Description input, Amount input, Cancel / Save buttons).
+  - Aligned modal header to canonical "Record Expense" with assigned cart and vendor subtitle for vendor sessions.
+- **Global Real-Time Category Synchronization**:
+  - Previously, custom category tags were stored exclusively in browser-local `localStorage`, preventing tags added or modified by Admin on one machine from reaching cart vendors on their POS devices.
+  - Implemented `GET /api/expense-categories` and `PUT /api/expense-categories` in `server/index.js` and `server/index-sqlite.js`, persisting tags to the primary administrator's `user_preferences` database record.
+  - Connected real-time Socket.IO event broadcasting (`expense-categories:updated`), dynamically pushing tag additions, edits, and deletions to all connected client sessions (Admin and Vendors alike).
+  - Wired `AppContext.tsx` with centralized `expenseCategories` state, automatic backend hydration, local storage caching, and instant WebSocket synchronization.
+- **Verification**:
+  - Vite production bundle compiled in 9.06s with 0 errors.
+  - All 24 White-Box automated tests (Domains 1, 2, and 3) passed with 100% success.
+
+**Files Touched:**
+- `Follow instructions from file/server/index.js`
+- `Follow instructions from file/server/index-sqlite.js`
+- `Follow instructions from file/src/app/context/AppContext.tsx`
+- `Follow instructions from file/src/app/pages/Expenses.tsx`
+- `Follow instructions from file/src/app/pages/Dashboard.tsx`
+- `CHANGELOG.md`
+
+---
+
 ### [2026-09-28 23:20:00] [FEAT] Enable Expense Category Selector and Damaged/Dropped Food Tracking for Vendors
 Resolved the issue where vendor accounts lacked a category tag choice when recording shift incident expenses (such as dropped siomai on cart shifts falling back to "Ice & Utilities"):
 - **Root Cause Identified**:

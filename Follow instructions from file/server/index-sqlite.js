@@ -205,6 +205,80 @@ app.put('/api/notification-preferences', requireAuth, (req, res) => {
   });
 });
 
+const DEFAULT_EXPENSE_CATEGORIES = [
+  "Ingredients",
+  "LPG & Fuel",
+  "Transportation",
+  "Ice & Utilities",
+  "Packaging",
+  "Space / Rent",
+  "Salaries",
+  "Damaged / Dropped Goods",
+  "Other",
+];
+
+// Global Shared Expense Categories (Synced across Admin & Cart Vendors)
+app.get('/api/expense-categories', requireAuth, (req, res) => {
+  db.get(`SELECT notification_prefs FROM user_preferences WHERE userId=1`, (err, row) => {
+    if (err || !row || !row.notification_prefs) {
+      return res.json(DEFAULT_EXPENSE_CATEGORIES);
+    }
+    try {
+      const parsed = JSON.parse(row.notification_prefs);
+      if (Array.isArray(parsed?.expense_categories) && parsed.expense_categories.length > 0) {
+        return res.json(parsed.expense_categories);
+      }
+    } catch (_) {}
+    return res.json(DEFAULT_EXPENSE_CATEGORIES);
+  });
+});
+
+app.put('/api/expense-categories', requireAuth, (req, res) => {
+  if (req.user?.role !== 'admin') {
+    return res.status(403).json({ error: 'Only administrators can update shared expense categories' });
+  }
+
+  const { categories } = req.body;
+  if (!Array.isArray(categories) || categories.length === 0) {
+    return res.status(400).json({ error: 'Categories must be a non-empty array of strings' });
+  }
+
+  const cleaned = Array.from(
+    new Set(
+      categories
+        .filter((c) => typeof c === 'string' && c.trim().length > 0)
+        .map((c) => c.trim())
+    )
+  );
+
+  db.get(`SELECT notification_prefs FROM user_preferences WHERE userId=1`, (err, row) => {
+    let existingPrefs = {};
+    if (!err && row?.notification_prefs) {
+      try { existingPrefs = JSON.parse(row.notification_prefs); } catch (_) {}
+    }
+
+    const mergedPrefs = {
+      ...existingPrefs,
+      expense_categories: cleaned,
+    };
+
+    const jsonStr = JSON.stringify(mergedPrefs);
+    const now = new Date().toISOString();
+
+    db.run(`
+      INSERT INTO user_preferences (userId, notification_prefs, updated_at)
+      VALUES (1, ?, ?)
+      ON CONFLICT(userId) DO UPDATE SET notification_prefs=excluded.notification_prefs, updated_at=excluded.updated_at
+    `, [jsonStr, now], (err) => {
+      if (err) return res.status(500).json({ error: err.message });
+      if (typeof io !== 'undefined' && io?.emit) {
+        io.emit('expense-categories:updated', cleaned);
+      }
+      res.json({ success: true, categories: cleaned });
+    });
+  });
+});
+
 // Users list
 app.get("/api/users", (req, res) => {
   db.all(`SELECT id,name,email,role,initials,title FROM users`, (err, rows) => {

@@ -681,6 +681,90 @@ app.put('/api/notification-preferences', requireAuth, async (req, res) => {
   }
 });
 
+const DEFAULT_EXPENSE_CATEGORIES = [
+  "Ingredients",
+  "LPG & Fuel",
+  "Transportation",
+  "Ice & Utilities",
+  "Packaging",
+  "Space / Rent",
+  "Salaries",
+  "Damaged / Dropped Goods",
+  "Other",
+];
+
+// Global Shared Expense Categories (Synced across Admin & Cart Vendors)
+app.get('/api/expense-categories', requireAuth, async (req, res) => {
+  try {
+    const { data, error } = await supabase
+      .from('user_preferences')
+      .select('notification_prefs')
+      .eq('user_id', 1)
+      .single();
+
+    if (error && error.code !== 'PGRST116') {
+      console.warn('[ExpenseCategories] Read warning:', error.message);
+    }
+
+    const categories = data?.notification_prefs?.expense_categories;
+    if (Array.isArray(categories) && categories.length > 0) {
+      return res.json(categories);
+    }
+    return res.json(DEFAULT_EXPENSE_CATEGORIES);
+  } catch (err) {
+    return res.json(DEFAULT_EXPENSE_CATEGORIES);
+  }
+});
+
+app.put('/api/expense-categories', requireAuth, async (req, res) => {
+  if (req.user.role !== 'admin') {
+    return res.status(403).json({ error: 'Only administrators can update shared expense categories' });
+  }
+
+  const { categories } = req.body;
+  if (!Array.isArray(categories) || categories.length === 0) {
+    return res.status(400).json({ error: 'Categories must be a non-empty array of strings' });
+  }
+
+  const cleaned = Array.from(
+    new Set(
+      categories
+        .filter((c) => typeof c === 'string' && c.trim().length > 0)
+        .map((c) => c.trim())
+    )
+  );
+
+  try {
+    const { data: existing } = await supabase
+      .from('user_preferences')
+      .select('notification_prefs')
+      .eq('user_id', 1)
+      .single();
+
+    const mergedPrefs = {
+      ...(existing?.notification_prefs || {}),
+      expense_categories: cleaned,
+    };
+
+    const { error: upsertError } = await supabase
+      .from('user_preferences')
+      .upsert({
+        user_id: 1,
+        notification_prefs: mergedPrefs,
+        updated_at: new Date().toISOString(),
+      });
+
+    if (upsertError) throw upsertError;
+
+    // Real-time broadcast to all connected devices (Admin & Vendors)
+    io.emit('expense-categories:updated', cleaned);
+    res.json({ success: true, categories: cleaned });
+  } catch (err) {
+    console.error('[ExpenseCategories] Write error:', err.message);
+    res.status(500).json({ error: err.message });
+  }
+});
+
 app.get("/api/locations", requireAuth, async (req, res) => {
   try {
     let query = supabase
