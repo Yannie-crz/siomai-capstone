@@ -967,7 +967,7 @@ export function Settings() {
           {activeTab === "business" && isAdmin && (
             <div className={`${isDark ? 'bg-slate-900 border-slate-800' : 'bg-white border-gray-100'} rounded-2xl p-4 sm:p-6 shadow-sm border space-y-5`}>
               <div className={`flex items-center gap-3 pb-4 border-b ${isDark ? 'border-slate-800' : 'border-gray-100'}`}>
-                <img src="/siomai-logo.png" alt="BCD Siomai" className="w-10 h-10" />
+                <img src={isDark ? "/siomai-logo-dark.png" : "/siomai-logo.png"} alt="BCD Siomai" className="w-10 h-10 object-contain transition-all duration-200" />
                 <div>
                   <h3 className={`font-semibold ${isDark ? 'text-white' : 'text-gray-800'}`}>System & Business Configuration</h3>
                   <p className={`text-xs ${isDark ? 'text-gray-500' : 'text-gray-400'}`}>Manage business details, targets, and cart fleet units</p>

@@ -194,8 +194,12 @@ export function Login() {
       <div className="relative z-10 w-full max-w-md my-auto">
         {/* Logo */}
         <div className="text-center mb-6">
-          <div className="w-20 h-20 mx-auto mb-3 rounded-2xl bg-white/95 dark:bg-slate-900/95 border border-gray-200/90 dark:border-slate-800/90 p-2 shadow-lg backdrop-blur-md flex items-center justify-center">
-            <img src="/siomai-logo.png" alt="BCD Siomai" className="w-full h-full object-contain rounded-xl" />
+          <div className="w-20 h-20 mx-auto mb-3 rounded-2xl bg-white/95 dark:bg-slate-900/95 border border-gray-200/90 dark:border-slate-800/90 p-2 shadow-lg backdrop-blur-md flex items-center justify-center transition-colors">
+            <img 
+              src={isDark ? "/siomai-logo-dark.png" : "/siomai-logo.png"} 
+              alt="BCD Siomai" 
+              className="w-full h-full object-contain rounded-xl transition-all duration-300" 
+            />
           </div>
           <h1 className="text-2xl font-bold text-gray-900 dark:text-white tracking-tight drop-shadow-xs">BCD Siomai</h1>
           <p className="text-gray-600 dark:text-gray-300 text-sm mt-1 font-medium drop-shadow-xs">Food Cart Management System</p>

@@ -119,7 +119,7 @@ export function Layout() {
         {/* Logo */}
         <div className="h-16 flex items-center justify-between px-4 border-b border-gray-200 dark:border-slate-800 gap-3 flex-shrink-0">
           <div className="flex items-center gap-3 overflow-hidden">
-            <img src="/siomai-logo.png" alt="BCD Siomai" className="w-8 h-8 flex-shrink-0" />
+            <img src={darkMode ? "/siomai-logo-dark.png" : "/siomai-logo.png"} alt="BCD Siomai" className="w-8 h-8 flex-shrink-0 object-contain transition-all duration-200" />
             {sidebarOpen && (
               <div className="overflow-hidden">
                 <p className="text-sm font-bold text-gray-900 dark:text-white whitespace-nowrap tracking-tight">BCD Siomai</p>
@@ -247,7 +247,7 @@ export function Layout() {
 
           {/* Breadcrumb */}
           <div className="flex items-center gap-2 flex-1 min-w-0">
-            <img src="/siomai-logo.png" alt="BCD Siomai" className="w-4 h-4 flex-shrink-0" />
+            <img src={darkMode ? "/siomai-logo-dark.png" : "/siomai-logo.png"} alt="BCD Siomai" className="w-4 h-4 flex-shrink-0 object-contain transition-all duration-200" />
             <span className="text-xs text-gray-400 dark:text-gray-400 hidden sm:block">BCD Siomai</span>
             <span className="text-gray-300 dark:text-gray-600 dark:text-gray-400 hidden sm:block">/</span>
             <span className="text-sm font-semibold text-gray-800 dark:text-white truncate">{currentPage}</span>
