@@ -1509,7 +1509,7 @@ app.post('/api/sales', requireAuth, async (req, res) => {
       .replace(/[^a-z0-9]+/g, ' ')
       .trim();
     const normalizeCategory = (value) => String(value || '').trim().toLowerCase();
-    const sellableCategories = new Set(['siomai', 'menu', 'product']);
+    const sellableCategories = new Set(['siomai', 'menu', 'product', 'add-ons', 'addons', 'add on', 'drinks', 'drink', 'beverage', 'beverages']);
     const isSellableInventoryItem = (item) => {
       const categoryKey = normalizeCategory(item?.category);
       if (sellableCategories.has(categoryKey)) return true;

@@ -413,8 +413,11 @@ export function Dashboard() {
 
       {isVendor && (
         <>
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <div className={`${isDark ? 'bg-slate-900 border-slate-800' : 'bg-white border-gray-200'} rounded-xl p-4 sm:p-5 border`}>
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+            <div
+              onClick={() => navigate("/sales")}
+              className={`${isDark ? 'bg-slate-900 border-slate-800' : 'bg-white border-gray-200'} rounded-xl p-4 sm:p-5 border cursor-pointer hover:border-gray-300 dark:hover:border-slate-700 transition-colors`}
+            >
               <div className={`w-9 h-9 sm:w-10 sm:h-10 ${isDark ? 'bg-blue-600' : 'bg-blue-500'} rounded-lg flex items-center justify-center mb-3`}>
                 <ShoppingBag className="w-4 h-4 sm:w-5 sm:h-5 text-white" />
               </div>
@@ -422,7 +425,10 @@ export function Dashboard() {
               <p className={`text-sm font-medium ${isDark ? 'text-gray-300' : 'text-gray-600'} mt-0.5`}>Today's Sales</p>
               <p className={`text-xs ${isDark ? 'text-gray-400' : 'text-gray-400'}`}>{todayTransactions.length} transactions recorded</p>
             </div>
-            <div className={`${isDark ? 'bg-slate-900 border-slate-800' : 'bg-white border-gray-200'} rounded-xl p-4 sm:p-5 border`}>
+            <div
+              onClick={() => navigate("/sales")}
+              className={`${isDark ? 'bg-slate-900 border-slate-800' : 'bg-white border-gray-200'} rounded-xl p-4 sm:p-5 border cursor-pointer hover:border-gray-300 dark:hover:border-slate-700 transition-colors`}
+            >
               <div className={`w-9 h-9 sm:w-10 sm:h-10 ${isDark ? 'bg-orange-600' : 'bg-orange-500'} rounded-lg flex items-center justify-center mb-3`}>
                 <ShoppingCart className="w-4 h-4 sm:w-5 sm:h-5 text-white" />
               </div>
@@ -430,7 +436,10 @@ export function Dashboard() {
               <p className={`text-sm font-medium ${isDark ? 'text-gray-300' : 'text-gray-600'} mt-0.5`}>Transactions</p>
               <p className={`text-xs ${isDark ? 'text-gray-400' : 'text-gray-400'}`}>Served today</p>
             </div>
-            <div className={`${isDark ? 'bg-slate-900 border-slate-800' : 'bg-white border-gray-200'} rounded-xl p-4 sm:p-5 border`}>
+            <div
+              onClick={() => navigate("/location")}
+              className={`${isDark ? 'bg-slate-900 border-slate-800' : 'bg-white border-gray-200'} rounded-xl p-4 sm:p-5 border cursor-pointer hover:border-gray-300 dark:hover:border-slate-700 transition-colors`}
+            >
               <div className={`w-9 h-9 sm:w-10 sm:h-10 ${isDark ? 'bg-purple-600' : 'bg-purple-500'} rounded-lg flex items-center justify-center mb-3`}>
                 <MapPin className="w-4 h-4 sm:w-5 sm:h-5 text-white" />
               </div>
