@@ -2709,7 +2709,7 @@ export function Inventory() {
                 type="button"
                 onClick={() => {
                   setInspectReturnItem(null);
-                  navigate("/dispatches");
+                  navigate("/dispatch");
                 }}
                 className="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold shadow-xs flex items-center gap-1.5 transition-colors cursor-pointer"
               >

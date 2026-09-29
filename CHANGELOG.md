@@ -22,6 +22,22 @@ Reformatted the "Sales Revenue by Geographic Area & Spatial Grid" cards and tabl
 
 ---
 
+### [2026-09-30 06:37:18] [CODE] Fixed 404 Route on Go to Cart Dispatch Button
+Fixed Go to Cart Dispatch button in Inventory.tsx to navigate to /dispatch instead of plural /dispatches. Added alias routes and permissions for /dispatches and /locations in routes.tsx and AppContext.tsx.
+
+**Files Touched:**
+- `Follow instructions from file/src/app/context/AppContext.tsx` (Staged: M)
+- `Follow instructions from file/src/app/pages/Inventory.tsx` (Staged: M)
+- `Follow instructions from file/src/app/routes.tsx` (Staged: M)
+
+**Deliverables Rebuilt:**
+- `BCD_Siomai_DEFENSE_ROLE_BASED_STUDY_GUIDE.docx` (43 KB, 2026-09-28 03:45:53)
+- `BCD_Siomai_FINAL_DEFENSE_COMPREHENSIVE_STUDY_GUIDE.docx` (48 KB, 2026-09-28 03:41:48)
+- `MINUTES-OF-PREORAL-DEFENSE.docx` (37 KB, 2026-09-25 12:11:00)
+- `FINAL-DEFENSE-COMPLIANCE-SHEET.docx` (17 KB, 2026-09-25 12:10:15)
+
+---
+
 ### [2026-09-30 06:30:39] [CODE] Fixed Quick Restock Input Initial Value & Sticky 1 Behavior
 Updated Quick Restock input in Inventory.tsx to start blank with placeholder rather than sticky 1. Enabled clearing the field cleanly and added preset pills (+10, +25, +50, +100) and clear action.
 
