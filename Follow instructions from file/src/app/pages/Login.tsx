@@ -155,13 +155,35 @@ export function Login() {
   };
 
   return (
-    <div className="min-h-screen bg-gray-50 dark:bg-slate-950 flex items-center justify-center p-4 transition-colors">
+    <div className="min-h-screen bg-gray-50 dark:bg-slate-950 flex items-center justify-center p-4 transition-colors relative overflow-hidden">
+      {/* Dynamic Background Image Layers with Smooth Cross-Fade Transition */}
+      <div
+        className={`fixed inset-0 bg-cover bg-center bg-no-repeat transition-opacity duration-700 pointer-events-none ${
+          isDark ? "opacity-0" : "opacity-100"
+        }`}
+        style={{ backgroundImage: "url('/login-bg-light.jpg')" }}
+        aria-hidden="true"
+      />
+      <div
+        className={`fixed inset-0 bg-cover bg-center bg-no-repeat transition-opacity duration-700 pointer-events-none ${
+          isDark ? "opacity-100" : "opacity-0"
+        }`}
+        style={{ backgroundImage: "url('/login-bg-dark.jpg')" }}
+        aria-hidden="true"
+      />
+
+      {/* Subtle Ambient Overlay for optimal contrast */}
+      <div
+        className="fixed inset-0 pointer-events-none bg-white/10 dark:bg-black/30 transition-colors duration-700"
+        aria-hidden="true"
+      />
+
       {/* Theme Toggle Button */}
       <div className="fixed top-4 right-4 z-50">
         <button
           type="button"
           onClick={toggleDarkMode}
-          className="p-2.5 rounded-xl border border-gray-200 dark:border-slate-800 bg-white/90 dark:bg-slate-900/90 backdrop-blur-sm text-gray-600 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-slate-800 shadow-sm transition-all cursor-pointer"
+          className="p-2.5 rounded-xl border border-gray-200/80 dark:border-slate-800/80 bg-white/90 dark:bg-slate-900/90 backdrop-blur-md text-gray-600 dark:text-gray-300 hover:bg-white dark:hover:bg-slate-800 shadow-md hover:shadow-lg transition-all cursor-pointer"
           title={isDark ? "Switch to Light Mode" : "Switch to Dark Mode"}
           aria-label={isDark ? "Switch to Light Mode" : "Switch to Dark Mode"}
         >
@@ -169,17 +191,17 @@ export function Login() {
         </button>
       </div>
 
-      <div className="relative w-full max-w-md">
+      <div className="relative z-10 w-full max-w-md my-auto">
         {/* Logo */}
         <div className="text-center mb-6">
-          <div className="w-20 h-20 mx-auto mb-3 rounded-2xl bg-white dark:bg-slate-900 border border-gray-200 dark:border-slate-800 p-2 shadow-sm flex items-center justify-center">
+          <div className="w-20 h-20 mx-auto mb-3 rounded-2xl bg-white/95 dark:bg-slate-900/95 border border-gray-200/90 dark:border-slate-800/90 p-2 shadow-lg backdrop-blur-md flex items-center justify-center">
             <img src="/siomai-logo.png" alt="BCD Siomai" className="w-full h-full object-contain rounded-xl" />
           </div>
-          <h1 className="text-2xl font-bold text-gray-900 dark:text-white tracking-tight">BCD Siomai</h1>
-          <p className="text-gray-500 dark:text-gray-400 text-sm mt-1">Food Cart Management System</p>
+          <h1 className="text-2xl font-bold text-gray-900 dark:text-white tracking-tight drop-shadow-xs">BCD Siomai</h1>
+          <p className="text-gray-600 dark:text-gray-300 text-sm mt-1 font-medium drop-shadow-xs">Food Cart Management System</p>
         </div>
 
-        <div className="bg-white dark:bg-slate-900 rounded-2xl p-8 border border-gray-200 dark:border-slate-800 shadow-xl dark:shadow-2xl transition-colors">
+        <div className="bg-white/95 dark:bg-slate-900/90 backdrop-blur-md rounded-2xl p-8 border border-gray-200/90 dark:border-slate-800/90 shadow-2xl transition-colors">
           <div className="flex items-center justify-between mb-6">
             <div>
               <h2 className="text-lg font-semibold text-gray-900 dark:text-white">Log-In</h2>
@@ -404,11 +426,11 @@ export function Login() {
       )}
 
       {/* Presentation Version Badge */}
-      <div className="fixed bottom-3.5 left-4 flex items-center gap-2 text-xs text-gray-400 dark:text-gray-500 select-none pointer-events-none z-10 font-mono">
+      <div className="fixed bottom-3.5 left-4 flex items-center gap-2 text-xs select-none pointer-events-none z-10 font-mono bg-white/80 dark:bg-slate-900/80 backdrop-blur-xs px-2.5 py-1 rounded-full border border-gray-200/60 dark:border-slate-800/60 shadow-xs">
         <span className="inline-block w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
-        <span className="font-semibold text-gray-600 dark:text-gray-400">v2.4.0</span>
-        <span className="text-gray-300 dark:text-gray-700">·</span>
-        <span className="text-[11px] text-gray-400 dark:text-gray-500">Build 2026.09</span>
+        <span className="font-semibold text-gray-700 dark:text-gray-300">v2.4.0</span>
+        <span className="text-gray-300 dark:text-gray-600">·</span>
+        <span className="text-[11px] text-gray-500 dark:text-gray-400">Build 2026.09</span>
       </div>
     </div>
   );
