@@ -22,6 +22,20 @@ Reformatted the "Sales Revenue by Geographic Area & Spatial Grid" cards and tabl
 
 ---
 
+### [2026-09-30 07:07:10] [CODE] Fix Expense Records Table Layout and Category Badge Wrap
+Added min-w-[620px] and horizontal scroll protection to the table, whitespace-nowrap and font-mono to Date cells, inline-flex whitespace-nowrap to Category pills, explicit column widths to the header, and dark-mode styling to the total footer row in Expenses.tsx.
+
+**Files Touched:**
+- `Follow instructions from file/src/app/pages/Expenses.tsx` (Staged: M)
+
+**Deliverables Rebuilt:**
+- `BCD_Siomai_DEFENSE_ROLE_BASED_STUDY_GUIDE.docx` (43 KB, 2026-09-28 03:45:53)
+- `BCD_Siomai_FINAL_DEFENSE_COMPREHENSIVE_STUDY_GUIDE.docx` (48 KB, 2026-09-28 03:41:48)
+- `MINUTES-OF-PREORAL-DEFENSE.docx` (37 KB, 2026-09-25 12:11:00)
+- `FINAL-DEFENSE-COMPLIANCE-SHEET.docx` (17 KB, 2026-09-25 12:10:15)
+
+---
+
 ### [2026-09-30 06:37:18] [CODE] Fixed 404 Route on Go to Cart Dispatch Button
 Fixed Go to Cart Dispatch button in Inventory.tsx to navigate to /dispatch instead of plural /dispatches. Added alias routes and permissions for /dispatches and /locations in routes.tsx and AppContext.tsx.
 

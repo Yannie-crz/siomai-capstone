@@ -466,8 +466,8 @@ export function Expenses() {
                     </div>
                     <p className="text-sm font-bold text-red-600 flex-shrink-0">₱{e.amount.toLocaleString()}</p>
                   </div>
-                  <div className="mt-3 flex items-center justify-between">
-                    <span className={`px-2.5 py-1 rounded-full text-xs font-medium ${categoryColors[e.category] || "bg-gray-100 dark:bg-slate-800 text-gray-600 dark:text-gray-400"}`}>
+                  <div className="mt-3 flex items-center justify-between gap-2">
+                    <span className={`inline-flex items-center px-2.5 py-1 rounded-full text-xs font-semibold whitespace-nowrap ${categoryColors[e.category] || "bg-gray-100 dark:bg-slate-800 text-gray-600 dark:text-gray-400"}`}>
                       {e.category}
                     </span>
                     {isAdmin && (
@@ -493,17 +493,25 @@ export function Expenses() {
             </div>
           )}
           <div className={`${mobileView === "table" ? "block" : "hidden"} md:block overflow-x-auto`}>
-            <table className="w-full">
+            <table className="w-full text-left border-collapse min-w-[620px]">
               <thead>
                 <tr className="bg-gray-50 dark:bg-slate-950 border-b border-gray-100 dark:border-slate-800">
-                  {["Date", "Category", "Description", "Amount", ""].map((h) => (
-                    <th key={h} className="text-left px-4 py-3 text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wide whitespace-nowrap">
-                      {h}
-                    </th>
-                  ))}
+                  <th className="w-32 px-4 py-3 text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wide whitespace-nowrap">
+                    Date
+                  </th>
+                  <th className="w-56 px-4 py-3 text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wide whitespace-nowrap">
+                    Category
+                  </th>
+                  <th className="min-w-[180px] px-4 py-3 text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wide">
+                    Description
+                  </th>
+                  <th className="w-28 px-4 py-3 text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wide whitespace-nowrap text-right">
+                    Amount
+                  </th>
+                  <th className="w-12 px-4 py-3" />
                 </tr>
               </thead>
-              <tbody className="divide-y divide-gray-50">
+              <tbody className="divide-y divide-gray-50 dark:divide-slate-800">
                 {filtered.length === 0 ? (
                   <tr>
                     <td colSpan={5} className="px-4 py-10 text-center text-sm text-gray-400 dark:text-gray-500">
@@ -512,23 +520,32 @@ export function Expenses() {
                   </tr>
                 ) : (
                   filtered.map((e) => (
-                    <tr key={e.id} className={`hover:bg-gray-50 dark:hover:bg-slate-800 dark:bg-slate-950 transition-colors ${e.date.split('T')[0] === TODAY ? "bg-orange-50/20" : ""}`}>
-                      <td className="px-4 py-3 text-sm text-gray-500 dark:text-gray-400">
-                        {e.date.split('T')[0]}
-                        {e.date.split('T')[0] === TODAY && <span className="ml-1.5 text-xs bg-orange-100 text-orange-600 px-1.5 py-0.5 rounded-full">Today</span>}
+                    <tr key={e.id} className={`hover:bg-gray-50/70 dark:hover:bg-slate-800/60 dark:bg-slate-950 transition-colors ${e.date.split('T')[0] === TODAY ? "bg-orange-50/20" : ""}`}>
+                      <td className="px-4 py-3 text-sm text-gray-600 dark:text-gray-300 whitespace-nowrap">
+                        <span className="font-mono text-xs">{e.date.split('T')[0]}</span>
+                        {e.date.split('T')[0] === TODAY && (
+                          <span className="ml-2 inline-flex items-center text-[10px] font-semibold bg-orange-100 text-orange-700 dark:bg-orange-950/60 dark:text-orange-400 border border-orange-200 dark:border-orange-800/50 px-1.5 py-0.5 rounded-full whitespace-nowrap font-sans">
+                            Today
+                          </span>
+                        )}
                       </td>
-                      <td className="px-4 py-3">
-                        <span className={`px-2.5 py-1 rounded-full text-xs font-medium ${categoryColors[e.category] || "bg-gray-100 dark:bg-slate-800 text-gray-600 dark:text-gray-400"}`}>
+                      <td className="px-4 py-3 whitespace-nowrap">
+                        <span className={`inline-flex items-center px-2.5 py-1 rounded-full text-xs font-semibold whitespace-nowrap ${categoryColors[e.category] || "bg-gray-100 dark:bg-slate-800 text-gray-600 dark:text-gray-400"}`}>
                           {e.category}
                         </span>
                       </td>
-                      <td className="px-4 py-3 text-sm text-gray-700 dark:text-gray-300">{e.description}</td>
-                      <td className="px-4 py-3 text-sm font-semibold text-red-600">₱{e.amount.toLocaleString()}</td>
-                      <td className="px-4 py-3">
+                      <td className="px-4 py-3 text-sm text-gray-700 dark:text-gray-300 min-w-[180px]">
+                        <span className="line-clamp-2" title={e.description}>{e.description}</span>
+                      </td>
+                      <td className="px-4 py-3 text-sm font-bold text-red-600 dark:text-red-400 whitespace-nowrap text-right font-mono">
+                        ₱{e.amount.toLocaleString()}
+                      </td>
+                      <td className="px-4 py-3 text-right whitespace-nowrap">
                         {isAdmin && (
                           <button
                             onClick={() => handleDeleteExpense(e.id, e.description, e.amount)}
-                            className="p-1.5 rounded-lg text-gray-400 dark:text-gray-500 hover:bg-red-50 hover:text-red-500 transition-colors"
+                            className="p-1.5 rounded-lg text-gray-400 dark:text-gray-500 hover:bg-red-50 hover:text-red-500 dark:hover:bg-red-950/50 dark:hover:text-red-400 transition-colors"
+                            title="Delete expense"
                           >
                             <Trash2 className="w-3.5 h-3.5" />
                           </button>
@@ -540,9 +557,11 @@ export function Expenses() {
               </tbody>
               {filtered.length > 0 && (
                 <tfoot>
-                  <tr className="bg-red-50 border-t border-red-100">
-                    <td colSpan={3} className="px-4 py-3 text-sm font-semibold text-gray-700 dark:text-gray-300">Total</td>
-                    <td className="px-4 py-3 text-sm font-bold text-red-600">
+                  <tr className="bg-red-50/70 dark:bg-red-950/20 border-t border-red-100 dark:border-red-900/40">
+                    <td colSpan={3} className="px-4 py-3 text-sm font-bold text-gray-800 dark:text-gray-200 whitespace-nowrap">
+                      Total
+                    </td>
+                    <td className="px-4 py-3 text-sm font-bold text-red-600 dark:text-red-400 whitespace-nowrap text-right font-mono">
                       ₱{filtered.reduce((s, e) => s + e.amount, 0).toLocaleString()}
                     </td>
                     <td />
