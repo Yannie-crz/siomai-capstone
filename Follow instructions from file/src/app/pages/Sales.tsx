@@ -1300,15 +1300,11 @@ export function Sales() {
                           if (!cartInfo) return null;
                           return (
                             <span
-                              className={`inline-flex items-center gap-1 text-[11px] font-semibold px-2 py-0.5 rounded-full border shadow-2xs ${
-                                cartInfo.isCurrent
-                                  ? 'bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 border-emerald-200 dark:border-emerald-800'
-                                  : 'bg-amber-50 dark:bg-amber-950/60 text-amber-700 dark:text-amber-300 border-amber-200 dark:border-amber-800'
-                              }`}
-                              title={cartInfo.isCurrent ? "Recorded during your current active cart dispatch" : "Recorded during a past cart assignment"}
+                              className="inline-flex items-center gap-1 text-[11px] font-semibold px-2 py-0.5 rounded-full border shadow-2xs bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 border-emerald-200 dark:border-emerald-800"
+                              title={`Vending Unit: ${cartInfo.name}`}
                             >
                               <ShoppingCart className="w-3 h-3" />
-                              {cartInfo.name} {cartInfo.isCurrent ? '(Current)' : '(Past)'}
+                              {cartInfo.name}
                             </span>
                           );
                         })()}
@@ -1469,15 +1465,11 @@ export function Sales() {
                               if (!cartInfo) return null;
                               return (
                                 <span
-                                  className={`inline-flex items-center gap-1 text-[11px] font-semibold px-2 py-0.5 rounded border shadow-2xs ${
-                                    cartInfo.isCurrent
-                                      ? 'bg-emerald-50 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-400 border-emerald-200 dark:border-emerald-800'
-                                      : 'bg-amber-50 dark:bg-amber-950/50 text-amber-700 dark:text-amber-400 border-amber-200 dark:border-amber-800'
-                                  }`}
-                                  title={cartInfo.isCurrent ? "Recorded during your current active cart dispatch" : "Recorded during a past cart assignment"}
+                                  className="inline-flex items-center gap-1 text-[11px] font-semibold px-2 py-0.5 rounded border shadow-2xs bg-emerald-50 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-400 border-emerald-200 dark:border-emerald-800"
+                                  title={`Vending Unit: ${cartInfo.name}`}
                                 >
                                   <ShoppingCart className="w-3 h-3" />
-                                  {cartInfo.name} {cartInfo.isCurrent ? '(Current)' : '(Past)'}
+                                  {cartInfo.name}
                                 </span>
                               );
                             })()}
