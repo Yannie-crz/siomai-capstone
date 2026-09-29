@@ -1885,6 +1885,21 @@ export function LocationMonitoring() {
           if (parsed) {
             lat = parsed.lat;
             lng = parsed.lng;
+          } else {
+            const locMatch = (locationHistory || []).find((l: any) =>
+              (s.userId && Number(l.userId) === Number(s.userId)) ||
+              (s.cartId && Number(l.cartId) === Number(s.cartId))
+            );
+            if (locMatch) {
+              const parsedLoc = parseCoords(locMatch.coordinates);
+              if (parsedLoc) {
+                lat = parsedLoc.lat;
+                lng = parsedLoc.lng;
+              } else if (Number.isFinite(Number(locMatch.lat)) && Number.isFinite(Number(locMatch.lng))) {
+                lat = Number(locMatch.lat);
+                lng = Number(locMatch.lng);
+              }
+            }
           }
         }
         const at = String(s.date || s.createdAt || "");

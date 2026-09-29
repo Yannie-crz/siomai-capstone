@@ -1465,6 +1465,10 @@ app.get('/api/sales', requireAuth, async (req, res) => {
         cartId: resolvedCartId,
         cartName: resolvedCartName,
         isCurrentCart,
+        lat: row.lat || null,
+        lng: row.lng || null,
+        coordinates: row.coordinates || null,
+        location: row.location || null,
       };
     });
     res.json(mapped);

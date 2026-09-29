@@ -253,9 +253,16 @@ export default function CartRouteModal({ open, onClose, cart, sales, locationHis
   const allRawPoints = useMemo(() => {
     const rawPts: Array<{ lat: number; lng: number; location?: string; createdAt?: string; sales?: number }> = [];
 
-    // Bacolod City operational territory: 10.58°N to 10.78°N, 122.88°E to 123.05°E
-    const isInsideBacolodTerritory = (lat: number, lng: number) =>
-      lat >= 10.58 && lat <= 10.78 && lng >= 122.88 && lng <= 123.05;
+    // Broad Western Visayas / Philippines coordinate sanity check (ensures real coordinates from Victorias to Bago, while rejecting NaN / 0,0)
+    const isValidCoordinate = (lat: number, lng: number) =>
+      Number.isFinite(lat) &&
+      Number.isFinite(lng) &&
+      lat !== 0 &&
+      lng !== 0 &&
+      lat >= 4.0 &&
+      lat <= 22.0 &&
+      lng >= 115.0 &&
+      lng <= 128.0;
 
     const targetVendorId = Number(cart?.vendorId || cart?.id || 0);
     const targetCartId = Number(cart?.assignedCartId || cart?.id || 0);
@@ -265,7 +272,7 @@ export default function CartRouteModal({ open, onClose, cart, sales, locationHis
       cart.path.forEach((p: any) => {
         const lat = Number(p.lat);
         const lng = Number(p.lng);
-        if (Number.isFinite(lat) && Number.isFinite(lng) && lat !== 0 && lng !== 0 && isInsideBacolodTerritory(lat, lng)) {
+        if (isValidCoordinate(lat, lng)) {
           rawPts.push({
             lat,
             lng,
@@ -281,7 +288,7 @@ export default function CartRouteModal({ open, onClose, cart, sales, locationHis
     if (cart?.lastLocation) {
       const lat = Number(cart.lastLocation.lat);
       const lng = Number(cart.lastLocation.lng);
-      if (Number.isFinite(lat) && Number.isFinite(lng) && lat !== 0 && lng !== 0 && isInsideBacolodTerritory(lat, lng)) {
+      if (isValidCoordinate(lat, lng)) {
         const isDuplicate = rawPts.some(
           (p) => Math.abs(p.lat - lat) < 0.0001 && Math.abs(p.lng - lng) < 0.0001
         );
@@ -313,7 +320,7 @@ export default function CartRouteModal({ open, onClose, cart, sales, locationHis
             lng = Number(parts[1]);
           }
         }
-        if (Number.isFinite(lat) && Number.isFinite(lng) && lat !== 0 && lng !== 0 && isInsideBacolodTerritory(lat, lng)) {
+        if (isValidCoordinate(lat, lng)) {
           rawPts.push({
             lat,
             lng,
@@ -341,9 +348,25 @@ export default function CartRouteModal({ open, onClose, cart, sales, locationHis
             const parts = String(s.coordinates).split(",");
             lat = Number(parts[0]);
             lng = Number(parts[1]);
+          } else {
+            const locMatch = (locationHistory || []).find((l: any) =>
+              (sUid > 0 && Number(l.userId) === sUid) || (sCid > 0 && Number(l.cartId) === sCid)
+            );
+            if (locMatch) {
+              lat = Number(locMatch.lat);
+              lng = Number(locMatch.lng);
+              if (!Number.isFinite(lat) || !Number.isFinite(lng)) {
+                const parts = String(locMatch.coordinates || "").split(",");
+                lat = Number(parts[0]);
+                lng = Number(parts[1]);
+              }
+            } else if (cart?.lastLocation) {
+              lat = Number(cart.lastLocation.lat);
+              lng = Number(cart.lastLocation.lng);
+            }
           }
         }
-        if (Number.isFinite(lat) && Number.isFinite(lng) && lat !== 0 && lng !== 0 && isInsideBacolodTerritory(lat, lng)) {
+        if (isValidCoordinate(lat, lng)) {
           const sTotal = Number(s.total !== undefined ? s.total : s.sales || (Number(s.quantity || 1) * Number(s.unitPrice || 10)));
           rawPts.push({
             lat,
@@ -362,6 +385,25 @@ export default function CartRouteModal({ open, onClose, cart, sales, locationHis
       const tb = b.createdAt ? new Date(b.createdAt).getTime() : 0;
       return ta - tb;
     });
+
+    // If cart is dispatched and has vending points away from depot, ensure shift begins at Bodega Depot
+    const isDispatchedCart = Boolean(cart?.isActiveDispatched || cart?.dispatchStatus === "dispatched" || cart?.activeDispatchTime);
+    if (isDispatchedCart && rawPts.length > 0) {
+      const firstPt = rawPts[0];
+      const distFromDepot = Math.sqrt(
+        Math.pow(firstPt.lat - BODEGA_BASE_COORDS.lat, 2) + Math.pow(firstPt.lng - BODEGA_BASE_COORDS.lng, 2)
+      );
+      if (distFromDepot > 0.001) {
+        const dispatchTime = cart?.activeDispatchTime || rawPts[0].createdAt || new Date().toISOString();
+        rawPts.unshift({
+          lat: BODEGA_BASE_COORDS.lat,
+          lng: BODEGA_BASE_COORDS.lng,
+          location: "BCD Siomai Depot (Banago - Shift Start)",
+          createdAt: dispatchTime,
+          sales: 0,
+        });
+      }
+    }
 
     // Deduplicate consecutive stationary pings or combine multiple sales at the same stop
     const deduplicatedPts: typeof rawPts = [];

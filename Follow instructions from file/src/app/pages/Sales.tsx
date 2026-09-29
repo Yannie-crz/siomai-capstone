@@ -678,7 +678,7 @@ export function Sales() {
       const newTxns = cart.map((item, idx) => ({
         id: transactions.length + idx + 1,
         transactionId: generatedReceiptId,
-        date: TODAY,
+        date: new Date().toISOString(),
         product: item.name,
         quantity: item.qty,
         inventoryId: item.inventoryId ?? null,
