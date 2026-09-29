@@ -1687,7 +1687,7 @@ export function LocationMonitoring() {
           const quadrantLabel = isDocked
             ? "Banago"
             : (cart.lastLocation || hasCoords ? getQuadrantLabelWithCoords(cart.lastLocation?.quadrantKey, finalLat, finalLng) : "Downtown");
-          const sales = Number(cart.lastLocation?.sales || 0);
+          const cartSales = Number(cart.lastLocation?.sales || 0);
 
           return {
             lat: finalLat,
@@ -1703,7 +1703,7 @@ export function LocationMonitoring() {
             status: isMaint ? "maintenance" : isDocked ? "docked" : (isActive ? "active" : "inactive"),
             lastSeen: lastSeen || undefined,
             quadrantLabel: quadrantLabel,
-            sales: sales,
+            sales: cartSales,
             locationText: isDocked
               ? "BCD Siomai Depot (Banago)"
               : resolveLocationName(cart.lastLocation?.location, finalLat, finalLng, cart.lastLocation?.quadrantKey),
