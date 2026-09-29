@@ -913,7 +913,7 @@ export function Inventory() {
   };
 
   const [itemToRestock, setItemToRestock] = useState<InventoryItem | null>(null);
-  const [restockQty, setRestockQty] = useState<number>(100);
+  const [restockQty, setRestockQty] = useState<number | string>("");
   const [isRestocking, setIsRestocking] = useState(false);
   const [updateFreshBatch, setUpdateFreshBatch] = useState<boolean>(true);
   const [restockBatchDate, setRestockBatchDate] = useState<string>("");
@@ -947,7 +947,7 @@ export function Inventory() {
 
   const restock = (item: InventoryItem) => {
     setItemToRestock(item);
-    setRestockQty(100);
+    setRestockQty("");
     setUpdateFreshBatch(true);
     setRestockBatchDate(today);
     const d = new Date();
@@ -2423,15 +2423,49 @@ export function Inventory() {
               })()}
 
               <div>
-                <label className="text-xs font-semibold text-gray-700 dark:text-gray-300 block mb-1">
-                  Added Quantity ({itemToRestock.unit})
-                </label>
+                <div className="flex items-center justify-between mb-1">
+                  <label className="text-xs font-semibold text-gray-700 dark:text-gray-300">
+                    Added Quantity ({itemToRestock.unit})
+                  </label>
+                  <div className="flex items-center gap-1">
+                    {[10, 25, 50, 100].map((preset) => (
+                      <button
+                        key={preset}
+                        type="button"
+                        onClick={() => setRestockQty((prev) => (Number(prev) || 0) + preset)}
+                        className="px-1.5 py-0.5 text-[10px] font-semibold rounded bg-gray-100 dark:bg-slate-800 hover:bg-blue-50 hover:text-blue-600 dark:hover:bg-blue-950/60 dark:hover:text-blue-400 text-gray-600 dark:text-gray-400 border border-gray-200 dark:border-slate-700 transition-colors"
+                      >
+                        +{preset}
+                      </button>
+                    ))}
+                    {Boolean(restockQty) && (
+                      <button
+                        type="button"
+                        onClick={() => setRestockQty("")}
+                        className="px-1.5 py-0.5 text-[10px] font-semibold rounded bg-gray-100 dark:bg-slate-800 hover:bg-red-50 hover:text-red-600 dark:hover:bg-red-950/60 dark:hover:text-red-400 text-gray-400 transition-colors"
+                        title="Clear quantity"
+                      >
+                        ✕
+                      </button>
+                    )}
+                  </div>
+                </div>
                 <input
                   type="number"
                   min={1}
+                  placeholder="Enter quantity to add (e.g. 50)..."
                   value={restockQty}
+                  autoFocus
                   onFocus={(e) => e.target.select()}
-                  onChange={(e) => setRestockQty(Math.max(1, parseInt(e.target.value) || 0))}
+                  onChange={(e) => {
+                    const val = e.target.value;
+                    if (val === "") {
+                      setRestockQty("");
+                    } else {
+                      const num = parseInt(val, 10);
+                      setRestockQty(isNaN(num) ? "" : Math.max(0, num));
+                    }
+                  }}
                   className="w-full px-3 py-2 rounded-lg border border-gray-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-gray-900 dark:text-white text-sm font-bold focus:ring-2 focus:ring-blue-500"
                 />
               </div>
@@ -2484,7 +2518,8 @@ export function Inventory() {
               <div className="p-3 rounded-lg bg-blue-50 dark:bg-blue-950/30 border border-blue-200 dark:border-blue-900/40 text-xs flex items-center justify-between">
                 <span className="text-blue-700 dark:text-blue-300 font-medium">New Stock Balance:</span>
                 <span className="text-sm font-bold text-blue-700 dark:text-blue-300">
-                  {Number(itemToRestock.currentStock || 0) + Number(restockQty || 0)} {itemToRestock.unit}
+                  {Number(itemToRestock.currentStock || 0) + (Number(restockQty) > 0 ? Number(restockQty) : 0)} {itemToRestock.unit}
+                  {Number(restockQty) > 0 ? ` (+${restockQty} ${itemToRestock.unit})` : ""}
                 </span>
               </div>
             </div>
@@ -2499,8 +2534,8 @@ export function Inventory() {
               </button>
               <button
                 onClick={handleConfirmRestock}
-                disabled={isRestocking}
-                className="flex-1 py-2 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-sm font-medium transition-colors"
+                disabled={isRestocking || !restockQty || Number(restockQty) <= 0}
+                className="flex-1 py-2 rounded-lg bg-blue-600 hover:bg-blue-700 disabled:opacity-50 disabled:cursor-not-allowed text-white text-sm font-medium transition-colors"
               >
                 {isRestocking ? "Updating..." : "Confirm Restock"}
               </button>

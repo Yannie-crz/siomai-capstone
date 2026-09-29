@@ -22,6 +22,20 @@ Reformatted the "Sales Revenue by Geographic Area & Spatial Grid" cards and tabl
 
 ---
 
+### [2026-09-30 06:30:39] [CODE] Fixed Quick Restock Input Initial Value & Sticky 1 Behavior
+Updated Quick Restock input in Inventory.tsx to start blank with placeholder rather than sticky 1. Enabled clearing the field cleanly and added preset pills (+10, +25, +50, +100) and clear action.
+
+**Files Touched:**
+- `Follow instructions from file/src/app/pages/Inventory.tsx` (Staged: M)
+
+**Deliverables Rebuilt:**
+- `BCD_Siomai_DEFENSE_ROLE_BASED_STUDY_GUIDE.docx` (43 KB, 2026-09-28 03:45:53)
+- `BCD_Siomai_FINAL_DEFENSE_COMPREHENSIVE_STUDY_GUIDE.docx` (48 KB, 2026-09-28 03:41:48)
+- `MINUTES-OF-PREORAL-DEFENSE.docx` (37 KB, 2026-09-25 12:11:00)
+- `FINAL-DEFENSE-COMPLIANCE-SHEET.docx` (17 KB, 2026-09-25 12:10:15)
+
+---
+
 ### [2026-09-30 06:28:13] [CODE] Fixed Route History Tracking & Map Centering on Transactions
 Populated location history path in GET /api/carts, added GET /api/location-history endpoint, corrected map marker popup event IDs, added dedicated View Route button to vendor card, and enabled dynamic road snapping and auto-centering on multi-stop sales in CartRouteModal.
 
