@@ -4,6 +4,15 @@ import { X, MapPin, Play, Pause, RotateCcw, Navigation, Clock, Activity, Calenda
 // Bacolod City Center (Plaza) fallback coordinate
 const BACOLOD_CENTER: [number, number] = [10.6676, 122.9456];
 
+// BCD Siomai Commissary & Bodega Depot coordinates
+const BODEGA_BASE_COORDS = {
+  lat: 10.697570,
+  lng: 122.955956,
+  name: "BCD Siomai",
+  subtitle: "Central Commissary & Bodega Depot",
+  address: "Banago, Bacolod City",
+};
+
 // Helper to generate dynamic ISO timestamps for today's active shift
 const getTodayIso = (hour: number, minute: number = 0) => {
   const d = new Date();
