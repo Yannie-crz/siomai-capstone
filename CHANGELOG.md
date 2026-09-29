@@ -22,6 +22,17 @@ Reformatted the "Sales Revenue by Geographic Area & Spatial Grid" cards and tabl
 
 ---
 
+### [2026-09-30 06:28:13] [CODE] Fixed Route History Tracking & Map Centering on Transactions
+Populated location history path in GET /api/carts, added GET /api/location-history endpoint, corrected map marker popup event IDs, added dedicated View Route button to vendor card, and enabled dynamic road snapping and auto-centering on multi-stop sales in CartRouteModal.
+
+**Deliverables Rebuilt:**
+- `BCD_Siomai_DEFENSE_ROLE_BASED_STUDY_GUIDE.docx` (43 KB, 2026-09-28 03:45:53)
+- `BCD_Siomai_FINAL_DEFENSE_COMPREHENSIVE_STUDY_GUIDE.docx` (48 KB, 2026-09-28 03:41:48)
+- `MINUTES-OF-PREORAL-DEFENSE.docx` (37 KB, 2026-09-25 12:11:00)
+- `FINAL-DEFENSE-COMPLIANCE-SHEET.docx` (17 KB, 2026-09-25 12:10:15)
+
+---
+
 ### [2026-09-28 23:28:00] [FEAT] Standardize Vendor Expense Modal Layout & Real-Time Cross-Role Category Tag Sync
 Unified the Record Expense modal layout between Admin and Vendor accounts and implemented real-time backend/WebSocket synchronization of expense category tags:
 - **Layout Alignment & Description Cleanup**:
