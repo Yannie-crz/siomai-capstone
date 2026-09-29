@@ -230,7 +230,39 @@ export default function CartRouteModal({ open, onClose, cart, sales, locationHis
   const [roadPath, setRoadPath] = useState<[number, number][]>([]);
   const [roadDistanceKm, setRoadDistanceKm] = useState<number | null>(null);
   const [selectedDate, setSelectedDate] = useState<string>("");
+  const [fetchedHistory, setFetchedHistory] = useState<any[]>([]);
+  const [isLoadingHistory, setIsLoadingHistory] = useState(false);
   const timerRef = useRef<number | null>(null);
+
+  // Directly fetch location history for this cart & vendor from server whenever modal opens
+  useEffect(() => {
+    if (!open || !cart) return;
+    let active = true;
+    setIsLoadingHistory(true);
+    const vendorId = cart.vendorId || cart.userId || (cart.assignedCartId ? null : cart.id);
+    const cartId = cart.assignedCartId || cart.cartId || cart.id;
+
+    const params = new URLSearchParams();
+    if (vendorId) params.set("vendorId", String(vendorId));
+    if (cartId) params.set("cartId", String(cartId));
+
+    fetch(`${API_BASE}/api/location-history?${params.toString()}`, { credentials: "include" })
+      .then((r) => (r.ok ? r.json() : []))
+      .then((data) => {
+        if (!active) return;
+        if (Array.isArray(data) && data.length > 0) {
+          setFetchedHistory(data);
+        }
+      })
+      .catch(() => {})
+      .finally(() => {
+        if (active) setIsLoadingHistory(false);
+      });
+
+    return () => {
+      active = false;
+    };
+  }, [open, cart?.vendorId, cart?.userId, cart?.assignedCartId, cart?.id]);
 
   const isCart1 = useMemo(() => {
     return (
@@ -273,8 +305,25 @@ export default function CartRouteModal({ open, onClose, cart, sales, locationHis
       lng >= 115.0 &&
       lng <= 128.0;
 
-    const targetVendorId = Number(cart?.vendorId || cart?.id || 0);
-    const targetCartId = Number(cart?.assignedCartId || cart?.id || 0);
+    const targetVendorId = Number(cart?.vendorId || cart?.userId || (cart?.assignedCartId ? null : cart?.id) || 0);
+    const targetCartId = Number(cart?.assignedCartId || cart?.cartId || cart?.id || 0);
+
+    // 0. Direct server-fetched full location history records
+    if (Array.isArray(fetchedHistory)) {
+      fetchedHistory.forEach((h: any) => {
+        const lat = Number(h.lat);
+        const lng = Number(h.lng);
+        if (isValidCoordinate(lat, lng)) {
+          rawPts.push({
+            lat,
+            lng,
+            location: h.location,
+            createdAt: h.createdAt || h.created_at || h.date,
+            sales: Number(h.sales || 0),
+          });
+        }
+      });
+    }
 
     // 1. Historical path records from cart
     if (Array.isArray(cart?.path)) {
@@ -396,13 +445,14 @@ export default function CartRouteModal({ open, onClose, cart, sales, locationHis
     });
 
     // If cart is dispatched and has vending points away from depot, ensure shift begins at Bodega Depot
+    // Only apply if vending points are within reasonable Bacolod dispatch radius (<10km / ~0.08 deg)
     const isDispatchedCart = Boolean(cart?.isActiveDispatched || cart?.dispatchStatus === "dispatched" || cart?.activeDispatchTime);
     if (isDispatchedCart && rawPts.length > 0) {
       const firstPt = rawPts[0];
       const distFromDepot = Math.sqrt(
         Math.pow(firstPt.lat - BODEGA_BASE_COORDS.lat, 2) + Math.pow(firstPt.lng - BODEGA_BASE_COORDS.lng, 2)
       );
-      if (distFromDepot > 0.001) {
+      if (distFromDepot > 0.001 && distFromDepot <= 0.08) {
         const dispatchTime = cart?.activeDispatchTime || rawPts[0].createdAt || new Date().toISOString();
         rawPts.unshift({
           lat: BODEGA_BASE_COORDS.lat,
@@ -441,7 +491,7 @@ export default function CartRouteModal({ open, onClose, cart, sales, locationHis
     });
 
     return deduplicatedPts;
-  }, [cart, locationHistory, sales]);
+  }, [cart, locationHistory, sales, fetchedHistory]);
 
   const TODAY_KEY = useMemo(() => getLocalDateKey(new Date().toISOString()), []);
 
@@ -490,17 +540,17 @@ export default function CartRouteModal({ open, onClose, cart, sales, locationHis
       return dayPoints;
     }
 
-    // Only if allRawPoints has 0 real points EVER across all dates, load authentic cart fallback
-    if (allRawPoints.length === 0) {
+    // Only if allRawPoints has 0 real points EVER across all dates and not currently loading, load authentic cart fallback
+    if (allRawPoints.length === 0 && !isLoadingHistory) {
       return defaultFallbackForCart;
     }
 
     return [];
-  }, [allRawPoints, activeDate, defaultFallbackForCart]);
+  }, [allRawPoints, activeDate, defaultFallbackForCart, isLoadingHistory]);
 
   const isUsingFallback = useMemo(() => {
-    return routePoints === defaultFallbackForCart;
-  }, [routePoints, defaultFallbackForCart]);
+    return !isLoadingHistory && allRawPoints.length === 0 && routePoints === defaultFallbackForCart;
+  }, [isLoadingHistory, allRawPoints.length, routePoints, defaultFallbackForCart]);
 
   useEffect(() => {
     let mounted = true;

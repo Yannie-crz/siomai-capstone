@@ -895,6 +895,58 @@ app.post("/api/locations", requireAuth, async (req, res) => {
   }
 });
 
+app.get('/api/location-history', requireAuth, async (req, res) => {
+  try {
+    let query = supabase
+      .from('location_history')
+      .select('id, user_id, lat, lng, location, coordinates, sales, status, quadrant_key, created_at')
+      .not('lat', 'is', null)
+      .not('lng', 'is', null)
+      .order('created_at', { ascending: true })
+      .limit(1000);
+
+    const vendorId = req.query?.vendorId ? Number(req.query.vendorId) : null;
+    const cartId = req.query?.cartId ? Number(req.query.cartId) : null;
+
+    if (req.user.role !== 'admin') {
+      query = query.eq('user_id', req.user.id);
+    } else if (vendorId) {
+      query = query.eq('user_id', vendorId);
+    } else if (cartId) {
+      const { data: dispatch } = await supabase
+        .from('cart_dispatches')
+        .select('vendor_id')
+        .eq('cart_id', cartId)
+        .order('id', { ascending: false })
+        .limit(1)
+        .maybeSingle();
+      if (dispatch?.vendor_id) {
+        query = query.eq('user_id', dispatch.vendor_id);
+      }
+    }
+
+    const { data, error } = await query;
+    if (error) throw error;
+
+    const mapped = (data || []).map(h => ({
+      id: h.id,
+      userId: h.user_id,
+      lat: Number(h.lat),
+      lng: Number(h.lng),
+      location: h.location,
+      coordinates: h.coordinates,
+      sales: Number(h.sales || 0),
+      status: h.status,
+      quadrantKey: h.quadrant_key,
+      createdAt: h.created_at,
+      date: h.created_at,
+    }));
+    res.json(mapped);
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
 app.get('/api/location-revenue', requireAuth, async (req, res) => {
   try {
     const vendorId = Number(req.query?.vendorId);
@@ -992,6 +1044,27 @@ app.get('/api/carts', requireAuth, async (req, res) => {
         updated_at: userLoc.updated_at,
       } : null;
 
+      // Fetch user's real location history for route trail
+      const { data: userHistory } = await supabase
+        .from('location_history')
+        .select('user_id, lat, lng, location, coordinates, quadrant_key, created_at, sales')
+        .eq('user_id', req.user.id)
+        .not('lat', 'is', null)
+        .not('lng', 'is', null)
+        .order('created_at', { ascending: true })
+        .limit(500);
+
+      const path = (userHistory || []).map(h => ({
+        lat: Number(h.lat),
+        lng: Number(h.lng),
+        location: h.location,
+        coordinates: h.coordinates,
+        quadrantKey: h.quadrant_key,
+        createdAt: h.created_at,
+        created_at: h.created_at,
+        sales: Number(h.sales || 0)
+      }));
+
       return res.json([{
         id: vendorDispatch.cart_id,
         name: cartName,
@@ -1005,7 +1078,7 @@ app.get('/api/carts', requireAuth, async (req, res) => {
         activeDispatchId: vendorDispatch.id,
         activeDispatchTime: vendorDispatch.dispatch_time,
         lastLocation: formattedUserLoc,
-        path: []
+        path: path
       }]);
     }
 
@@ -1031,14 +1104,16 @@ app.get('/api/carts', requireAuth, async (req, res) => {
         .from('location_history')
         .select('user_id, lat, lng, location, coordinates, quadrant_key, created_at, sales')
         .in('user_id', activeVendorIds)
+        .not('lat', 'is', null)
+        .not('lng', 'is', null)
         .order('created_at', { ascending: true })
-        .limit(500);
+        .limit(1000);
       if (!hErr && allHistory) {
         for (const h of allHistory) {
           if (!historyByVendor[h.user_id]) historyByVendor[h.user_id] = [];
           historyByVendor[h.user_id].push({
-            lat: h.lat,
-            lng: h.lng,
+            lat: Number(h.lat),
+            lng: Number(h.lng),
             location: h.location,
             coordinates: h.coordinates,
             quadrantKey: h.quadrant_key,

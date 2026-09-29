@@ -801,10 +801,10 @@ const MultiCartMap = ({
             ${isMaint ? 'Mark as Repaired & Ready' : 'Report Cart Maintenance'}
           </button>
           ` : ""}
-          ${loc.id ? `
+          ${(loc.vendorId || loc.userId || loc.cartId || loc.id) ? `
           <button 
             type="button" 
-            onclick="window.dispatchEvent(new CustomEvent('openCartRoute', { detail: { vendorId: ${loc.id} } }))" 
+            onclick="window.dispatchEvent(new CustomEvent('openCartRoute', { detail: { vendorId: ${loc.vendorId || loc.userId || 'null'}, cartId: ${loc.cartId || 'null'}, fallbackId: ${loc.id || 'null'} } }))" 
             style="margin-top: 6px; width: 100%; padding: 6px 8px; font-size: 11px; font-weight: 600; color: #fff; background: #ea580c; border: none; border-radius: 6px; cursor: pointer;"
           >
             View Route History
@@ -1210,24 +1210,39 @@ export function LocationMonitoring() {
     const handleOpenRoute = (e: any) => {
       // Close any background map popups so they don't bleed through
       window.dispatchEvent(new CustomEvent('closeMapPopups'));
-      const vendorId = e?.detail?.vendorId;
-      if (!vendorId) return;
+      const vendorId = e?.detail?.vendorId ? Number(e.detail.vendorId) : null;
+      const cartId = e?.detail?.cartId ? Number(e.detail.cartId) : null;
+      const fallbackId = e?.detail?.fallbackId ? Number(e.detail.fallbackId) : null;
+      if (!vendorId && !cartId && !fallbackId) return;
 
       const targetCart = (sortedCarts || []).find(
-        (c: any) => Number(c.vendorId) === Number(vendorId) || Number(c.assignedCartId) === Number(vendorId)
+        (c: any) =>
+          (vendorId && Number(c.vendorId) === vendorId) ||
+          (cartId && Number(c.assignedCartId || c.id) === cartId) ||
+          (fallbackId && (Number(c.vendorId) === fallbackId || Number(c.assignedCartId || c.id) === fallbackId))
       );
       if (targetCart) {
-        setSelectedCartForRoute(targetCart);
+        setSelectedCartForRoute({
+          ...targetCart,
+          vendorId: targetCart.vendorId || vendorId || fallbackId,
+          assignedCartId: targetCart.assignedCartId || cartId,
+        });
         setShowRouteModal(true);
       } else {
         // Find if this vendor has an active location or history
-        const userLoc = locationHistory.find((l: any) => Number((l as any).userId) === Number(vendorId));
+        const userLoc = (locationHistory || []).find(
+          (l: any) =>
+            (vendorId && Number((l as any).userId) === vendorId) ||
+            (cartId && Number((l as any).cartId) === cartId) ||
+            (fallbackId && Number((l as any).userId) === fallbackId)
+        );
         setSelectedCartForRoute({
-          vendorId: Number(vendorId),
-          vendorName: userLoc?.vendorName || (Number(vendorId) === Number(currentUser?.id) ? currentUser?.name : `Vendor #${vendorId}`),
-          email: userLoc?.vendorEmail || (Number(vendorId) === Number(currentUser?.id) ? currentUser?.email : ""),
-          assignedCartId: null,
-          assignedCartName: "Cart Unassigned",
+          vendorId: vendorId || fallbackId,
+          assignedCartId: cartId,
+          id: cartId || vendorId || fallbackId,
+          vendorName: userLoc?.vendorName || (vendorId === Number(currentUser?.id) ? currentUser?.name : (cartId ? `Cart #${cartId}` : `Vendor #${vendorId || fallbackId}`)),
+          email: userLoc?.vendorEmail || (vendorId === Number(currentUser?.id) ? currentUser?.email : ""),
+          assignedCartName: cartId ? `Cart ${cartId}` : "Cart Unit",
           lastLocation: userLoc || null,
           path: userLoc ? [{ lat: userLoc.lat, lng: userLoc.lng, location: userLoc.location, createdAt: userLoc.updatedAt || userLoc.date }] : [],
         });
@@ -1695,6 +1710,8 @@ export function LocationMonitoring() {
             label: `${cartLabel} - ${vendorLabel}`,
             id: cart.vendorId || cartId,
             cartId: cartId,
+            vendorId: cart.vendorId || null,
+            userId: cart.vendorId || null,
             cartName: cartLabel,
             vendorName: vendorLabel,
             online: isActive,
@@ -1937,6 +1954,8 @@ export function LocationMonitoring() {
       label: isDocked ? "BCD Siomai Depot" : `${cartName} - ${currentUser?.name || "Vendor"}`,
       id: currentUser?.id,
       cartId: vendorAssignedCart?.assignedCartId ? Number(vendorAssignedCart.assignedCartId) : undefined,
+      vendorId: currentUser?.id,
+      userId: currentUser?.id,
       cartName: cartName,
       vendorName: currentUser?.name || "Vendor",
       online: isOnline,
@@ -2099,10 +2118,25 @@ export function LocationMonitoring() {
               </p>
             </div>
           </div>
-          <span className="text-[10px] font-bold px-2.5 py-1 rounded-full bg-emerald-100 dark:bg-emerald-900/80 text-emerald-800 dark:text-emerald-200 uppercase tracking-wide flex items-center gap-1">
-            <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></span>
-            Dispatched
-          </span>
+          <div className="flex items-center gap-2 shrink-0">
+            <button
+              type="button"
+              onClick={() => {
+                window.dispatchEvent(new CustomEvent('closeMapPopups'));
+                setSelectedCartForRoute(vendorAssignedCart);
+                setShowRouteModal(true);
+              }}
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold bg-orange-600 hover:bg-orange-700 text-white shadow-xs transition-colors shrink-0 cursor-pointer"
+              title="View My Route History & Stops"
+            >
+              <Navigation className="w-3.5 h-3.5" />
+              <span>View Route</span>
+            </button>
+            <span className="text-[10px] font-bold px-2.5 py-1 rounded-full bg-emerald-100 dark:bg-emerald-900/80 text-emerald-800 dark:text-emerald-200 uppercase tracking-wide flex items-center gap-1">
+              <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></span>
+              Dispatched
+            </span>
+          </div>
         </div>
       )}
 
