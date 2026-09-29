@@ -757,7 +757,7 @@ export function Settings() {
               </div>
 
               <button onClick={handleSaveProfile}
-                className={`flex items-center gap-2 px-5 py-2.5 ${isDark ? 'bg-orange-600 hover:bg-orange-700' : 'bg-orange-500 hover:bg-orange-600'} text-white rounded-xl text-sm font-medium transition-colors`}>
+                className={`flex items-center justify-center gap-2 px-5 py-2.5 ${isDark ? 'bg-orange-600 hover:bg-orange-700' : 'bg-orange-500 hover:bg-orange-600'} text-white rounded-xl text-sm font-semibold transition-colors w-full sm:w-auto shadow-sm`}>
                 <Save className="w-4 h-4" /> Save Changes
               </button>
             </div>
@@ -1106,7 +1106,7 @@ export function Settings() {
                 )}
               </div>
               <button onClick={handleSaveBusiness}
-                className={`flex items-center gap-2 px-5 py-2.5 ${isDark ? 'bg-orange-600 hover:bg-orange-700' : 'bg-orange-500 hover:bg-orange-600'} text-white rounded-xl text-sm font-medium transition-colors`}>
+                className={`flex items-center justify-center gap-2 px-5 py-2.5 ${isDark ? 'bg-orange-600 hover:bg-orange-700' : 'bg-orange-500 hover:bg-orange-600'} text-white rounded-xl text-sm font-semibold transition-colors w-full sm:w-auto shadow-sm`}>
                 <Save className="w-4 h-4" /> Save Changes
               </button>
             </div>
@@ -1115,14 +1115,14 @@ export function Settings() {
           {/* Notifications Tab */}
           {activeTab === "notifications" && (
             <div className={`${isDark ? 'bg-slate-900 border-slate-800' : 'bg-white border-gray-100'} rounded-2xl p-4 sm:p-6 shadow-sm border space-y-5`}>
-              <div className="flex items-center justify-between pb-3 border-b border-gray-100 dark:border-slate-800">
-                <div>
+              <div className="flex items-start sm:items-center justify-between gap-3 pb-3 border-b border-gray-100 dark:border-slate-800">
+                <div className="min-w-0 flex-1">
                   <h3 className={`font-semibold ${isDark ? 'text-white' : 'text-gray-800'}`}>Notification Preferences</h3>
                   <p className={`text-xs ${isDark ? 'text-gray-400' : 'text-gray-500'} mt-0.5`}>Configure real-time system alerts, automated audit reminders, and auditory feedback</p>
                 </div>
-                <div className="flex items-center gap-1.5">
+                <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-emerald-50 dark:bg-emerald-950/60 border border-emerald-200 dark:border-emerald-800/60 shrink-0 whitespace-nowrap self-start sm:self-center shadow-xs">
                   <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
-                  <span className="text-xs text-emerald-600 dark:text-emerald-400 font-medium">Live Active</span>
+                  <span className="text-xs text-emerald-600 dark:text-emerald-400 font-semibold">Live Active</span>
                 </div>
               </div>
 
@@ -1157,16 +1157,16 @@ export function Settings() {
                 </div>
               ))}
 
-              <div className="flex items-center justify-between pt-2 gap-3 flex-wrap">
-                <div className="flex items-center gap-3">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between pt-2 gap-3">
+                <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5 w-full sm:w-auto">
                   <button
                     type="button"
                     onClick={handleSaveNotifications}
                     disabled={savingNotifs}
-                    className={`flex items-center gap-2 px-5 py-2.5 ${isDark ? 'bg-orange-600 hover:bg-orange-700' : 'bg-orange-500 hover:bg-orange-600'} text-white rounded-xl text-sm font-medium transition-colors disabled:opacity-50`}
+                    className={`flex items-center justify-center gap-2 px-5 py-2.5 ${isDark ? 'bg-orange-600 hover:bg-orange-700' : 'bg-orange-500 hover:bg-orange-600'} text-white rounded-xl text-sm font-semibold transition-colors disabled:opacity-50 w-full sm:w-auto shadow-sm`}
                   >
                     {savingNotifs ? <Loader2 className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />}
-                    <span>{savingNotifs ? "Saving..." : "Save Preferences"}</span>
+                    <span className="whitespace-nowrap">{savingNotifs ? "Saving..." : "Save Preferences"}</span>
                   </button>
 
                   <button
@@ -1179,17 +1179,17 @@ export function Settings() {
                       });
                       toast.success("Test notification sent! Check the bell icon at the top header.");
                     }}
-                    className={`flex items-center gap-1.5 px-4 py-2.5 rounded-xl border text-sm font-medium transition-colors ${
+                    className={`flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl border text-sm font-semibold transition-colors w-full sm:w-auto ${
                       isDark ? "border-slate-700 bg-slate-800 hover:bg-slate-700 text-slate-200" : "border-gray-200 bg-gray-50 hover:bg-gray-100 text-gray-700"
                     }`}
                   >
                     <Sparkles className="w-4 h-4 text-orange-500" />
-                    <span>Send Test Alert</span>
+                    <span className="whitespace-nowrap">Send Test Alert</span>
                   </button>
                 </div>
 
                 {notifSavedSuccess && (
-                  <div className="flex items-center gap-1.5 text-xs font-semibold text-emerald-600 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-950/40 px-3 py-1.5 rounded-lg border border-emerald-200 dark:border-emerald-800">
+                  <div className="flex items-center justify-center sm:justify-start gap-1.5 text-xs font-semibold text-emerald-600 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-950/40 px-3 py-2 rounded-xl border border-emerald-200 dark:border-emerald-800 shrink-0 self-start sm:self-center">
                     <CheckCircle className="w-4 h-4" />
                     <span>Preferences Saved</span>
                   </div>
@@ -1314,7 +1314,7 @@ export function Settings() {
                 </div>
               </div>
               <button onClick={handleSavePassword}
-                className={`flex items-center gap-2 px-5 py-2.5 ${isDark ? 'bg-orange-600 hover:bg-orange-700' : 'bg-orange-500 hover:bg-orange-600'} text-white rounded-xl text-sm font-medium transition-colors cursor-pointer`}>
+                className={`flex items-center justify-center gap-2 px-5 py-2.5 ${isDark ? 'bg-orange-600 hover:bg-orange-700' : 'bg-orange-500 hover:bg-orange-600'} text-white rounded-xl text-sm font-semibold transition-colors cursor-pointer w-full sm:w-auto shadow-sm`}>
                 <Save className="w-4 h-4" /> Update Password
               </button>
             </div>

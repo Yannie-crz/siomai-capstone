@@ -214,7 +214,7 @@ const getLocalDateKey = (dateStr?: string) => {
   return `${yyyy}-${mm}-${dd}`;
 };
 
-export default function CartRouteModal({ open, onClose, cart, sales }: any) {
+export default function CartRouteModal({ open, onClose, cart, sales, locationHistory }: any) {
   const [playIndex, setPlayIndex] = useState(0);
   const [playing, setPlaying] = useState(false);
   const [RL, setRL] = useState<any>(null);
@@ -233,12 +233,12 @@ export default function CartRouteModal({ open, onClose, cart, sales }: any) {
 
   const cartIndex = useMemo(() => {
     const rawId = Number(cart?.assignedCartId || cart?.id || 1);
-    if (!isNaN(rawId) && rawId >= 1 && rawId <= 10) return rawId;
+    if (!isNaN(rawId) && rawId >= 1) return ((rawId - 1) % 10) + 1;
     if (typeof cart?.assignedCartName === "string") {
       const match = cart.assignedCartName.match(/\d+/);
       if (match) {
         const parsed = Number(match[0]);
-        if (parsed >= 1 && parsed <= 10) return parsed;
+        if (parsed >= 1) return ((parsed - 1) % 10) + 1;
       }
     }
     return 1;
@@ -248,7 +248,7 @@ export default function CartRouteModal({ open, onClose, cart, sales }: any) {
     return DEFAULT_ROUTES_BY_CART[cartIndex] || DEFAULT_CART1_STOPS;
   }, [cartIndex]);
 
-  // Normalize and build route points from historical path + current lastLocation
+  // Normalize and build route points from historical path + current lastLocation + live sales
   // Confined to Bacolod City territory
   const allRawPoints = useMemo(() => {
     const rawPts: Array<{ lat: number; lng: number; location?: string; createdAt?: string; sales?: number }> = [];
@@ -257,6 +257,10 @@ export default function CartRouteModal({ open, onClose, cart, sales }: any) {
     const isInsideBacolodTerritory = (lat: number, lng: number) =>
       lat >= 10.58 && lat <= 10.78 && lng >= 122.88 && lng <= 123.05;
 
+    const targetVendorId = Number(cart?.vendorId || cart?.id || 0);
+    const targetCartId = Number(cart?.assignedCartId || cart?.id || 0);
+
+    // 1. Historical path records from cart
     if (Array.isArray(cart?.path)) {
       cart.path.forEach((p: any) => {
         const lat = Number(p.lat);
@@ -266,14 +270,14 @@ export default function CartRouteModal({ open, onClose, cart, sales }: any) {
             lat,
             lng,
             location: p.location,
-            createdAt: p.createdAt,
+            createdAt: p.createdAt || p.created_at || p.date,
             sales: Number(p.sales || 0),
           });
         }
       });
     }
 
-    // If lastLocation exists and is in Bacolod, append it
+    // 2. Current lastLocation from cart
     if (cart?.lastLocation) {
       const lat = Number(cart.lastLocation.lat);
       const lng = Number(cart.lastLocation.lng);
@@ -286,11 +290,70 @@ export default function CartRouteModal({ open, onClose, cart, sales }: any) {
             lat,
             lng,
             location: cart.lastLocation.location,
-            createdAt: cart.lastLocation.updatedAt,
+            createdAt: cart.lastLocation.updatedAt || cart.lastLocation.updated_at || cart.lastLocation.date,
             sales: Number(cart.lastLocation.sales || 0),
           });
         }
       }
+    }
+
+    // 3. Location records from locationHistory
+    if (Array.isArray(locationHistory)) {
+      locationHistory.forEach((loc: any) => {
+        const matchUser = targetVendorId > 0 && Number(loc.userId) === targetVendorId;
+        const matchCart = targetCartId > 0 && Number(loc.cartId) === targetCartId;
+        if (!matchUser && !matchCart) return;
+
+        let lat = Number(loc.lat);
+        let lng = Number(loc.lng);
+        if (!Number.isFinite(lat) || !Number.isFinite(lng)) {
+          if (loc.coordinates) {
+            const parts = String(loc.coordinates).split(",");
+            lat = Number(parts[0]);
+            lng = Number(parts[1]);
+          }
+        }
+        if (Number.isFinite(lat) && Number.isFinite(lng) && lat !== 0 && lng !== 0 && isInsideBacolodTerritory(lat, lng)) {
+          rawPts.push({
+            lat,
+            lng,
+            location: loc.location,
+            createdAt: loc.updatedAt || loc.updated_at || loc.date || loc.createdAt,
+            sales: Number(loc.sales || 0),
+          });
+        }
+      });
+    }
+
+    // 4. Sales transactions with GPS coordinates (captures live POS sales pings)
+    if (Array.isArray(sales)) {
+      sales.forEach((s: any) => {
+        const sUid = Number(s.userId || s.user_id || 0);
+        const sCid = Number(s.cartId || s.cart_id || 0);
+        const matchUser = targetVendorId > 0 && sUid === targetVendorId;
+        const matchCart = targetCartId > 0 && sCid === targetCartId;
+        if (!matchUser && !matchCart) return;
+
+        let lat = Number(s.lat);
+        let lng = Number(s.lng);
+        if (!Number.isFinite(lat) || !Number.isFinite(lng)) {
+          if (s.coordinates) {
+            const parts = String(s.coordinates).split(",");
+            lat = Number(parts[0]);
+            lng = Number(parts[1]);
+          }
+        }
+        if (Number.isFinite(lat) && Number.isFinite(lng) && lat !== 0 && lng !== 0 && isInsideBacolodTerritory(lat, lng)) {
+          const sTotal = Number(s.total !== undefined ? s.total : s.sales || (Number(s.quantity || 1) * Number(s.unitPrice || 10)));
+          rawPts.push({
+            lat,
+            lng,
+            location: s.location || (s.product ? `Sale: ${s.product}` : "POS Sale Point"),
+            createdAt: s.date || s.createdAt || s.created_at || new Date().toISOString(),
+            sales: Number.isFinite(sTotal) && sTotal > 0 ? sTotal : 0,
+          });
+        }
+      });
     }
 
     // Sort chronologically by timestamp
@@ -300,15 +363,25 @@ export default function CartRouteModal({ open, onClose, cart, sales }: any) {
       return ta - tb;
     });
 
-    // Deduplicate consecutive stationary pings (less than ~25 meters movement and no sales)
+    // Deduplicate consecutive stationary pings or combine multiple sales at the same stop
     const deduplicatedPts: typeof rawPts = [];
     rawPts.forEach((pt) => {
       const prev = deduplicatedPts[deduplicatedPts.length - 1];
-      if (prev && Number(pt.sales || 0) === 0 && Number(prev.sales || 0) === 0) {
+      if (prev) {
         const dLat = Math.abs(prev.lat - pt.lat);
         const dLng = Math.abs(prev.lng - pt.lng);
-        if (dLat < 0.00025 && dLng < 0.00025) {
-          // Same location / stationary ping: refresh to latest recorded timestamp
+        const timePrev = prev.createdAt ? new Date(prev.createdAt).getTime() : 0;
+        const timePt = pt.createdAt ? new Date(pt.createdAt).getTime() : 0;
+        const timeDiffMs = Math.abs(timePt - timePrev);
+
+        // Same spot (within ~25m) and within 45 minutes: accumulate sales
+        if (dLat < 0.00025 && dLng < 0.00025 && timeDiffMs < 45 * 60 * 1000) {
+          if (Number(pt.sales || 0) > 0) {
+            prev.sales = Number(prev.sales || 0) + Number(pt.sales || 0);
+          }
+          if (pt.location && (!prev.location || prev.location.includes("Point") || prev.location.includes("Sale:"))) {
+            prev.location = pt.location;
+          }
           prev.createdAt = pt.createdAt || prev.createdAt;
           return;
         }
@@ -317,7 +390,9 @@ export default function CartRouteModal({ open, onClose, cart, sales }: any) {
     });
 
     return deduplicatedPts;
-  }, [cart]);
+  }, [cart, locationHistory, sales]);
+
+  const TODAY_KEY = useMemo(() => getLocalDateKey(new Date().toISOString()), []);
 
   // Available unique shift calendar dates (sorted descending, newest first)
   const availableDates = useMemo(() => {
@@ -326,13 +401,26 @@ export default function CartRouteModal({ open, onClose, cart, sales }: any) {
       const k = getLocalDateKey(p.createdAt);
       if (k) set.add(k);
     });
+
+    // Ensure today's date is available if cart is active or has any points today
+    if (cart?.isActiveDispatched || allRawPoints.some((p) => getLocalDateKey(p.createdAt) === TODAY_KEY)) {
+      set.add(TODAY_KEY);
+    }
+
     return Array.from(set).sort((a, b) => b.localeCompare(a));
-  }, [allRawPoints]);
+  }, [allRawPoints, cart?.isActiveDispatched, TODAY_KEY]);
 
   const defaultDate = useMemo(() => {
+    // If today is in availableDates and has route points or active cart, prioritize today
+    if (availableDates.includes(TODAY_KEY)) {
+      const todayPoints = allRawPoints.filter((p) => getLocalDateKey(p.createdAt) === TODAY_KEY);
+      if (todayPoints.length > 0 || cart?.isActiveDispatched) {
+        return TODAY_KEY;
+      }
+    }
     if (availableDates.length > 0) return availableDates[0];
-    return getLocalDateKey(new Date().toISOString());
-  }, [availableDates]);
+    return TODAY_KEY;
+  }, [availableDates, allRawPoints, cart?.isActiveDispatched, TODAY_KEY]);
 
   useEffect(() => {
     setSelectedDate(defaultDate);
@@ -342,23 +430,26 @@ export default function CartRouteModal({ open, onClose, cart, sales }: any) {
 
   // Filter waypoints strictly to the selected operational shift day (single-day scope)
   const routePoints = useMemo(() => {
-    // If no points or fewer than 2 real points exist, load the authentic Bacolod route for this cart
-    if (allRawPoints.length < 2) {
+    const dayPoints = activeDate && activeDate !== "all"
+      ? allRawPoints.filter((p) => getLocalDateKey(p.createdAt) === activeDate)
+      : allRawPoints;
+
+    // If there is at least 1 real point for this day, return it immediately without overriding
+    if (dayPoints.length >= 1) {
+      return dayPoints;
+    }
+
+    // Only if allRawPoints has 0 real points EVER across all dates, load authentic cart fallback
+    if (allRawPoints.length === 0) {
       return defaultFallbackForCart;
     }
 
-    if (activeDate && activeDate !== "all") {
-      const dayPoints = allRawPoints.filter((p) => getLocalDateKey(p.createdAt) === activeDate);
-      if (dayPoints.length >= 2) return dayPoints;
-      if (dayPoints.length === 1) return defaultFallbackForCart;
-    }
-
-    return allRawPoints;
+    return [];
   }, [allRawPoints, activeDate, defaultFallbackForCart]);
 
   const isUsingFallback = useMemo(() => {
-    return routePoints === defaultFallbackForCart || (isCart1 && routePoints === DEFAULT_CART1_STOPS);
-  }, [routePoints, defaultFallbackForCart, isCart1]);
+    return routePoints === defaultFallbackForCart;
+  }, [routePoints, defaultFallbackForCart]);
 
   useEffect(() => {
     let mounted = true;
@@ -679,15 +770,18 @@ export default function CartRouteModal({ open, onClose, cart, sales }: any) {
       let alignedTime = parsedTime;
       let matchedLocation = s.location;
 
-      // Only match sales that actually occurred with a real timestamp during this active shift timeframe
+      // Match sales that occurred on the active shift date or within active shift timeframe
       if (hasSpecificTime && !isNaN(parsedTime)) {
         if (minShiftTime !== Infinity && maxShiftTime !== -Infinity) {
-          if (parsedTime >= minShiftTime - 30 * 60 * 1000 && parsedTime <= maxShiftTime + 30 * 60 * 1000) {
+          if (parsedTime >= minShiftTime - 60 * 60 * 1000 && parsedTime <= maxShiftTime + 60 * 60 * 1000) {
             isShiftSale = true;
           }
-        } else if (shiftDates.size > 0 && shiftDates.has(dateOnly)) {
+        }
+        if (!isShiftSale && ((shiftDates.size > 0 && shiftDates.has(dateOnly)) || (activeDate && activeDate !== "all" && dateOnly === activeDate))) {
           isShiftSale = true;
         }
+      } else if ((shiftDates.size > 0 && shiftDates.has(dateOnly)) || (activeDate && activeDate !== "all" && dateOnly === activeDate)) {
+        isShiftSale = true;
       }
 
       if (isShiftSale) {
@@ -1011,7 +1105,11 @@ export default function CartRouteModal({ open, onClose, cart, sales }: any) {
                   let flagColor = "#ea580c";
                   let fillColor = "#fb923c";
 
-                  if (isStart && routePoints.length > 1) {
+                  if (routePoints.length === 1) {
+                    flagLabel = hasSale ? `Stop #1 · Current (₱${pointData.sales} Sold)` : `Current Location`;
+                    flagColor = "#059669";
+                    fillColor = "#10b981";
+                  } else if (isStart && routePoints.length > 1) {
                     flagLabel = `Stop #1 (Start)`;
                     flagColor = "#2563eb";
                     fillColor = "#60a5fa";

@@ -1905,6 +1905,10 @@ app.post('/api/sales', requireAuth, async (req, res) => {
       cartId: resolvedCartId,
       transactionId: data.transaction_id || null,
       productCategory: data.product_category || null,
+      lat: effectiveLat,
+      lng: effectiveLng,
+      coordinates: effectiveCoords,
+      location: locRow?.location || 'Live Sales Point',
     };
     emitToUserAndAdmin(resolvedUserId, 'sales:created', mapped);
 

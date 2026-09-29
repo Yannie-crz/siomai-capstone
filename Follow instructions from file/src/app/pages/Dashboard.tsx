@@ -60,7 +60,7 @@ const SkeletonCard = () => (
 );
 
 export function Dashboard() {
-  const { todaySales, todayExpenses, todayTransactions, lowStockItems, activeLocation, sales, expenses, isAdmin, isVendor, currentUser, carts, notifications, dataReady } = useApp();
+  const { todaySales, todayExpenses, todayTransactions, lowStockItems, activeLocation, sales, expenses, isAdmin, isVendor, currentUser, carts, notifications, dataReady, locationHistory } = useApp();
   const navigate = useNavigate();
   const [isDark, setIsDark] = useState(false);
   const [showAnalyticsFormulas, setShowAnalyticsFormulas] = useState(false);
@@ -900,7 +900,7 @@ export function Dashboard() {
           </div>
 
           {selectedCart && (
-            <CartRouteModal open={modalOpen} onClose={() => { setModalOpen(false); setSelectedCart(null); }} cart={selectedCart} sales={sales} />
+            <CartRouteModal open={modalOpen} onClose={() => { setModalOpen(false); setSelectedCart(null); }} cart={selectedCart} sales={sales} locationHistory={locationHistory} />
           )}
         </div>
       )}

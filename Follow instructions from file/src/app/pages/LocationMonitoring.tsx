@@ -1605,8 +1605,26 @@ export function LocationMonitoring() {
           let finalLng = BODEGA_BASE_COORDS.lng;
           let hasCoords = false;
 
+          // 0. Check if locationHistory has a fresher location or sale ping for this cart/vendor
+          const freshHistoryLoc = (locationHistory || []).find((loc: any) =>
+            (cart.vendorId && Number(loc.userId) === Number(cart.vendorId)) ||
+            (cartId && Number(loc.cartId) === Number(cartId))
+          );
+          if (freshHistoryLoc) {
+            const parsed = parseCoords(freshHistoryLoc.coordinates);
+            if (parsed) {
+              finalLat = parsed.lat;
+              finalLng = parsed.lng;
+              hasCoords = true;
+            } else if (Number.isFinite(Number(freshHistoryLoc.lat)) && Number.isFinite(Number(freshHistoryLoc.lng))) {
+              finalLat = Number(freshHistoryLoc.lat);
+              finalLng = Number(freshHistoryLoc.lng);
+              hasCoords = true;
+            }
+          }
+
           // 1. Check cart's lastLocation coordinates
-          if (cart.lastLocation?.coordinates) {
+          if (!hasCoords && cart.lastLocation?.coordinates) {
             const parsed = parseCoords(cart.lastLocation.coordinates);
             if (parsed) {
               finalLat = parsed.lat;
@@ -1632,6 +1650,27 @@ export function LocationMonitoring() {
               finalLat = Number(lastPt.lat);
               finalLng = Number(lastPt.lng);
               hasCoords = true;
+            }
+          }
+
+          // 4. Check latest sale transaction coordinates
+          if (!hasCoords) {
+            const latestCartSale = (sales || []).find((s: any) => {
+              const matchUser = cart.vendorId && Number(s.userId || s.user_id) === Number(cart.vendorId);
+              const matchCart = cartId && Number(s.cartId || s.cart_id) === Number(cartId);
+              return (matchUser || matchCart) && (s.lat != null || s.coordinates != null);
+            });
+            if (latestCartSale) {
+              const parsed = parseCoords(latestCartSale.coordinates);
+              if (parsed) {
+                finalLat = parsed.lat;
+                finalLng = parsed.lng;
+                hasCoords = true;
+              } else if (Number.isFinite(Number(latestCartSale.lat)) && Number.isFinite(Number(latestCartSale.lng))) {
+                finalLat = Number(latestCartSale.lat);
+                finalLng = Number(latestCartSale.lng);
+                hasCoords = true;
+              }
             }
           }
 
@@ -1672,7 +1711,7 @@ export function LocationMonitoring() {
         })
         .filter(Boolean) as Array<CartMapLocation>;
     },
-    [isAdmin, sortedCarts, isCartInMaintenance]
+    [isAdmin, sortedCarts, isCartInMaintenance, locationHistory, sales]
   );
 
   const filteredCartLocations = useMemo(
@@ -1811,30 +1850,63 @@ export function LocationMonitoring() {
   );
 
   const recentTransactionPoints = useMemo(
-    () =>
-      isAdmin
-        ? (locationHistory
-            .filter((loc) => loc.recordType === "sale")
-            .map((loc) => {
-              const fallbackCoords = parseCoords(loc.coordinates);
-              const lat = Number.isFinite(Number(loc.lat)) ? Number(loc.lat) : fallbackCoords?.lat;
-              const lng = Number.isFinite(Number(loc.lng)) ? Number(loc.lng) : fallbackCoords?.lng;
-              const at = String(loc.updatedAt || loc.date || "");
-              const sales = Number(loc.sales || 0);
-              if (!Number.isFinite(lat) || !Number.isFinite(lng) || !at || sales <= 0) return null;
-              return {
-                lat: Number(lat),
-                lng: Number(lng),
-                label: `${loc.location}${loc.vendorName ? ` · ${loc.vendorName}` : ""}`,
-                sales,
-                at,
-              };
-            })
-            .filter(Boolean)
-            .sort((a: any, b: any) => new Date(a.at).getTime() - new Date(b.at).getTime())
-            .slice(-40) as Array<{ lat: number; lng: number; label: string; sales: number; at: string }>)
-        : [],
-    [isAdmin, locationHistory]
+    () => {
+      const pts: Array<{ lat: number; lng: number; label: string; sales: number; at: string }> = [];
+      const seenKeys = new Set<string>();
+
+      // 1. From locationHistory (sale pings)
+      (locationHistory || [])
+        .filter((loc) => loc.recordType === "sale")
+        .forEach((loc) => {
+          const fallbackCoords = parseCoords(loc.coordinates);
+          const lat = Number.isFinite(Number(loc.lat)) ? Number(loc.lat) : fallbackCoords?.lat;
+          const lng = Number.isFinite(Number(loc.lng)) ? Number(loc.lng) : fallbackCoords?.lng;
+          const at = String(loc.updatedAt || loc.date || loc.createdAt || "");
+          const salesVal = Number(loc.sales || 0);
+          if (!Number.isFinite(lat) || !Number.isFinite(lng) || !at || salesVal <= 0) return;
+          const key = `${Number(lat).toFixed(4)},${Number(lng).toFixed(4)},${salesVal},${at.slice(0, 16)}`;
+          if (seenKeys.has(key)) return;
+          seenKeys.add(key);
+          pts.push({
+            lat: Number(lat),
+            lng: Number(lng),
+            label: `${loc.location || "Sale Point"}${loc.vendorName ? ` · ${loc.vendorName}` : ""}`,
+            sales: salesVal,
+            at,
+          });
+        });
+
+      // 2. From sales transactions (captures transactions recorded on POS)
+      (sales || []).forEach((s: any) => {
+        let lat = Number(s.lat);
+        let lng = Number(s.lng);
+        if (!Number.isFinite(lat) || !Number.isFinite(lng)) {
+          const parsed = parseCoords(s.coordinates);
+          if (parsed) {
+            lat = parsed.lat;
+            lng = parsed.lng;
+          }
+        }
+        const at = String(s.date || s.createdAt || "");
+        const total = Number(s.total !== undefined ? s.total : s.sales || 0);
+        if (!Number.isFinite(lat) || !Number.isFinite(lng) || !at || total <= 0) return;
+        const key = `${lat.toFixed(4)},${lng.toFixed(4)},${total},${at.slice(0, 16)}`;
+        if (seenKeys.has(key)) return;
+        seenKeys.add(key);
+        pts.push({
+          lat,
+          lng,
+          label: `${s.product ? `${s.product} (${s.cartName || `Cart ${s.cartId || ""}`})` : (s.location || "Live Sale")}`,
+          sales: total,
+          at,
+        });
+      });
+
+      return pts
+        .sort((a, b) => new Date(a.at).getTime() - new Date(b.at).getTime())
+        .slice(-50);
+    },
+    [locationHistory, sales]
   );
 
   const vendorCartLocations = useMemo(() => {
@@ -2977,6 +3049,7 @@ export function LocationMonitoring() {
           }}
           cart={selectedCartForRoute}
           sales={sales}
+          locationHistory={locationHistory}
         />
       )}
     </div>

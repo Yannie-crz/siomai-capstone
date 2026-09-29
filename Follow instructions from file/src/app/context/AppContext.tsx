@@ -70,6 +70,10 @@ export type SaleTransaction = {
   inventoryId?: number | null;
   transactionId?: string | null;
   productCategory?: string | null;
+  lat?: number | null;
+  lng?: number | null;
+  coordinates?: string | null;
+  location?: string | null;
 };
 
 export type ExpenseRecord = {
@@ -532,7 +536,24 @@ export function AppProvider({ children }: { children: ReactNode }) {
     const quantity = Number(row?.quantity ?? 0);
     const unitPrice = Number(row?.unitPrice ?? row?.unit_price ?? 0);
     const total = Number(row?.total ?? quantity * unitPrice);
-    if (!Number.isFinite(id) || !Number.isFinite(new Date(date).getTime()) || !product || !Number.isFinite(total) || total < 0) return null;
+    const rawLat = Number(row?.lat);
+    const rawLng = Number(row?.lng);
+    const hasLat = Number.isFinite(rawLat);
+    const hasLng = Number.isFinite(rawLng);
+    let resolvedLat: number | null = hasLat ? rawLat : null;
+    let resolvedLng: number | null = hasLng ? rawLng : null;
+    let resolvedCoords: string | null = row?.coordinates || (hasLat && hasLng ? `${rawLat},${rawLng}` : null);
+
+    if ((!hasLat || !hasLng) && typeof row?.coordinates === "string") {
+      const parts = row.coordinates.split(",");
+      const pLat = Number(parts[0]);
+      const pLng = Number(parts[1]);
+      if (Number.isFinite(pLat) && Number.isFinite(pLng)) {
+        resolvedLat = pLat;
+        resolvedLng = pLng;
+      }
+    }
+
     return {
       id,
       date,
@@ -548,6 +569,10 @@ export function AppProvider({ children }: { children: ReactNode }) {
       inventoryId: row?.inventoryId ?? row?.inventory_id ?? null,
       transactionId: row?.transactionId ?? row?.transaction_id ?? null,
       productCategory: row?.productCategory ?? row?.product_category ?? null,
+      lat: resolvedLat,
+      lng: resolvedLng,
+      coordinates: resolvedCoords,
+      location: row?.location ?? null,
     };
   };
 
@@ -1049,6 +1074,20 @@ export function AppProvider({ children }: { children: ReactNode }) {
           const body = await res.json().catch(() => ({}));
           errors.push(body?.error || `Failed to record sale for ${txn.product}`);
           continue;
+        }
+        const saved = await res.json().catch(() => null);
+        const normalized = normalizeSaleItem(saved) || normalizeSaleItem({
+          ...txn,
+          id: Date.now() + Math.floor(Math.random() * 1000),
+          userId: currentUser?.id,
+          cartId: txn.cartId,
+          transactionId: resolvedTxnId,
+        });
+        if (normalized) {
+          setSales((prev) => {
+            if (prev.some((s) => s.id === normalized.id)) return prev;
+            return [normalized, ...prev];
+          });
         }
         success += 1;
       } catch (e) {
