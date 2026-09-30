@@ -628,7 +628,10 @@ export function Reports() {
       areaStats[key].revenue += Number(s.total || 0);
       areaStats[key].txnCount += 1;
       areaStats[key].unitsSold += Number(s.quantity || 0);
-      if (s.cartId) areaStats[key].carts.add(`Cart #${s.cartId}`);
+      if (s.cartId) {
+        const resolvedName = s.cartName || (carts || []).find((c: any) => Number(c.id) === Number(s.cartId) || Number(c.assignedCartId) === Number(s.cartId))?.name || `Cart #${s.cartId}`;
+        areaStats[key].carts.add(resolvedName);
+      }
     });
 
     const totalRev = Object.values(areaStats).reduce((sum, a) => sum + a.revenue, 0) || 1;
@@ -640,7 +643,7 @@ export function Reports() {
         percentage: ((a.revenue / totalRev) * 100).toFixed(1),
       }))
       .sort((a, b) => b.revenue - a.revenue);
-  }, [cleanSales, locationHistory]);
+  }, [cleanSales, locationHistory, carts]);
 
   // Product Sales & Performance Breakdown calculation (TC-0045, TC-0050)
   const productSalesBreakdown = useMemo(() => {

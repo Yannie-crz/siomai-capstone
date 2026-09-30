@@ -675,6 +675,8 @@ export function Sales() {
       const nextSeq = String(existingTodayTxns.length + 1).padStart(4, "0");
       const generatedReceiptId = `OR-${dateKey}-${nextSeq}`;
 
+      const resolvedCartName = activeCartName || (activeCartId ? ((carts || []).find((c: any) => Number(c.id) === Number(activeCartId) || Number(c.assignedCartId) === Number(activeCartId))?.name || `Cart ${activeCartId}`) : null);
+
       const newTxns = cart.map((item, idx) => ({
         id: transactions.length + idx + 1,
         transactionId: generatedReceiptId,
@@ -686,6 +688,7 @@ export function Sales() {
         total: item.total,
         paymentType: "cash",
         cartId: activeCartId,
+        cartName: resolvedCartName,
         productCategory: item.category ?? null,
         lat: saleLat,
         lng: saleLng,
@@ -758,9 +761,10 @@ export function Sales() {
     (visibleTransactions || []).forEach((t: any) => {
       const cId = Number(t.cartId);
       if (cId && !isNaN(cId) && cId > 0 && !map.has(cId)) {
+        const matched = (carts || []).find((c: any) => Number(c.id) === cId || Number(c.assignedCartId) === cId);
         map.set(cId, {
           id: cId,
-          name: `Cart ${cId}`,
+          name: t.cartName || matched?.assignedCartName || matched?.name || `Cart ${cId}`,
         });
       }
     });
@@ -804,14 +808,16 @@ export function Sales() {
     }
     if (explicitId) {
       const isCurrent = Boolean(activeCartId && explicitId === activeCartId);
-      return { name: `Cart ${explicitId}`, isCurrent };
+      const matchedCart = (carts || []).find((c: any) => Number(c.id) === Number(explicitId) || Number(c.assignedCartId) === Number(explicitId));
+      const resolvedName = (isCurrent && activeCartName) ? activeCartName : (matchedCart?.assignedCartName || matchedCart?.name || `Cart ${explicitId}`);
+      return { name: resolvedName, isCurrent };
     }
     if (isVendor && activeCartName) {
       const isToday = dateOnly(first?.date) === TODAY;
       return { name: activeCartName, isCurrent: isToday };
     }
     return null;
-  }, [activeCartId, activeCartName, isVendor, TODAY]);
+  }, [activeCartId, activeCartName, carts, isVendor, TODAY]);
 
   // Vendor group counts for segmented filter
   const vendorTodayGroupCount = useMemo(() => {

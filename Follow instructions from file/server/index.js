@@ -1503,6 +1503,12 @@ app.get('/api/sales', requireAuth, async (req, res) => {
     }
     const { data: dispatches } = await dispatchQuery;
 
+    const { data: allCartsList } = await supabase.from('carts').select('id, name');
+    const cartNameById = new Map();
+    for (const c of allCartsList || []) {
+      cartNameById.set(c.id, c.name);
+    }
+
     // Index dispatches by vendor
     const dispatchesByVendor = new Map();
     for (const d of dispatches || []) {
@@ -1523,7 +1529,7 @@ app.get('/api/sales', requireAuth, async (req, res) => {
         || (vendorDispatches.length === 1 ? vendorDispatches[0] : null);
 
       const resolvedCartId = matchedDispatch?.cart_id || null;
-      const resolvedCartName = matchedDispatch?.cart?.name || (resolvedCartId ? `Cart ${resolvedCartId}` : null);
+      const resolvedCartName = matchedDispatch?.cart?.name || (resolvedCartId ? (cartNameById.get(resolvedCartId) || `Cart ${resolvedCartId}`) : null);
       const isCurrentCart = Boolean(matchedDispatch && matchedDispatch.status === 'dispatched');
 
       return {
@@ -1977,11 +1983,19 @@ app.post('/api/sales', requireAuth, async (req, res) => {
       }
     }
     
+    let resolvedCartName = activeDispatch?.cart?.name || null;
+    if (!resolvedCartName && resolvedCartId) {
+      const { data: cRow } = await supabase.from('carts').select('name').eq('id', resolvedCartId).maybeSingle();
+      resolvedCartName = cRow?.name || `Cart ${resolvedCartId}`;
+    }
+
     const mapped = {
       id: data.id, date: data.date, product: data.product,
       quantity: data.quantity, unitPrice: data.unit_price,
       total: data.total, paymentType: data.payment_type, userId: data.user_id,
       cartId: resolvedCartId,
+      cartName: resolvedCartName,
+      isCurrentCart: Boolean(activeDispatch && activeDispatch.status === 'dispatched'),
       transactionId: data.transaction_id || null,
       productCategory: data.product_category || null,
       lat: effectiveLat,

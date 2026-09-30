@@ -22,6 +22,24 @@ Reformatted the "Sales Revenue by Geographic Area & Spatial Grid" cards and tabl
 
 ---
 
+### [2026-09-30 22:49:08] [CODE] Fix Cart Number Mismatch Between DB ID 14 and Assigned Cart 11
+Resolved discrepancy where vendor assigned to physical Cart 11 displayed raw database primary key ID 14 in POS transaction badges, route views, and map markers.
+
+**Files Touched:**
+- `Follow instructions from file/server/index.js` (Staged: M)
+- `Follow instructions from file/src/app/components/CartRouteModal.tsx` (Staged: M)
+- `Follow instructions from file/src/app/pages/LocationMonitoring.tsx` (Staged: M)
+- `Follow instructions from file/src/app/pages/Reports.tsx` (Staged: M)
+- `Follow instructions from file/src/app/pages/Sales.tsx` (Staged: M)
+
+**Deliverables Rebuilt:**
+- `BCD_Siomai_DEFENSE_ROLE_BASED_STUDY_GUIDE.docx` (43 KB, 2026-09-28 03:45:53)
+- `BCD_Siomai_FINAL_DEFENSE_COMPREHENSIVE_STUDY_GUIDE.docx` (48 KB, 2026-09-28 03:41:48)
+- `MINUTES-OF-PREORAL-DEFENSE.docx` (37 KB, 2026-09-25 12:11:00)
+- `FINAL-DEFENSE-COMPLIANCE-SHEET.docx` (17 KB, 2026-09-25 12:10:15)
+
+---
+
 ### [2026-09-30 21:28:37] [CODE] Fixed Route History Multi-Transaction Stop Recognition & Micro-Displacement
 Grouped sales by transaction ID to prevent multi-line item duplicates, stopped collapsing discrete sales at stationary spots, added micro-displacement for consecutive same-spot transactions so all stops are visible/clickable, and prepended Bodega Depot shift start on active shift days.
 

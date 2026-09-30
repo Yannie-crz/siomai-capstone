@@ -1236,13 +1236,15 @@ export function LocationMonitoring() {
             (cartId && Number((l as any).cartId) === cartId) ||
             (fallbackId && Number((l as any).userId) === fallbackId)
         );
+        const matchedCart = (carts || []).find((c: any) => Number(c.id) === cartId || Number(c.assignedCartId) === cartId);
+        const resolvedCartName = matchedCart?.assignedCartName || matchedCart?.name || (cartId ? `Cart ${cartId}` : "Cart Unit");
         setSelectedCartForRoute({
           vendorId: vendorId || fallbackId,
           assignedCartId: cartId,
           id: cartId || vendorId || fallbackId,
-          vendorName: userLoc?.vendorName || (vendorId === Number(currentUser?.id) ? currentUser?.name : (cartId ? `Cart #${cartId}` : `Vendor #${vendorId || fallbackId}`)),
+          vendorName: userLoc?.vendorName || (vendorId === Number(currentUser?.id) ? currentUser?.name : (cartId ? resolvedCartName : `Vendor #${vendorId || fallbackId}`)),
           email: userLoc?.vendorEmail || (vendorId === Number(currentUser?.id) ? currentUser?.email : ""),
-          assignedCartName: cartId ? `Cart ${cartId}` : "Cart Unit",
+          assignedCartName: resolvedCartName,
           lastLocation: userLoc || null,
           path: userLoc ? [{ lat: userLoc.lat, lng: userLoc.lng, location: userLoc.location, createdAt: userLoc.updatedAt || userLoc.date }] : [],
         });
@@ -1925,10 +1927,11 @@ export function LocationMonitoring() {
         const key = `${lat.toFixed(4)},${lng.toFixed(4)},${total},${at.slice(0, 16)}`;
         if (seenKeys.has(key)) return;
         seenKeys.add(key);
+        const sCartName = s.cartName || (s.cartId ? ((carts || []).find((c: any) => Number(c.id) === Number(s.cartId) || Number(c.assignedCartId) === Number(s.cartId))?.name || `Cart ${s.cartId}`) : null);
         pts.push({
           lat,
           lng,
-          label: `${s.product ? `${s.product} (${s.cartName || `Cart ${s.cartId || ""}`})` : (s.location || "Live Sale")}`,
+          label: `${s.product ? `${s.product} (${sCartName || "Cart"})` : (s.location || "Live Sale")}`,
           sales: total,
           at,
         });
@@ -2111,7 +2114,7 @@ export function LocationMonitoring() {
             </div>
             <div>
               <p className="text-xs font-semibold text-emerald-800 dark:text-emerald-300">
-                Assigned Cart: <span className="font-bold text-sm text-emerald-900 dark:text-emerald-100">{vendorAssignedCart.assignedCartName || `Cart ${vendorAssignedCart.assignedCartId}`}</span>
+                Assigned Cart: <span className="font-bold text-sm text-emerald-900 dark:text-emerald-100">{vendorAssignedCart.assignedCartName || vendorAssignedCart.name || `Cart ${vendorAssignedCart.assignedCartId}`}</span>
               </p>
               <p className="text-[11px] text-emerald-600 dark:text-emerald-400">
                 Dispatched for active route · {isGpsEnabled ? "Broadcasting live GPS" : "Ready to enable GPS"}
@@ -2334,7 +2337,7 @@ export function LocationMonitoring() {
                 <option value="all">All Carts ({filteredCarts.length})</option>
                 {sortedCarts.map((cart: any) => {
                   const cartVal = String(cart.assignedCartId || cart.vendorId);
-                  const cartLabel = cart.assignedCartName || (cart.assignedCartId ? `Cart ${cart.assignedCartId}` : "Cart Unassigned");
+                  const cartLabel = cart.assignedCartName || cart.name || (cart.assignedCartId ? `Cart ${cart.assignedCartId}` : "Cart Unassigned");
                   const online = isCartOnline(cart);
                   return (
                     <option key={cartVal} value={cartVal}>
@@ -2956,7 +2959,7 @@ export function LocationMonitoring() {
                     <option value="">Current Account ({currentUser?.name || "Admin"})</option>
                     {carts.map((cart: any) => (
                       <option key={cart.vendorId} value={cart.vendorId}>
-                        {cart.assignedCartName || `Cart #${cart.assignedCartId || cart.vendorId}`} · {cart.vendorName || `Vendor #${cart.vendorId}`}
+                        {cart.assignedCartName || cart.name || `Cart #${cart.assignedCartId || cart.vendorId}`} · {cart.vendorName || `Vendor #${cart.vendorId}`}
                       </option>
                     ))}
                   </select>

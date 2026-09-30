@@ -265,23 +265,30 @@ export default function CartRouteModal({ open, onClose, cart, sales, locationHis
   }, [open, cart?.vendorId, cart?.userId, cart?.assignedCartId, cart?.id]);
 
   const isCart1 = useMemo(() => {
+    const rawId = Number(cart?.assignedCartId || cart?.id || 1);
+    const cartName = String(cart?.assignedCartName || cart?.name || cart?.cartName || "").trim().toLowerCase();
     return (
-      Number(cart?.assignedCartId) === 1 ||
-      cart?.assignedCartName === "Cart 1" ||
-      (typeof cart?.assignedCartName === "string" && cart.assignedCartName.toLowerCase().trim() === "cart 1")
+      cartName === "cart 1" ||
+      cartName.startsWith("cart 1 ") ||
+      (!cartName && rawId === 1)
     );
   }, [cart]);
 
   const cartIndex = useMemo(() => {
-    const rawId = Number(cart?.assignedCartId || cart?.id || 1);
-    if (!isNaN(rawId) && rawId >= 1) return ((rawId - 1) % 10) + 1;
-    if (typeof cart?.assignedCartName === "string") {
-      const match = cart.assignedCartName.match(/\d+/);
+    // 1. Prefer physical unit name from assignedCartName, name, or cartName (e.g. "Cart 11" -> 11)
+    const cartName = typeof cart?.assignedCartName === "string" 
+      ? cart.assignedCartName 
+      : (typeof cart?.name === "string" ? cart.name : (typeof cart?.cartName === "string" ? cart.cartName : ""));
+    if (cartName) {
+      const match = cartName.match(/\d+/);
       if (match) {
         const parsed = Number(match[0]);
         if (parsed >= 1) return ((parsed - 1) % 10) + 1;
       }
     }
+    // 2. Fall back to raw database ID
+    const rawId = Number(cart?.assignedCartId || cart?.id || 1);
+    if (!isNaN(rawId) && rawId >= 1) return ((rawId - 1) % 10) + 1;
     return 1;
   }, [cart]);
 
@@ -1052,7 +1059,7 @@ export default function CartRouteModal({ open, onClose, cart, sales, locationHis
                 </div>
                 <div className="min-w-0 flex-1">
                   <p className="font-semibold text-sm sm:text-base text-gray-800 dark:text-white leading-tight">
-                    {cart.assignedCartName || (cart.assignedCartId ? `Cart ${cart.assignedCartId}` : "Cart Unassigned")} · {cart.vendorName || "Vendor"}
+                    {cart.assignedCartName || cart.name || cart.cartName || (cart.assignedCartId ? `Cart ${cart.assignedCartId}` : "Cart Unassigned")} · {cart.vendorName || "Vendor"}
                   </p>
                   <p className="text-xs text-gray-500 dark:text-gray-400 truncate mt-0.5">
                     {cart.email || "No email registered"}
@@ -1490,7 +1497,7 @@ export default function CartRouteModal({ open, onClose, cart, sales, locationHis
               </div>
               <div className="min-w-0 flex-1">
                 <p className="font-semibold text-sm sm:text-base text-gray-800 dark:text-white leading-tight">
-                  {cart.assignedCartName || (cart.assignedCartId ? `Cart ${cart.assignedCartId}` : "Cart Unassigned")} · {cart.vendorName || "Vendor"}
+                  {cart.assignedCartName || cart.name || cart.cartName || (cart.assignedCartId ? `Cart ${cart.assignedCartId}` : "Cart Unassigned")} · {cart.vendorName || "Vendor"}
                 </p>
                 <p className="text-xs text-gray-500 dark:text-gray-400 truncate mt-0.5">
                   {cart.email || "No email registered"}
