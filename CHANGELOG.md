@@ -22,6 +22,17 @@ Reformatted the "Sales Revenue by Geographic Area & Spatial Grid" cards and tabl
 
 ---
 
+### [2026-10-01 02:44:32] [CODE] Implemented Brute-Force Rate Limiting and Account Lockout
+Added consecutive failed login attempt tracking (max 5) with 60-second lockout on the backend, and live countdown timer with input disabling on Login.tsx
+
+**Deliverables Rebuilt:**
+- `BCD_Siomai_PROGRAMMER_TECHNICAL_GUIDE.docx` (41 KB, 2026-10-01 00:53:28)
+- `BCD_Siomai_DEFENSE_PRESENTATION_SCRIPT_UPDATED.docx` (39 KB, 2026-10-01 00:41:55)
+- `BCD-FINAL-CHAPTERS.pdf` (1172 KB, 2026-10-01 00:14:46)
+- `BCD-CHAPTERS(for alignment).docx` (1619 KB, 2026-10-01 00:13:15)
+
+---
+
 ### [2026-10-01 00:19:02] [DOCS] Format Section 1.2 Objectives with Technical Modules 1.1 to 1.5 in Thesis
 Updated Chapter 1 Section 1.2 Objectives in BCD-CHAPTERS.docx and recompiled BCD-FINAL-CHAPTERS.pdf to exactly mirror the CHMSU institutional template: General Objective, Item 1 with technical modules 1.1 to 1.5 matching Chapter 4 figures, Item 2 Testing, Item 3 ISO/IEC 25010, and Item 4 User's Guide.
 
