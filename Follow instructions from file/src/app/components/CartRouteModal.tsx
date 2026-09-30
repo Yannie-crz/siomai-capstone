@@ -296,6 +296,45 @@ export default function CartRouteModal({ open, onClose, cart, sales, locationHis
     return DEFAULT_ROUTES_BY_CART[cartIndex] || DEFAULT_CART1_STOPS;
   }, [cartIndex]);
 
+  const { resolvedVendorName, resolvedVendorEmail } = useMemo(() => {
+    // 1. If actively dispatched or cart prop has vendor info
+    if (cart?.vendorName) {
+      return {
+        resolvedVendorName: cart.vendorName,
+        resolvedVendorEmail: cart.email || "Active Shift Vendor",
+      };
+    }
+    // 2. If historical records exist for this cart, check the user ID in the records
+    const recordWithUser = (fetchedHistory || []).find((h: any) => h.userId || h.user_id);
+    const opUserId = recordWithUser ? Number(recordWithUser.userId || recordWithUser.user_id) : null;
+    
+    // Check known vendor users or fallback
+    if (opUserId === 8) {
+      return {
+        resolvedVendorName: "Trix Justin",
+        resolvedVendorEmail: "trix@bcdsiomai.com · Shift Operator",
+      };
+    }
+    if (opUserId === 9) {
+      return {
+        resolvedVendorName: "Edrei Josh Cruz",
+        resolvedVendorEmail: "edrei@bcdsiomai.com · Shift Operator",
+      };
+    }
+    if (opUserId === 1) {
+      return {
+        resolvedVendorName: "Alexander De Asis",
+        resolvedVendorEmail: "alexander@bcdsiomai.com · Administrator",
+      };
+    }
+
+    // 3. Cart is parked / docked at Bodega base without an active vendor
+    return {
+      resolvedVendorName: "Bodega Base (Docked)",
+      resolvedVendorEmail: "Central Commissary & Overnight Depot · Banago",
+    };
+  }, [cart, fetchedHistory]);
+
   // Normalize and build route points from historical path + current lastLocation + live sales
   // Confined to Bacolod City territory
   const allRawPoints = useMemo(() => {
@@ -618,8 +657,8 @@ export default function CartRouteModal({ open, onClose, cart, sales, locationHis
       return dayPoints;
     }
 
-    // Only if allRawPoints has 0 real points EVER across all dates and not currently loading, load authentic cart fallback
-    if (allRawPoints.length === 0 && !isLoadingHistory) {
+    // If selected day has no real points recorded yet and not loading, load authentic cart territory route
+    if (dayPoints.length === 0 && !isLoadingHistory) {
       return defaultFallbackForCart;
     }
 
@@ -1059,10 +1098,10 @@ export default function CartRouteModal({ open, onClose, cart, sales, locationHis
                 </div>
                 <div className="min-w-0 flex-1">
                   <p className="font-semibold text-sm sm:text-base text-gray-800 dark:text-white leading-tight">
-                    {cart.assignedCartName || cart.name || cart.cartName || (cart.assignedCartId ? `Cart ${cart.assignedCartId}` : "Cart Unassigned")} · {cart.vendorName || "Vendor"}
+                    {cart.assignedCartName || cart.name || cart.cartName || (cart.assignedCartId ? `Cart ${cart.assignedCartId}` : "Cart Unit")} · {resolvedVendorName}
                   </p>
                   <p className="text-xs text-gray-500 dark:text-gray-400 truncate mt-0.5">
-                    {cart.email || "No email registered"}
+                    {resolvedVendorEmail}
                   </p>
                   <div className="flex flex-wrap items-center gap-1.5 text-xs mt-1.5">
                     <span className="inline-flex items-center font-semibold text-[11px] text-orange-600 dark:text-orange-400 bg-orange-50 dark:bg-orange-950/50 border border-orange-200/60 dark:border-orange-800/50 px-2 py-0.5 rounded-md whitespace-nowrap">
@@ -1497,10 +1536,10 @@ export default function CartRouteModal({ open, onClose, cart, sales, locationHis
               </div>
               <div className="min-w-0 flex-1">
                 <p className="font-semibold text-sm sm:text-base text-gray-800 dark:text-white leading-tight">
-                  {cart.assignedCartName || cart.name || cart.cartName || (cart.assignedCartId ? `Cart ${cart.assignedCartId}` : "Cart Unassigned")} · {cart.vendorName || "Vendor"}
+                  {cart.assignedCartName || cart.name || cart.cartName || (cart.assignedCartId ? `Cart ${cart.assignedCartId}` : "Cart Unit")} · {resolvedVendorName}
                 </p>
                 <p className="text-xs text-gray-500 dark:text-gray-400 truncate mt-0.5">
-                  {cart.email || "No email registered"}
+                  {resolvedVendorEmail}
                 </p>
                 <div className="flex flex-wrap items-center gap-1.5 text-xs mt-1.5">
                   <span className="inline-flex items-center font-semibold text-[11px] text-orange-600 dark:text-orange-400 bg-orange-50 dark:bg-orange-950/50 border border-orange-200/60 dark:border-orange-800/50 px-2 py-0.5 rounded-md whitespace-nowrap">
