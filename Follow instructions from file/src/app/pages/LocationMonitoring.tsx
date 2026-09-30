@@ -2622,7 +2622,7 @@ export function LocationMonitoring() {
                   }`}
                 >
                   <Navigation className={`w-3 h-3 ${isReplayingTransactions ? "animate-pulse" : ""}`} />
-                  {isReplayingTransactions ? "Stop Animation" : "Animate Sales Points"}
+                  {isReplayingTransactions ? "Hide Sales Activity" : "Replay Sales Activity"}
                 </button>
               )}
             </div>
@@ -2636,8 +2636,8 @@ export function LocationMonitoring() {
                     locations={filteredCartLocations}
                     allFleetLocations={activeCartLocations}
                     showGrid={showQuadrantGrid}
-                    transactionPoints={recentTransactionPoints}
-                    replayStep={isReplayingTransactions ? transactionReplayStep : recentTransactionPoints.length}
+                    transactionPoints={isReplayingTransactions ? recentTransactionPoints : []}
+                    replayStep={isReplayingTransactions ? transactionReplayStep : 0}
                     height="h-[420px] sm:h-[520px]"
                     focusedQuadrant={selectedQuadrantFilter}
                     cartStatusFilter={cartStatusFilter}

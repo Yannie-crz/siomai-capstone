@@ -141,6 +141,7 @@ export function Dispatch() {
   const [returnItems, setReturnItems] = useState<Array<{
     itemId: number;
     quantityReturned: number;
+    quantityOpened: number;
     quantityDamaged: number;
     damageReason: string;
   }>>([]);
@@ -175,6 +176,7 @@ export function Dispatch() {
       return {
         itemId: i.id,
         quantityReturned: returned,
+        quantityOpened: 0,
         quantityDamaged: damaged,
         damageReason: reason
       };
@@ -354,17 +356,23 @@ export function Dispatch() {
       }
 
       const availableStock = Number(invItem.currentStock || 0);
+      const isReturnedFifo = (invItem.category || '').toLowerCase() === 'returned stock' ||
+        invItem.name.toLowerCase().includes('[returned]') ||
+        invItem.name.toLowerCase().includes('fifo 1st out');
+
       const defaultQty = templateMatch?.defaultQty ?? 30;
       const requiredMin = templateMatch?.required ? Number(templateMatch.minRequiredQty || templateMatch.defaultQty || 1) : 0;
-      const suggestedQty = availableStock > 0 ? Math.min(defaultQty, availableStock) : 0;
+      const suggestedQty = isReturnedFifo && availableStock > 0
+        ? availableStock
+        : (availableStock > 0 ? Math.min(defaultQty, availableStock) : 0);
       const basePrice = Number(invItem.price || templateMatch?.price || 0);
-      const isSiomai = (invItem.category || 'siomai').toLowerCase().includes('siomai');
+      const isSiomai = (invItem.category || 'siomai').toLowerCase().includes('siomai') || isReturnedFifo;
 
       items.push({
         inventoryId: invItem.id,
         dispatchKey: templateMatch?.key || invKey,
         itemName: invItem.name,
-        itemCategory: invItem.category || 'siomai',
+        itemCategory: invItem.category || (isReturnedFifo ? 'Returned Stock' : 'siomai'),
         quantityOut: suggestedQty,
         unit: invItem.unit || 'pcs',
         basePrice,
@@ -395,10 +403,15 @@ export function Dispatch() {
       }
     });
 
-    // Sort: items with available stock first, then alphabetically
+    // Sort: FIFO 1st Out returned stock FIRST, then items with available stock, then alphabetically
     items.sort((a, b) => {
+      const isFifoA = (a.itemCategory || '').toLowerCase() === 'returned stock' || a.itemName.toLowerCase().includes('fifo 1st out') || a.itemName.toLowerCase().includes('[returned]');
+      const isFifoB = (b.itemCategory || '').toLowerCase() === 'returned stock' || b.itemName.toLowerCase().includes('fifo 1st out') || b.itemName.toLowerCase().includes('[returned]');
       const stockA = Number(inventory.find(i => i.id === a.inventoryId)?.currentStock || 0);
       const stockB = Number(inventory.find(i => i.id === b.inventoryId)?.currentStock || 0);
+
+      if (isFifoA && !isFifoB && stockA > 0) return -1;
+      if (isFifoB && !isFifoA && stockB > 0) return 1;
       if (stockA > 0 && stockB <= 0) return -1;
       if (stockB > 0 && stockA <= 0) return 1;
       return a.itemName.localeCompare(b.itemName);
@@ -407,7 +420,8 @@ export function Dispatch() {
     setDispatchItems(items);
     const checks: Record<string, boolean> = {};
     items.forEach((i) => {
-      checks[i.itemName] = i.required
+      const isFifo = (i.itemCategory || '').toLowerCase() === 'returned stock' || i.itemName.toLowerCase().includes('fifo 1st out') || i.itemName.toLowerCase().includes('[returned]');
+      checks[i.itemName] = i.required || isFifo
         ? true
         : Boolean(i.inventoryId) && Number(i.quantityOut) > 0;
     });
@@ -629,21 +643,23 @@ export function Dispatch() {
   const handleRecordReturn = async () => {
     if (!selectedDispatch) return;
 
-    // Warn if any siomai items are unaccounted for (neither sold nor returned nor damaged)
+    // Warn if any siomai items are unaccounted for (neither sold nor returned sealed nor returned opened nor damaged)
     const unaccounted = selectedDispatch.items.filter((item) => {
       const entry = returnItems.find((r) => r.itemId === item.id);
       const returnQty = entry ? entry.quantityReturned : 0;
+      const openedQty = entry ? (entry.quantityOpened || 0) : 0;
       const damagedQty = entry ? entry.quantityDamaged : 0;
       const soldQty = Number(item.quantitySold || 0);
-      return returnQty + damagedQty + soldQty < Number(item.quantityOut || 0);
+      return returnQty + openedQty + damagedQty + soldQty < Number(item.quantityOut || 0);
     });
     if (unaccounted.length > 0) {
       const names = unaccounted.map((i) => {
         const entry = returnItems.find((r) => r.itemId === i.id);
         const ret = entry ? entry.quantityReturned : 0;
+        const opn = entry ? (entry.quantityOpened || 0) : 0;
         const dmg = entry ? entry.quantityDamaged : 0;
         const sold = Number(i.quantitySold || 0);
-        const diff = Number(i.quantityOut || 0) - (ret + dmg + sold);
+        const diff = Number(i.quantityOut || 0) - (ret + opn + dmg + sold);
         return `${i.itemName} (${diff} pcs unaccounted)`;
       }).join(', ');
       const proceed = window.confirm(
@@ -661,6 +677,7 @@ export function Dispatch() {
           items: returnItems.map(ri => ({
             itemId: ri.itemId,
             quantityReturned: ri.quantityReturned,
+            quantityOpened: ri.quantityOpened || 0,
             quantityDamaged: ri.quantityDamaged || 0,
             damageReason: ri.damageReason || '',
             inventoryId: selectedDispatch.items.find(i => i.id === ri.itemId)?.inventoryId,
@@ -993,8 +1010,9 @@ export function Dispatch() {
     const totalLoaded = selectedDispatch.items.reduce((s, i) => s + Number(i.quantityOut || 0), 0);
     const totalSold = selectedDispatch.items.reduce((s, i) => s + Number(i.quantitySold || 0), 0);
     const totalGoodReturn = returnItems.reduce((s, r) => s + Number(r.quantityReturned || 0), 0);
+    const totalOpenedReturn = returnItems.reduce((s, r) => s + Number(r.quantityOpened || 0), 0);
     const totalDamaged = returnItems.reduce((s, r) => s + Number(r.quantityDamaged || 0), 0);
-    const totalAccounted = totalSold + totalGoodReturn + totalDamaged;
+    const totalAccounted = totalSold + totalGoodReturn + totalOpenedReturn + totalDamaged;
     const totalUnaccounted = totalLoaded - totalAccounted;
 
     const totalDamageLoss = returnItems.reduce((sum, r) => {
@@ -1013,7 +1031,7 @@ export function Dispatch() {
                   <span>End-of-Shift Return & Wastage Audit</span>
                 </DialogTitle>
                 <DialogDescription className="text-xs text-gray-500 dark:text-gray-400">
-                  Record good returns to commissary freezer, log damaged/dropped items, and verify sold counts.
+                  Record good returns to commissary freezer, log opened/thawed items for FIFO re-freeze, and log damaged pieces.
                 </DialogDescription>
               </div>
               <Button
@@ -1029,6 +1047,7 @@ export function Dispatch() {
                       return {
                         itemId: i.id,
                         quantityReturned: Math.max(0, out - sold),
+                        quantityOpened: 0,
                         quantityDamaged: 0,
                         damageReason: '',
                       };
@@ -1055,8 +1074,12 @@ export function Dispatch() {
                   <span className="font-bold text-orange-600 dark:text-orange-400">{totalSold}</span>
                 </div>
                 <div>
-                  <span className="text-muted-foreground">Good Returns: </span>
+                  <span className="text-muted-foreground">Good (Sealed): </span>
                   <span className="font-bold text-emerald-600 dark:text-emerald-400">{totalGoodReturn}</span>
+                </div>
+                <div>
+                  <span className="text-muted-foreground">Opened (FIFO): </span>
+                  <span className="font-bold text-amber-600 dark:text-amber-400">{totalOpenedReturn}</span>
                 </div>
                 <div>
                   <span className="text-muted-foreground">Damaged / Floor: </span>
@@ -1078,6 +1101,12 @@ export function Dispatch() {
                 </span>
               )}
             </div>
+            {totalOpenedReturn > 0 && (
+              <p className="text-[11px] text-amber-700 dark:text-amber-300 font-medium flex items-center gap-1.5 bg-amber-50 dark:bg-amber-950/50 p-2 rounded-lg border border-amber-200/80 dark:border-amber-800/60">
+                <Clock className="w-3.5 h-3.5 text-amber-600 shrink-0" />
+                <span><strong>FIFO Re-freeze Protocol:</strong> {totalOpenedReturn} opened items will generate a sub-batch with accelerated 48h shelf life and tagged for <em>FIFO 1st Out</em> dispatch tomorrow.</span>
+              </p>
+            )}
             {totalDamaged > 0 && (
               <p className="text-[11px] text-rose-600 dark:text-rose-400 font-medium flex items-center gap-1">
                 <span>• Estimated Damaged Loss: ₱{totalDamageLoss.toFixed(2)}</span>
@@ -1092,9 +1121,10 @@ export function Dispatch() {
               {selectedDispatch.items.map((item) => {
                 const itemEntry = returnItems.find((r) => r.itemId === item.id);
                 const returnQty = itemEntry ? itemEntry.quantityReturned : 0;
+                const openedQty = itemEntry ? (itemEntry.quantityOpened || 0) : 0;
                 const damagedQty = itemEntry ? itemEntry.quantityDamaged : 0;
                 const recordedSold = Number(item.quantitySold || 0);
-                const totalItemAccounted = recordedSold + returnQty + damagedQty;
+                const totalItemAccounted = recordedSold + returnQty + openedQty + damagedQty;
                 const itemBalance = item.quantityOut - totalItemAccounted;
 
                 return (
@@ -1130,10 +1160,10 @@ export function Dispatch() {
                       </div>
                     </div>
 
-                    {/* Stepper Inputs for Good Return & Damaged */}
+                    {/* Stepper Inputs for Good Return, Opened Return, & Damaged */}
                     <div className="space-y-2 pt-1 border-t border-gray-100 dark:border-slate-800">
                       <div className="flex items-center justify-between">
-                        <span className="text-xs font-medium text-emerald-700 dark:text-emerald-400">Good Return (Restock):</span>
+                        <span className="text-xs font-medium text-emerald-700 dark:text-emerald-400">Good Return (Sealed):</span>
                         <div className="flex items-center gap-1">
                           <button
                             type="button"
@@ -1154,7 +1184,8 @@ export function Dispatch() {
                             onFocus={(e) => e.target.select()}
                             onChange={(e) => {
                               const clean = e.target.value.replace(/[^0-9]/g, '').replace(/^0+(?=\d)/, '');
-                              const val = clean === '' ? 0 : Math.min(parseInt(clean, 10) || 0, item.quantityOut);
+                              const maxPossible = Math.max(0, item.quantityOut - openedQty - damagedQty);
+                              const val = clean === '' ? 0 : Math.min(parseInt(clean, 10) || 0, maxPossible);
                               setReturnItems(prev => prev.map(r => r.itemId === item.id ? { ...r, quantityReturned: val } : r));
                             }}
                             className="w-12 h-7 rounded-lg border border-emerald-200 dark:border-emerald-800 bg-white dark:bg-slate-950 font-semibold text-center text-xs text-emerald-800 dark:text-emerald-200 focus:outline-none focus:ring-1 focus:ring-emerald-400"
@@ -1162,11 +1193,53 @@ export function Dispatch() {
                           <button
                             type="button"
                             onClick={() => {
-                              const maxPossible = Math.max(0, item.quantityOut - damagedQty);
+                              const maxPossible = Math.max(0, item.quantityOut - openedQty - damagedQty);
                               const val = Math.min(maxPossible, returnQty + 1);
                               setReturnItems(prev => prev.map(r => r.itemId === item.id ? { ...r, quantityReturned: val } : r));
                             }}
                             className="w-7 h-7 rounded-lg bg-emerald-50 dark:bg-emerald-950 hover:bg-emerald-100 text-emerald-700 dark:text-emerald-300 font-bold text-xs flex items-center justify-center transition-colors active:scale-95"
+                          >
+                            +
+                          </button>
+                        </div>
+                      </div>
+
+                      <div className="flex items-center justify-between">
+                        <span className="text-xs font-medium text-amber-700 dark:text-amber-400">Opened (FIFO Re-freeze):</span>
+                        <div className="flex items-center gap-1">
+                          <button
+                            type="button"
+                            onClick={() => {
+                              const val = Math.max(0, openedQty - 1);
+                              setReturnItems(prev => prev.map(r => r.itemId === item.id ? { ...r, quantityOpened: val } : r));
+                            }}
+                            className="w-7 h-7 rounded-lg bg-amber-50 dark:bg-amber-950 hover:bg-amber-100 text-amber-700 dark:text-amber-300 font-bold text-xs flex items-center justify-center transition-colors active:scale-95"
+                          >
+                            −
+                          </button>
+                          <input
+                            type="text"
+                            inputMode="numeric"
+                            pattern="[0-9]*"
+                            placeholder="0"
+                            value={openedQty === 0 ? '' : openedQty}
+                            onFocus={(e) => e.target.select()}
+                            onChange={(e) => {
+                              const clean = e.target.value.replace(/[^0-9]/g, '').replace(/^0+(?=\d)/, '');
+                              const maxPossible = Math.max(0, item.quantityOut - returnQty - damagedQty);
+                              const val = clean === '' ? 0 : Math.min(parseInt(clean, 10) || 0, maxPossible);
+                              setReturnItems(prev => prev.map(r => r.itemId === item.id ? { ...r, quantityOpened: val } : r));
+                            }}
+                            className="w-12 h-7 rounded-lg border border-amber-200 dark:border-amber-800 bg-white dark:bg-slate-950 font-semibold text-center text-xs text-amber-800 dark:text-amber-200 focus:outline-none focus:ring-1 focus:ring-amber-400"
+                          />
+                          <button
+                            type="button"
+                            onClick={() => {
+                              const maxPossible = Math.max(0, item.quantityOut - returnQty - damagedQty);
+                              const val = Math.min(maxPossible, openedQty + 1);
+                              setReturnItems(prev => prev.map(r => r.itemId === item.id ? { ...r, quantityOpened: val } : r));
+                            }}
+                            className="w-7 h-7 rounded-lg bg-amber-50 dark:bg-amber-950 hover:bg-amber-100 text-amber-700 dark:text-amber-300 font-bold text-xs flex items-center justify-center transition-colors active:scale-95"
                           >
                             +
                           </button>
@@ -1195,7 +1268,8 @@ export function Dispatch() {
                             onFocus={(e) => e.target.select()}
                             onChange={(e) => {
                               const clean = e.target.value.replace(/[^0-9]/g, '').replace(/^0+(?=\d)/, '');
-                              const val = clean === '' ? 0 : Math.min(parseInt(clean, 10) || 0, item.quantityOut);
+                              const maxPossible = Math.max(0, item.quantityOut - returnQty - openedQty);
+                              const val = clean === '' ? 0 : Math.min(parseInt(clean, 10) || 0, maxPossible);
                               setReturnItems(prev => prev.map(r => r.itemId === item.id ? { ...r, quantityDamaged: val } : r));
                             }}
                             className="w-12 h-7 rounded-lg border border-rose-200 dark:border-rose-800 bg-white dark:bg-slate-950 font-semibold text-center text-xs text-rose-800 dark:text-rose-200 focus:outline-none focus:ring-1 focus:ring-rose-400"
@@ -1203,7 +1277,7 @@ export function Dispatch() {
                           <button
                             type="button"
                             onClick={() => {
-                              const maxPossible = Math.max(0, item.quantityOut - returnQty);
+                              const maxPossible = Math.max(0, item.quantityOut - returnQty - openedQty);
                               const val = Math.min(maxPossible, damagedQty + 1);
                               setReturnItems(prev => prev.map(r => r.itemId === item.id ? { ...r, quantityDamaged: val } : r));
                             }}
@@ -1227,7 +1301,8 @@ export function Dispatch() {
                     <TableHead className="font-semibold text-gray-700 dark:text-gray-300">Item Name</TableHead>
                     <TableHead className="text-center font-semibold text-gray-700 dark:text-gray-300 whitespace-nowrap">Loaded</TableHead>
                     <TableHead className="text-center font-semibold text-gray-700 dark:text-gray-300 whitespace-nowrap">Sold (POS)</TableHead>
-                    <TableHead className="text-center font-semibold text-emerald-700 dark:text-emerald-400 whitespace-nowrap">Good Return (Restock)</TableHead>
+                    <TableHead className="text-center font-semibold text-emerald-700 dark:text-emerald-400 whitespace-nowrap">Good Return (Sealed)</TableHead>
+                    <TableHead className="text-center font-semibold text-amber-700 dark:text-amber-400 whitespace-nowrap">Opened (FIFO Re-freeze)</TableHead>
                     <TableHead className="text-center font-semibold text-rose-700 dark:text-rose-400 whitespace-nowrap">Damaged / Floor</TableHead>
                     <TableHead className="text-center font-semibold text-gray-700 dark:text-gray-300 whitespace-nowrap">Accounted / Balance</TableHead>
                   </tr>
@@ -1236,9 +1311,10 @@ export function Dispatch() {
                   {selectedDispatch.items.map((item) => {
                     const itemEntry = returnItems.find((r) => r.itemId === item.id);
                     const returnQty = itemEntry ? itemEntry.quantityReturned : 0;
+                    const openedQty = itemEntry ? (itemEntry.quantityOpened || 0) : 0;
                     const damagedQty = itemEntry ? itemEntry.quantityDamaged : 0;
                     const recordedSold = Number(item.quantitySold || 0);
-                    const totalAccounted = recordedSold + returnQty + damagedQty;
+                    const totalAccounted = recordedSold + returnQty + openedQty + damagedQty;
                     const diff = item.quantityOut - totalAccounted;
 
                     return (
@@ -1265,7 +1341,7 @@ export function Dispatch() {
                             onFocus={(e) => e.target.select()}
                             onChange={(e) => {
                               const clean = e.target.value.replace(/[^0-9]/g, '').replace(/^0+(?=\d)/, '');
-                              const maxPossible = Math.max(0, item.quantityOut - damagedQty);
+                              const maxPossible = Math.max(0, item.quantityOut - openedQty - damagedQty);
                               const val = clean === '' ? 0 : Math.min(parseInt(clean, 10) || 0, maxPossible);
                               setReturnItems((prev) =>
                                 prev.map((r) => (r.itemId === item.id ? { ...r, quantityReturned: val } : r))
@@ -1280,11 +1356,30 @@ export function Dispatch() {
                             inputMode="numeric"
                             pattern="[0-9]*"
                             placeholder="0"
+                            value={openedQty === 0 ? '' : openedQty}
+                            onFocus={(e) => e.target.select()}
+                            onChange={(e) => {
+                              const clean = e.target.value.replace(/[^0-9]/g, '').replace(/^0+(?=\d)/, '');
+                              const maxPossible = Math.max(0, item.quantityOut - returnQty - damagedQty);
+                              const val = clean === '' ? 0 : Math.min(parseInt(clean, 10) || 0, maxPossible);
+                              setReturnItems((prev) =>
+                                prev.map((r) => (r.itemId === item.id ? { ...r, quantityOpened: val } : r))
+                              );
+                            }}
+                            className="w-20 mx-auto text-center font-bold border-amber-300 dark:border-amber-800 text-amber-800 dark:text-amber-300 focus-visible:ring-amber-500"
+                          />
+                        </TableCell>
+                        <TableCell className="text-center">
+                          <Input
+                            type="text"
+                            inputMode="numeric"
+                            pattern="[0-9]*"
+                            placeholder="0"
                             value={damagedQty === 0 ? '' : damagedQty}
                             onFocus={(e) => e.target.select()}
                             onChange={(e) => {
                               const clean = e.target.value.replace(/[^0-9]/g, '').replace(/^0+(?=\d)/, '');
-                              const maxPossible = Math.max(0, item.quantityOut - returnQty);
+                              const maxPossible = Math.max(0, item.quantityOut - returnQty - openedQty);
                               const val = clean === '' ? 0 : Math.min(parseInt(clean, 10) || 0, maxPossible);
                               setReturnItems((prev) =>
                                 prev.map((r) => (r.itemId === item.id ? { ...r, quantityDamaged: val } : r))
@@ -2136,6 +2231,11 @@ export function Dispatch() {
                             <div className="min-w-0 flex-1">
                               <div className="flex items-center gap-1.5 flex-wrap">
                                 <p className="font-medium whitespace-normal">{item.itemName}</p>
+                                {((item.itemCategory || '').toLowerCase() === 'returned stock' || item.itemName.toLowerCase().includes('fifo 1st out') || item.itemName.toLowerCase().includes('[returned]')) && (
+                                  <span className="text-[10px] px-2 py-0.5 rounded font-extrabold bg-amber-500 text-white shadow-xs animate-pulse">
+                                    ⚡ FIFO 1st Out (Load First)
+                                  </span>
+                                )}
                                 <span className="text-[10px] px-1.5 py-0.2 rounded font-semibold bg-gray-100 dark:bg-slate-800 text-gray-600 dark:text-gray-300">
                                   {isBulkPack ? "Bulk Pack" : "Individual Piece (pcs)"}
                                 </span>

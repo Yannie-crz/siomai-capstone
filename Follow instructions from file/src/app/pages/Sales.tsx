@@ -357,7 +357,7 @@ export function Sales() {
 
   const pingLiveGps = useCallback(
     (locationDesc = "Live POS", coords?: { lat: number; lng: number } | null, salesAmount?: number) => {
-      if (!currentUser?.id) return;
+      if (!currentUser?.id || currentUser.role !== "vendor" || !activeCartId) return;
 
       const pushPing = (lat: number, lng: number) => {
         setLatestGpsCoords({ lat, lng });
@@ -595,7 +595,7 @@ export function Sales() {
             navigator.geolocation.getCurrentPosition(
               (p) => resolve({ lat: p.coords.latitude, lng: p.coords.longitude }),
               () => resolve(null),
-              { enableHighAccuracy: false, timeout: 3000, maximumAge: 300000 }
+              { enableHighAccuracy: false, timeout: 3000, maximumAge: 0 }
             );
           }
         }, 3500);
@@ -616,11 +616,11 @@ export function Sales() {
               navigator.geolocation.getCurrentPosition(
                 (p) => resolve({ lat: p.coords.latitude, lng: p.coords.longitude }),
                 () => resolve(null),
-                { enableHighAccuracy: false, timeout: 3000, maximumAge: 300000 }
+                { enableHighAccuracy: false, timeout: 3000, maximumAge: 0 }
               );
             }
           },
-          { enableHighAccuracy: true, timeout: 3500, maximumAge: 60000 }
+          { enableHighAccuracy: true, timeout: 3500, maximumAge: 0 }
         );
       });
 

@@ -22,6 +22,25 @@ Reformatted the "Sales Revenue by Geographic Area & Spatial Grid" cards and tabl
 
 ---
 
+### [2026-09-30 17:50:11] [CODE] Dynamic Shelf-Life FIFO 1st Out Sub-Batches and Map & Reports Optimization
+Implemented 7-step Dynamic Shelf-Life & FIFO 1st Out recalculation for returned opened siomai, prioritized returned stock on next morning dispatch loading, streamlined executive reports to single certified owner signature block, eliminated stray GPS pins and unknown vendor labels on shift return, updated geolocation to zero maximumAge for fresh GPS coordinates per transaction, and hidden static sales points on live fleet map.
+
+**Files Touched:**
+- `Follow instructions from file/server/index.js` (Staged: M)
+- `Follow instructions from file/src/app/pages/Dispatch.tsx` (Staged: M)
+- `Follow instructions from file/src/app/pages/Inventory.tsx` (Staged: M)
+- `Follow instructions from file/src/app/pages/LocationMonitoring.tsx` (Staged: M)
+- `Follow instructions from file/src/app/pages/Reports.tsx` (Staged: M)
+- `Follow instructions from file/src/app/pages/Sales.tsx` (Staged: M)
+
+**Deliverables Rebuilt:**
+- `BCD_Siomai_DEFENSE_ROLE_BASED_STUDY_GUIDE.docx` (43 KB, 2026-09-28 03:45:53)
+- `BCD_Siomai_FINAL_DEFENSE_COMPREHENSIVE_STUDY_GUIDE.docx` (48 KB, 2026-09-28 03:41:48)
+- `MINUTES-OF-PREORAL-DEFENSE.docx` (37 KB, 2026-09-25 12:11:00)
+- `FINAL-DEFENSE-COMPLIANCE-SHEET.docx` (17 KB, 2026-09-25 12:10:15)
+
+---
+
 ### [2026-09-30 07:07:10] [CODE] Fix Expense Records Table Layout and Category Badge Wrap
 Added min-w-[620px] and horizontal scroll protection to the table, whitespace-nowrap and font-mono to Date cells, inline-flex whitespace-nowrap to Category pills, explicit column widths to the header, and dark-mode styling to the total footer row in Expenses.tsx.
 

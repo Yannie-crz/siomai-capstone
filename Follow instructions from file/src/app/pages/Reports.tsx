@@ -1238,18 +1238,12 @@ export function Reports() {
       </div>
     ` : ''}
 
-    <div class="audit-signoff">
-      <div class="signoff-box">
-        <div class="signoff-title">Prepared & Submitted By:</div>
+    <div class="audit-signoff" style="justify-content: flex-end;">
+      <div class="signoff-box" style="min-width: 280px;">
+        <div class="signoff-title">PREPARED & CERTIFIED CORRECT BY:</div>
         <div class="signoff-line"></div>
         <div class="signoff-name">${ownerDisplayName}</div>
-        <div class="signoff-role">${currentUser?.title || "Owner / Administrator"} · BCD Siomai</div>
-      </div>
-      <div class="signoff-box">
-        <div class="signoff-title">Audited & Verified By:</div>
-        <div class="signoff-line"></div>
-        <div class="signoff-name">Management Operations Audit</div>
-        <div class="signoff-role">Main Bodega Depot · Bacolod City</div>
+        <div class="signoff-role">${currentUser?.title || "Owner / General Manager"} · BCD Siomai House</div>
       </div>
     </div>
 

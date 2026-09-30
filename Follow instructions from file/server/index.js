@@ -2953,6 +2953,12 @@ app.put('/api/dispatches/:id/return', requireAuth, async (req, res) => {
     );
     
     const damagedList = [];
+    const openedReturnList = [];
+
+    // Calculate duration on field for dynamic shelf-life calculation (system timestamp)
+    const dispatchTimestamp = new Date(dispatch.dispatch_time || dispatch.created_at || new Date()).getTime();
+    const returnTimestamp = new Date().getTime();
+    const hoursOutside = Math.max(0.5, (returnTimestamp - dispatchTimestamp) / (1000 * 60 * 60));
 
     // Update each item with return quantities
     for (const item of items || []) {
@@ -2965,20 +2971,18 @@ app.put('/api/dispatches/:id/return', requireAuth, async (req, res) => {
       const quantityOut = Number(dispatchItem.quantity_out || 0);
       const currentSold = Number(dispatchItem.quantity_sold || 0);
       const quantityReturned = Number(item.quantityReturned || 0);
+      const quantityOpened = Math.max(0, Number(item.quantityOpened || 0));
       const quantityDamaged = Math.max(0, Number(item.quantityDamaged || 0));
       const previousReturned = Number(dispatchItem.quantity_returned || 0);
 
-      if (!Number.isFinite(quantityReturned) || quantityReturned < 0 || quantityReturned > quantityOut) {
+      const totalPhysicalReturn = quantityReturned + quantityOpened + quantityDamaged;
+
+      if (!Number.isFinite(quantityReturned) || quantityReturned < 0 || totalPhysicalReturn > quantityOut) {
         return res.status(400).json({
-          error: `${dispatchItem.item_name} returned quantity must be between 0 and ${quantityOut}`,
+          error: `${dispatchItem.item_name} combined return quantity (sealed: ${quantityReturned}, opened: ${quantityOpened}, damaged: ${quantityDamaged}) cannot exceed loaded amount (${quantityOut})`,
         });
       }
-      if (!Number.isFinite(quantityDamaged) || quantityDamaged < 0 || (quantityReturned + quantityDamaged) > quantityOut) {
-        return res.status(400).json({
-          error: `${dispatchItem.item_name} combined return + damaged quantity cannot exceed loaded amount (${quantityOut})`,
-        });
-      }
-      if (currentSold > 0 && (quantityReturned + quantityDamaged) > Math.max(0, quantityOut - currentSold)) {
+      if (currentSold > 0 && totalPhysicalReturn > Math.max(0, quantityOut - currentSold)) {
         return res.status(400).json({
           error: `${dispatchItem.item_name} return quantity conflicts with recorded sales`,
         });
@@ -2993,19 +2997,19 @@ app.put('/api/dispatches/:id/return', requireAuth, async (req, res) => {
         });
       }
 
-      // Quantity sold accounts for items not returned and not damaged
-      const quantitySold = Math.max(0, quantityOut - quantityReturned - quantityDamaged);
+      // Quantity sold accounts for items not returned (sealed or opened) and not damaged
+      const quantitySold = Math.max(0, quantityOut - quantityReturned - quantityOpened - quantityDamaged);
       const { error: itemUpdateErr } = await supabase
         .from('dispatch_items')
         .update({
-          quantity_returned: quantityReturned,
+          quantity_returned: quantityReturned + quantityOpened,
           quantity_sold: quantitySold
         })
         .eq('dispatch_id', dispatchId)
         .eq('id', itemId);
       if (itemUpdateErr) throw itemUpdateErr;
       
-      // Return unsold items to inventory (ONLY quantityReturned, NEVER quantityDamaged)
+      // 1. Return sealed unopened items to master inventory
       let targetInvId = dispatchItem.inventory_id;
       if (!targetInvId && quantityReturned > 0 && dispatchItem.item_name) {
         const { data: matchedInv } = await supabase
@@ -3030,13 +3034,72 @@ app.put('/api/dispatches/:id/return', requireAuth, async (req, res) => {
             .eq('id', targetInvId);
         }
       }
+
+      // 2. Dynamic Shelf-Life & FIFO 1st Out Sub-batch creation for opened/thawed pieces
+      if (quantityOpened > 0) {
+        // Base shelf life: 30 days (720 hours). Deduct ambient hours outside x 4 acceleration factor.
+        // Multiply remaining balance by freezer preservation factor (0.85).
+        // Capped at strict 48-hour maximum safe post-shift refrozen holding limit for opened food.
+        const baseShelfHours = 720;
+        const hoursDeducted = hoursOutside * 4;
+        const remainingHours = Math.max(12, Math.min(48, Math.round((baseShelfHours - hoursDeducted) * 0.08) * 6));
+        const recalculatedExpiry = new Date(returnTimestamp + remainingHours * 3600 * 1000).toISOString().split('T')[0];
+        const subBatchName = `[Returned] ${dispatchItem.item_name} (FIFO 1st Out)`;
+
+        openedReturnList.push({
+          itemId,
+          itemName: dispatchItem.item_name,
+          quantityOpened,
+          hoursOutside: Number(hoursOutside.toFixed(1)),
+          recalculatedExpiry,
+        });
+
+        // Check if an existing sub-batch with this name and recalculated expiry exists
+        const { data: existingSub } = await supabase
+          .from('inventory')
+          .select('id, current_stock')
+          .eq('name', subBatchName)
+          .eq('expiration_date', recalculatedExpiry)
+          .limit(1)
+          .maybeSingle();
+
+        if (existingSub) {
+          await supabase
+            .from('inventory')
+            .update({
+              current_stock: Number(existingSub.current_stock || 0) + quantityOpened,
+              is_active: true
+            })
+            .eq('id', existingSub.id);
+        } else {
+          await supabase
+            .from('inventory')
+            .insert({
+              name: subBatchName,
+              category: 'Returned Stock',
+              beginning_stock: quantityOpened,
+              current_stock: quantityOpened,
+              reorder_level: 0,
+              unit: dispatchItem.unit || 'pcs',
+              price: dispatchItem.unit_price || 0,
+              manufacturing_date: todayStr,
+              expiration_date: recalculatedExpiry,
+              released_date: todayStr,
+              is_active: true,
+            });
+        }
+      }
     }
     
-    // Save updated notes with damage metadata
-    const updatedNotes = updateNotesWithDamage(dispatch.notes, {
+    // Save updated notes with damage metadata and opened return FIFO logs
+    let updatedNotes = updateNotesWithDamage(dispatch.notes, {
       items: damagedList,
       notes: damageNotes || ''
     });
+    if (openedReturnList.length > 0) {
+      const openedSummary = openedReturnList.map(o => `${o.itemName}: ${o.quantityOpened} pcs (${o.hoursOutside}h outside -> Expiry: ${o.recalculatedExpiry})`).join('; ');
+      updatedNotes = `${updatedNotes} [FIFO Returns: ${openedSummary}]`;
+    }
 
     // Update dispatch status
     const { data: updated, error: uErr } = await supabase
@@ -3075,12 +3138,18 @@ app.put('/api/dispatches/:id/return', requireAuth, async (req, res) => {
       })
     };
     
-    // Mark vendor location status inactive upon shift return
+    // Mark vendor location status inactive upon shift return (both current location and active history pings)
     try {
       await supabase
         .from('locations')
         .update({ status: 'inactive', updated_at: new Date().toISOString() })
         .eq('user_id', updated.vendor_id);
+
+      await supabase
+        .from('location_history')
+        .update({ status: 'inactive' })
+        .eq('user_id', updated.vendor_id)
+        .eq('status', 'active');
     } catch (locErr) {
       console.warn('[dispatch:return] Failed to set location to inactive:', locErr?.message);
     }

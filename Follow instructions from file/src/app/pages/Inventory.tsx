@@ -228,6 +228,7 @@ const ExpiryBadge = ({ expDate, currentStock, isDark }: { expDate?: string | nul
 
 export const INVENTORY_CATEGORIES = [
   { value: "siomai", label: "Siomai (Food Item)", shortLabel: "Siomai", promoEligible: true },
+  { value: "Returned Stock", label: "Returned Stock (FIFO 1st Out)", shortLabel: "Returned Stock", promoEligible: false },
   { value: "drinks", label: "Drinks & Beverages", shortLabel: "Drinks", promoEligible: false },
   { value: "add-ons", label: "Add-ons & Sides", shortLabel: "Add-ons", promoEligible: false },
   { value: "sauce", label: "Sauce & Condiments", shortLabel: "Sauces", promoEligible: false },
@@ -237,6 +238,8 @@ export const INVENTORY_CATEGORIES = [
 const getCategoryColors = (category: string, isDark: boolean): string => {
   const colorMap: Record<string, Record<string, string>> = {
     siomai: { light: "bg-orange-100 text-orange-700", dark: "bg-slate-800 text-orange-400" },
+    "returned stock": { light: "bg-amber-100 text-amber-800 border border-amber-300", dark: "bg-amber-950/70 text-amber-300 border border-amber-800" },
+    "Returned Stock": { light: "bg-amber-100 text-amber-800 border border-amber-300", dark: "bg-amber-950/70 text-amber-300 border border-amber-800" },
     drinks: { light: "bg-cyan-100 text-cyan-700", dark: "bg-slate-800 text-cyan-400" },
     "add-ons": { light: "bg-amber-100 text-amber-700", dark: "bg-slate-800 text-amber-400" },
     sauce: { light: "bg-red-100 text-red-700", dark: "bg-slate-800 text-red-400" },
@@ -833,13 +836,27 @@ export function Inventory() {
 
   const availableCategories = useMemo(() => {
     const baseCats = INVENTORY_CATEGORIES.map((c) => c.value);
-    const existingCats = displayInventory.map((i) => (i.category || 'siomai').toLowerCase()).filter(Boolean);
+    const existingCats = displayInventory
+      .map((i) => i.category || 'siomai')
+      .filter(Boolean);
     return Array.from(new Set([...baseCats, ...existingCats]));
   }, [displayInventory]);
 
   const filtered = displayInventory.filter((i) => {
     const matchSearch = i.name.toLowerCase().includes(search.toLowerCase());
-    const matchCat = filterCategory === "all" || i.category === filterCategory;
+    const isReturnedSubBatch = (i.category || '').toLowerCase() === 'returned stock' ||
+      i.name.toLowerCase().includes('[returned]') ||
+      i.name.toLowerCase().includes('fifo 1st out');
+
+    let matchCat = filterCategory === "all";
+    if (!matchCat) {
+      if (filterCategory === "Returned Stock" || filterCategory.toLowerCase() === "returned stock") {
+        matchCat = isReturnedSubBatch;
+      } else {
+        matchCat = (i.category || '').toLowerCase() === filterCategory.toLowerCase();
+      }
+    }
+
     const matchActive = showInactive ? true : (i as InventoryItem).isActive !== false;
     
     let matchStatus = true;
@@ -854,7 +871,7 @@ export function Inventory() {
         matchStatus = days <= 7;
       }
     } else if (filterStatus === "returned") {
-      matchStatus = getItemStockComposition(i as InventoryItem).hasReturns;
+      matchStatus = getItemStockComposition(i as InventoryItem).hasReturns || isReturnedSubBatch;
     }
 
     return matchSearch && matchCat && matchActive && matchStatus;
@@ -1322,6 +1339,15 @@ export function Inventory() {
                         <>
                           <div className="flex items-center gap-2 flex-wrap">
                             <p className="text-sm font-semibold text-gray-800 dark:text-white truncate">{item.name}</p>
+                            {((item.category || '').toLowerCase() === 'returned stock' || item.name.toLowerCase().includes('[returned]') || item.name.toLowerCase().includes('fifo 1st out')) && (
+                              <span
+                                className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-500 text-white shadow-xs animate-pulse"
+                                title="Returned Stock sub-batch with dynamically recalculated shelf life. Priority loading for next outgoing cart!"
+                              >
+                                <Sparkles className="w-3 h-3 text-white" />
+                                ⚡ FIFO 1st Out
+                              </span>
+                            )}
                             {isInactive && <span className={`px-2 py-0.5 rounded-full text-xs font-medium ${isDark ? 'bg-slate-700 text-gray-400' : 'bg-gray-200 text-gray-500'}`}>Inactive</span>}
                             {(() => {
                               const comp = getItemStockComposition(currentItem);
@@ -1632,6 +1658,15 @@ export function Inventory() {
                             <>
                               <div className="flex items-center gap-1.5 flex-wrap">
                                 <span className="text-xs font-semibold text-gray-900 dark:text-white whitespace-nowrap">{item.name}</span>
+                                {((item.category || '').toLowerCase() === 'returned stock' || item.name.toLowerCase().includes('[returned]') || item.name.toLowerCase().includes('fifo 1st out')) && (
+                                  <span
+                                    className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full text-[10px] font-bold bg-amber-500 text-white shadow-xs animate-pulse"
+                                    title="Returned Stock sub-batch with dynamically recalculated shelf life. Priority loading for next outgoing cart!"
+                                  >
+                                    <Sparkles className="w-2.5 h-2.5 text-white" />
+                                    ⚡ FIFO 1st Out
+                                  </span>
+                                )}
                                 {isInactive && <span className={`px-1.5 py-0.5 rounded text-[10px] font-medium ${isDark ? 'bg-slate-700 text-gray-400' : 'bg-gray-200 text-gray-500'}`}>Inactive</span>}
                                 {(() => {
                                   const comp = getItemStockComposition(currentItem);
