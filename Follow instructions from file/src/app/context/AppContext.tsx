@@ -975,7 +975,15 @@ export function AppProvider({ children }: { children: ReactNode }) {
         body: JSON.stringify({ email, password }),
         credentials: 'include',
       });
-      if (!res.ok) return null;
+      if (!res.ok) {
+        const body = await res.json().catch(() => ({}));
+        const err: any = new Error(body?.error || "Invalid email or password. Please check your credentials and try again.");
+        err.status = res.status;
+        err.retryAfter = body?.retryAfter;
+        err.locked = body?.locked;
+        err.attemptsRemaining = body?.attemptsRemaining;
+        throw err;
+      }
       const body = await res.json();
       const user = body.user || body;
       setCurrentUser(user);
@@ -985,7 +993,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
       }
       return user;
     } catch (e) {
-      return null;
+      throw e;
     }
   };
 

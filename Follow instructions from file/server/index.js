@@ -195,37 +195,106 @@ function requireAuth(req, res, next) {
   }
 }
 
+// Rate limiting & brute-force account lockout tracker
+const loginAttempts = new Map(); // key -> { count: number, lockedUntil: number, cooldownSecs: number, lastAttempt: number }
+const MAX_FAILED_ATTEMPTS = 5;
+const BASE_LOCKOUT_SECS = 60; // 60 seconds lockout on 5 failed attempts
+const ATTEMPT_WINDOW_MS = 15 * 60 * 1000; // 15-minute rolling window
+
+function cleanStaleAttempts() {
+  const now = Date.now();
+  for (const [key, data] of loginAttempts.entries()) {
+    if (now > data.lockedUntil && (now - data.lastAttempt) > ATTEMPT_WINDOW_MS) {
+      loginAttempts.delete(key);
+    }
+  }
+}
+setInterval(cleanStaleAttempts, 5 * 60 * 1000);
+
 app.post("/api/login", async (req, res) => {
   const { email, password } = req.body;
   if (!email || !password) return res.status(400).json({ error: "Missing credentials" });
   
+  const normalizedEmail = email.trim().toLowerCase();
+  const rawIp = req.headers['x-forwarded-for'] || req.socket?.remoteAddress || req.ip || 'local';
+  const clientIp = String(rawIp).split(',')[0].trim();
+  const attemptKey = `${normalizedEmail}:${clientIp}`;
+
+  const now = Date.now();
+  const attemptRecord = loginAttempts.get(attemptKey);
+  if (attemptRecord && now < attemptRecord.lockedUntil) {
+    const remainingSecs = Math.ceil((attemptRecord.lockedUntil - now) / 1000);
+    return res.status(429).json({
+      error: `Too many failed login attempts. Account temporarily locked. Please wait ${remainingSecs} second${remainingSecs > 1 ? 's' : ''} before trying again.`,
+      locked: true,
+      retryAfter: remainingSecs,
+      attemptsRemaining: 0,
+    });
+  }
+
   try {
     const { data: user, error } = await supabase
       .from('users')
       .select('id, name, email, role, initials, title, phone, password')
-      .eq('email', email.trim().toLowerCase())
+      .eq('email', normalizedEmail)
       .single();
     
-    if (error || !user) {
-      return res.status(401).json({ error: "Invalid credentials" });
-    }
-    
-    const stored = user.password || "";
-    // Support both bcrypt hashes and legacy plaintext passwords
     let ok = false;
-    if (stored.startsWith('$2a$') || stored.startsWith('$2b$')) {
-      ok = bcrypt.compareSync(password, stored);
-    } else {
-      // Legacy plaintext comparison — auto-upgrade to bcrypt on successful match
-      ok = stored === password;
-      if (ok) {
-        const hashed = await bcrypt.hash(password, 10);
-        await supabase.from('users').update({ password: hashed }).eq('id', user.id);
-        console.log(`[login] auto-upgraded password to bcrypt for user=${user.email}`);
+    if (user && !error) {
+      const stored = user.password || "";
+      // Support both bcrypt hashes and legacy plaintext passwords
+      if (stored.startsWith('$2a$') || stored.startsWith('$2b$')) {
+        ok = bcrypt.compareSync(password, stored);
+      } else {
+        // Legacy plaintext comparison — auto-upgrade to bcrypt on successful match
+        ok = stored === password;
+        if (ok) {
+          const hashed = await bcrypt.hash(password, 10);
+          await supabase.from('users').update({ password: hashed }).eq('id', user.id);
+          console.log(`[login] auto-upgraded password to bcrypt for user=${user.email}`);
+        }
       }
     }
     
-    if (!ok) return res.status(401).json({ error: "Invalid credentials" });
+    if (!ok) {
+      const current = loginAttempts.get(attemptKey) || {
+        count: 0,
+        lockedUntil: 0,
+        cooldownSecs: BASE_LOCKOUT_SECS,
+        lastAttempt: now,
+      };
+      current.count += 1;
+      current.lastAttempt = now;
+
+      if (current.count >= MAX_FAILED_ATTEMPTS) {
+        current.lockedUntil = now + (current.cooldownSecs * 1000);
+        const lockSecs = Math.ceil((current.lockedUntil - now) / 1000);
+        current.cooldownSecs = Math.min(15 * 60, current.cooldownSecs * 2);
+        loginAttempts.set(attemptKey, current);
+
+        console.warn(`[login] ACCOUNT LOCKED: email=${normalizedEmail} ip=${clientIp} failedAttempts=${current.count} lockSecs=${lockSecs}`);
+        return res.status(429).json({
+          error: `Too many failed login attempts. Account temporarily locked. Please wait ${lockSecs} seconds before trying again.`,
+          locked: true,
+          retryAfter: lockSecs,
+          attemptsRemaining: 0,
+        });
+      }
+
+      loginAttempts.set(attemptKey, current);
+      const remaining = MAX_FAILED_ATTEMPTS - current.count;
+      console.warn(`[login] FAILED ATTEMPT: email=${normalizedEmail} attempt=${current.count}/${MAX_FAILED_ATTEMPTS}`);
+
+      return res.status(401).json({
+        error: `Invalid email or password. Please check your credentials and try again.${remaining <= 2 ? ` (${remaining} attempt${remaining > 1 ? 's' : ''} remaining before temporary lockout)` : ''}`,
+        attemptsRemaining: remaining,
+        attemptsCount: current.count,
+        maxAttempts: MAX_FAILED_ATTEMPTS,
+      });
+    }
+
+    // Success — reset failed attempts
+    loginAttempts.delete(attemptKey);
     
     const { password: _pw, ...safeUser } = user;
     const token = jwt.sign({ id: safeUser.id, role: safeUser.role, name: safeUser.name }, JWT_SECRET, { expiresIn: '8h' });
