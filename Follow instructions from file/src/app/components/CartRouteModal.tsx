@@ -292,8 +292,6 @@ export default function CartRouteModal({ open, onClose, cart, sales, locationHis
   // Normalize and build route points from historical path + current lastLocation + live sales
   // Confined to Bacolod City territory
   const allRawPoints = useMemo(() => {
-    const rawPts: Array<{ lat: number; lng: number; location?: string; createdAt?: string; sales?: number }> = [];
-
     // Broad Western Visayas / Philippines coordinate sanity check (ensures real coordinates from Victorias to Bago, while rejecting NaN / 0,0)
     const isValidCoordinate = (lat: number, lng: number) =>
       Number.isFinite(lat) &&
@@ -308,41 +306,171 @@ export default function CartRouteModal({ open, onClose, cart, sales, locationHis
     const targetVendorId = Number(cart?.vendorId || cart?.userId || (cart?.assignedCartId ? null : cart?.id) || 0);
     const targetCartId = Number(cart?.assignedCartId || cart?.cartId || cart?.id || 0);
 
-    // 0. Direct server-fetched full location history records
+    // 1. Group sales items into distinct transactions to prevent duplicate line item pings
+    const txnsMap = new Map<string, {
+      id: string;
+      date: string;
+      total: number;
+      items: string[];
+      lat: number;
+      lng: number;
+    }>();
+
+    if (Array.isArray(sales)) {
+      sales.forEach((s: any, idx: number) => {
+        const sUid = Number(s.userId || s.user_id || 0);
+        const sCid = Number(s.cartId || s.cart_id || 0);
+        const matchUser = targetVendorId > 0 && sUid === targetVendorId;
+        const matchCart = targetCartId > 0 && sCid === targetCartId;
+        if (!matchUser && !matchCart) return;
+
+        const txnId = String(s.transactionId || s.transaction_id || s.invoiceNumber || s.invoice_number || `txn_${s.id || idx}`);
+        const sTotal = Number(s.total !== undefined ? s.total : s.sales || (Number(s.quantity || 1) * Number(s.unitPrice || 10)));
+        const validTotal = Number.isFinite(sTotal) && sTotal > 0 ? sTotal : 0;
+        const sDate = s.date || s.createdAt || s.created_at || new Date().toISOString();
+
+        let lat = Number(s.lat);
+        let lng = Number(s.lng);
+        if (!isValidCoordinate(lat, lng) && s.coordinates) {
+          const parts = String(s.coordinates).split(",");
+          lat = Number(parts[0]);
+          lng = Number(parts[1]);
+        }
+
+        if (!txnsMap.has(txnId)) {
+          txnsMap.set(txnId, {
+            id: txnId,
+            date: sDate,
+            total: 0,
+            items: [],
+            lat: isValidCoordinate(lat, lng) ? lat : NaN,
+            lng: isValidCoordinate(lat, lng) ? lng : NaN,
+          });
+        }
+
+        const t = txnsMap.get(txnId)!;
+        t.total += validTotal;
+        const itemDesc = s.product ? `${s.product} × ${s.quantity || 1}` : "Siomai Item";
+        if (!t.items.includes(itemDesc)) t.items.push(itemDesc);
+        if (!isValidCoordinate(t.lat, t.lng) && isValidCoordinate(lat, lng)) {
+          t.lat = lat;
+          t.lng = lng;
+        }
+      });
+    }
+
+    // Combine all location history sources (server fetchedHistory + props locationHistory) deduplicating by record ID
+    const combinedLocs: Array<{ id?: any; lat: number; lng: number; location?: string; createdAt?: string; sales?: number }> = [];
+    const seenLocIds = new Set<string>();
+
+    const ingestLoc = (loc: any) => {
+      const locId = loc.id !== undefined && loc.id !== null ? String(loc.id) : null;
+      if (locId && seenLocIds.has(locId)) return;
+      if (locId) seenLocIds.add(locId);
+
+      let lat = Number(loc.lat);
+      let lng = Number(loc.lng);
+      if (!isValidCoordinate(lat, lng) && loc.coordinates) {
+        const parts = String(loc.coordinates).split(",");
+        lat = Number(parts[0]);
+        lng = Number(parts[1]);
+      }
+      if (isValidCoordinate(lat, lng)) {
+        combinedLocs.push({
+          id: locId,
+          lat,
+          lng,
+          location: loc.location,
+          createdAt: loc.updatedAt || loc.updated_at || loc.date || loc.createdAt,
+          sales: Number(loc.sales || 0),
+        });
+      }
+    };
+
     if (Array.isArray(fetchedHistory)) {
-      fetchedHistory.forEach((h: any) => {
-        const lat = Number(h.lat);
-        const lng = Number(h.lng);
-        if (isValidCoordinate(lat, lng)) {
-          rawPts.push({
-            lat,
-            lng,
-            location: h.location,
-            createdAt: h.createdAt || h.created_at || h.date,
-            sales: Number(h.sales || 0),
-          });
-        }
+      fetchedHistory.forEach(ingestLoc);
+    }
+
+    if (Array.isArray(locationHistory)) {
+      locationHistory.forEach((loc: any) => {
+        const matchUser = targetVendorId > 0 && Number(loc.userId) === targetVendorId;
+        const matchCart = targetCartId > 0 && Number(loc.cartId) === targetCartId;
+        if (matchUser || matchCart) ingestLoc(loc);
       });
     }
 
-    // 1. Historical path records from cart
     if (Array.isArray(cart?.path)) {
-      cart.path.forEach((p: any) => {
-        const lat = Number(p.lat);
-        const lng = Number(p.lng);
-        if (isValidCoordinate(lat, lng)) {
-          rawPts.push({
-            lat,
-            lng,
-            location: p.location,
-            createdAt: p.createdAt || p.created_at || p.date,
-            sales: Number(p.sales || 0),
-          });
-        }
-      });
+      cart.path.forEach(ingestLoc);
     }
 
-    // 2. Current lastLocation from cart
+    // Match transactions lacking coordinates with the closest location history ping (within 5 mins)
+    for (const t of txnsMap.values()) {
+      if (!isValidCoordinate(t.lat, t.lng)) {
+        const tTime = new Date(t.date).getTime();
+        let bestLoc: { lat: number; lng: number } | null = null;
+        let minDiff = Infinity;
+        for (const l of combinedLocs) {
+          const lTime = l.createdAt ? new Date(l.createdAt).getTime() : 0;
+          const diff = Math.abs(tTime - lTime);
+          if (diff < minDiff && diff < 300000) { // within 5 minutes
+            minDiff = diff;
+            bestLoc = { lat: l.lat, lng: l.lng };
+          }
+        }
+        if (bestLoc) {
+          t.lat = bestLoc.lat;
+          t.lng = bestLoc.lng;
+        } else if (cart?.lastLocation && isValidCoordinate(Number(cart.lastLocation.lat), Number(cart.lastLocation.lng))) {
+          t.lat = Number(cart.lastLocation.lat);
+          t.lng = Number(cart.lastLocation.lng);
+        }
+      }
+    }
+
+    const rawPts: Array<{ lat: number; lng: number; location?: string; createdAt?: string; sales?: number }> = [];
+    const processedTxnTimes: Array<{ time: number; lat: number; lng: number }> = [];
+
+    // Push all discrete sales transactions as distinct stops
+    for (const t of txnsMap.values()) {
+      if (isValidCoordinate(t.lat, t.lng)) {
+        const tTime = new Date(t.date).getTime();
+        processedTxnTimes.push({ time: tTime, lat: t.lat, lng: t.lng });
+        rawPts.push({
+          lat: t.lat,
+          lng: t.lng,
+          location: t.items.length > 0 ? t.items.join(", ") : `Sale (${t.id})`,
+          createdAt: t.date,
+          sales: t.total,
+        });
+      }
+    }
+
+    // Add location history pings that are not duplicate telemetry of a recorded transaction
+    combinedLocs.forEach((l) => {
+      const lTime = l.createdAt ? new Date(l.createdAt).getTime() : 0;
+      // Skip duplicate checkout pings within 10s of a transaction
+      const isTxnEcho = processedTxnTimes.some((pt) => Math.abs(pt.time - lTime) < 10000);
+      if (isTxnEcho) return;
+
+      // Skip stationary zero-sales pings within 50m of a transaction
+      const isNearTxn = processedTxnTimes.some((pt) => {
+        const dLat = Math.abs(pt.lat - l.lat);
+        const dLng = Math.abs(pt.lng - l.lng);
+        return dLat < 0.0004 && dLng < 0.0004;
+      });
+      if (isNearTxn && Number(l.sales || 0) === 0) return;
+
+      // If location ping has sales but was NOT matched to a sales table transaction, keep its sales
+      rawPts.push({
+        lat: l.lat,
+        lng: l.lng,
+        location: l.location || "Live POS",
+        createdAt: l.createdAt,
+        sales: Number(l.sales || 0),
+      });
+    });
+
+    // Add current cart.lastLocation if not duplicate
     if (cart?.lastLocation) {
       const lat = Number(cart.lastLocation.lat);
       const lng = Number(cart.lastLocation.lng);
@@ -354,87 +482,12 @@ export default function CartRouteModal({ open, onClose, cart, sales, locationHis
           rawPts.push({
             lat,
             lng,
-            location: cart.lastLocation.location,
+            location: cart.lastLocation.location || "Current Cart Position",
             createdAt: cart.lastLocation.updatedAt || cart.lastLocation.updated_at || cart.lastLocation.date,
             sales: Number(cart.lastLocation.sales || 0),
           });
         }
       }
-    }
-
-    // 3. Location records from locationHistory
-    if (Array.isArray(locationHistory)) {
-      locationHistory.forEach((loc: any) => {
-        const matchUser = targetVendorId > 0 && Number(loc.userId) === targetVendorId;
-        const matchCart = targetCartId > 0 && Number(loc.cartId) === targetCartId;
-        if (!matchUser && !matchCart) return;
-
-        let lat = Number(loc.lat);
-        let lng = Number(loc.lng);
-        if (!Number.isFinite(lat) || !Number.isFinite(lng)) {
-          if (loc.coordinates) {
-            const parts = String(loc.coordinates).split(",");
-            lat = Number(parts[0]);
-            lng = Number(parts[1]);
-          }
-        }
-        if (isValidCoordinate(lat, lng)) {
-          rawPts.push({
-            lat,
-            lng,
-            location: loc.location,
-            createdAt: loc.updatedAt || loc.updated_at || loc.date || loc.createdAt,
-            sales: Number(loc.sales || 0),
-          });
-        }
-      });
-    }
-
-    // 4. Sales transactions with GPS coordinates (captures live POS sales pings)
-    if (Array.isArray(sales)) {
-      sales.forEach((s: any) => {
-        const sUid = Number(s.userId || s.user_id || 0);
-        const sCid = Number(s.cartId || s.cart_id || 0);
-        const matchUser = targetVendorId > 0 && sUid === targetVendorId;
-        const matchCart = targetCartId > 0 && sCid === targetCartId;
-        if (!matchUser && !matchCart) return;
-
-        let lat = Number(s.lat);
-        let lng = Number(s.lng);
-        if (!Number.isFinite(lat) || !Number.isFinite(lng)) {
-          if (s.coordinates) {
-            const parts = String(s.coordinates).split(",");
-            lat = Number(parts[0]);
-            lng = Number(parts[1]);
-          } else {
-            const locMatch = (locationHistory || []).find((l: any) =>
-              (sUid > 0 && Number(l.userId) === sUid) || (sCid > 0 && Number(l.cartId) === sCid)
-            );
-            if (locMatch) {
-              lat = Number(locMatch.lat);
-              lng = Number(locMatch.lng);
-              if (!Number.isFinite(lat) || !Number.isFinite(lng)) {
-                const parts = String(locMatch.coordinates || "").split(",");
-                lat = Number(parts[0]);
-                lng = Number(parts[1]);
-              }
-            } else if (cart?.lastLocation) {
-              lat = Number(cart.lastLocation.lat);
-              lng = Number(cart.lastLocation.lng);
-            }
-          }
-        }
-        if (isValidCoordinate(lat, lng)) {
-          const sTotal = Number(s.total !== undefined ? s.total : s.sales || (Number(s.quantity || 1) * Number(s.unitPrice || 10)));
-          rawPts.push({
-            lat,
-            lng,
-            location: s.location || (s.product ? `Sale: ${s.product}` : "POS Sale Point"),
-            createdAt: s.date || s.createdAt || s.created_at || new Date().toISOString(),
-            sales: Number.isFinite(sTotal) && sTotal > 0 ? sTotal : 0,
-          });
-        }
-      });
     }
 
     // Sort chronologically by timestamp
@@ -444,27 +497,8 @@ export default function CartRouteModal({ open, onClose, cart, sales, locationHis
       return ta - tb;
     });
 
-    // If cart is dispatched and has vending points away from depot, ensure shift begins at Bodega Depot
-    // Only apply if vending points are within reasonable Bacolod dispatch radius (<10km / ~0.08 deg)
-    const isDispatchedCart = Boolean(cart?.isActiveDispatched || cart?.dispatchStatus === "dispatched" || cart?.activeDispatchTime);
-    if (isDispatchedCart && rawPts.length > 0) {
-      const firstPt = rawPts[0];
-      const distFromDepot = Math.sqrt(
-        Math.pow(firstPt.lat - BODEGA_BASE_COORDS.lat, 2) + Math.pow(firstPt.lng - BODEGA_BASE_COORDS.lng, 2)
-      );
-      if (distFromDepot > 0.001 && distFromDepot <= 0.08) {
-        const dispatchTime = cart?.activeDispatchTime || rawPts[0].createdAt || new Date().toISOString();
-        rawPts.unshift({
-          lat: BODEGA_BASE_COORDS.lat,
-          lng: BODEGA_BASE_COORDS.lng,
-          location: "BCD Siomai Depot (Banago - Shift Start)",
-          createdAt: dispatchTime,
-          sales: 0,
-        });
-      }
-    }
-
-    // Deduplicate consecutive stationary pings or combine multiple sales at the same stop
+    // Deduplicate stationary idle pings (collapse only when both have NO sales or identical within 10s)
+    // NEVER collapse distinct sales transactions
     const deduplicatedPts: typeof rawPts = [];
     rawPts.forEach((pt) => {
       const prev = deduplicatedPts[deduplicatedPts.length - 1];
@@ -475,15 +509,12 @@ export default function CartRouteModal({ open, onClose, cart, sales, locationHis
         const timePt = pt.createdAt ? new Date(pt.createdAt).getTime() : 0;
         const timeDiffMs = Math.abs(timePt - timePrev);
 
-        // Same spot (within ~25m) and within 45 minutes: accumulate sales
-        if (dLat < 0.00025 && dLng < 0.00025 && timeDiffMs < 45 * 60 * 1000) {
-          if (Number(pt.sales || 0) > 0) {
-            prev.sales = Number(prev.sales || 0) + Number(pt.sales || 0);
-          }
-          if (pt.location && (!prev.location || prev.location.includes("Point") || prev.location.includes("Sale:"))) {
-            prev.location = pt.location;
-          }
+        const bothZeroSales = Number(prev.sales || 0) === 0 && Number(pt.sales || 0) === 0;
+        const sameSpot = dLat < 0.00025 && dLng < 0.00025;
+
+        if (sameSpot && ((bothZeroSales && timeDiffMs < 45 * 60 * 1000) || timeDiffMs < 10000)) {
           prev.createdAt = pt.createdAt || prev.createdAt;
+          if (pt.location && !prev.location) prev.location = pt.location;
           return;
         }
       }
@@ -531,12 +562,52 @@ export default function CartRouteModal({ open, onClose, cart, sales, locationHis
 
   // Filter waypoints strictly to the selected operational shift day (single-day scope)
   const routePoints = useMemo(() => {
-    const dayPoints = activeDate && activeDate !== "all"
+    let dayPoints = activeDate && activeDate !== "all"
       ? allRawPoints.filter((p) => getLocalDateKey(p.createdAt) === activeDate)
       : allRawPoints;
 
     // If there is at least 1 real point for this day, return it immediately without overriding
     if (dayPoints.length >= 1) {
+      // If cart is dispatched and points are away from depot, ensure shift begins at Bodega Depot on this shift day
+      const isDispatchedCart = Boolean(cart?.isActiveDispatched || cart?.dispatchStatus === "dispatched" || cart?.activeDispatchTime);
+      if (isDispatchedCart) {
+        const firstPt = dayPoints[0];
+        const distFromDepot = Math.sqrt(
+          Math.pow(firstPt.lat - BODEGA_BASE_COORDS.lat, 2) + Math.pow(firstPt.lng - BODEGA_BASE_COORDS.lng, 2)
+        );
+        if (distFromDepot > 0.001 && distFromDepot <= 0.15) {
+          const firstTime = firstPt.createdAt ? new Date(firstPt.createdAt).getTime() : Date.now();
+          const depotTime = new Date(firstTime - 15 * 60 * 1000).toISOString();
+          dayPoints = [
+            {
+              lat: BODEGA_BASE_COORDS.lat,
+              lng: BODEGA_BASE_COORDS.lng,
+              location: "BCD Siomai Depot (Banago - Shift Start)",
+              createdAt: depotTime,
+              sales: 0,
+            },
+            ...dayPoints,
+          ];
+        }
+      }
+
+      // Micro-displacement for consecutive stops at the exact same location (<25m) so all stops are visible and clickable
+      let clusterCount = 0;
+      for (let i = 1; i < dayPoints.length; i++) {
+        const cur = dayPoints[i];
+        const prev = dayPoints[i - 1];
+        const dLat = Math.abs(cur.lat - prev.lat);
+        const dLng = Math.abs(cur.lng - prev.lng);
+        if (dLat < 0.00015 && dLng < 0.00015) {
+          clusterCount++;
+          const angle = (clusterCount * Math.PI) / 3;
+          cur.lat = Number((cur.lat + 0.00016 * Math.cos(angle)).toFixed(6));
+          cur.lng = Number((cur.lng + 0.00016 * Math.sin(angle)).toFixed(6));
+        } else {
+          clusterCount = 0;
+        }
+      }
+
       return dayPoints;
     }
 
@@ -546,7 +617,7 @@ export default function CartRouteModal({ open, onClose, cart, sales, locationHis
     }
 
     return [];
-  }, [allRawPoints, activeDate, defaultFallbackForCart, isLoadingHistory]);
+  }, [allRawPoints, activeDate, defaultFallbackForCart, isLoadingHistory, cart]);
 
   const isUsingFallback = useMemo(() => {
     return !isLoadingHistory && allRawPoints.length === 0 && routePoints === defaultFallbackForCart;
@@ -1215,7 +1286,7 @@ export default function CartRouteModal({ open, onClose, cart, sales, locationHis
                     flagColor = "#2563eb";
                     fillColor = "#60a5fa";
                   } else if (isTotalLastPoint && routePoints.length > 1) {
-                    flagLabel = `Stop #${wpNumber} (Current Location)`;
+                    flagLabel = hasSale ? `Stop #${wpNumber} · Current (₱${pointData.sales} Sold)` : `Stop #${wpNumber} (Current Location)`;
                     flagColor = "#059669";
                     fillColor = "#10b981";
                   } else if (isPlaybackHead && playing && !isTotalLastPoint) {
