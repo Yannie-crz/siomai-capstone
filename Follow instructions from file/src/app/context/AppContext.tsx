@@ -230,7 +230,14 @@ function getTodayDateString() {
 }
 
 function getDateOnly(value?: string) {
-  return (value || '').split('T')[0];
+  if (!value) return '';
+  if (/^\d{4}-\d{2}-\d{2}$/.test(value)) return value;
+  const d = new Date(value);
+  if (isNaN(d.getTime())) return (value || '').split('T')[0].split(' ')[0] || '';
+  const y = d.getFullYear();
+  const m = String(d.getMonth() + 1).padStart(2, '0');
+  const day = String(d.getDate()).padStart(2, '0');
+  return `${y}-${m}-${day}`;
 }
 
 export function AppProvider({ children }: { children: ReactNode }) {
@@ -269,6 +276,29 @@ export function AppProvider({ children }: { children: ReactNode }) {
         .catch(() => {});
     }
   };
+
+  const authHeaders = useCallback((customHeaders?: HeadersInit): HeadersInit => {
+    const token = typeof window !== 'undefined' ? localStorage.getItem('sc_token') : null;
+    return {
+      ...(token ? { 'Authorization': `Bearer ${token}` } : {}),
+      ...(customHeaders || {}),
+    };
+  }, []);
+
+  const handleUnauthorized = useCallback(() => {
+    if (!currentUser) return;
+    console.warn('[AppContext] Session token expired or unauthorized (401). Clearing expired session.');
+    setCurrentUser(null);
+    localStorage.removeItem('sc_user');
+    localStorage.removeItem('sc_token');
+    localStorage.removeItem('sc_last_active');
+    if (typeof window !== "undefined") {
+      sessionStorage.setItem('session_expired', 'true');
+      if (window.location.pathname !== '/' && !window.location.pathname.startsWith('/login')) {
+        window.location.href = '/?expired=true';
+      }
+    }
+  }, [currentUser]);
 
   // Track recently updated location IDs to avoid duplicate updates from socket
   const recentLocationUpdates = useRef<Set<string>>(new Set());
@@ -622,8 +652,9 @@ export function AppProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     if (!currentUser) return;
 
-    // connect socket and fetch initial locations (send cookies)
-    const socket = io(API_BASE, { withCredentials: true });
+    // connect socket and fetch initial locations (send cookies + auth token)
+    const token = typeof window !== 'undefined' ? localStorage.getItem('sc_token') : null;
+    const socket = io(API_BASE, { withCredentials: true, auth: token ? { token } : undefined });
 
     let refreshCartsTimer: any = null;
     const debouncedRefreshCarts = (delay = 2000) => {
@@ -635,13 +666,25 @@ export function AppProvider({ children }: { children: ReactNode }) {
     };
 
     const refreshCarts = () => {
-      fetch(`${API_BASE}/api/carts`, { credentials: 'include' })
-        .then((r) => r.ok ? r.json() : [])
+      fetch(`${API_BASE}/api/carts`, { headers: authHeaders(), credentials: 'include' })
+        .then((r) => {
+          if (r.status === 401) {
+            handleUnauthorized();
+            return [];
+          }
+          return r.ok ? r.json() : [];
+        })
         .then((data) => setCarts(data))
         .catch(() => {});
     };
 
-    fetch(`${API_BASE}/api/locations`, { credentials: 'include' }).then((r) => r.ok ? r.json() : []).then((data) => {
+    fetch(`${API_BASE}/api/locations`, { headers: authHeaders(), credentials: 'include' }).then((r) => {
+      if (r.status === 401) {
+        handleUnauthorized();
+        return [];
+      }
+      return r.ok ? r.json() : [];
+    }).then((data) => {
       console.log('[AppContext] Fetched locations:', data);
       logLocationSummary('Initial fetch raw locations', data);
       // adapt DB rows to LocationRecord shape expected by app
@@ -860,7 +903,13 @@ export function AppProvider({ children }: { children: ReactNode }) {
   // Refetch locations and carts when the authenticated user changes
   useEffect(() => {
     if (!currentUser) return;
-    fetch(`${API_BASE}/api/locations`, { credentials: 'include' }).then((r) => r.ok ? r.json() : []).then((data) => {
+    fetch(`${API_BASE}/api/locations`, { headers: authHeaders(), credentials: 'include' }).then((r) => {
+      if (r.status === 401) {
+        handleUnauthorized();
+        return [];
+      }
+      return r.ok ? r.json() : [];
+    }).then((data) => {
       console.log('[AppContext] Refetch locations after user change:', {
         userId: currentUser.id,
         role: currentUser.role,
@@ -873,29 +922,50 @@ export function AppProvider({ children }: { children: ReactNode }) {
       console.error('[AppContext] Auth refetch locations error:', err);
     });
 
-    fetch(`${API_BASE}/api/carts`, { credentials: 'include' }).then((r) => r.ok ? r.json() : []).then((data) => {
+    fetch(`${API_BASE}/api/carts`, { headers: authHeaders(), credentials: 'include' }).then((r) => {
+      if (r.status === 401) {
+        handleUnauthorized();
+        return [];
+      }
+      return r.ok ? r.json() : [];
+    }).then((data) => {
       setCarts(data);
     }).catch(() => {});
-  }, [currentUser]);
+  }, [currentUser, authHeaders, handleUnauthorized]);
 
   useEffect(() => {
     if (!currentUser) return;
     setDataReady(false);
 
     const fetchPromises = [
-      fetch(`${API_BASE}/api/inventory`, { credentials: 'include' }).then((r) => r.ok ? r.json() : []).then((data) => setInventory(Array.isArray(data) ? data.map(normalizeInventoryItem) : [])).catch(() => {}),
-      fetch(`${API_BASE}/api/sales`, { credentials: 'include' }).then((r) => r.ok ? r.json() : []).then((data) => setSales((Array.isArray(data) ? data : []).map(normalizeSaleItem).filter(Boolean) as SaleTransaction[])).catch(() => {}),
+      fetch(`${API_BASE}/api/inventory`, { headers: authHeaders(), credentials: 'include' })
+        .then((r) => {
+          if (r.status === 401) handleUnauthorized();
+          return r.ok ? r.json() : [];
+        })
+        .then((data) => setInventory(Array.isArray(data) ? data.map(normalizeInventoryItem) : []))
+        .catch(() => {}),
+      fetch(`${API_BASE}/api/sales`, { headers: authHeaders(), credentials: 'include' })
+        .then((r) => {
+          if (r.status === 401) handleUnauthorized();
+          return r.ok ? r.json() : [];
+        })
+        .then((data) => setSales((Array.isArray(data) ? data : []).map(normalizeSaleItem).filter(Boolean) as SaleTransaction[]))
+        .catch(() => {}),
     ];
 
     fetchPromises.push(
-      fetch(`${API_BASE}/api/expenses`, { credentials: 'include' })
-        .then((r) => r.ok ? r.json() : [])
+      fetch(`${API_BASE}/api/expenses`, { headers: authHeaders(), credentials: 'include' })
+        .then((r) => {
+          if (r.status === 401) handleUnauthorized();
+          return r.ok ? r.json() : [];
+        })
         .then((data) => setExpenses((Array.isArray(data) ? data : []).map(normalizeExpenseItem).filter(Boolean) as ExpenseRecord[]))
         .catch(() => {})
     );
 
     Promise.all(fetchPromises).finally(() => setDataReady(true));
-  }, [currentUser]);
+  }, [currentUser, authHeaders, handleUnauthorized]);
 
   const login = async (email: string, password: string): Promise<AppUser | null> => {
     try {
@@ -910,6 +980,9 @@ export function AppProvider({ children }: { children: ReactNode }) {
       const user = body.user || body;
       setCurrentUser(user);
       localStorage.setItem('sc_user', JSON.stringify(user));
+      if (body.token) {
+        localStorage.setItem('sc_token', body.token);
+      }
       return user;
     } catch (e) {
       return null;
@@ -922,7 +995,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
         try {
           await fetch(`${API_BASE}/api/locations`, {
             method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
+            headers: authHeaders({ 'Content-Type': 'application/json' }),
             body: JSON.stringify({
               userId: currentUser.id,
               status: 'inactive',
@@ -934,10 +1007,11 @@ export function AppProvider({ children }: { children: ReactNode }) {
           console.warn('[logout] Inactive location update warning:', locErr);
         }
       }
-      await fetch(`${API_BASE}/api/logout`, { method: 'POST', credentials: 'include' });
+      await fetch(`${API_BASE}/api/logout`, { method: 'POST', headers: authHeaders(), credentials: 'include' });
     } catch (e) {}
     setCurrentUser(null);
     localStorage.removeItem('sc_user');
+    localStorage.removeItem('sc_token');
     localStorage.removeItem('sc_last_active');
     if (typeof window !== "undefined") {
       sessionStorage.removeItem('session_expired');
@@ -1269,7 +1343,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const todayTransactionsAll = sales.filter((s) => getDateOnly(s.date) === TODAY);
   
   const todaySalesByUser = isVendor && currentUser 
-    ? sales.filter((s) => getDateOnly(s.date) === TODAY && s.userId === currentUser.id).reduce((sum, s) => sum + s.total, 0)
+    ? sales.filter((s) => getDateOnly(s.date) === TODAY && Number(s.userId) === Number(currentUser.id)).reduce((sum, s) => sum + s.total, 0)
     : todaySalesAll;
   const todayExpensesByUser = isVendor && currentUser
     ? expenses.filter((e) => {
@@ -1280,7 +1354,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
       }).reduce((sum, e) => sum + e.amount, 0)
     : todayExpensesAll;
   const todayTransactionsByUser = isVendor && currentUser
-    ? sales.filter((s) => getDateOnly(s.date) === TODAY && s.userId === currentUser.id)
+    ? sales.filter((s) => getDateOnly(s.date) === TODAY && Number(s.userId) === Number(currentUser.id))
     : todayTransactionsAll;
   
   const todaySales = isVendor ? todaySalesByUser : todaySalesAll;

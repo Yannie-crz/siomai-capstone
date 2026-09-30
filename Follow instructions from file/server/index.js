@@ -126,6 +126,7 @@ const JWT_SECRET = process.env.JWT_SECRET || "dev-secret-change-me";
 
 const corsOptions = { origin: true, credentials: true };
 const app = express();
+app.set('trust proxy', 1);
 app.use(cors(corsOptions));
 app.use(cookieParser());
 app.use(express.json());
@@ -228,9 +229,10 @@ app.post("/api/login", async (req, res) => {
     
     const { password: _pw, ...safeUser } = user;
     const token = jwt.sign({ id: safeUser.id, role: safeUser.role, name: safeUser.name }, JWT_SECRET, { expiresIn: '8h' });
-    const isProd = process.env.NODE_ENV === 'production';
-    const sameSite = isProd ? 'none' : 'lax';
-    res.cookie('sc_token', token, { httpOnly: true, sameSite, secure: isProd, maxAge: 8 * 3600 * 1000 });
+    const isHttps = req.secure || req.headers['x-forwarded-proto'] === 'https';
+    const isProd = process.env.NODE_ENV === 'production' || isHttps;
+    const sameSite = isHttps ? 'none' : 'lax';
+    res.cookie('sc_token', token, { httpOnly: true, sameSite, secure: isHttps, maxAge: 8 * 3600 * 1000 });
     console.log(`[login] user=${email} id=${safeUser.id} role=${safeUser.role}`);
     res.json({ user: safeUser, token });
   } catch (err) {

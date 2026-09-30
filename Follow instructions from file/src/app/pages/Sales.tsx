@@ -65,7 +65,16 @@ const getToday = () => {
   const d = String(now.getDate()).padStart(2, "0");
   return `${y}-${m}-${d}`;
 };
-const dateOnly = (value?: string) => (value || "").split("T")[0];
+const dateOnly = (value?: string) => {
+  if (!value) return "";
+  if (/^\d{4}-\d{2}-\d{2}$/.test(value)) return value;
+  const d = new Date(value);
+  if (isNaN(d.getTime())) return (value || "").split("T")[0].split(" ")[0] || "";
+  const y = d.getFullYear();
+  const m = String(d.getMonth() + 1).padStart(2, "0");
+  const day = String(d.getDate()).padStart(2, "0");
+  return `${y}-${m}-${day}`;
+};
 const clamp = (value: number, min: number, max: number) => Math.min(max, Math.max(min, value));
 const buildSelectionKey = (inventoryId?: number | null, fallbackName?: string, fallbackId?: number | string) => {
   const normalizedInvId = Number.isFinite(Number(inventoryId)) ? Number(inventoryId) : null;
@@ -508,7 +517,7 @@ export function Sales() {
     return CONSUMABLE_KEYWORDS.some((kw) => lower.includes(kw));
   };
   const visibleTransactions = (isVendor
-    ? transactions.filter((t) => t.userId === currentUser?.id)
+    ? transactions.filter((t) => Number(t.userId) === Number(currentUser?.id))
     : transactions
   ).filter((t) => !isConsumableProduct(t));
 

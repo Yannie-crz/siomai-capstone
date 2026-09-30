@@ -18,7 +18,26 @@ const categoryColors: Record<string, string> = {
   Other: "bg-yellow-100 text-yellow-700 dark:bg-yellow-950/60 dark:text-yellow-300",
 };
 
-const TODAY = new Date().toISOString().split("T")[0];
+const getTodayDateString = () => {
+  const now = new Date();
+  const y = now.getFullYear();
+  const m = String(now.getMonth() + 1).padStart(2, "0");
+  const d = String(now.getDate()).padStart(2, "0");
+  return `${y}-${m}-${d}`;
+};
+
+const dateOnly = (value?: string) => {
+  if (!value) return '';
+  if (/^\d{4}-\d{2}-\d{2}$/.test(value)) return value;
+  const d = new Date(value);
+  if (isNaN(d.getTime())) return (value || '').split('T')[0].split(' ')[0] || '';
+  const y = d.getFullYear();
+  const m = String(d.getMonth() + 1).padStart(2, '0');
+  const day = String(d.getDate()).padStart(2, '0');
+  return `${y}-${m}-${day}`;
+};
+
+const TODAY = getTodayDateString();
 
 const OWNER_ONLY_CATEGORIES = [
   "Space / Rent",
@@ -105,11 +124,11 @@ export function Expenses() {
 
   const totalExpenses = visibleExpenses.reduce((s, e) => s + e.amount, 0);
   const effectiveTodayExpenses = visibleExpenses
-    .filter((e) => e.date.split("T")[0] === TODAY)
+    .filter((e) => dateOnly(e.date) === TODAY)
     .reduce((s, e) => s + e.amount, 0);
   const netProfit = todaySales - effectiveTodayExpenses;
 
-  const filtered = visibleExpenses.filter((e) => !filterDate || e.date.split('T')[0] === filterDate);
+  const filtered = visibleExpenses.filter((e) => !filterDate || dateOnly(e.date) === filterDate);
 
   const availableCategories = isVendor
     ? categories.filter((c) => !OWNER_ONLY_CATEGORIES.includes(c))
@@ -520,10 +539,10 @@ export function Expenses() {
                   </tr>
                 ) : (
                   filtered.map((e) => (
-                    <tr key={e.id} className={`hover:bg-gray-50/70 dark:hover:bg-slate-800/60 dark:bg-slate-950 transition-colors ${e.date.split('T')[0] === TODAY ? "bg-orange-50/20" : ""}`}>
+                    <tr key={e.id} className={`hover:bg-gray-50/70 dark:hover:bg-slate-800/60 dark:bg-slate-950 transition-colors ${dateOnly(e.date) === TODAY ? "bg-orange-50/20" : ""}`}>
                       <td className="px-4 py-3 text-sm text-gray-600 dark:text-gray-300 whitespace-nowrap">
-                        <span className="font-mono text-xs">{e.date.split('T')[0]}</span>
-                        {e.date.split('T')[0] === TODAY && (
+                        <span className="font-mono text-xs">{dateOnly(e.date)}</span>
+                        {dateOnly(e.date) === TODAY && (
                           <span className="ml-2 inline-flex items-center text-[10px] font-semibold bg-orange-100 text-orange-700 dark:bg-orange-950/60 dark:text-orange-400 border border-orange-200 dark:border-orange-800/50 px-1.5 py-0.5 rounded-full whitespace-nowrap font-sans">
                             Today
                           </span>

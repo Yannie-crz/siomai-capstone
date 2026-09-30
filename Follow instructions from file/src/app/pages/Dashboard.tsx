@@ -84,7 +84,16 @@ export function Dashboard() {
     return () => window.removeEventListener('darkModeChange', handleDarkModeChange);
   }, []);
 
-  const dateOnly = (value?: string) => (value || "").split("T")[0];
+  const dateOnly = (value?: string) => {
+    if (!value) return '';
+    if (/^\d{4}-\d{2}-\d{2}$/.test(value)) return value;
+    const d = new Date(value);
+    if (isNaN(d.getTime())) return (value || '').split('T')[0].split(' ')[0] || '';
+    const y = d.getFullYear();
+    const m = String(d.getMonth() + 1).padStart(2, '0');
+    const day = String(d.getDate()).padStart(2, '0');
+    return `${y}-${m}-${day}`;
+  };
   const formatDateKey = (date: Date) => {
     const year = date.getFullYear();
     const month = String(date.getMonth() + 1).padStart(2, "0");
