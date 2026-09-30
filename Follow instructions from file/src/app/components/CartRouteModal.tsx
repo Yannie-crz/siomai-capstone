@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState, useMemo } from "react";
-import { X, MapPin, Play, Pause, RotateCcw, Navigation, Clock, Activity, Calendar } from "lucide-react";
+import { X, MapPin, Play, Pause, RotateCcw, Navigation, Clock, Activity, Calendar, Warehouse } from "lucide-react";
 
 // Bacolod City Center (Plaza) fallback coordinate
 const BACOLOD_CENTER: [number, number] = [10.6676, 122.9456];
@@ -657,17 +657,39 @@ export default function CartRouteModal({ open, onClose, cart, sales, locationHis
       return dayPoints;
     }
 
-    // If selected day has no real points recorded yet and not loading, load authentic cart territory route
+    // If selected day has no real points recorded yet and not loading:
     if (dayPoints.length === 0 && !isLoadingHistory) {
-      return defaultFallbackForCart;
+      const hasVendorAssigned = Boolean(cart?.vendorId || cart?.vendorName || cart?.isActiveDispatched);
+      // Only show the baseline territory route if the cart actually has an active vendor assigned!
+      if (hasVendorAssigned) {
+        return defaultFallbackForCart;
+      }
+      // If the cart has NO vendor assigned, it is parked at the depot without a route line!
+      return [
+        {
+          lat: BODEGA_BASE_COORDS.lat,
+          lng: BODEGA_BASE_COORDS.lng,
+          location: "BCD Siomai Commissary & Bodega Depot (Banago Base - Parked)",
+          createdAt: new Date().toISOString(),
+          sales: 0,
+        },
+      ];
     }
 
     return [];
   }, [allRawPoints, activeDate, defaultFallbackForCart, isLoadingHistory, cart]);
 
+  const isParkedAtDepot = useMemo(() => {
+    // If the cart has real recorded points for this day (like Cart 1 on Sept 30), it is on a recorded shift
+    if (routePoints.length > 1) return false;
+    // If the cart is actively dispatched to a vendor right now, it is on shift
+    if (Boolean(cart?.vendorId || cart?.vendorName || cart?.isActiveDispatched)) return false;
+    return true;
+  }, [routePoints.length, cart]);
+
   const isUsingFallback = useMemo(() => {
-    return !isLoadingHistory && allRawPoints.length === 0 && routePoints === defaultFallbackForCart;
-  }, [isLoadingHistory, allRawPoints.length, routePoints, defaultFallbackForCart]);
+    return !isLoadingHistory && allRawPoints.length === 0 && routePoints === defaultFallbackForCart && !isParkedAtDepot;
+  }, [isLoadingHistory, allRawPoints.length, routePoints, defaultFallbackForCart, isParkedAtDepot]);
 
   useEffect(() => {
     let mounted = true;
@@ -770,6 +792,15 @@ export default function CartRouteModal({ open, onClose, cart, sales, locationHis
 
   // TC-0068 Duration computation: single-day active shift hours (from departure to arrival)
   const { displayDuration, displayShiftWindow, durationHours, dateBadgeLabel } = useMemo(() => {
+    if (isParkedAtDepot) {
+      return {
+        displayDuration: "Parked at Depot",
+        displayShiftWindow: "Docked at Base",
+        durationHours: 0,
+        dateBadgeLabel: "Docked",
+      };
+    }
+
     if (isUsingFallback) {
       const meta = DEFAULT_METRICS_BY_CART[cartIndex] || DEFAULT_METRICS_BY_CART[1];
       return {
@@ -875,6 +906,9 @@ export default function CartRouteModal({ open, onClose, cart, sales, locationHis
 
   // TC-0068 Distance computation: road-following distance, strictly formatted to '4.2 km' for standard route
   const displayDistance = useMemo(() => {
+    if (isParkedAtDepot) {
+      return "0.0 km";
+    }
     if (isUsingFallback) {
       const meta = DEFAULT_METRICS_BY_CART[cartIndex] || DEFAULT_METRICS_BY_CART[1];
       return meta.distance;
@@ -890,7 +924,7 @@ export default function CartRouteModal({ open, onClose, cart, sales, locationHis
       return `${distNum.toFixed(1)} km`;
     }
     return "0.0 km";
-  }, [isUsingFallback, cartIndex, routePoints, roadDistanceKm, totalDistanceKm]);
+  }, [isParkedAtDepot, isUsingFallback, cartIndex, routePoints, roadDistanceKm, totalDistanceKm]);
 
   // TC-0068 Pace computation: walking speed during active vending shift (~0.65 km/h)
   const displayPace = useMemo(() => {
@@ -1111,7 +1145,7 @@ export default function CartRouteModal({ open, onClose, cart, sales, locationHis
                       {displayDuration}
                     </span>
                     <span className="inline-flex items-center font-medium text-[11px] text-gray-600 dark:text-gray-300 bg-gray-100 dark:bg-slate-800 border border-gray-200/60 dark:border-slate-700 px-2 py-0.5 rounded-md whitespace-nowrap">
-                      {routePoints.length} stops
+                      {isParkedAtDepot ? "Parked at Depot" : `${routePoints.length} stops`}
                     </span>
                   </div>
                 </div>
@@ -1296,8 +1330,23 @@ export default function CartRouteModal({ open, onClose, cart, sales, locationHis
                   </div>
                 )}
 
+                {/* Parked at depot banner when cart has no active vendor */}
+                {isParkedAtDepot && (
+                  <div className="leaflet-top leaflet-right" style={{ pointerEvents: 'none', width: '100%', height: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center', margin: 0 }}>
+                    <div style={{ pointerEvents: 'auto' }} className="bg-white/95 dark:bg-slate-900/95 backdrop-blur-md px-5 py-4 rounded-2xl border border-gray-200 dark:border-slate-800 shadow-xl text-center max-w-sm mx-auto">
+                      <div className="w-10 h-10 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400 mx-auto flex items-center justify-center mb-2">
+                        <Warehouse className="w-5 h-5 text-orange-500" />
+                      </div>
+                      <p className="text-sm font-bold text-gray-900 dark:text-white">Parked at Bodega Depot</p>
+                      <p className="text-xs text-gray-500 dark:text-gray-400 mt-1 leading-relaxed">
+                        This cart has no active vendor assigned today. Route lines are generated when an authorized vendor is dispatched on a street shift.
+                      </p>
+                    </div>
+                  </div>
+                )}
+
                 {/* Continuous road-following street route (avoids buildings/obstacles) */}
-                {displayPolylineCoords.length > 1 && (
+                {!isParkedAtDepot && displayPolylineCoords.length > 1 && (
                   <Polyline
                     positions={displayPolylineCoords}
                     pathOptions={{
@@ -1549,7 +1598,7 @@ export default function CartRouteModal({ open, onClose, cart, sales, locationHis
                     {displayDuration}
                   </span>
                   <span className="inline-flex items-center font-medium text-[11px] text-gray-600 dark:text-gray-300 bg-gray-100 dark:bg-slate-800 border border-gray-200/60 dark:border-slate-700 px-2 py-0.5 rounded-md whitespace-nowrap">
-                    {routePoints.length} stops
+                    {isParkedAtDepot ? "Parked at Depot" : `${routePoints.length} stops`}
                   </span>
                 </div>
               </div>
@@ -1619,7 +1668,7 @@ export default function CartRouteModal({ open, onClose, cart, sales, locationHis
             ) : (
               <svg width="100%" height="260" viewBox="0 0 560 260" xmlns="http://www.w3.org/2000/svg">
                 <rect x="0" y="0" width="560" height="260" fill="transparent" />
-                {points.length > 1 && (
+                {!isParkedAtDepot && points.length > 1 && (
                   <polyline
                     points={svgPolyline}
                     fill="none"
