@@ -22,6 +22,17 @@ Reformatted the "Sales Revenue by Geographic Area & Spatial Grid" cards and tabl
 
 ---
 
+### [2026-09-30 23:57:17] [DOCS] Convert Specific Objectives Bullets to 1.2.X Numbering in Thesis
+Preserved exact original thesis text word-for-word in Section 1.2 while converting bullet points into 1.2.1 through 1.2.5 hierarchical numbering. Updated BCD-CHAPTERS(for alignment).docx and generated BCD-FINAL-CHAPTERS-NEW.pdf.
+
+**Deliverables Rebuilt:**
+- `BCD-FINAL-CHAPTERS-NEW.pdf` (1167 KB, 2026-09-30 23:51:15)
+- `BCD-CHAPTERS(for alignment).docx` (1619 KB, 2026-09-30 23:47:05)
+- `BCD-FINAL-CHAPTERS.pdf` (1170 KB, 2026-09-30 23:36:44)
+- `BCD_Siomai_DEFENSE_ROLE_BASED_STUDY_GUIDE.docx` (43 KB, 2026-09-28 03:45:53)
+
+---
+
 ### [2026-09-30 23:37:48] [DOCS] Adjust Chapter 1 Section 1.2 Objectives to CHMSU Numbered Format
 Replaced bulleted specific objectives in Chapter 1 with CHMSU institutional standard numbered format: General Objective, Item 1 with technical features 1.1 to 1.5, Item 2 Black-Box and White-Box Testing, Item 3 ISO/IEC 25010 Quality Evaluation, and Item 4 User's Guide. Recompiled both BCD-CHAPTERS.docx and BCD-FINAL-CHAPTERS.pdf.
 
