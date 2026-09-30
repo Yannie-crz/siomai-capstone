@@ -725,11 +725,16 @@ export function Dashboard() {
                       : (isOnline ? "Active on Route" : "Depot / Offline");
 
                     return (
-                      <div key={c.vendorId} className="rounded-xl border border-gray-100 dark:border-slate-800 bg-gray-50/80 dark:bg-slate-950/60 p-3 flex flex-col justify-between gap-1.5 hover:border-orange-200 dark:hover:border-orange-900/50 transition-colors">
+                      <div key={c.vendorId || c.assignedCartId || c.id} className="rounded-xl border border-gray-100 dark:border-slate-800 bg-gray-50/80 dark:bg-slate-950/60 p-3 flex flex-col justify-between gap-1.5 hover:border-orange-200 dark:hover:border-orange-900/50 transition-colors">
                         <div className="flex items-center justify-between gap-2">
-                          <p className="text-sm font-semibold text-gray-800 dark:text-white truncate" title={c.vendorName}>
-                            {c.vendorName}
-                          </p>
+                          <div className="flex items-center gap-1.5 min-w-0">
+                            <span className="text-[11px] font-bold text-orange-700 dark:text-orange-400 bg-orange-50 dark:bg-orange-950/60 px-1.5 py-0.5 rounded border border-orange-200/80 dark:border-orange-800/80 shrink-0">
+                              {c.assignedCartName || c.name || `Cart ${c.id}`}
+                            </span>
+                            <p className="text-sm font-semibold text-gray-800 dark:text-white truncate" title={c.vendorName || "Unassigned"}>
+                              {c.vendorName || "Unassigned"}
+                            </p>
+                          </div>
                           <span
                             className={`inline-flex items-center justify-center gap-1.5 w-[72px] px-2 py-0.5 rounded-full text-[10px] font-semibold whitespace-nowrap text-center ${
                               isOnline 

@@ -76,6 +76,9 @@ export type SaleTransaction = {
   lng?: number | null;
   coordinates?: string | null;
   location?: string | null;
+  vendorName?: string | null;
+  vendorEmail?: string | null;
+  userName?: string | null;
 };
 
 export type ExpenseRecord = {
@@ -605,6 +608,9 @@ export function AppProvider({ children }: { children: ReactNode }) {
       lng: resolvedLng,
       coordinates: resolvedCoords,
       location: row?.location ?? null,
+      vendorName: row?.vendorName ?? row?.vendor_name ?? row?.userName ?? row?.user_name ?? null,
+      vendorEmail: row?.vendorEmail ?? row?.vendor_email ?? null,
+      userName: row?.vendorName ?? row?.vendor_name ?? row?.userName ?? row?.user_name ?? null,
     };
   };
 

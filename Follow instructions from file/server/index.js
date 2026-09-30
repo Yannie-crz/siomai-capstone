@@ -1568,7 +1568,7 @@ app.get('/api/sales', requireAuth, async (req, res) => {
     // Fetch dispatches to associate transactions with their respective carts (past or current)
     let dispatchQuery = supabase
       .from('cart_dispatches')
-      .select('id, cart_id, vendor_id, dispatch_date, dispatch_time, return_time, status, cart:carts!cart_dispatches_cart_id_fkey(id, name)');
+      .select('id, cart_id, vendor_id, dispatch_date, dispatch_time, return_time, status, cart:carts!cart_dispatches_cart_id_fkey(id, name), vendor:users!cart_dispatches_vendor_id_fkey(id, name, email)');
     if (req.user.role !== 'admin') {
       dispatchQuery = dispatchQuery.eq('vendor_id', req.user.id);
     }
@@ -1578,6 +1578,13 @@ app.get('/api/sales', requireAuth, async (req, res) => {
     const cartNameById = new Map();
     for (const c of allCartsList || []) {
       cartNameById.set(c.id, c.name);
+    }
+
+    // Also fetch all users so any user_id maps to their real vendor name and email
+    const { data: allUsersList } = await supabase.from('users').select('id, name, email');
+    const userById = new Map();
+    for (const u of allUsersList || []) {
+      userById.set(u.id, u);
     }
 
     // Index dispatches by vendor
@@ -1603,6 +1610,10 @@ app.get('/api/sales', requireAuth, async (req, res) => {
       const resolvedCartName = matchedDispatch?.cart?.name || (resolvedCartId ? (cartNameById.get(resolvedCartId) || `Cart ${resolvedCartId}`) : null);
       const isCurrentCart = Boolean(matchedDispatch && matchedDispatch.status === 'dispatched');
 
+      const matchedUser = userById.get(row.user_id) || null;
+      const vendorName = matchedUser?.name || matchedDispatch?.vendor?.name || null;
+      const vendorEmail = matchedUser?.email || matchedDispatch?.vendor?.email || null;
+
       return {
         id: row.id,
         date: row.date,
@@ -1612,6 +1623,9 @@ app.get('/api/sales', requireAuth, async (req, res) => {
         total: row.total,
         paymentType: row.payment_type,
         userId: row.user_id,
+        vendorName,
+        userName: vendorName,
+        vendorEmail,
         transactionId: row.transaction_id || null,
         productCategory: row.product_category || null,
         cartId: resolvedCartId,
@@ -2060,10 +2074,17 @@ app.post('/api/sales', requireAuth, async (req, res) => {
       resolvedCartName = cRow?.name || `Cart ${resolvedCartId}`;
     }
 
+    const { data: creatorUser } = await supabase.from('users').select('id, name, email').eq('id', resolvedUserId).maybeSingle();
+    const vendorName = creatorUser?.name || req.user?.name || null;
+    const vendorEmail = creatorUser?.email || req.user?.email || null;
+
     const mapped = {
       id: data.id, date: data.date, product: data.product,
       quantity: data.quantity, unitPrice: data.unit_price,
       total: data.total, paymentType: data.payment_type, userId: data.user_id,
+      vendorName,
+      userName: vendorName,
+      vendorEmail,
       cartId: resolvedCartId,
       cartName: resolvedCartName,
       isCurrentCart: Boolean(activeDispatch && activeDispatch.status === 'dispatched'),

@@ -1,5 +1,5 @@
 import React, { useMemo, useState, useEffect, useCallback, useRef } from "react";
-import { Plus, Search, Filter, ShoppingCart, X, Trash2, TrendingUp, Clock, Edit2, Check, Eye, Receipt, MapPin, ChevronDown, ChevronRight, Archive, ArchiveRestore, CheckCircle2, AlertTriangle } from "lucide-react";
+import { Plus, Search, Filter, ShoppingCart, User, X, Trash2, TrendingUp, Clock, Edit2, Check, Eye, Receipt, MapPin, ChevronDown, ChevronRight, Archive, ArchiveRestore, CheckCircle2, AlertTriangle } from "lucide-react";
 import { useApp } from "../context/AppContext";
 import { Input } from "../components/ui/input";
 import { isSellableMenuProduct, normalizeCategoryKey, normalizeProductKey } from "../utils/products";
@@ -116,6 +116,34 @@ export function Sales() {
   const [activeCartName, setActiveCartName] = useState<string | null>(null);
   const [vendorDispatchItems, setVendorDispatchItems] = useState<VendorDispatchItem[]>([]);
   const [latestGpsCoords, setLatestGpsCoords] = useState<{ lat: number; lng: number } | null>(null);
+  const [allUsersList, setAllUsersList] = useState<Array<{ id: number; name: string; email: string; role: string }>>([]);
+  const [dispatchesList, setDispatchesList] = useState<any[]>([]);
+
+  useEffect(() => {
+    if (!isAdmin) return;
+    const API_BASE = import.meta.env.VITE_API_BASE || "http://localhost:4000";
+    fetch(`${API_BASE}/api/users`, { credentials: "include" })
+      .then((r) => (r.ok ? r.json() : []))
+      .then((data) => {
+        if (Array.isArray(data)) setAllUsersList(data);
+      })
+      .catch(() => {});
+
+    fetch(`${API_BASE}/api/dispatches`, { credentials: "include" })
+      .then((r) => (r.ok ? r.json() : []))
+      .then((data) => {
+        if (Array.isArray(data)) setDispatchesList(data);
+      })
+      .catch(() => {});
+  }, [isAdmin]);
+
+  const userMap = useMemo(() => {
+    const m = new Map<number, { id: number; name: string; email: string }>();
+    for (const u of allUsersList) {
+      m.set(Number(u.id), u);
+    }
+    return m;
+  }, [allUsersList]);
 
   // Add-ons state with local storage persistence and inventory synchronization
   const [addOnList, setAddOnList] = useState<AddOnItem[]>(() => {
@@ -752,13 +780,13 @@ export function Sales() {
 
     // 1. Collect carts with active dispatches
     (carts || []).forEach((c: any) => {
-      const cId = Number(c.assignedCartId);
+      const cId = Number(c.assignedCartId || c.id);
       if (cId && !isNaN(cId) && cId > 0) {
         const existing = map.get(cId);
         if (!existing || c.isActiveDispatched) {
           map.set(cId, {
             id: cId,
-            name: c.assignedCartName || `Cart ${cId}`,
+            name: c.assignedCartName || c.name || `Cart ${cId}`,
             vendorName: c.vendorName || undefined,
             vendorId: Number(c.vendorId) || undefined,
           });
@@ -766,24 +794,53 @@ export function Sales() {
       }
     });
 
-    // 2. Also ensure any carts recorded in visibleTransactions are present
+    // 2. Also ensure any carts recorded in visibleTransactions are present, associating the vendor who used them
     (visibleTransactions || []).forEach((t: any) => {
       const cId = Number(t.cartId);
-      if (cId && !isNaN(cId) && cId > 0 && !map.has(cId)) {
-        const matched = (carts || []).find((c: any) => Number(c.id) === cId || Number(c.assignedCartId) === cId);
-        map.set(cId, {
-          id: cId,
-          name: t.cartName || matched?.assignedCartName || matched?.name || `Cart ${cId}`,
-        });
+      if (cId && !isNaN(cId) && cId > 0) {
+        const existing = map.get(cId);
+        const resolvedVendor = t.vendorName || (t.userId && userMap.get(Number(t.userId))?.name) || existing?.vendorName;
+        const resolvedVendorId = Number(t.userId) || existing?.vendorId;
+        if (!existing) {
+          const matched = (carts || []).find((c: any) => Number(c.id) === cId || Number(c.assignedCartId) === cId);
+          map.set(cId, {
+            id: cId,
+            name: t.cartName || matched?.assignedCartName || matched?.name || `Cart ${cId}`,
+            vendorName: resolvedVendor,
+            vendorId: resolvedVendorId,
+          });
+        } else if (!existing.vendorName && resolvedVendor) {
+          existing.vendorName = resolvedVendor;
+          existing.vendorId = resolvedVendorId;
+        }
       }
     });
 
+    // 3. Backfill vendor names from historical dispatches for carts now archived/reconciled
+    if (dispatchesList && dispatchesList.length > 0) {
+      for (const d of dispatchesList) {
+        const cId = Number(d.cartId);
+        if (cId && map.has(cId)) {
+          const item = map.get(cId)!;
+          if (!item.vendorName && d.vendorName) {
+            item.vendorName = d.vendorName;
+            item.vendorId = Number(d.vendorId) || undefined;
+          }
+        }
+      }
+    }
+
     // Sort numerically by cart ID: Cart 1, Cart 2, Cart 3, Cart 4, Cart 5...
     return Array.from(map.values()).sort((a, b) => a.id - b.id);
-  }, [carts, visibleTransactions]);
+  }, [carts, visibleTransactions, userMap, dispatchesList]);
 
   const filtered = visibleTransactions.filter((t) => {
-    const matchSearch = t.product.toLowerCase().includes(search.toLowerCase());
+    const searchLower = search.toLowerCase();
+    const matchSearch = t.product.toLowerCase().includes(searchLower)
+      || (t.cartName && t.cartName.toLowerCase().includes(searchLower))
+      || (t.vendorName && t.vendorName.toLowerCase().includes(searchLower))
+      || (t.userId && userMap.get(Number(t.userId))?.name.toLowerCase().includes(searchLower))
+      || (t.transactionId && t.transactionId.toLowerCase().includes(searchLower));
     const normalizedDate = dateOnly(t.date);
 
     // If vendor selected "Today's Shift" (default), isolate to today's transactions unless an explicit date filter was chosen
@@ -827,6 +884,45 @@ export function Sales() {
     }
     return null;
   }, [activeCartId, activeCartName, carts, isVendor, TODAY]);
+
+  // Helper to resolve vendor who occupied or used the cart for any transaction group
+  const resolveGroupVendor = useCallback((group: typeof filtered) => {
+    const first = group[0];
+    if (!first) return null;
+    // 1. Direct field on transaction (populated by backend /api/sales)
+    if (first.vendorName) return { name: first.vendorName, email: first.vendorEmail || undefined };
+    if (first.userName) return { name: first.userName, email: first.vendorEmail || undefined };
+
+    // 2. Lookup userId in users table
+    if (first.userId && userMap.has(Number(first.userId))) {
+      const u = userMap.get(Number(first.userId))!;
+      return { name: u.name, email: u.email || undefined };
+    }
+
+    // 3. Lookup cart in carts list
+    if (first.cartId) {
+      const matchedCart = (carts || []).find((c: any) => Number(c.id) === Number(first.cartId) || Number(c.assignedCartId) === Number(first.cartId));
+      if (matchedCart?.vendorName) return { name: matchedCart.vendorName, email: matchedCart.email || undefined };
+    }
+
+    // 4. Lookup in historical dispatches
+    if (dispatchesList && dispatchesList.length > 0) {
+      const rowDate = dateOnly(first.date);
+      const matchedDispatch = dispatchesList.find((d: any) => 
+        (first.cartId && Number(d.cartId) === Number(first.cartId) && d.dispatchDate === rowDate) ||
+        (first.userId && Number(d.vendorId) === Number(first.userId) && d.dispatchDate === rowDate) ||
+        (first.cartId && Number(d.cartId) === Number(first.cartId))
+      );
+      if (matchedDispatch?.vendorName) return { name: matchedDispatch.vendorName, email: matchedDispatch.vendorEmail || undefined };
+    }
+
+    // 5. Vendor viewing own sales
+    if (isVendor && currentUser?.name && Number(first.userId) === Number(currentUser.id)) {
+      return { name: currentUser.name, email: currentUser.email || undefined };
+    }
+
+    return null;
+  }, [userMap, carts, dispatchesList, isVendor, currentUser]);
 
   // Vendor group counts for segmented filter
   const vendorTodayGroupCount = useMemo(() => {
@@ -1105,7 +1201,7 @@ export function Sales() {
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400 dark:text-gray-500" />
             <input
               type="text"
-              placeholder="Search products..."
+              placeholder="Search products, receipts, carts, or vendors..."
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               className="w-full pl-9 pr-4 py-2 rounded-xl border border-gray-200 dark:border-slate-800 bg-gray-50 dark:bg-slate-950 text-sm focus:outline-none focus:ring-2 focus:ring-orange-400"
@@ -1323,6 +1419,19 @@ export function Sales() {
                             </span>
                           );
                         })()}
+                        {(() => {
+                          const vendorInfo = resolveGroupVendor(group);
+                          if (!vendorInfo) return null;
+                          return (
+                            <span
+                              className="inline-flex items-center gap-1 text-[11px] font-semibold px-2 py-0.5 rounded-full border shadow-2xs bg-blue-50 dark:bg-blue-950/60 text-blue-700 dark:text-blue-300 border-blue-200 dark:border-blue-800"
+                              title={`Occupied / Used by: ${vendorInfo.name}${vendorInfo.email ? ` (${vendorInfo.email})` : ''}`}
+                            >
+                              <User className="w-3 h-3 text-blue-600 dark:text-blue-400" />
+                              {vendorInfo.name}
+                            </span>
+                          );
+                        })()}
                         {isToday && <span className={`text-[10px] ${isDark ? 'bg-slate-700 text-orange-400' : 'bg-orange-100 text-orange-600'} px-1.5 py-0.5 rounded-full font-semibold`}>Today</span>}
                       </div>
                       <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">{firstDate}</p>
@@ -1348,6 +1457,21 @@ export function Sales() {
                       {/* Collapsible Line items */}
                   {isExpanded && (
                     <>
+                      {/* Cart & Vendor info header in expanded mobile card */}
+                      {(() => {
+                        const cartInfo = resolveGroupCart(group);
+                        const vendorInfo = resolveGroupVendor(group);
+                        if (!cartInfo && !vendorInfo) return null;
+                        return (
+                          <div className="px-4 py-2 bg-gray-100/70 dark:bg-slate-900 border-t border-gray-100 dark:border-slate-800 text-[11px] text-gray-500 dark:text-gray-400 flex items-center gap-2 flex-wrap">
+                            {cartInfo && <span>Unit: <strong className="text-gray-700 dark:text-gray-200">{cartInfo.name}</strong></span>}
+                            {cartInfo && vendorInfo && <span>•</span>}
+                            {vendorInfo && (
+                              <span>Vendor: <strong className="text-blue-600 dark:text-blue-400">{vendorInfo.name}</strong></span>
+                            )}
+                          </div>
+                        );
+                      })()}
                       <div className="divide-y divide-gray-100 dark:divide-slate-800 bg-white dark:bg-slate-900">
                         {group.map((t) => (
                           <div key={t.id} className="px-4 py-2.5 flex items-center justify-between gap-3 text-xs">
@@ -1488,6 +1612,19 @@ export function Sales() {
                                 </span>
                               );
                             })()}
+                            {(() => {
+                              const vendorInfo = resolveGroupVendor(group);
+                              if (!vendorInfo) return null;
+                              return (
+                                <span
+                                  className="inline-flex items-center gap-1 text-[11px] font-semibold px-2 py-0.5 rounded border shadow-2xs bg-blue-50 dark:bg-blue-950/50 text-blue-700 dark:text-blue-300 border-blue-200 dark:border-blue-800"
+                                  title={`Occupied / Used by: ${vendorInfo.name}${vendorInfo.email ? ` (${vendorInfo.email})` : ''}`}
+                                >
+                                  <User className="w-3 h-3 text-blue-600 dark:text-blue-400" />
+                                  {vendorInfo.name}
+                                </span>
+                              );
+                            })()}
                           </div>
                         </td>
                         <td className="px-4 py-3 whitespace-nowrap">
@@ -1547,12 +1684,37 @@ export function Sales() {
                         <tr className={`${isDark ? 'bg-slate-900/60' : 'bg-orange-50/20'} border-b border-gray-100 dark:border-slate-800`}>
                           <td colSpan={isAdmin ? 5 : 3} className="px-4 py-3 sm:px-6">
                             <div className={`rounded-xl border p-4 ${isDark ? 'bg-slate-950 border-slate-800' : 'bg-white border-orange-200/80 shadow-xs'}`}>
-                              <div className="flex items-center justify-between pb-2 mb-3 border-b border-gray-100 dark:border-slate-800 text-xs font-bold text-gray-700 dark:text-gray-300">
-                                <span className="flex items-center gap-1.5">
-                                  <Receipt className="w-4 h-4 text-orange-500" />
-                                  <span>Items Purchased in {receiptNo} ({group.length} item{group.length !== 1 ? 's' : ''})</span>
-                                </span>
-                                <span className="text-orange-600 dark:text-orange-400 font-bold">
+                              <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1 pb-2 mb-3 border-b border-gray-100 dark:border-slate-800 text-xs font-bold text-gray-700 dark:text-gray-300">
+                                <div>
+                                  <span className="flex items-center gap-1.5">
+                                    <Receipt className="w-4 h-4 text-orange-500" />
+                                    <span>Items Purchased in {receiptNo} ({group.length} item{group.length !== 1 ? 's' : ''})</span>
+                                  </span>
+                                  {(() => {
+                                    const cartInfo = resolveGroupCart(group);
+                                    const vendorInfo = resolveGroupVendor(group);
+                                    if (!cartInfo && !vendorInfo) return null;
+                                    return (
+                                      <p className="text-[11px] font-normal text-gray-500 dark:text-gray-400 mt-1 flex items-center gap-2 flex-wrap">
+                                        {cartInfo && (
+                                          <span className="inline-flex items-center gap-1">
+                                            <ShoppingCart className="w-3 h-3 text-emerald-500" />
+                                            Cart: <strong className="text-emerald-700 dark:text-emerald-400 font-semibold">{cartInfo.name}</strong>
+                                          </span>
+                                        )}
+                                        {cartInfo && vendorInfo && <span>•</span>}
+                                        {vendorInfo && (
+                                          <span className="inline-flex items-center gap-1">
+                                            <User className="w-3 h-3 text-blue-500" />
+                                            Occupied by: <strong className="text-blue-700 dark:text-blue-300 font-semibold">{vendorInfo.name}</strong>
+                                            {vendorInfo.email && <span className="text-gray-400 dark:text-gray-500">({vendorInfo.email})</span>}
+                                          </span>
+                                        )}
+                                      </p>
+                                    );
+                                  })()}
+                                </div>
+                                <span className="text-orange-600 dark:text-orange-400 font-bold text-sm">
                                   Total: ₱{groupTotal.toLocaleString()}
                                 </span>
                               </div>
