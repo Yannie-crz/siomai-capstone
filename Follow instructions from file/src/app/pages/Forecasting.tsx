@@ -1331,31 +1331,33 @@ export function Forecasting() {
         )}
       </div>
 
-      <div className="bg-gradient-to-r from-orange-500 to-red-500 rounded-2xl p-5 text-white">
+      <div className="bg-gradient-to-r from-orange-500 to-red-500 rounded-2xl p-5 text-white shadow-sm">
         <div className="flex items-center gap-2 mb-2">
           <Brain className="w-5 h-5 text-orange-200" />
-          <h3 className="font-semibold">Predictive Trend Insight</h3>
+          <h3 className="font-semibold text-base">Predictive Trend Insight</h3>
         </div>
         <p className="text-sm text-orange-100 leading-relaxed">
-          Based on <strong className="text-white">{cleanSales.length} total transactions</strong> analyzed,
-          your cart performs best on <strong className="text-white">{bestDay.day}</strong> with an average revenue of{" "}
-          <strong className="text-white">₱{bestDay.avg.toLocaleString()}</strong>. 
+          Based on <strong className="text-white">{cleanSales.length.toLocaleString()} total transactions</strong> analyzed across your operations,
+          fleet sales perform best on <strong className="text-white">{bestDay.day}</strong> with an average revenue of{" "}
+          <strong className="text-white">₱{bestDay.avg.toLocaleString()}</strong>.
           {topRevenueQuadrantLabel && (
-            <>
-              Customers respond best around <strong className="text-white">{topRevenueQuadrantLabel}</strong>.
-            </>
+            <span>
+              {" "}Customers respond best around <strong className="text-white">{topRevenueQuadrantLabel}</strong>.
+            </span>
           )}
           {restockSuggestions.length > 0 && (
-            <>
-              Consider increasing stocks for <strong className="text-white">{restockSuggestions[0].item}</strong> and 
-              <strong className="text-white"> {restockSuggestions.length > 1 ? restockSuggestions.slice(1).map(s => s.item).join(', ') : 'other items'}</strong> by at least{" "}
-              <strong className="text-white">30%</strong> before peak days to avoid stockouts.
-            </>
+            <span>
+              {" "}Consider increasing stocks for <strong className="text-white">{restockSuggestions[0].item}</strong>
+              {restockSuggestions.length > 1 && (
+                <> and <strong className="text-white">{restockSuggestions.slice(1).map((s) => s.item).join(", ")}</strong></>
+              )}{" "}
+              by at least <strong className="text-white">30%</strong> before peak days to avoid stockouts.
+            </span>
           )}
           {weeklyProjection > 0 && (
-            <>
+            <span>
               {" "}Your weekly projection shows <strong className="text-white">₱{weeklyProjection.toLocaleString()}</strong> in expected revenue.
-            </>
+            </span>
           )}
         </p>
       </div>
