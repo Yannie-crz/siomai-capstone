@@ -1,13 +1,13 @@
 import { useState, useEffect } from "react";
 import { useSearchParams } from "react-router";
-import { User, Bell, Shield, Store, Save, Eye, EyeOff, Lock, Moon, Sun, UserPlus, Trash2, RotateCcw, Plus, KeyRound, CheckCircle, Loader2, AlertCircle, X, Volume2, VolumeX, Sparkles } from "lucide-react";
+import { User, Bell, Shield, Store, Save, Eye, EyeOff, Lock, Moon, Sun, UserPlus, Trash2, RotateCcw, Plus, KeyRound, CheckCircle, Loader2, AlertCircle, X, Volume2, VolumeX, Sparkles, Tag, Percent } from "lucide-react";
 import { toast } from "sonner";
 import { useApp } from "../context/AppContext";
 
 const API_BASE = import.meta.env.VITE_API_BASE || 'http://localhost:4000';
 
 export function Settings() {
-  const { currentUser, isAdmin, isVendor, updateUserProfile, passwordResetRequests, refreshPasswordResetRequests, notificationPreferences, updateNotificationPreferences, addNotification } = useApp();
+  const { currentUser, isAdmin, isVendor, updateUserProfile, passwordResetRequests, refreshPasswordResetRequests, notificationPreferences, updateNotificationPreferences, addNotification, promoSettings, updatePromoSettings } = useApp();
   const [searchParams, setSearchParams] = useSearchParams();
 
   const resolveTab = (param: string | null) => {
@@ -205,6 +205,58 @@ export function Settings() {
   const [cartError, setCartError] = useState("");
   const [cartSuccess, setCartSuccess] = useState("");
   const [deletingCartId, setDeletingCartId] = useState<number | null>(null);
+
+  // Manageable Bundle & Promo State
+  const [promoForm, setPromoForm] = useState(() => ({
+    enabled: promoSettings?.enabled !== false,
+    bundleQty: promoSettings?.bundleQty || 3,
+    bundlePrice: promoSettings?.bundlePrice || 20,
+    promoName: promoSettings?.promoName || "3 for ₱20 Promo",
+    eligibleCategory: promoSettings?.eligibleCategory || "siomai",
+  }));
+  const [savingPromo, setSavingPromo] = useState(false);
+  const [promoSuccess, setPromoSuccess] = useState("");
+  const [promoError, setPromoError] = useState("");
+
+  useEffect(() => {
+    if (promoSettings) {
+      setPromoForm({
+        enabled: promoSettings.enabled !== false,
+        bundleQty: promoSettings.bundleQty || 3,
+        bundlePrice: promoSettings.bundlePrice || 20,
+        promoName: promoSettings.promoName || "3 for ₱20 Promo",
+        eligibleCategory: promoSettings.eligibleCategory || "siomai",
+      });
+    }
+  }, [promoSettings]);
+
+  const handleSavePromoSettings = async (e?: React.FormEvent) => {
+    if (e) e.preventDefault();
+    if (!isAdmin) return;
+    setSavingPromo(true);
+    setPromoError("");
+    setPromoSuccess("");
+    try {
+      const qtyNum = Math.max(1, parseInt(String(promoForm.bundleQty), 10) || 1);
+      const priceNum = Math.max(0, parseFloat(String(promoForm.bundlePrice)) || 0);
+
+      await updatePromoSettings({
+        enabled: promoForm.enabled,
+        bundleQty: qtyNum,
+        bundlePrice: priceNum,
+        promoName: promoForm.promoName.trim() || `${qtyNum} for ₱${priceNum} Promo`,
+        eligibleCategory: promoForm.eligibleCategory.trim().toLowerCase() || "siomai",
+      });
+      setPromoSuccess("Promotional bundle rules successfully updated and broadcast to all live cart POS terminals!");
+      toast.success("Promo settings updated successfully!");
+      setTimeout(() => setPromoSuccess(""), 4500);
+    } catch (err: any) {
+      setPromoError(err?.message || "Failed to update promo settings");
+      toast.error(err?.message || "Failed to update promo settings");
+    } finally {
+      setSavingPromo(false);
+    }
+  };
 
   useEffect(() => {
     if (!isAdmin) return;
@@ -1107,8 +1159,200 @@ export function Settings() {
               </div>
               <button onClick={handleSaveBusiness}
                 className={`flex items-center justify-center gap-2 px-5 py-2.5 ${isDark ? 'bg-orange-600 hover:bg-orange-700' : 'bg-orange-500 hover:bg-orange-600'} text-white rounded-xl text-sm font-semibold transition-colors w-full sm:w-auto shadow-sm`}>
-                <Save className="w-4 h-4" /> Save Changes
+                <Save className="w-4 h-4" /> Save Business & Cart Changes
               </button>
+
+              {/* Manageable Bundles & Promos Section */}
+              <div className={`mt-8 pt-6 border-t ${isDark ? 'border-slate-800' : 'border-gray-200'} space-y-4`}>
+                <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 pb-2">
+                  <div className="flex items-center gap-2.5">
+                    <div className="w-9 h-9 rounded-xl bg-orange-100 dark:bg-orange-950/60 flex items-center justify-center text-orange-600 dark:text-orange-400">
+                      <Tag className="w-5 h-5" />
+                    </div>
+                    <div>
+                      <h4 className={`text-base font-bold ${isDark ? 'text-white' : 'text-gray-800'}`}>
+                        Promotional Bundle & Discount Rules
+                      </h4>
+                      <p className={`text-xs ${isDark ? 'text-gray-400' : 'text-gray-500'}`}>
+                        Manageable POS bundle pricing for food carts (Defense Revision)
+                      </p>
+                    </div>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <span className={`text-xs px-2.5 py-1 rounded-full font-bold flex items-center gap-1.5 ${
+                      promoForm.enabled
+                        ? 'bg-emerald-100 dark:bg-emerald-950/70 text-emerald-700 dark:text-emerald-300 border border-emerald-300 dark:border-emerald-800'
+                        : 'bg-gray-100 dark:bg-slate-800 text-gray-500 dark:text-gray-400 border border-gray-200 dark:border-slate-700'
+                    }`}>
+                      <span className={`w-2 h-2 rounded-full ${promoForm.enabled ? 'bg-emerald-500 animate-pulse' : 'bg-gray-400'}`}></span>
+                      {promoForm.enabled ? 'Promo Active on POS' : 'Promo Disabled'}
+                    </span>
+                  </div>
+                </div>
+
+                {promoSuccess && (
+                  <div className={`p-3 rounded-xl border text-xs font-semibold flex items-center gap-2 ${
+                    isDark ? 'bg-emerald-950/40 border-emerald-800 text-emerald-300' : 'bg-emerald-50 border-emerald-200 text-emerald-800'
+                  }`}>
+                    <CheckCircle className="w-4 h-4 text-emerald-600 shrink-0" />
+                    <span>{promoSuccess}</span>
+                  </div>
+                )}
+                {promoError && (
+                  <div className={`p-3 rounded-xl border text-xs font-semibold flex items-center gap-2 ${
+                    isDark ? 'bg-red-950/40 border-red-800 text-red-300' : 'bg-red-50 border-red-200 text-red-800'
+                  }`}>
+                    <AlertCircle className="w-4 h-4 text-red-600 shrink-0" />
+                    <span>{promoError}</span>
+                  </div>
+                )}
+
+                <div className={`p-4 rounded-xl border ${isDark ? 'bg-slate-950/50 border-slate-800' : 'bg-gray-50/70 border-gray-200'} space-y-4`}>
+                  <div className="flex items-center justify-between pb-3 border-b border-gray-200 dark:border-slate-800">
+                    <div>
+                      <p className={`text-sm font-semibold ${isDark ? 'text-gray-200' : 'text-gray-700'}`}>
+                        Enable Automatic Bundle Discount
+                      </p>
+                      <p className={`text-xs ${isDark ? 'text-gray-400' : 'text-gray-500'}`}>
+                        When enabled, POS will bundle eligible siomai pieces together automatically during checkout.
+                      </p>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => setPromoForm((prev) => ({ ...prev, enabled: !prev.enabled }))}
+                      className={`relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none ${
+                        promoForm.enabled ? 'bg-orange-600' : 'bg-gray-300 dark:bg-slate-700'
+                      }`}
+                    >
+                      <span
+                        className={`pointer-events-none inline-block h-5 w-5 transform rounded-full bg-white shadow ring-0 transition duration-200 ease-in-out ${
+                          promoForm.enabled ? 'translate-x-5' : 'translate-x-0'
+                        }`}
+                      />
+                    </button>
+                  </div>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-3">
+                    <div>
+                      <label className={`text-xs font-semibold ${isDark ? 'text-gray-300' : 'text-gray-600'} block mb-1`}>
+                        Bundle Display Name
+                      </label>
+                      <input
+                        type="text"
+                        value={promoForm.promoName}
+                        onChange={(e) => setPromoForm({ ...promoForm, promoName: e.target.value })}
+                        placeholder="e.g. 3 for ₱20 Promo"
+                        className={`w-full px-3 py-2 rounded-xl border ${
+                          isDark ? 'border-slate-800 bg-slate-900 text-white' : 'border-gray-200 bg-white text-gray-800'
+                        } text-sm focus:outline-none focus:ring-2 focus:ring-orange-400 font-medium`}
+                      />
+                    </div>
+                    <div>
+                      <label className={`text-xs font-semibold ${isDark ? 'text-gray-300' : 'text-gray-600'} block mb-1`}>
+                        Bundle Quantity (Pieces)
+                      </label>
+                      <input
+                        type="number"
+                        min={1}
+                        max={50}
+                        value={promoForm.bundleQty}
+                        onChange={(e) => setPromoForm({ ...promoForm, bundleQty: Math.max(1, parseInt(e.target.value, 10) || 1) })}
+                        className={`w-full px-3 py-2 rounded-xl border ${
+                          isDark ? 'border-slate-800 bg-slate-900 text-white' : 'border-gray-200 bg-white text-gray-800'
+                        } text-sm focus:outline-none focus:ring-2 focus:ring-orange-400 font-bold`}
+                      />
+                    </div>
+                    <div>
+                      <label className={`text-xs font-semibold ${isDark ? 'text-gray-300' : 'text-gray-600'} block mb-1`}>
+                        Bundle Price (₱)
+                      </label>
+                      <input
+                        type="number"
+                        min={0}
+                        step="any"
+                        value={promoForm.bundlePrice}
+                        onChange={(e) => setPromoForm({ ...promoForm, bundlePrice: Math.max(0, parseFloat(e.target.value) || 0) })}
+                        className={`w-full px-3 py-2 rounded-xl border ${
+                          isDark ? 'border-slate-800 bg-slate-900 text-white' : 'border-gray-200 bg-white text-gray-800'
+                        } text-sm focus:outline-none focus:ring-2 focus:ring-orange-400 font-bold`}
+                      />
+                    </div>
+                    <div>
+                      <label className={`text-xs font-semibold ${isDark ? 'text-gray-300' : 'text-gray-600'} block mb-1`}>
+                        Eligible Category
+                      </label>
+                      <input
+                        type="text"
+                        value={promoForm.eligibleCategory}
+                        onChange={(e) => setPromoForm({ ...promoForm, eligibleCategory: e.target.value })}
+                        placeholder="siomai"
+                        className={`w-full px-3 py-2 rounded-xl border ${
+                          isDark ? 'border-slate-800 bg-slate-900 text-white' : 'border-gray-200 bg-white text-gray-800'
+                        } text-sm focus:outline-none focus:ring-2 focus:ring-orange-400 font-medium`}
+                      />
+                    </div>
+                  </div>
+
+                  {/* Live Interactive Pricing Preview & Math Audit */}
+                  <div className={`p-3 rounded-xl border ${
+                    isDark ? 'bg-slate-900 border-slate-800' : 'bg-orange-50/60 border-orange-200/70'
+                  } text-xs space-y-1.5`}>
+                    <div className="flex items-center justify-between">
+                      <span className="font-bold text-orange-600 dark:text-orange-400 flex items-center gap-1.5">
+                        <Sparkles className="w-3.5 h-3.5" />
+                        Live Pricing Math Simulation:
+                      </span>
+                      <span className="font-semibold text-gray-500 dark:text-gray-400 text-[11px]">
+                        Formula: <code>Math.floor(qty / {promoForm.bundleQty}) × ₱{promoForm.bundlePrice} + (qty % {promoForm.bundleQty}) × unitPrice</code>
+                      </span>
+                    </div>
+                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 pt-1 text-gray-600 dark:text-gray-300">
+                      <div className="p-2 rounded-lg bg-white/70 dark:bg-slate-800/70 border border-gray-100 dark:border-slate-700">
+                        <p className="text-[11px] font-semibold text-gray-400">Order: 1 pc @ ₱8</p>
+                        <p className="font-bold text-sm text-gray-800 dark:text-white">₱8.00</p>
+                        <p className="text-[10px] text-gray-400">Below bundle threshold</p>
+                      </div>
+                      <div className="p-2 rounded-lg bg-white/70 dark:bg-slate-800/70 border border-gray-100 dark:border-slate-700">
+                        <p className="text-[11px] font-semibold text-gray-400">Order: {promoForm.bundleQty} pcs (1 bundle)</p>
+                        <p className="font-bold text-sm text-emerald-600 dark:text-emerald-400">
+                          {promoForm.enabled ? `₱${promoForm.bundlePrice}.00` : `₱${promoForm.bundleQty * 8}.00 (No promo)`}
+                        </p>
+                        <p className="text-[10px] text-emerald-600 dark:text-emerald-400">
+                          {promoForm.enabled ? `Saves ₱${Math.max(0, promoForm.bundleQty * 8 - promoForm.bundlePrice)}.00 vs ₱${promoForm.bundleQty * 8}.00` : 'Regular rate'}
+                        </p>
+                      </div>
+                      <div className="p-2 rounded-lg bg-white/70 dark:bg-slate-800/70 border border-gray-100 dark:border-slate-700">
+                        <p className="text-[11px] font-semibold text-gray-400">Order: 7 pcs @ ₱8</p>
+                        <p className="font-bold text-sm text-orange-600 dark:text-orange-400">
+                          {(() => {
+                            if (!promoForm.enabled) return '₱56.00';
+                            const b = Math.floor(7 / promoForm.bundleQty);
+                            const r = 7 % promoForm.bundleQty;
+                            return `₱${(b * promoForm.bundlePrice + r * 8).toFixed(2)}`;
+                          })()}
+                        </p>
+                        <p className="text-[10px] text-gray-500">
+                          {promoForm.enabled
+                            ? `${Math.floor(7 / promoForm.bundleQty)} bundle${Math.floor(7 / promoForm.bundleQty) > 1 ? 's' : ''} + ${7 % promoForm.bundleQty} single pc`
+                            : 'Standard per-piece'}
+                        </p>
+                      </div>
+                    </div>
+                  </div>
+
+                  <button
+                    type="button"
+                    onClick={handleSavePromoSettings}
+                    disabled={savingPromo}
+                    className={`flex items-center justify-center gap-2 px-5 py-2.5 ${
+                      isDark ? 'bg-orange-600 hover:bg-orange-700' : 'bg-orange-500 hover:bg-orange-600'
+                    } text-white rounded-xl text-sm font-semibold transition-colors shadow-sm disabled:opacity-50`}
+                  >
+                    {savingPromo ? <Loader2 className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />}
+                    <span>{savingPromo ? "Saving & Broadcasting..." : "Save Promo Rules & Broadcast to Carts"}</span>
+                  </button>
+                </div>
+              </div>
             </div>
           )}
 

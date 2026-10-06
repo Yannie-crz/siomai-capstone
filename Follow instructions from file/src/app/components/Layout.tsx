@@ -4,13 +4,14 @@ import {
   LayoutDashboard, Package, ShoppingCart, Receipt, TrendingUp,
   MapPin, Truck, FileBarChart, Settings, Bell, ChevronDown,
   LogOut, User, Menu, AlertTriangle, Shield, ShoppingBag,
-  Lock, ClipboardList, X,
+  Lock, ClipboardList, X, Factory,
 } from "lucide-react";
 import { useApp, canAccess, ADMIN_ONLY_PAGES } from "../context/AppContext";
 import { LoadingScreen } from "./LoadingScreen";
 
 const ALL_NAV_ITEMS = [
   { path: "/dashboard", label: "Dashboard", icon: LayoutDashboard, roles: ["admin", "vendor"] as const },
+  { path: "/production", label: "Production", icon: Factory, roles: ["admin"] as const },
   { path: "/inventory", label: "Inventory", icon: Package, roles: ["admin", "vendor"] as const },
   { path: "/sales", label: "Sales", icon: ShoppingCart, roles: ["admin", "vendor"] as const },
   { path: "/expenses", label: "Expenses", icon: Receipt, roles: ["admin", "vendor"] as const },

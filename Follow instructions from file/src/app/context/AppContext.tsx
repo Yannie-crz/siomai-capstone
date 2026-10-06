@@ -20,11 +20,12 @@ export type AppUser = {
 const API_BASE = import.meta.env.VITE_API_BASE || "http://localhost:4000";
 
 // ---- Permission helpers ----
-export const ADMIN_ONLY_PAGES = ["/reports", "/forecasting"];
+export const ADMIN_ONLY_PAGES = ["/reports", "/forecasting", "/production"];
 
 export const PAGE_PERMISSIONS: Record<string, UserRole[]> = {
   "/dashboard": ["admin", "vendor"],
   "/inventory": ["admin", "vendor"],
+  "/production": ["admin"],
   "/sales": ["admin", "vendor"],
   "/expenses": ["admin", "vendor"],
   "/location": ["admin", "vendor"],
@@ -126,6 +127,13 @@ export type DispatchItem = {
   discrepancy?: number | null;
 };
 
+export type ShiftType = "Morning Shift (6AM - 1PM)" | "Afternoon Shift (2PM - 9PM)" | "Full Day";
+
+export type LeftoverDestination =
+  | "Return to Central Commissary Freezer (FIFO 1st-Out)"
+  | "Rollover Handover to Evening Split-Shift Cart"
+  | "Condemn to Spoilage / Quarantine Bin";
+
 export type CartDispatch = {
   id: number;
   cartId?: number | null;
@@ -138,6 +146,12 @@ export type CartDispatch = {
   returnTime?: string | null;
   status: 'dispatched' | 'returned' | 'reconciled' | 'archived';
   notes?: string;
+  shift?: ShiftType | string;
+  leftoverData?: {
+    destination: LeftoverDestination | string;
+    notes?: string;
+    recordedAt?: string;
+  } | null;
   dispatchedBy?: string;
   items: DispatchItem[];
   createdAt: string;
@@ -190,6 +204,14 @@ type AppContextType = {
   isCartInMaintenance: (cartId: number | null | undefined) => boolean;
   expenseCategories: string[];
   updateExpenseCategories: (categories: string[]) => Promise<boolean>;
+  promoSettings: PromoSettings;
+  updatePromoSettings: (settings: Partial<PromoSettings>) => Promise<boolean>;
+  productionBatches: ProductionBatch[];
+  loadingProductionBatches: boolean;
+  refreshProductionBatches: () => Promise<void>;
+  createProductionBatch: (batchData: any) => Promise<ProductionBatch>;
+  updateProductionBatch: (id: string, updates: Partial<ProductionBatch>) => Promise<ProductionBatch>;
+  deleteProductionBatch: (id: string) => Promise<boolean>;
 };
 
 export const DEFAULT_EXPENSE_CATEGORIES = [
@@ -221,6 +243,124 @@ export const defaultNotificationPreferences: NotificationPreferences = {
   weeklyReport: true,
   soundEnabled: true,
 };
+
+export type PromoSettings = {
+  enabled: boolean;
+  bundleQty: number;
+  bundlePrice: number;
+  promoName: string;
+  eligibleCategory: string;
+};
+
+export const DEFAULT_PROMO_SETTINGS: PromoSettings = {
+  enabled: true,
+  bundleQty: 3,
+  bundlePrice: 20,
+  promoName: "3 for ₱20 Promo",
+  eligibleCategory: "siomai",
+};
+
+export type StorageLocation =
+  | "Freezer 1 (Main Commissary)"
+  | "Freezer 2 (Buffer Storage)"
+  | "Chiller 1 (Active Prep Holding)"
+  | "Quarantine / Spoilage Bin";
+
+export type ProductionStatus = "Stored (Good)" | "Near Expiry" | "Expired" | "Dispatched" | "Condemned";
+
+export type ProductionBatch = {
+  id: string;
+  batchNumber: string;
+  productId: number | null;
+  productName: string;
+  category: string;
+  quantity: number;
+  unit: string;
+  producedDate: string;
+  producedTime: string;
+  shelfLifeDays: number;
+  expiryDate: string;
+  storageLocation: StorageLocation;
+  status: ProductionStatus;
+  preparedBy: string;
+  notes?: string;
+  createdAt: string;
+};
+
+export const DEFAULT_PRODUCTION_BATCHES: ProductionBatch[] = [
+  {
+    id: "batch-demo-1",
+    batchNumber: "BATCH-20261006-001",
+    productId: 1,
+    productName: "Pork Siomai",
+    category: "siomai",
+    quantity: 600,
+    unit: "pcs",
+    producedDate: "2026-10-06",
+    producedTime: "05:00",
+    shelfLifeDays: 14,
+    expiryDate: "2026-10-20",
+    storageLocation: "Freezer 1 (Main Commissary)",
+    status: "Stored (Good)",
+    preparedBy: "Alexander",
+    notes: "Morning commissary dimsum steam run. High-density vacuum sealed.",
+    createdAt: "2026-10-06T05:00:00.000Z"
+  },
+  {
+    id: "batch-demo-2",
+    batchNumber: "BATCH-20261006-002",
+    productId: 2,
+    productName: "Beef Siomai",
+    category: "siomai",
+    quantity: 400,
+    unit: "pcs",
+    producedDate: "2026-10-06",
+    producedTime: "06:15",
+    shelfLifeDays: 14,
+    expiryDate: "2026-10-20",
+    storageLocation: "Freezer 1 (Main Commissary)",
+    status: "Stored (Good)",
+    preparedBy: "Alexander",
+    notes: "Prime beef commissary batch for downtown carts.",
+    createdAt: "2026-10-06T06:15:00.000Z"
+  },
+  {
+    id: "batch-demo-3",
+    batchNumber: "BATCH-20261005-001",
+    productId: 3,
+    productName: "Shrimp Siomai",
+    category: "siomai",
+    quantity: 300,
+    unit: "pcs",
+    producedDate: "2026-10-05",
+    producedTime: "06:00",
+    shelfLifeDays: 10,
+    expiryDate: "2026-10-15",
+    storageLocation: "Freezer 2 (Buffer Storage)",
+    status: "Stored (Good)",
+    preparedBy: "Alexander",
+    notes: "Shrimp blend buffer stock reserved for weekend demand.",
+    createdAt: "2026-10-05T06:00:00.000Z"
+  },
+  {
+    id: "batch-demo-4",
+    batchNumber: "BATCH-20260925-001",
+    productId: 1,
+    productName: "Pork Siomai",
+    category: "siomai",
+    quantity: 60,
+    unit: "pcs",
+    producedDate: "2026-09-25",
+    producedTime: "05:00",
+    shelfLifeDays: 14,
+    expiryDate: "2026-10-09",
+    storageLocation: "Chiller 1 (Active Prep Holding)",
+    status: "Near Expiry",
+    preparedBy: "Alexander",
+    notes: "Thawed prep for immediate cart dispatch. Dispatch priority #1.",
+    createdAt: "2026-09-25T05:00:00.000Z"
+  }
+];
 
 const AppContext = createContext<AppContextType | null>(null);
 
@@ -264,6 +404,21 @@ export function AppProvider({ children }: { children: ReactNode }) {
     } catch (_) {}
     return new Set<number>();
   });
+  const [promoSettings, setPromoSettings] = useState<PromoSettings>(() => {
+    try {
+      const saved = localStorage.getItem("bcd_promo_settings");
+      if (saved) return JSON.parse(saved);
+    } catch (_) {}
+    return DEFAULT_PROMO_SETTINGS;
+  });
+  const [productionBatches, setProductionBatches] = useState<ProductionBatch[]>(() => {
+    try {
+      const saved = localStorage.getItem("bcd_production_batches");
+      if (saved) return JSON.parse(saved);
+    } catch (_) {}
+    return DEFAULT_PRODUCTION_BATCHES;
+  });
+  const [loadingProductionBatches, setLoadingProductionBatches] = useState(false);
   const [notifications, setNotifications] = useState<Array<{ id: string; type: string; text: string; time?: string; readAt?: string }>>([]);
   const [passwordResetRequests, setPasswordResetRequests] = useState<any[]>([]);
 
@@ -401,6 +556,133 @@ export function AppProvider({ children }: { children: ReactNode }) {
       return false;
     }
   }, []);
+
+  const updatePromoSettings = useCallback(async (newSettings: Partial<PromoSettings>): Promise<boolean> => {
+    try {
+      const res = await fetch(`${API_BASE}/api/promo-settings`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json', ...authHeaders() },
+        credentials: 'include',
+        body: JSON.stringify(newSettings),
+      });
+      if (!res.ok) {
+        const errJson = await res.json().catch(() => ({}));
+        throw new Error(errJson.error || 'Failed to update promo settings');
+      }
+      const data = await res.json();
+      const updated = data.settings || { ...promoSettings, ...newSettings };
+      setPromoSettings(updated);
+      try {
+        localStorage.setItem("bcd_promo_settings", JSON.stringify(updated));
+      } catch (_) {}
+      return true;
+    } catch (err) {
+      console.warn('[AppContext] Failed to update promo settings:', err);
+      throw err;
+    }
+  }, [authHeaders, promoSettings]);
+
+  const refreshProductionBatches = useCallback(async () => {
+    if (!currentUser) return;
+    setLoadingProductionBatches(true);
+    try {
+      const res = await fetch(`${API_BASE}/api/production-batches`, {
+        headers: authHeaders(),
+        credentials: 'include'
+      });
+      if (res.ok) {
+        const data = await res.json();
+        if (Array.isArray(data)) {
+          setProductionBatches(data);
+          try {
+            localStorage.setItem("bcd_production_batches", JSON.stringify(data));
+          } catch (_) {}
+        }
+      }
+    } catch (err) {
+      console.warn('[AppContext] Failed to load production batches:', err);
+    } finally {
+      setLoadingProductionBatches(false);
+    }
+  }, [authHeaders, currentUser]);
+
+  const createProductionBatch = useCallback(async (batchData: any): Promise<ProductionBatch> => {
+    try {
+      const res = await fetch(`${API_BASE}/api/production-batches`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', ...authHeaders() },
+        credentials: 'include',
+        body: JSON.stringify(batchData),
+      });
+      if (!res.ok) {
+        const errJson = await res.json().catch(() => ({}));
+        throw new Error(errJson.error || 'Failed to create production batch');
+      }
+      const data = await res.json();
+      const created: ProductionBatch = data.batch;
+      setProductionBatches((prev) => {
+        const next = [created, ...prev.filter(b => b.id !== created.id && b.batchNumber !== created.batchNumber)];
+        try {
+          localStorage.setItem("bcd_production_batches", JSON.stringify(next));
+        } catch (_) {}
+        return next;
+      });
+      return created;
+    } catch (err) {
+      console.error('[AppContext] Error creating production batch:', err);
+      throw err;
+    }
+  }, [authHeaders]);
+
+  const updateProductionBatch = useCallback(async (id: string, updates: Partial<ProductionBatch>): Promise<ProductionBatch> => {
+    try {
+      const res = await fetch(`${API_BASE}/api/production-batches/${encodeURIComponent(id)}`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json', ...authHeaders() },
+        credentials: 'include',
+        body: JSON.stringify(updates),
+      });
+      if (!res.ok) {
+        const errJson = await res.json().catch(() => ({}));
+        throw new Error(errJson.error || 'Failed to update production batch');
+      }
+      const data = await res.json();
+      const updated: ProductionBatch = data.batch;
+      setProductionBatches((prev) => {
+        const next = prev.map(b => (b.id === id || b.batchNumber === id) ? updated : b);
+        try {
+          localStorage.setItem("bcd_production_batches", JSON.stringify(next));
+        } catch (_) {}
+        return next;
+      });
+      return updated;
+    } catch (err) {
+      console.error('[AppContext] Error updating production batch:', err);
+      throw err;
+    }
+  }, [authHeaders]);
+
+  const deleteProductionBatch = useCallback(async (id: string): Promise<boolean> => {
+    try {
+      const res = await fetch(`${API_BASE}/api/production-batches/${encodeURIComponent(id)}`, {
+        method: 'DELETE',
+        headers: authHeaders(),
+        credentials: 'include',
+      });
+      if (!res.ok) return false;
+      setProductionBatches((prev) => {
+        const next = prev.filter(b => b.id !== id && b.batchNumber !== id);
+        try {
+          localStorage.setItem("bcd_production_batches", JSON.stringify(next));
+        } catch (_) {}
+        return next;
+      });
+      return true;
+    } catch (err) {
+      console.error('[AppContext] Error deleting production batch:', err);
+      return false;
+    }
+  }, [authHeaders]);
 
   const playDing = () => {
     // Respect sound alert option
@@ -823,6 +1105,71 @@ export function AppProvider({ children }: { children: ReactNode }) {
           localStorage.setItem("bcd_expense_categories", JSON.stringify(newCats));
         } catch (_) {}
       }
+    });
+
+    // Real-time promo settings sync across all vendor POS carts
+    socket.on('promo_settings_updated', (updated: PromoSettings) => {
+      if (updated && typeof updated === 'object') {
+        setPromoSettings(updated);
+        try {
+          localStorage.setItem("bcd_promo_settings", JSON.stringify(updated));
+        } catch (_) {}
+      }
+    });
+
+    // Initial fetch of promo settings
+    fetch(`${API_BASE}/api/promo-settings`, { headers: authHeaders(), credentials: 'include' })
+      .then((r) => r.ok ? r.json() : null)
+      .then((data) => {
+        if (data && typeof data === 'object') {
+          setPromoSettings((prev) => {
+            const next = { ...prev, ...data };
+            try {
+              localStorage.setItem("bcd_promo_settings", JSON.stringify(next));
+            } catch (_) {}
+            return next;
+          });
+        }
+      })
+      .catch(() => {});
+
+    // Production Batches Socket Listeners
+    socket.on('production_batch_created', (newBatch: ProductionBatch) => {
+      setProductionBatches((prev) => {
+        if (prev.some(b => b.id === newBatch.id || b.batchNumber === newBatch.batchNumber)) return prev;
+        const next = [newBatch, ...prev];
+        try {
+          localStorage.setItem("bcd_production_batches", JSON.stringify(next));
+        } catch (_) {}
+        return next;
+      });
+      if (currentUser?.role === 'admin') {
+        addNotification({
+          id: `prod-${newBatch.batchNumber}-${Date.now()}`,
+          type: 'success',
+          text: `Commissary batch ${newBatch.batchNumber} logged (${newBatch.quantity} ${newBatch.unit} ${newBatch.productName}) in ${newBatch.storageLocation}`,
+        });
+      }
+    });
+
+    socket.on('production_batch_updated', (updatedBatch: ProductionBatch) => {
+      setProductionBatches((prev) => {
+        const next = prev.map(b => (b.id === updatedBatch.id || b.batchNumber === updatedBatch.batchNumber) ? updatedBatch : b);
+        try {
+          localStorage.setItem("bcd_production_batches", JSON.stringify(next));
+        } catch (_) {}
+        return next;
+      });
+    });
+
+    socket.on('production_batch_deleted', ({ id }: { id: string }) => {
+      setProductionBatches((prev) => {
+        const next = prev.filter(b => b.id !== id && b.batchNumber !== id);
+        try {
+          localStorage.setItem("bcd_production_batches", JSON.stringify(next));
+        } catch (_) {}
+        return next;
+      });
     });
 
     // Password reset request alerts (admin only)
@@ -1403,6 +1750,9 @@ export function AppProvider({ children }: { children: ReactNode }) {
         passwordResetRequests, refreshPasswordResetRequests,
         maintenanceCartIds, toggleCartMaintenance, isCartInMaintenance,
         expenseCategories, updateExpenseCategories,
+        promoSettings, updatePromoSettings,
+        productionBatches, loadingProductionBatches, refreshProductionBatches,
+        createProductionBatch, updateProductionBatch, deleteProductionBatch,
       }}
     >
       {children}

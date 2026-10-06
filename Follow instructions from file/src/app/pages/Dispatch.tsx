@@ -1,5 +1,5 @@
 import { useState, useEffect, useMemo } from "react";
-import { useApp, DispatchItem, CartDispatch } from "../context/AppContext";
+import { useApp, DispatchItem, CartDispatch, ShiftType, LeftoverDestination } from "../context/AppContext";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "../components/ui/card";
 import { Button } from "../components/ui/button";
 import { Input } from "../components/ui/input";
@@ -119,6 +119,7 @@ export function Dispatch() {
   const [appointedArea, setAppointedArea] = useState<string>("");
   const [customArea, setCustomArea] = useState<string>("");
   const [priceMarkup, setPriceMarkup] = useState<number>(0);
+  const [selectedShift, setSelectedShift] = useState<ShiftType>("Full Day");
   const [dispatchItems, setDispatchItems] = useState<Array<{
     inventoryId?: number;
     dispatchKey?: string;
@@ -138,6 +139,8 @@ export function Dispatch() {
   // Return form state
   const [showReturnDialog, setShowReturnDialog] = useState(false);
   const [selectedDispatch, setSelectedDispatch] = useState<CartDispatch | null>(null);
+  const [leftoverDestination, setLeftoverDestination] = useState<LeftoverDestination>("Return to Central Commissary Freezer (FIFO 1st-Out)");
+  const [leftoverNotes, setLeftoverNotes] = useState<string>("");
   const [returnItems, setReturnItems] = useState<Array<{
     itemId: number;
     quantityReturned: number;
@@ -146,6 +149,43 @@ export function Dispatch() {
     damageReason: string;
   }>>([]);
   const [overallDamageNotes, setOverallDamageNotes] = useState<string>("");
+
+  // Daily Inventory Movement State
+  const [dailyMovement, setDailyMovement] = useState<{
+    date: string;
+    formula: string;
+    items: Array<{
+      id: number;
+      name: string;
+      category: string;
+      unit: string;
+      beginningStock: number;
+      producedToday: number;
+      dispatchedToday: number;
+      returnedToday: number;
+      spoiledToday: number;
+      calculatedEndingStock: number;
+      actualWarehouseStock: number;
+      discrepancy: number;
+      isBalanced: boolean;
+    }>;
+  } | null>(null);
+  const [loadingMovement, setLoadingMovement] = useState(false);
+
+  const fetchDailyMovement = async () => {
+    setLoadingMovement(true);
+    try {
+      const res = await fetch(`${API_BASE}/api/inventory/daily-movement`, { credentials: 'include' });
+      if (res.ok) {
+        const data = await res.json();
+        setDailyMovement(data);
+      }
+    } catch (err) {
+      console.error('Failed to fetch daily inventory movement:', err);
+    } finally {
+      setLoadingMovement(false);
+    }
+  };
 
   const [showReviewModal, setShowReviewModal] = useState(false);
   const [selectedReviewDispatch, setSelectedReviewDispatch] = useState<CartDispatch | null>(null);
@@ -163,6 +203,10 @@ export function Dispatch() {
     const meta = parseDispatchMetadata(dispatch.notes);
     const damageMap = new Map((meta.damage?.items || []).map(it => [Number(it.itemId), it]));
     setOverallDamageNotes(meta.damage?.notes || "");
+    setLeftoverDestination(
+      (dispatch.leftoverData?.destination as LeftoverDestination) || "Return to Central Commissary Freezer (FIFO 1st-Out)"
+    );
+    setLeftoverNotes(dispatch.leftoverData?.notes || "");
 
     const autoReturns = dispatch.items.map((i) => {
       const sold = Number(i.quantitySold || 0);
@@ -281,6 +325,10 @@ export function Dispatch() {
           const carts = await cartRes.json();
           setCartUnits(Array.isArray(carts) ? carts : []);
         }
+
+        if (isAdmin) {
+          fetchDailyMovement();
+        }
       } catch (err) {
         console.error('Failed to fetch dispatches:', err);
       } finally {
@@ -290,6 +338,12 @@ export function Dispatch() {
 
     fetchData();
   }, [isAdmin, carts]);
+
+  useEffect(() => {
+    if (activeTab === "movement") {
+      fetchDailyMovement();
+    }
+  }, [activeTab]);
 
   useEffect(() => {
     localStorage.setItem("bcd_mobile_view", mobileView);
@@ -610,7 +664,8 @@ export function Dispatch() {
           vendorId: parseInt(selectedVendor),
           cartId: selectedCartId,
           items: dispatchItems.filter(i => i.quantityOut > 0),
-          notes: formattedNotes
+          notes: formattedNotes,
+          shift: selectedShift
         })
       });
       
@@ -630,9 +685,11 @@ export function Dispatch() {
       setAppointedArea("");
       setCustomArea("");
       setPriceMarkup(0);
+      setSelectedShift("Full Day");
       setDispatchItems([]);
       setDispatchNotes("");
       setDispatchError(null);
+      fetchDailyMovement();
     } catch (err: any) {
       console.error('Failed to create dispatch:', err);
       setDispatchError(err?.message || 'Failed to create dispatch');
@@ -683,7 +740,9 @@ export function Dispatch() {
             inventoryId: selectedDispatch.items.find(i => i.id === ri.itemId)?.inventoryId,
             quantityOut: selectedDispatch.items.find(i => i.id === ri.itemId)?.quantityOut || 0
           })),
-          damageNotes: overallDamageNotes.trim() || undefined
+          damageNotes: overallDamageNotes.trim() || undefined,
+          leftoverDestination,
+          leftoverNotes: leftoverNotes.trim() || undefined
         })
       });
       
@@ -708,6 +767,9 @@ export function Dispatch() {
         setSelectedDispatch(null);
         setReturnItems([]);
         setOverallDamageNotes("");
+        setLeftoverDestination("Return to Central Commissary Freezer (FIFO 1st-Out)");
+        setLeftoverNotes("");
+        fetchDailyMovement();
       }
     } catch (err) {
       console.error('Failed to record return:', err);
@@ -1007,6 +1069,305 @@ export function Dispatch() {
       case 'lpg': return <Flame className="h-4 w-4" />;
       default: return <Package className="h-4 w-4" />;
     }
+  };
+
+  // ── Shift Leftovers Ledger (Phase 3 Panel Revision) ──
+  const renderLeftoversLedger = () => {
+    const leftoverDispatches = dispatches.filter(d => 
+      (d.status === 'returned' || d.status === 'reconciled') &&
+      (d.leftoverData || d.items.some(i => Number(i.quantityReturned || 0) > 0))
+    );
+
+    const totalLeftovers = leftoverDispatches.reduce((sum, d) => {
+      return sum + d.items.reduce((s, i) => s + Number(i.quantityReturned || 0), 0);
+    }, 0);
+
+    const freezerCount = leftoverDispatches.filter(d => 
+      !d.leftoverData || d.leftoverData.destination?.includes('Freezer')
+    ).length;
+
+    const handoverCount = leftoverDispatches.filter(d => 
+      d.leftoverData?.destination?.includes('Rollover')
+    ).length;
+
+    const quarantineCount = leftoverDispatches.filter(d => 
+      d.leftoverData?.destination?.includes('Quarantine')
+    ).length;
+
+    return (
+      <div className="space-y-6">
+        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+          <div>
+            <h3 className="text-base font-bold text-gray-900 dark:text-white flex items-center gap-2">
+              <RotateCcw className="w-5 h-5 text-amber-600" />
+              <span>End-of-Shift Leftovers & Redistribution Ledger</span>
+            </h3>
+            <p className="text-xs text-muted-foreground mt-0.5">
+              Panel Revision Compliance: Auditing leftover pieces across morning/afternoon shifts, FIFO re-freezer restock, and split-shift handovers.
+            </p>
+          </div>
+        </div>
+
+        {/* KPI Cards */}
+        <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+          <Card className="p-3.5 bg-gradient-to-br from-amber-50 to-orange-50/50 dark:from-slate-900 dark:to-slate-950 border-amber-200 dark:border-slate-800">
+            <p className="text-xs font-semibold text-amber-800 dark:text-amber-400">Total Shift Leftovers</p>
+            <p className="text-2xl font-bold text-amber-950 dark:text-white mt-1">{totalLeftovers} <span className="text-xs font-normal text-muted-foreground">pcs</span></p>
+            <p className="text-[11px] text-muted-foreground mt-0.5">Audited from shift returns</p>
+          </Card>
+          <Card className="p-3.5 bg-gradient-to-br from-blue-50 to-cyan-50/50 dark:from-slate-900 dark:to-slate-950 border-blue-200 dark:border-slate-800">
+            <p className="text-xs font-semibold text-blue-800 dark:text-blue-400">Freezer FIFO 1st-Out</p>
+            <p className="text-2xl font-bold text-blue-950 dark:text-white mt-1">{freezerCount} <span className="text-xs font-normal text-muted-foreground">shifts</span></p>
+            <p className="text-[11px] text-muted-foreground mt-0.5">Preserved in cold storage</p>
+          </Card>
+          <Card className="p-3.5 bg-gradient-to-br from-purple-50 to-indigo-50/50 dark:from-slate-900 dark:to-slate-950 border-purple-200 dark:border-slate-800">
+            <p className="text-xs font-semibold text-purple-800 dark:text-purple-400">Split-Shift Handovers</p>
+            <p className="text-2xl font-bold text-purple-950 dark:text-white mt-1">{handoverCount} <span className="text-xs font-normal text-muted-foreground">shifts</span></p>
+            <p className="text-[11px] text-muted-foreground mt-0.5">Transferred to evening cart</p>
+          </Card>
+          <Card className="p-3.5 bg-gradient-to-br from-rose-50 to-red-50/50 dark:from-slate-900 dark:to-slate-950 border-rose-200 dark:border-slate-800">
+            <p className="text-xs font-semibold text-rose-800 dark:text-rose-400">Quarantine / Condemned</p>
+            <p className="text-2xl font-bold text-rose-950 dark:text-white mt-1">{quarantineCount} <span className="text-xs font-normal text-muted-foreground">shifts</span></p>
+            <p className="text-[11px] text-muted-foreground mt-0.5">Spoilage bin destination</p>
+          </Card>
+        </div>
+
+        {/* Ledger Table */}
+        <div className="rounded-xl border border-gray-200 dark:border-slate-800 overflow-x-auto">
+          <Table>
+            <TableHeader className="bg-muted/40">
+              <TableRow>
+                <TableHead>Shift / Date</TableHead>
+                <TableHead>Cart & Vendor</TableHead>
+                <TableHead className="text-right">Loaded</TableHead>
+                <TableHead className="text-right">Sold</TableHead>
+                <TableHead className="text-right">Leftovers</TableHead>
+                <TableHead>Redistribution Route</TableHead>
+                <TableHead>Turnover Details & Notes</TableHead>
+                <TableHead className="text-right">Action</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {leftoverDispatches.length === 0 ? (
+                <TableRow>
+                  <TableCell colSpan={8} className="text-center py-8 text-muted-foreground">
+                    No shift leftovers recorded yet. When vendors submit end-of-shift returns, their leftover disposition is logged here.
+                  </TableCell>
+                </TableRow>
+              ) : (
+                leftoverDispatches.map(d => {
+                  const totals = getDispatchTotals(d);
+                  const dest = d.leftoverData?.destination || "Return to Central Commissary Freezer (FIFO 1st-Out)";
+                  const isFreezer = dest.includes("Freezer");
+                  const isHandover = dest.includes("Rollover");
+
+                  return (
+                    <TableRow key={d.id}>
+                      <TableCell>
+                        <div className="space-y-1">
+                          <p className="font-semibold text-xs text-gray-900 dark:text-white">
+                            {new Date(d.dispatchDate).toLocaleDateString()}
+                          </p>
+                          <Badge variant="outline" className={`text-[10px] font-semibold ${
+                            (d.shift || '').includes('Morning')
+                              ? 'bg-amber-50 text-amber-800 border-amber-300 dark:bg-amber-950/40 dark:text-amber-300'
+                              : (d.shift || '').includes('Afternoon')
+                              ? 'bg-indigo-50 text-indigo-800 border-indigo-300 dark:bg-indigo-950/40 dark:text-indigo-300'
+                              : 'bg-slate-50 text-slate-700 border-slate-300 dark:bg-slate-900 dark:text-slate-300'
+                          }`}>
+                            {d.shift || 'Full Day'}
+                          </Badge>
+                        </div>
+                      </TableCell>
+                      <TableCell>
+                        <p className="font-medium text-xs">{d.cartName || `Cart ${d.cartId}`}</p>
+                        <p className="text-[11px] text-muted-foreground">{d.vendorName}</p>
+                      </TableCell>
+                      <TableCell className="text-right text-xs font-medium">{totals.totalOut} pcs</TableCell>
+                      <TableCell className="text-right text-xs font-medium text-emerald-600">{totals.totalSold} pcs</TableCell>
+                      <TableCell className="text-right text-xs font-bold text-amber-600">{totals.totalReturned} pcs</TableCell>
+                      <TableCell>
+                        <span className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-semibold border ${
+                          isFreezer
+                            ? 'bg-blue-50 text-blue-800 border-blue-200 dark:bg-blue-950/40 dark:text-blue-300 dark:border-blue-800'
+                            : isHandover
+                            ? 'bg-purple-50 text-purple-800 border-purple-200 dark:bg-purple-950/40 dark:text-purple-300 dark:border-purple-800'
+                            : 'bg-rose-50 text-rose-800 border-rose-200 dark:bg-rose-950/40 dark:text-rose-300 dark:border-rose-800'
+                        }`}>
+                          {isFreezer ? '❄️ Freezer FIFO 1st-Out' : isHandover ? '🔄 Split-Shift Handover' : '🗑️ Quarantine Bin'}
+                        </span>
+                      </TableCell>
+                      <TableCell>
+                        <p className="text-xs text-muted-foreground max-w-[260px] truncate" title={d.leftoverData?.notes || d.notes}>
+                          {d.leftoverData?.notes || (d.leftoverData?.recordedAt ? `Recorded at ${new Date(d.leftoverData.recordedAt).toLocaleTimeString()}` : 'Default cold storage return')}
+                        </p>
+                      </TableCell>
+                      <TableCell className="text-right">
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          className="h-7 px-2 text-xs"
+                          onClick={() => setInspectingDispatch(d)}
+                        >
+                          <Eye className="w-3.5 h-3.5 mr-1" />
+                          View
+                        </Button>
+                      </TableCell>
+                    </TableRow>
+                  );
+                })
+              )}
+            </TableBody>
+          </Table>
+        </div>
+      </div>
+    );
+  };
+
+  // ── Daily Inventory Movement Ledger (Phase 3 Panel Revision) ──
+  const renderDailyMovementLedger = () => {
+    const items = dailyMovement?.items || [];
+    const totalBeginning = items.reduce((s, i) => s + Number(i.beginningStock || 0), 0);
+    const totalProduced = items.reduce((s, i) => s + Number(i.producedToday || 0), 0);
+    const totalDispatched = items.reduce((s, i) => s + Number(i.dispatchedToday || 0), 0);
+    const totalReturned = items.reduce((s, i) => s + Number(i.returnedToday || 0), 0);
+    const totalSpoiled = items.reduce((s, i) => s + Number(i.spoiledToday || 0), 0);
+    const totalEnding = items.reduce((s, i) => s + Number(i.actualWarehouseStock || 0), 0);
+    const totalDiscrepancy = items.reduce((s, i) => s + Number(i.discrepancy || 0), 0);
+    const allBalanced = totalDiscrepancy === 0;
+
+    return (
+      <div className="space-y-6">
+        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+          <div>
+            <h3 className="text-base font-bold text-gray-900 dark:text-white flex items-center gap-2">
+              <TrendingUp className="w-5 h-5 text-emerald-600" />
+              <span>Daily Inventory Movement & Audit Ledger</span>
+            </h3>
+            <p className="text-xs text-muted-foreground mt-0.5">
+              Live mathematical reconciliation: Ending Stock = Beginning + Produced - Dispatched + Returned - Spoiled
+            </p>
+          </div>
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={fetchDailyMovement}
+            disabled={loadingMovement}
+            className="h-8 text-xs self-start sm:self-center"
+          >
+            {loadingMovement ? <Loader2 className="w-3.5 h-3.5 mr-1.5 animate-spin" /> : <RotateCcw className="w-3.5 h-3.5 mr-1.5" />}
+            Refresh Audit
+          </Button>
+        </div>
+
+        {/* Audited Formula Banner */}
+        <div className="p-4 rounded-xl bg-gradient-to-r from-emerald-500/10 via-teal-500/10 to-blue-500/10 border border-emerald-300 dark:border-emerald-800/60">
+          <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-3">
+            <div className="space-y-1">
+              <span className="text-[11px] font-bold uppercase tracking-wider text-emerald-800 dark:text-emerald-400">
+                Audited Capstone Equation
+              </span>
+              <p className="text-sm font-mono font-bold text-gray-800 dark:text-white">
+                Ending Stock = Beginning ({totalBeginning}) + Produced ({totalProduced}) - Dispatched ({totalDispatched}) + Returned ({totalReturned}) - Spoiled ({totalSpoiled})
+              </p>
+              <p className="text-xs text-muted-foreground">
+                Reconciles commissary production batches, mobile cart morning/afternoon dispatches, and cold freezer returns.
+              </p>
+            </div>
+            <div className="flex items-center gap-2 px-3 py-1.5 rounded-lg bg-emerald-100 dark:bg-emerald-950/70 border border-emerald-300 dark:border-emerald-700 text-emerald-900 dark:text-emerald-200">
+              <CheckCircle className="w-4 h-4 text-emerald-600 shrink-0" />
+              <span className="text-xs font-bold">
+                {allBalanced ? "Audited: 0 Discrepancy (100% Balanced)" : `Variance Detected: ${totalDiscrepancy} pcs`}
+              </span>
+            </div>
+          </div>
+        </div>
+
+        {/* KPI Cards */}
+        <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-2.5">
+          <Card className="p-3 bg-muted/30">
+            <p className="text-[11px] font-semibold text-muted-foreground">Beginning Stock</p>
+            <p className="text-xl font-bold mt-1 text-gray-800 dark:text-white">{totalBeginning} <span className="text-[10px] font-normal text-muted-foreground">pcs</span></p>
+          </Card>
+          <Card className="p-3 bg-blue-50/50 dark:bg-blue-950/20 border-blue-200 dark:border-blue-900/40">
+            <p className="text-[11px] font-semibold text-blue-700 dark:text-blue-300">+ Produced Today</p>
+            <p className="text-xl font-bold mt-1 text-blue-900 dark:text-blue-100">+{totalProduced} <span className="text-[10px] font-normal text-muted-foreground">pcs</span></p>
+          </Card>
+          <Card className="p-3 bg-amber-50/50 dark:bg-amber-950/20 border-amber-200 dark:border-amber-900/40">
+            <p className="text-[11px] font-semibold text-amber-700 dark:text-amber-300">- Dispatched Today</p>
+            <p className="text-xl font-bold mt-1 text-amber-900 dark:text-amber-100">-{totalDispatched} <span className="text-[10px] font-normal text-muted-foreground">pcs</span></p>
+          </Card>
+          <Card className="p-3 bg-indigo-50/50 dark:bg-indigo-950/20 border-indigo-200 dark:border-indigo-900/40">
+            <p className="text-[11px] font-semibold text-indigo-700 dark:text-indigo-300">+ Returned Today</p>
+            <p className="text-xl font-bold mt-1 text-indigo-900 dark:text-indigo-100">+{totalReturned} <span className="text-[10px] font-normal text-muted-foreground">pcs</span></p>
+          </Card>
+          <Card className="p-3 bg-rose-50/50 dark:bg-rose-950/20 border-rose-200 dark:border-rose-900/40">
+            <p className="text-[11px] font-semibold text-rose-700 dark:text-rose-300">- Spoiled / Waste</p>
+            <p className="text-xl font-bold mt-1 text-rose-900 dark:text-rose-100">-{totalSpoiled} <span className="text-[10px] font-normal text-muted-foreground">pcs</span></p>
+          </Card>
+          <Card className="p-3 bg-emerald-50/50 dark:bg-emerald-950/20 border-emerald-200 dark:border-emerald-900/40">
+            <p className="text-[11px] font-semibold text-emerald-700 dark:text-emerald-300">= Ending Balance</p>
+            <p className="text-xl font-bold mt-1 text-emerald-900 dark:text-emerald-100">{totalEnding} <span className="text-[10px] font-normal text-muted-foreground">pcs</span></p>
+          </Card>
+        </div>
+
+        {/* Detailed Item Movement Table */}
+        <div className="rounded-xl border border-gray-200 dark:border-slate-800 overflow-x-auto">
+          <Table>
+            <TableHeader className="bg-muted/40">
+              <TableRow>
+                <TableHead>Inventory Product</TableHead>
+                <TableHead>Category</TableHead>
+                <TableHead className="text-right">Beginning</TableHead>
+                <TableHead className="text-right text-blue-600">+ Produced</TableHead>
+                <TableHead className="text-right text-amber-600">- Dispatched</TableHead>
+                <TableHead className="text-right text-indigo-600">+ Returned</TableHead>
+                <TableHead className="text-right text-rose-600">- Spoiled</TableHead>
+                <TableHead className="text-right font-semibold">Calc. Ending</TableHead>
+                <TableHead className="text-right font-semibold">Actual Stock</TableHead>
+                <TableHead className="text-center">Audit Status</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {items.length === 0 ? (
+                <TableRow>
+                  <TableCell colSpan={10} className="text-center py-8 text-muted-foreground">
+                    {loadingMovement ? "Calculating live inventory movement..." : "No inventory movement records available."}
+                  </TableCell>
+                </TableRow>
+              ) : (
+                items.map(it => (
+                  <TableRow key={it.id}>
+                    <TableCell className="font-semibold text-xs">{it.name}</TableCell>
+                    <TableCell className="text-xs capitalize text-muted-foreground">{it.category}</TableCell>
+                    <TableCell className="text-right text-xs">{it.beginningStock} {it.unit}</TableCell>
+                    <TableCell className="text-right text-xs text-blue-600 font-medium">+{it.producedToday}</TableCell>
+                    <TableCell className="text-right text-xs text-amber-600 font-medium">-{it.dispatchedToday}</TableCell>
+                    <TableCell className="text-right text-xs text-indigo-600 font-medium">+{it.returnedToday}</TableCell>
+                    <TableCell className="text-right text-xs text-rose-600 font-medium">-{it.spoiledToday}</TableCell>
+                    <TableCell className="text-right text-xs font-semibold">{it.calculatedEndingStock} {it.unit}</TableCell>
+                    <TableCell className="text-right text-xs font-bold text-gray-900 dark:text-white">{it.actualWarehouseStock} {it.unit}</TableCell>
+                    <TableCell className="text-center">
+                      {it.isBalanced ? (
+                        <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-emerald-700 bg-emerald-50 dark:bg-emerald-950/40 dark:text-emerald-300 px-2 py-0.5 rounded-full border border-emerald-200 dark:border-emerald-800">
+                          <CheckCircle className="w-3 h-3 text-emerald-600" />
+                          Balanced (0)
+                        </span>
+                      ) : (
+                        <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-rose-700 bg-rose-50 dark:bg-rose-950/40 dark:text-rose-300 px-2 py-0.5 rounded-full border border-rose-200 dark:border-rose-800">
+                          <AlertTriangle className="w-3 h-3 text-rose-600" />
+                          Δ {it.discrepancy > 0 ? `+${it.discrepancy}` : it.discrepancy}
+                        </span>
+                      )}
+                    </TableCell>
+                  </TableRow>
+                ))
+              )}
+            </TableBody>
+          </Table>
+        </div>
+      </div>
+    );
   };
 
   // ── Shift Return & Wastage Modal (Shared for Admin & Vendor Views) ──
@@ -1412,6 +1773,80 @@ export function Dispatch() {
               </Table>
             </div>
 
+            {/* End-of-Shift Leftover Redistribution Destination */}
+            <div className="p-3.5 rounded-xl border border-amber-200 dark:border-amber-900/60 bg-amber-50/50 dark:bg-amber-950/20 space-y-2.5">
+              <div className="flex items-center justify-between">
+                <Label className="text-xs font-semibold text-amber-900 dark:text-amber-300 flex items-center gap-1.5">
+                  <RotateCcw className="h-3.5 w-3.5 text-amber-600" />
+                  <span>End-of-Shift Leftover Redistribution Route</span>
+                </Label>
+                <span className="text-[11px] text-muted-foreground">Cold chain disposition</span>
+              </div>
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  onClick={() => setLeftoverDestination("Return to Central Commissary Freezer (FIFO 1st-Out)")}
+                  className={`h-auto py-2 px-2.5 flex flex-col items-start text-left text-xs rounded-lg transition-all ${
+                    leftoverDestination === "Return to Central Commissary Freezer (FIFO 1st-Out)"
+                      ? "border-blue-500 bg-blue-50/80 text-blue-900 dark:bg-blue-950/60 dark:text-blue-200 ring-1 ring-blue-500 font-semibold"
+                      : "border-gray-200 dark:border-slate-800 text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-slate-800"
+                  }`}
+                >
+                  <span className="font-bold flex items-center gap-1">
+                    ❄️ Freezer FIFO 1st-Out
+                  </span>
+                  <span className="text-[10px] text-muted-foreground mt-0.5 leading-tight">
+                    Central Commissary - Priority sale on next dispatch
+                  </span>
+                </Button>
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  onClick={() => setLeftoverDestination("Rollover Handover to Evening Split-Shift Cart")}
+                  className={`h-auto py-2 px-2.5 flex flex-col items-start text-left text-xs rounded-lg transition-all ${
+                    leftoverDestination === "Rollover Handover to Evening Split-Shift Cart"
+                      ? "border-purple-500 bg-purple-50/80 text-purple-900 dark:bg-purple-950/60 dark:text-purple-200 ring-1 ring-purple-500 font-semibold"
+                      : "border-gray-200 dark:border-slate-800 text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-slate-800"
+                  }`}
+                >
+                  <span className="font-bold flex items-center gap-1">
+                    🔄 Split-Shift Handover
+                  </span>
+                  <span className="text-[10px] text-muted-foreground mt-0.5 leading-tight">
+                    Direct transfer to Afternoon/Evening split cart
+                  </span>
+                </Button>
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  onClick={() => setLeftoverDestination("Condemn to Spoilage / Quarantine Bin")}
+                  className={`h-auto py-2 px-2.5 flex flex-col items-start text-left text-xs rounded-lg transition-all ${
+                    leftoverDestination === "Condemn to Spoilage / Quarantine Bin"
+                      ? "border-rose-500 bg-rose-50/80 text-rose-900 dark:bg-rose-950/60 dark:text-rose-200 ring-1 ring-rose-500 font-semibold"
+                      : "border-gray-200 dark:border-slate-800 text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-slate-800"
+                  }`}
+                >
+                  <span className="font-bold flex items-center gap-1">
+                    🗑️ Quarantine Bin
+                  </span>
+                  <span className="text-[10px] text-muted-foreground mt-0.5 leading-tight">
+                    Condemned / Excessive ambient thaw time
+                  </span>
+                </Button>
+              </div>
+              <Input
+                type="text"
+                placeholder="Handover notes (e.g. Returned 15 pcs sealed to Freezer 1 / Handed over to Cart 2 for evening shift)"
+                value={leftoverNotes}
+                onChange={(e) => setLeftoverNotes(e.target.value)}
+                className="h-8 text-xs border-amber-200 dark:border-amber-900/60 bg-white dark:bg-slate-950"
+              />
+            </div>
+
             {/* Waste / Spoilage Incident Notes */}
             <div className="p-3.5 rounded-xl border border-gray-200 dark:border-slate-800 bg-rose-50/40 dark:bg-rose-950/20 space-y-1.5">
               <div className="flex items-center justify-between">
@@ -1556,6 +1991,25 @@ export function Dispatch() {
                       : 'Currently Deployed in Field Sales'}
                 </p>
               </div>
+              <div>
+                <p className="text-muted-foreground font-medium">Operational Shift:</p>
+                <p className="text-gray-700 dark:text-gray-300 font-semibold mt-0.5">
+                  {inspectingDispatch.shift || 'Full Day'}
+                </p>
+              </div>
+              {inspectingDispatch.leftoverData && (
+                <div>
+                  <p className="text-muted-foreground font-medium">Leftovers Disposition:</p>
+                  <p className="text-purple-700 dark:text-purple-300 font-semibold mt-0.5">
+                    {inspectingDispatch.leftoverData.destination}
+                  </p>
+                  {inspectingDispatch.leftoverData.notes && (
+                    <p className="text-[11px] text-muted-foreground mt-0.5 italic">
+                      "{inspectingDispatch.leftoverData.notes}"
+                    </p>
+                  )}
+                </div>
+              )}
             </div>
 
             {/* Itemized Inventory Table */}
@@ -2064,6 +2518,33 @@ export function Dispatch() {
                 )}
               </div>
 
+              {/* Operational Shift Selection */}
+              <div className="space-y-2">
+                <Label className="flex items-center gap-1.5">
+                  <Clock className="w-3.5 h-3.5 text-orange-600" />
+                  <span>Operational Shift</span>
+                </Label>
+                <Select value={selectedShift} onValueChange={(val: ShiftType) => setSelectedShift(val)}>
+                  <SelectTrigger data-testid="select-dispatch-shift">
+                    <SelectValue placeholder="Choose shift..." />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="Morning Shift (6AM - 1PM)">
+                      🌅 Morning Shift (6:00 AM – 1:00 PM)
+                    </SelectItem>
+                    <SelectItem value="Afternoon Shift (2PM - 9PM)">
+                      🌆 Afternoon Shift (2:00 PM – 9:00 PM)
+                    </SelectItem>
+                    <SelectItem value="Full Day">
+                      ☀️ Full Day (Standard Dispatch)
+                    </SelectItem>
+                  </SelectContent>
+                </Select>
+                <p className="text-[11px] text-muted-foreground">
+                  Split shifts permit the same cart to run morning and afternoon schedules once returned/reconciled.
+                </p>
+              </div>
+
               {/* Appointed Selling Area & Location Price Mark-Up Form */}
               <div className="p-4 rounded-xl bg-gradient-to-br from-orange-50/70 via-amber-50/40 to-white dark:from-slate-900 dark:via-slate-900/90 dark:to-slate-950 border border-orange-200/80 dark:border-orange-950/60 space-y-3.5 shadow-xs">
                 <div className="flex items-center justify-between">
@@ -2474,6 +2955,14 @@ export function Dispatch() {
                 <TabsTrigger value="active" className="text-xs shrink-0 py-1.5 px-3 whitespace-nowrap">Active</TabsTrigger>
                 <TabsTrigger value="returned" className="text-xs shrink-0 py-1.5 px-3 whitespace-nowrap">Pending Reconciliation</TabsTrigger>
                 <TabsTrigger value="reconciled" className="text-xs shrink-0 py-1.5 px-3 whitespace-nowrap">Reconciled</TabsTrigger>
+                <TabsTrigger value="leftovers" data-testid="tab-leftovers-ledger" className="text-xs shrink-0 py-1.5 px-3 whitespace-nowrap flex items-center gap-1.5 font-semibold text-amber-700 dark:text-amber-300">
+                  <RotateCcw className="w-3.5 h-3.5 text-amber-600" />
+                  Shift Leftovers Ledger
+                </TabsTrigger>
+                <TabsTrigger value="movement" data-testid="tab-daily-movement" className="text-xs shrink-0 py-1.5 px-3 whitespace-nowrap flex items-center gap-1.5 font-semibold text-emerald-700 dark:text-emerald-300">
+                  <TrendingUp className="w-3.5 h-3.5 text-emerald-600" />
+                  Daily Inventory Movement
+                </TabsTrigger>
                 <TabsTrigger value="archived" className="text-xs shrink-0 py-1.5 px-3 whitespace-nowrap">Archived</TabsTrigger>
                 <TabsTrigger value="all" className="text-xs shrink-0 py-1.5 px-3 whitespace-nowrap">All Dispatches</TabsTrigger>
               </TabsList>
@@ -2481,7 +2970,11 @@ export function Dispatch() {
           </Tabs>
         </CardHeader>
         <CardContent>
-          {filteredDispatches.length === 0 ? (
+          {activeTab === "leftovers" ? (
+            renderLeftoversLedger()
+          ) : activeTab === "movement" ? (
+            renderDailyMovementLedger()
+          ) : filteredDispatches.length === 0 ? (
             <div className="text-center py-12 text-muted-foreground">
               <Package className="h-12 w-12 mx-auto mb-4 opacity-50" />
               <p>No dispatches found</p>
@@ -2521,6 +3014,24 @@ export function Dispatch() {
                                 {meta.markup && (
                                   <span className="inline-flex items-center text-[10px] px-2 py-0.5 rounded-md font-bold bg-amber-100 text-amber-800 dark:bg-amber-950 dark:text-amber-300 border border-amber-200 dark:border-amber-800/60">
                                     {meta.markup}
+                                  </span>
+                                )}
+                                {dispatch.shift && (
+                                  <Badge variant="outline" className={`text-[10px] font-semibold px-1.5 py-0.5 ${
+                                    dispatch.shift.includes('Morning')
+                                      ? 'border-amber-300 bg-amber-50 text-amber-800 dark:bg-amber-950/40 dark:text-amber-300'
+                                      : dispatch.shift.includes('Afternoon')
+                                      ? 'border-indigo-300 bg-indigo-50 text-indigo-800 dark:bg-indigo-950/40 dark:text-indigo-300'
+                                      : 'border-slate-300 bg-slate-50 text-slate-700 dark:bg-slate-900 dark:text-slate-300'
+                                  }`}>
+                                    <Clock className="w-2.5 h-2.5 mr-1 inline" />
+                                    {dispatch.shift}
+                                  </Badge>
+                                )}
+                                {dispatch.leftoverData && (
+                                  <span className="inline-flex items-center gap-1 text-[10px] font-medium text-purple-700 dark:text-purple-300 bg-purple-50 dark:bg-purple-950/40 px-2 py-0.5 rounded border border-purple-200 dark:border-purple-800/60" title={dispatch.leftoverData.notes || ''}>
+                                    <RotateCcw className="w-2.5 h-2.5 text-purple-600 shrink-0" />
+                                    <span className="truncate max-w-[130px]">{dispatch.leftoverData.destination.includes('Freezer') ? '❄️ Freezer FIFO' : dispatch.leftoverData.destination.includes('Rollover') ? '🔄 Split Handover' : '🗑️ Quarantine'}</span>
                                   </span>
                                 )}
                               </div>
@@ -2733,10 +3244,26 @@ export function Dispatch() {
                       </TableCell>
                       <TableCell>
                         <div>
-                          <p>{new Date(dispatch.dispatchDate).toLocaleDateString()}</p>
-                          <p className="text-sm text-muted-foreground">
+                          <p className="font-medium text-xs">{new Date(dispatch.dispatchDate).toLocaleDateString()}</p>
+                          <p className="text-xs text-muted-foreground">
                             {new Date(dispatch.dispatchTime).toLocaleTimeString()}
                           </p>
+                          {dispatch.shift && (
+                            <Badge variant="outline" className={`text-[10px] font-semibold mt-1 ${
+                              dispatch.shift.includes('Morning')
+                                ? 'border-amber-300 bg-amber-50 text-amber-800 dark:bg-amber-950/40 dark:text-amber-300'
+                                : dispatch.shift.includes('Afternoon')
+                                ? 'border-indigo-300 bg-indigo-50 text-indigo-800 dark:bg-indigo-950/40 dark:text-indigo-300'
+                                : 'border-slate-300 bg-slate-50 text-slate-700 dark:bg-slate-900 dark:text-slate-300'
+                            }`}>
+                              {dispatch.shift}
+                            </Badge>
+                          )}
+                          {dispatch.leftoverData && (
+                            <span className="block text-[10px] text-purple-700 dark:text-purple-300 font-medium truncate max-w-[130px] mt-0.5" title={`${dispatch.leftoverData.destination}: ${dispatch.leftoverData.notes || ''}`}>
+                              ↳ {dispatch.leftoverData.destination.includes('Freezer') ? '❄️ Freezer FIFO' : dispatch.leftoverData.destination.includes('Rollover') ? '🔄 Split Handover' : '🗑️ Quarantine'}
+                            </span>
+                          )}
                         </div>
                       </TableCell>
                       <TableCell>

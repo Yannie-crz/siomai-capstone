@@ -76,6 +76,7 @@ function lazyWithRetry<T extends React.ComponentType<any>>(
 }
 
 // Lazy-load heavier pages with auto-retry
+const Production = lazyWithRetry(() => import("./pages/Production").then((m) => ({ default: m.Production })));
 const Inventory = lazyWithRetry(() => import("./pages/Inventory").then((m) => ({ default: m.Inventory })));
 const Forecasting = lazyWithRetry(() => import("./pages/Forecasting").then((m) => ({ default: m.Forecasting })));
 const LocationMonitoring = lazyWithRetry(() => import("./pages/LocationMonitoring").then((m) => ({ default: m.LocationMonitoring })));
@@ -92,6 +93,7 @@ export const router = createBrowserRouter([
     ErrorBoundary: RootErrorBoundary,
     children: [
       { path: "/dashboard", Component: Dashboard },
+      { path: "/production", Component: Production },
       { path: "/inventory", Component: Inventory },
       { path: "/sales", Component: Sales },
       { path: "/expenses", Component: Expenses },

@@ -710,7 +710,423 @@ app.put('/api/business-settings', requireAuth, async (req, res) => {
   } catch (err) {
     res.status(500).json({ error: err.message });
   }
+// Promotional Bundle & Pricing Settings
+let promoSettingsCache = {
+  enabled: true,
+  bundleQty: 3,
+  bundlePrice: 20,
+  promoName: "3 for ₱20 Promo",
+  eligibleCategory: "siomai",
+  updatedAt: new Date().toISOString()
+};
+
+// GET promo settings (available to all authenticated users: admin and vendor)
+app.get('/api/promo-settings', requireAuth, async (req, res) => {
+  try {
+    const { data, error } = await supabase
+      .from('business_settings')
+      .select('promo_settings')
+      .eq('id', 1)
+      .single();
+    if (!error && data?.promo_settings) {
+      promoSettingsCache = { ...promoSettingsCache, ...data.promo_settings };
+    }
+  } catch (_) {
+    // Graceful fallback to cached/default promo settings if column not yet migrated
+  }
+  res.json(promoSettingsCache);
 });
+
+// PUT promo settings (admin only)
+app.put('/api/promo-settings', requireAuth, async (req, res) => {
+  if (req.user.role !== 'admin') return res.status(403).json({ error: 'Admin only' });
+  const { enabled, bundleQty, bundlePrice, promoName, eligibleCategory } = req.body || {};
+  
+  const parsedQty = Number(bundleQty);
+  const parsedPrice = Number(bundlePrice);
+
+  if (!Number.isFinite(parsedQty) || parsedQty <= 0) {
+    return res.status(400).json({ error: 'Bundle quantity must be a positive number (minimum 1 piece).' });
+  }
+  if (!Number.isFinite(parsedPrice) || parsedPrice < 0) {
+    return res.status(400).json({ error: 'Bundle price must be a valid non-negative number.' });
+  }
+
+  const updatedSettings = {
+    enabled: typeof enabled === 'boolean' ? enabled : true,
+    bundleQty: parsedQty,
+    bundlePrice: parsedPrice,
+    promoName: typeof promoName === 'string' && promoName.trim() ? promoName.trim() : `${parsedQty} for ₱${parsedPrice} Promo`,
+    eligibleCategory: typeof eligibleCategory === 'string' && eligibleCategory.trim() ? eligibleCategory.trim().toLowerCase() : 'siomai',
+    updatedAt: new Date().toISOString()
+  };
+
+  promoSettingsCache = updatedSettings;
+
+  try {
+    await supabase
+      .from('business_settings')
+      .update({
+        promo_settings: updatedSettings,
+        updated_at: new Date().toISOString()
+      })
+      .eq('id', 1);
+  } catch (_) {
+    // Graceful in-memory preservation
+  }
+
+  // Real-time broadcast to all connected POS cart terminals
+  io.emit('promo_settings_updated', updatedSettings);
+
+  console.log(`[promo-settings] Admin ${req.user.name} updated promo rules:`, updatedSettings);
+  res.json({
+    success: true,
+    settings: updatedSettings
+  });
+});
+
+// --- Commissary Kitchen Production Batches Management ---
+let productionBatchesCache = [
+  {
+    id: "batch-demo-1",
+    batchNumber: "BATCH-20261006-001",
+    productId: 1,
+    productName: "Pork Siomai",
+    category: "siomai",
+    quantity: 600,
+    unit: "pcs",
+    producedDate: "2026-10-06",
+    producedTime: "05:00",
+    shelfLifeDays: 14,
+    expiryDate: "2026-10-20",
+    storageLocation: "Freezer 1 (Main Commissary)",
+    status: "Stored (Good)",
+    preparedBy: "Alexander",
+    notes: "Morning commissary dimsum steam run. High-density vacuum sealed.",
+    createdAt: "2026-10-06T05:00:00.000Z"
+  },
+  {
+    id: "batch-demo-2",
+    batchNumber: "BATCH-20261006-002",
+    productId: 2,
+    productName: "Beef Siomai",
+    category: "siomai",
+    quantity: 400,
+    unit: "pcs",
+    producedDate: "2026-10-06",
+    producedTime: "06:15",
+    shelfLifeDays: 14,
+    expiryDate: "2026-10-20",
+    storageLocation: "Freezer 1 (Main Commissary)",
+    status: "Stored (Good)",
+    preparedBy: "Alexander",
+    notes: "Prime beef commissary batch for downtown carts.",
+    createdAt: "2026-10-06T06:15:00.000Z"
+  },
+  {
+    id: "batch-demo-3",
+    batchNumber: "BATCH-20261005-001",
+    productId: 3,
+    productName: "Shrimp Siomai",
+    category: "siomai",
+    quantity: 300,
+    unit: "pcs",
+    producedDate: "2026-10-05",
+    producedTime: "06:00",
+    shelfLifeDays: 10,
+    expiryDate: "2026-10-15",
+    storageLocation: "Freezer 2 (Buffer Storage)",
+    status: "Stored (Good)",
+    preparedBy: "Alexander",
+    notes: "Shrimp blend buffer stock reserved for weekend demand.",
+    createdAt: "2026-10-05T06:00:00.000Z"
+  },
+  {
+    id: "batch-demo-4",
+    batchNumber: "BATCH-20260925-001",
+    productId: 1,
+    productName: "Pork Siomai",
+    category: "siomai",
+    quantity: 60,
+    unit: "pcs",
+    producedDate: "2026-09-25",
+    producedTime: "05:00",
+    shelfLifeDays: 14,
+    expiryDate: "2026-10-09",
+    storageLocation: "Chiller 1 (Active Prep Holding)",
+    status: "Near Expiry",
+    preparedBy: "Alexander",
+    notes: "Thawed prep for immediate cart dispatch. Dispatch priority #1.",
+    createdAt: "2026-09-25T05:00:00.000Z"
+  }
+];
+
+function generateSequentialBatchCode(dateStr) {
+  const d = dateStr ? new Date(dateStr) : new Date();
+  const yyyy = d.getFullYear();
+  const mm = String(d.getMonth() + 1).padStart(2, '0');
+  const dd = String(d.getDate()).padStart(2, '0');
+  const dateKey = `${yyyy}${mm}${dd}`;
+  const prefix = `BATCH-${dateKey}-`;
+  
+  const sameDayBatches = productionBatchesCache.filter(b => b.batchNumber && b.batchNumber.startsWith(prefix));
+  let maxSeq = 0;
+  for (const b of sameDayBatches) {
+    const parts = b.batchNumber.split('-');
+    const seq = parseInt(parts[parts.length - 1], 10);
+    if (!isNaN(seq) && seq > maxSeq) {
+      maxSeq = seq;
+    }
+  }
+  const nextSeq = String(maxSeq + 1).padStart(3, '0');
+  return `${prefix}${nextSeq}`;
+}
+
+function calculateBatchExpiry(producedDateStr, shelfLifeDays) {
+  const d = new Date(producedDateStr);
+  d.setDate(d.getDate() + Number(shelfLifeDays || 14));
+  return d.toISOString().split('T')[0];
+}
+
+function computeBatchStatus(expiryDateStr) {
+  const now = new Date();
+  const todayStr = now.toISOString().split('T')[0];
+  if (expiryDateStr < todayStr) return "Expired";
+  const expTime = new Date(expiryDateStr).getTime();
+  const diffDays = Math.ceil((expTime - now.getTime()) / (1000 * 60 * 60 * 24));
+  if (diffDays <= 3) return "Near Expiry";
+  return "Stored (Good)";
+}
+
+// GET all commissary production batches
+app.get('/api/production-batches', requireAuth, async (req, res) => {
+  try {
+    const { data, error } = await supabase
+      .from('production_batches')
+      .select('*')
+      .order('created_at', { ascending: false });
+    if (!error && Array.isArray(data) && data.length > 0) {
+      // Map remote rows if table exists
+      const mapped = data.map(r => ({
+        id: String(r.id),
+        batchNumber: r.batch_number,
+        productId: r.product_id,
+        productName: r.product_name,
+        category: r.category || 'siomai',
+        quantity: Number(r.quantity) || 0,
+        unit: r.unit || 'pcs',
+        producedDate: r.produced_date,
+        producedTime: r.produced_time || '05:00',
+        shelfLifeDays: Number(r.shelf_life_days) || 14,
+        expiryDate: r.expiry_date,
+        storageLocation: r.storage_location,
+        status: r.status || computeBatchStatus(r.expiry_date),
+        preparedBy: r.prepared_by || 'Alexander',
+        notes: r.notes || '',
+        createdAt: r.created_at
+      }));
+      // Merge unique with in-memory cache
+      const mapById = new Map();
+      productionBatchesCache.forEach(b => mapById.set(b.batchNumber, b));
+      mapped.forEach(b => mapById.set(b.batchNumber, b));
+      productionBatchesCache = Array.from(mapById.values());
+    }
+  } catch (_) {
+    // Graceful fallback to cache
+  }
+
+  // Update dynamic freshness status
+  const refreshed = productionBatchesCache.map(b => {
+    if (b.storageLocation === "Quarantine / Spoilage Bin" || b.status === "Condemned" || b.status === "Dispatched") {
+      return b;
+    }
+    return {
+      ...b,
+      status: computeBatchStatus(b.expiryDate)
+    };
+  });
+  productionBatchesCache = refreshed;
+  res.json(refreshed);
+});
+
+// POST new commissary production batch
+app.post('/api/production-batches', requireAuth, async (req, res) => {
+  if (req.user.role !== 'admin') return res.status(403).json({ error: 'Admin only' });
+  const {
+    productId,
+    productName,
+    category,
+    quantity,
+    unit,
+    producedDate,
+    producedTime,
+    shelfLifeDays,
+    storageLocation,
+    notes,
+    autoSyncInventory = true
+  } = req.body || {};
+
+  const cleanQty = Number(quantity);
+  if (!Number.isFinite(cleanQty) || cleanQty <= 0) {
+    return res.status(400).json({ error: 'Production quantity must be greater than zero.' });
+  }
+
+  const cleanProdDate = producedDate || new Date().toISOString().split('T')[0];
+  const cleanProdTime = producedTime || new Date().toTimeString().slice(0, 5);
+  const cleanShelfLife = Number(shelfLifeDays) > 0 ? Number(shelfLifeDays) : 14;
+  const cleanBatchNumber = generateSequentialBatchCode(cleanProdDate);
+  const cleanExpiry = calculateBatchExpiry(cleanProdDate, cleanShelfLife);
+  const cleanLocation = storageLocation || "Freezer 1 (Main Commissary)";
+  const cleanStatus = computeBatchStatus(cleanExpiry);
+
+  const newBatch = {
+    id: `batch-${Date.now()}-${Math.random().toString(36).substr(2, 6)}`,
+    batchNumber: cleanBatchNumber,
+    productId: productId ? Number(productId) : null,
+    productName: productName || 'Pork Siomai',
+    category: category || 'siomai',
+    quantity: cleanQty,
+    unit: unit || 'pcs',
+    producedDate: cleanProdDate,
+    producedTime: cleanProdTime,
+    shelfLifeDays: cleanShelfLife,
+    expiryDate: cleanExpiry,
+    storageLocation: cleanLocation,
+    status: cleanStatus,
+    preparedBy: req.user.name || 'Alexander',
+    notes: notes || '',
+    createdAt: new Date().toISOString()
+  };
+
+  productionBatchesCache.unshift(newBatch);
+
+  // Auto-sync commissary stock to inventory if requested
+  if (autoSyncInventory && productId) {
+    try {
+      const { data: currentInv } = await supabase
+        .from('inventory')
+        .select('current_stock, beginning_stock')
+        .eq('id', productId)
+        .single();
+
+      if (currentInv) {
+        const nextStock = (Number(currentInv.current_stock) || 0) + cleanQty;
+        await supabase
+          .from('inventory')
+          .update({
+            current_stock: nextStock,
+            manufacturing_date: cleanProdDate,
+            expiration_date: cleanExpiry
+          })
+          .eq('id', productId);
+
+        io.emit('inventory:updated', {
+          id: productId,
+          currentStock: nextStock,
+          manufacturingDate: cleanProdDate,
+          expirationDate: cleanExpiry
+        });
+      }
+    } catch (invErr) {
+      console.warn('[production-batches] Inventory auto-sync non-fatal:', invErr.message);
+    }
+  }
+
+  // Attempt database persistence
+  try {
+    await supabase.from('production_batches').insert({
+      id: newBatch.id,
+      batch_number: newBatch.batchNumber,
+      product_id: newBatch.productId,
+      product_name: newBatch.productName,
+      category: newBatch.category,
+      quantity: newBatch.quantity,
+      unit: newBatch.unit,
+      produced_date: newBatch.producedDate,
+      produced_time: newBatch.producedTime,
+      shelf_life_days: newBatch.shelfLifeDays,
+      expiry_date: newBatch.expiryDate,
+      storage_location: newBatch.storageLocation,
+      status: newBatch.status,
+      prepared_by: newBatch.preparedBy,
+      notes: newBatch.notes,
+      created_at: newBatch.createdAt
+    });
+  } catch (_) {
+    // Graceful in-memory preservation
+  }
+
+  // Real-time broadcast to connected clients
+  io.emit('production_batch_created', newBatch);
+  console.log(`[production] Admin ${req.user.name} logged new batch ${newBatch.batchNumber} (${cleanQty} ${newBatch.unit} of ${newBatch.productName})`);
+
+  res.status(201).json({
+    success: true,
+    batch: newBatch
+  });
+});
+
+// PUT update production batch storage location, status, or disposition
+app.put('/api/production-batches/:id', requireAuth, async (req, res) => {
+  if (req.user.role !== 'admin') return res.status(403).json({ error: 'Admin only' });
+  const { id } = req.params;
+  const { storageLocation, status, notes } = req.body || {};
+
+  const idx = productionBatchesCache.findIndex(b => b.id === id || b.batchNumber === id);
+  if (idx === -1) {
+    return res.status(404).json({ error: 'Production batch not found' });
+  }
+
+  const existing = productionBatchesCache[idx];
+  const updated = {
+    ...existing,
+    storageLocation: storageLocation || existing.storageLocation,
+    status: status || existing.status,
+    notes: notes !== undefined ? notes : existing.notes,
+    updatedAt: new Date().toISOString()
+  };
+
+  // If moved to Spoilage / Quarantine, adjust status automatically
+  if (updated.storageLocation === "Quarantine / Spoilage Bin" && updated.status === "Stored (Good)") {
+    updated.status = "Condemned";
+  }
+
+  productionBatchesCache[idx] = updated;
+
+  try {
+    await supabase
+      .from('production_batches')
+      .update({
+        storage_location: updated.storageLocation,
+        status: updated.status,
+        notes: updated.notes
+      })
+      .eq('id', id);
+  } catch (_) {
+    // Graceful in-memory update
+  }
+
+  io.emit('production_batch_updated', updated);
+  console.log(`[production] Updated batch ${updated.batchNumber} location -> ${updated.storageLocation}, status -> ${updated.status}`);
+
+  res.json({ success: true, batch: updated });
+});
+
+// DELETE production batch
+app.delete('/api/production-batches/:id', requireAuth, async (req, res) => {
+  if (req.user.role !== 'admin') return res.status(403).json({ error: 'Admin only' });
+  const { id } = req.params;
+
+  productionBatchesCache = productionBatchesCache.filter(b => b.id !== id && b.batchNumber !== id);
+
+  try {
+    await supabase.from('production_batches').delete().eq('id', id);
+  } catch (_) {}
+
+  io.emit('production_batch_deleted', { id });
+  res.json({ success: true, id });
+});
+
 
 // Notification preferences (per user)
 app.get('/api/notification-preferences', requireAuth, async (req, res) => {
@@ -2502,6 +2918,77 @@ function updateNotesWithDamage(existingNotes, damageData) {
   return current ? `${current} ${newTag}` : newTag;
 }
 
+// Split Shift and Leftover Redistribution Tag Parsers
+function extractShiftTag(notes) {
+  if (!notes) return null;
+  const str = String(notes);
+  const startIdx = str.toLowerCase().indexOf('[shift:');
+  if (startIdx === -1) return null;
+  let depth = 0;
+  let endIdx = -1;
+  for (let i = startIdx; i < str.length; i++) {
+    if (str[i] === '[') depth++;
+    else if (str[i] === ']') {
+      depth--;
+      if (depth === 0) {
+        endIdx = i;
+        break;
+      }
+    }
+  }
+  if (endIdx === -1) return null;
+  return {
+    raw: str.substring(startIdx, endIdx + 1),
+    content: str.substring(startIdx + 7, endIdx).trim(),
+    startIdx,
+    endIdx
+  };
+}
+
+function parseShiftFromNotes(notes) {
+  if (!notes) return "Full Day";
+  const tag = extractShiftTag(notes);
+  if (!tag) return "Full Day";
+  return tag.content || "Full Day";
+}
+
+function extractLeftoverTag(notes) {
+  if (!notes) return null;
+  const str = String(notes);
+  const startIdx = str.toLowerCase().indexOf('[leftover:');
+  if (startIdx === -1) return null;
+  let depth = 0;
+  let endIdx = -1;
+  for (let i = startIdx; i < str.length; i++) {
+    if (str[i] === '[') depth++;
+    else if (str[i] === ']') {
+      depth--;
+      if (depth === 0) {
+        endIdx = i;
+        break;
+      }
+    }
+  }
+  if (endIdx === -1) return null;
+  return {
+    raw: str.substring(startIdx, endIdx + 1),
+    content: str.substring(startIdx + 10, endIdx).trim(),
+    startIdx,
+    endIdx
+  };
+}
+
+function parseLeftoverFromNotes(notes) {
+  if (!notes) return null;
+  const tag = extractLeftoverTag(notes);
+  if (!tag) return null;
+  try {
+    return JSON.parse(tag.content);
+  } catch (_) {
+    return { destination: tag.content, notes: '' };
+  }
+}
+
 // Get all dispatches (admin sees all, vendor sees own)
 app.get('/api/dispatches', requireAuth, async (req, res) => {
   try {
@@ -2545,6 +3032,8 @@ app.get('/api/dispatches', requireAuth, async (req, res) => {
         returnTime: d.return_time,
         status: d.status,
         notes: d.notes,
+        shift: parseShiftFromNotes(d.notes),
+        leftoverData: parseLeftoverFromNotes(d.notes),
         dispatchedBy: d.dispatcher?.name,
         items: (d.dispatch_items || []).map(i => {
           const dmg = damageByItemId.get(Number(i.id));
@@ -2632,7 +3121,7 @@ app.get('/api/dispatches/today', requireAuth, async (req, res) => {
 app.post('/api/dispatches', requireAuth, async (req, res) => {
   if (req.user.role !== 'admin') return res.status(403).json({ error: 'Admin only' });
   
-  const { vendorId, cartId, items, notes } = req.body;
+  const { vendorId, cartId, items, notes, shift, rolloverFromDispatchId } = req.body;
   if (!vendorId || !cartId || !items || !items.length) {
     return res.status(400).json({ error: 'vendorId, cartId, and items are required' });
   }
@@ -2745,14 +3234,15 @@ app.post('/api/dispatches', requireAuth, async (req, res) => {
       });
     }
 
-    // Create dispatch record
+    // Create dispatch record with shift tag
+    const formattedNotes = shift ? `[Shift: ${shift}] ${notes || ''}`.trim() : (notes || '');
     const { data: dispatch, error: dErr } = await supabase
       .from('cart_dispatches')
       .insert({
         vendor_id: normalizedVendorId,
         cart_id: normalizedCartId,
         dispatched_by: req.user.id,
-        notes,
+        notes: formattedNotes,
         status: 'dispatched'
       })
       .select()
@@ -3030,7 +3520,7 @@ app.put('/api/dispatches/:id/unarchive', requireAuth, async (req, res) => {
 // Record returns (vendor or admin - when cart returns to bodega)
 app.put('/api/dispatches/:id/return', requireAuth, async (req, res) => {
   const dispatchId = parseInt(req.params.id);
-  const { items, damageNotes } = req.body; // Array of { itemId, quantityReturned, quantityDamaged, damageReason }
+  const { items, damageNotes, leftoverDestination, leftoverNotes } = req.body; // Array of { itemId, quantityReturned, quantityDamaged, damageReason }
   
   try {
     // Get dispatch and verify ownership
@@ -3197,7 +3687,7 @@ app.put('/api/dispatches/:id/return', requireAuth, async (req, res) => {
       }
     }
     
-    // Save updated notes with damage metadata and opened return FIFO logs
+    // Save updated notes with damage metadata, opened return FIFO logs, and leftover redistribution destination
     let updatedNotes = updateNotesWithDamage(dispatch.notes, {
       items: damagedList,
       notes: damageNotes || ''
@@ -3205,6 +3695,14 @@ app.put('/api/dispatches/:id/return', requireAuth, async (req, res) => {
     if (openedReturnList.length > 0) {
       const openedSummary = openedReturnList.map(o => `${o.itemName}: ${o.quantityOpened} pcs (${o.hoursOutside}h outside -> Expiry: ${o.recalculatedExpiry})`).join('; ');
       updatedNotes = `${updatedNotes} [FIFO Returns: ${openedSummary}]`;
+    }
+    if (leftoverDestination) {
+      const leftoverPayload = {
+        destination: leftoverDestination,
+        notes: leftoverNotes || '',
+        recordedAt: new Date().toISOString()
+      };
+      updatedNotes = `${updatedNotes} [Leftover: ${JSON.stringify(leftoverPayload)}]`;
     }
 
     // Update dispatch status
@@ -3227,6 +3725,8 @@ app.put('/api/dispatches/:id/return', requireAuth, async (req, res) => {
       status: updated.status,
       returnTime: updated.return_time,
       notes: updated.notes,
+      shift: parseShiftFromNotes(updated.notes),
+      leftoverData: parseLeftoverFromNotes(updated.notes),
       items: (updated.dispatch_items || []).map(i => {
         const dmg = damageMap.get(Number(i.id));
         return {
@@ -3383,6 +3883,85 @@ app.put('/api/dispatches/:id/reconcile', requireAuth, async (req, res) => {
     res.json(result);
   } catch (err) {
     console.error('[dispatch] reconcile error:', err);
+    res.status(500).json({ error: err.message });
+  }
+});
+
+// GET Daily Inventory Movement & Reconciliation Formula
+app.get('/api/inventory/daily-movement', requireAuth, async (req, res) => {
+  try {
+    const todayStr = new Date().toISOString().split('T')[0];
+
+    // 1. Current inventory items
+    const { data: invRows, error: invErr } = await supabase
+      .from('inventory')
+      .select('*')
+      .order('id', { ascending: true });
+    if (invErr) throw invErr;
+
+    // 2. Today's commissary production batches
+    const todayBatches = productionBatchesCache.filter(b => b.producedDate === todayStr);
+
+    // 3. Today's cart dispatches
+    const { data: dispatchRows } = await supabase
+      .from('cart_dispatches')
+      .select('id, dispatch_date, status, notes, dispatch_items(*)')
+      .eq('dispatch_date', todayStr);
+
+    const movement = (invRows || []).map(item => {
+      const producedQty = todayBatches
+        .filter(b => b.productId === item.id || b.productName.toLowerCase() === item.name.toLowerCase())
+        .reduce((sum, b) => sum + (Number(b.quantity) || 0), 0);
+
+      let dispatchedQty = 0;
+      let returnedQty = 0;
+      let damagedQty = 0;
+
+      (dispatchRows || []).forEach(d => {
+        const damageData = parseDamageFromNotes(d.notes);
+        const damageByItemId = new Map(damageData.items.map(it => [Number(it.itemId), it]));
+
+        (d.dispatch_items || []).forEach(di => {
+          if (di.inventory_id === item.id || di.item_name.toLowerCase() === item.name.toLowerCase()) {
+            dispatchedQty += Number(di.quantity_out || 0);
+            returnedQty += Number(di.quantity_returned || 0);
+            const dmg = damageByItemId.get(Number(di.id));
+            if (dmg) damagedQty += Number(dmg.quantityDamaged || 0);
+          }
+        });
+      });
+
+      const beginningStock = Number(item.beginning_stock || 0);
+      const currentStock = Number(item.current_stock || 0);
+
+      // Equation: Ending Stock = Beginning + Produced - Dispatched + Returned - Spoiled
+      const calculatedEnding = Math.max(0, beginningStock + producedQty - dispatchedQty + returnedQty - damagedQty);
+      const discrepancy = currentStock - calculatedEnding;
+
+      return {
+        id: item.id,
+        name: item.name,
+        category: item.category,
+        unit: item.unit,
+        beginningStock,
+        producedToday: producedQty,
+        dispatchedToday: dispatchedQty,
+        returnedToday: returnedQty,
+        spoiledToday: damagedQty,
+        calculatedEndingStock: calculatedEnding,
+        actualWarehouseStock: currentStock,
+        discrepancy,
+        isBalanced: discrepancy === 0
+      };
+    });
+
+    res.json({
+      date: todayStr,
+      formula: "Ending Stock = Beginning Stock + Produced - Dispatched + Returned - Spoiled",
+      items: movement
+    });
+  } catch (err) {
+    console.error('[daily-movement] error:', err);
     res.status(500).json({ error: err.message });
   }
 });

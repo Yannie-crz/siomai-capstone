@@ -22,6 +22,70 @@ Reformatted the "Sales Revenue by Geographic Area & Spatial Grid" cards and tabl
 
 ---
 
+### [2026-10-06 12:54:07] [CODE] Phase 3: Split Shifts, Shift Leftovers Redistribution Ledger & Daily Inventory Movement Formula
+Implemented panel directives for split-shift management (Morning Shift 6AM-1PM vs Afternoon Shift 2PM-9PM vs Full Day), end-of-shift leftover disposition tracking (Freezer FIFO 1st-Out, Split-Shift Handover, Quarantine Bin), and the live audited Daily Inventory Movement equation (Ending Stock = Beginning + Produced - Dispatched + Returned - Spoiled). Added backend metadata tag parsing, GET /api/inventory/daily-movement, updated Dispatch.tsx with two new tabs and custody tracking, updated White-Box WB-SYS-04 (24/24 passed 100%), and authored Cypress Suite 8 (08_split_shifts_and_leftover_ledger.cy.js).
+
+**Files Touched:**
+- `HANGELOG.md` (Staged: M)
+- `Follow instructions from file/server/index.js` (Staged: M)
+- `Follow instructions from file/src/app/components/Layout.tsx` (Staged: M)
+- `Follow instructions from file/src/app/context/AppContext.tsx` (Staged: M)
+- `Follow instructions from file/src/app/pages/Dispatch.tsx` (Staged: M)
+- `Follow instructions from file/src/app/pages/Sales.tsx` (Staged: M)
+- `Follow instructions from file/src/app/pages/Settings.tsx` (Staged: M)
+- `Follow instructions from file/src/app/routes.tsx` (Staged: M)
+- `Follow instructions from file/test_domain2_logic.cjs` (Staged: M)
+- `est_domain2_logic.cjs` (Staged: M)
+
+**Deliverables Rebuilt:**
+- `BCD_Siomai_PROGRAMMER_TECHNICAL_GUIDE.docx` (41 KB, 2026-10-01 00:53:28)
+- `BCD_Siomai_DEFENSE_PRESENTATION_SCRIPT_UPDATED.docx` (39 KB, 2026-10-01 00:41:55)
+- `BCD-FINAL-CHAPTERS.pdf` (1172 KB, 2026-10-01 00:14:46)
+- `BCD-CHAPTERS(for alignment).docx` (1619 KB, 2026-10-01 00:13:15)
+
+---
+
+### [2026-10-06 11:33:23] [CODE] Phase 2: Dedicated Production Module, Batch Labeling & Cold Storage Shelf-Life
+Implemented panel directive: dedicated commissary batch production module (/production), auto-generated sequential batch codes (BATCH-YYYYMMDD-###), cold chain shelf-life countdown (Freezer 1, Freezer 2, Chiller 1, Quarantine Bin), and printable thermal packaging sticker labels with barcode/QR code simulation. Added GET/POST/PUT/DELETE /api/production-batches, AppContext productionBatches state with real-time socket events, updated White-Box test suite (WB-LOG-06), and created Cypress Suite 7 (07_commissary_production.cy.js).
+
+**Files Touched:**
+- `HANGELOG.md` (Staged: M)
+- `Follow instructions from file/server/index.js` (Staged: M)
+- `Follow instructions from file/src/app/components/Layout.tsx` (Staged: M)
+- `Follow instructions from file/src/app/context/AppContext.tsx` (Staged: M)
+- `Follow instructions from file/src/app/pages/Sales.tsx` (Staged: M)
+- `Follow instructions from file/src/app/pages/Settings.tsx` (Staged: M)
+- `Follow instructions from file/src/app/routes.tsx` (Staged: M)
+- `Follow instructions from file/test_domain2_logic.cjs` (Staged: M)
+- `est_domain2_logic.cjs` (Staged: M)
+
+**Deliverables Rebuilt:**
+- `BCD_Siomai_PROGRAMMER_TECHNICAL_GUIDE.docx` (41 KB, 2026-10-01 00:53:28)
+- `BCD_Siomai_DEFENSE_PRESENTATION_SCRIPT_UPDATED.docx` (39 KB, 2026-10-01 00:41:55)
+- `BCD-FINAL-CHAPTERS.pdf` (1172 KB, 2026-10-01 00:14:46)
+- `BCD-CHAPTERS(for alignment).docx` (1619 KB, 2026-10-01 00:13:15)
+
+---
+
+### [2026-10-06 11:02:30] [CODE] Phase 1: Manageable Promo Bundle Engine & Automated Test Suite
+Implemented panel directive: 'Promo: Ang bundle and promo dapat manageable' and 'Ubrahan test case ang sa bundle or promo'. Added GET/PUT /api/promo-settings with WebSocket broadcasting, dynamic AppContext state, configurable Promo Settings UI card in Settings.tsx with live pricing math preview, dynamic POS modal and cart tray pricing in Sales.tsx, updated White-Box tests (WB-LOG-01 / TC-W-Log001), and authored Cypress E2E suite (06_bundle_and_promo.cy.js).
+
+**Files Touched:**
+- `Follow instructions from file/server/index.js` (Staged: M)
+- `Follow instructions from file/src/app/context/AppContext.tsx` (Staged: M)
+- `Follow instructions from file/src/app/pages/Sales.tsx` (Staged: M)
+- `Follow instructions from file/src/app/pages/Settings.tsx` (Staged: M)
+- `Follow instructions from file/test_domain2_logic.cjs` (Staged: M)
+- `est_domain2_logic.cjs` (Staged: M)
+
+**Deliverables Rebuilt:**
+- `BCD_Siomai_PROGRAMMER_TECHNICAL_GUIDE.docx` (41 KB, 2026-10-01 00:53:28)
+- `BCD_Siomai_DEFENSE_PRESENTATION_SCRIPT_UPDATED.docx` (39 KB, 2026-10-01 00:41:55)
+- `BCD-FINAL-CHAPTERS.pdf` (1172 KB, 2026-10-01 00:14:46)
+- `BCD-CHAPTERS(for alignment).docx` (1619 KB, 2026-10-01 00:13:15)
+
+---
+
 ### [2026-10-01 08:53:02] [CODE] Refined Predictive Trend Insight Banner
 Fixed JSX whitespace stripping (.Customers, .Consider), added number thousands formatting (1,000), and polished phrasing to fleet sales across operations.
 

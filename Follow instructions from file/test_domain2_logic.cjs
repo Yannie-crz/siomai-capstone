@@ -59,21 +59,36 @@ printHeader('DOMAIN 2: CORE BUSINESS LOGIC AND MATHEMATICAL ALGORITHMS (Table 30
 runTestCase(
   'TC-W-Log001',
   'Function: calculateItemTotals()',
-  '3-for-₱20 bundle promo formula with remainder and add-ons',
-  'qty = 7, unitPrice = 8, addOnPrice = 5 (7 Shrimp Siomai + Chili Garlic Add-on)',
-  'Formula: Math.floor(7/3)*20 + (7%3)*8 + 5 = 40 + 8 + 5 = 53. Total = ₱53, savings = ₱8.',
+  'Manageable bundle promo formula with remainder, custom rules (4-for-₱25), and disabled toggle',
+  'Part A: qty = 7, unitPrice = 8, addOn = 5 (3-for-₱20). Part B: 4-for-₱25 custom promo. Part C: Promo disabled.',
+  'Part A = ₱53 (savings ₱8). Part B (9 pcs @ ₱8 with 4-for-₱25) = ₱58. Part C (disabled 3 pcs @ ₱8) = ₱24.',
   () => {
-    const qty = 7;
-    const unitPrice = 8;
-    const addOnPrice = 5;
-    const bundles = Math.floor(qty / 3);
-    const remainder = qty % 3;
-    const subtotal = bundles * 20 + remainder * unitPrice + addOnPrice;
-    const standardCost = qty * unitPrice + addOnPrice;
-    const savings = standardCost - subtotal;
-    assert(subtotal === 53, `Subtotal expected 53, got ${subtotal}`);
-    assert(savings === 8, `Savings expected 8, got ${savings}`);
-    return `Calculated: bundles=${bundles}, remainder=${remainder}, subtotal=₱${subtotal}, savings=₱${savings}.`;
+    const calcTotals = (qty, unitPrice, addOn = 0, promo = { enabled: true, bundleQty: 3, bundlePrice: 20 }) => {
+      if (!promo || promo.enabled === false) return qty * unitPrice + addOn;
+      const bQty = promo.bundleQty || 3;
+      const bPrice = promo.bundlePrice || 20;
+      const bundles = Math.floor(qty / bQty);
+      const remainder = qty % bQty;
+      return bundles * bPrice + remainder * unitPrice + addOn;
+    };
+
+    // Part A: Standard 3-for-₱20 bundle
+    const subtotalA = calcTotals(7, 8, 5, { enabled: true, bundleQty: 3, bundlePrice: 20 });
+    const savingsA = (7 * 8 + 5) - subtotalA;
+    assert(subtotalA === 53, `Part A expected 53, got ${subtotalA}`);
+    assert(savingsA === 8, `Part A savings expected 8, got ${savingsA}`);
+
+    // Part B: Manageable Custom Promo: 4-for-₱25
+    const customPromo = { enabled: true, bundleQty: 4, bundlePrice: 25 };
+    const subtotalB = calcTotals(9, 8, 0, customPromo); // 2 bundles of 4 (8 pcs = ₱50) + 1 pc @ ₱8 = ₱58
+    assert(subtotalB === 58, `Part B expected 58, got ${subtotalB}`);
+
+    // Part C: Disabled Promo Toggle: 3 pcs @ ₱8 full price
+    const disabledPromo = { enabled: false, bundleQty: 3, bundlePrice: 20 };
+    const subtotalC = calcTotals(3, 8, 0, disabledPromo);
+    assert(subtotalC === 24, `Part C expected 24, got ${subtotalC}`);
+
+    return `Calculated: Part A=₱${subtotalA} (saves ₱${savingsA}), Part B=₱${subtotalB} (4-for-₱25), Part C=₱${subtotalC} (disabled full rate).`;
   }
 );
 

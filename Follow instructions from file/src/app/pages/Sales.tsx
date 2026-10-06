@@ -1,6 +1,6 @@
 import React, { useMemo, useState, useEffect, useCallback, useRef } from "react";
 import { Plus, Search, Filter, ShoppingCart, User, X, Trash2, TrendingUp, Clock, Edit2, Check, Eye, Receipt, MapPin, ChevronDown, ChevronRight, Archive, ArchiveRestore, CheckCircle2, AlertTriangle } from "lucide-react";
-import { useApp } from "../context/AppContext";
+import { useApp, PromoSettings, DEFAULT_PROMO_SETTINGS } from "../context/AppContext";
 import { Input } from "../components/ui/input";
 import { isSellableMenuProduct, normalizeCategoryKey, normalizeProductKey } from "../utils/products";
 
@@ -84,12 +84,29 @@ const buildSelectionKey = (inventoryId?: number | null, fallbackName?: string, f
   return `name:${nameKey}:${fallbackKey}`;
 };
 
-const calculateItemTotals = (qty: number, unitPrice: number, addOnPrice: number, allowBundle: boolean = true) => {
+const calculateItemTotals = (
+  qty: number,
+  unitPrice: number,
+  addOnPrice: number,
+  allowBundle: boolean = true,
+  promo: PromoSettings = DEFAULT_PROMO_SETTINGS,
+  category?: string | null
+) => {
   const safeQty = clamp(Number(qty) || 1, 1, MAX_QTY_PER_ITEM);
   const safeUnitPrice = Math.max(0, Number(unitPrice) || 0);
-  const bundles = allowBundle ? Math.floor(safeQty / BUNDLE_QTY) : 0;
-  const remainder = allowBundle ? safeQty % BUNDLE_QTY : safeQty;
-  const baseTotal = bundles * BUNDLE_PRICE + remainder * safeUnitPrice;
+
+  const bQty = Math.max(1, Number(promo?.bundleQty) || 3);
+  const bPrice = Math.max(0, Number(promo?.bundlePrice) || 20);
+  const isPromoEnabled = promo?.enabled !== false;
+  const isEligibleCategory = !promo?.eligibleCategory || !category ||
+    normalizeCategoryKey(category) === normalizeCategoryKey(promo.eligibleCategory) ||
+    category.toLowerCase().includes('siomai');
+
+  const canApplyBundle = allowBundle && isPromoEnabled && isEligibleCategory;
+  const bundles = canApplyBundle ? Math.floor(safeQty / bQty) : 0;
+  const remainder = canApplyBundle ? safeQty % bQty : safeQty;
+  const baseTotal = bundles * bPrice + remainder * safeUnitPrice;
+
   return {
     qty: safeQty,
     unitPrice: safeUnitPrice,
@@ -97,12 +114,12 @@ const calculateItemTotals = (qty: number, unitPrice: number, addOnPrice: number,
     remainder,
     total: baseTotal + addOnPrice,
     bundleApplied: bundles > 0,
-    bundleSummary: bundles > 0 ? `${bundles}x ${BUNDLE_QTY} for ₱${BUNDLE_PRICE}` : undefined,
+    bundleSummary: bundles > 0 ? `${bundles}x ${bQty} for ₱${bPrice}` : undefined,
   };
 };
 
 export function Sales() {
-  const { sales: transactions, addSales, deleteSales, todaySales, isAdmin, isVendor, currentUser, inventory, carts, addLocation, activeLocation, updateInventory } = useApp();
+  const { sales: transactions, addSales, deleteSales, todaySales, isAdmin, isVendor, currentUser, inventory, carts, addLocation, activeLocation, updateInventory, promoSettings } = useApp();
   const TODAY = getToday();
   const [showForm, setShowForm] = useState(false);
   const [dispatchStatus, setDispatchStatus] = useState<string | null>(null);
@@ -485,7 +502,7 @@ export function Sales() {
     setCart((prev) => prev.map((item, idx) => {
       if (idx !== index) return item;
       const nextAllowBundle = item.allowBundle === false ? true : false;
-      const next = calculateItemTotals(item.qty, item.unitPrice, item.addOnPrice, nextAllowBundle);
+      const next = calculateItemTotals(item.qty, item.unitPrice, item.addOnPrice, nextAllowBundle, promoSettings, item.category);
       return {
         ...item,
         allowBundle: nextAllowBundle,
@@ -523,7 +540,9 @@ export function Sales() {
         nextQty,
         nextUnitPrice,
         item.addOnPrice,
-        item.allowBundle !== false
+        item.allowBundle !== false,
+        promoSettings,
+        item.category
       );
       return {
         ...item,
@@ -579,7 +598,7 @@ export function Sales() {
     setStockWarning(null);
     const chosenAddOns = addOnList.filter((a) => selectedAddOns.includes(a.id));
     const addOnPrice = chosenAddOns.reduce((s, a) => s + a.price, 0);
-    const computed = calculateItemTotals(qty, product.price, addOnPrice, applyBundleForSelected);
+    const computed = calculateItemTotals(qty, product.price, addOnPrice, applyBundleForSelected, promoSettings, product.category);
     const inventoryId = Number.isFinite(Number(product.inventoryId)) ? Number(product.inventoryId) : null;
 
     setCart([...cart, {
@@ -1999,31 +2018,37 @@ export function Sales() {
                 <div className="min-w-0 pr-2">
                   <div className="flex items-center gap-1.5">
                     <span className="text-xs font-semibold text-gray-800 dark:text-gray-200">
-                      3-for-₱20 Promo Bundle
+                      {promoSettings?.promoName || `${promoSettings?.bundleQty || 3}-for-₱${promoSettings?.bundlePrice || 20} Promo Bundle`}
                     </span>
                     <span className={`text-[10px] font-bold px-1.5 py-0.5 rounded-full ${
-                      applyBundleForSelected
+                      applyBundleForSelected && promoSettings?.enabled !== false
                         ? "bg-emerald-100 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800"
                         : "bg-gray-100 text-gray-500 dark:bg-slate-800 dark:text-gray-400 border border-gray-200 dark:border-slate-700"
                     }`}>
-                      {applyBundleForSelected ? "Active" : "Disabled"}
+                      {promoSettings?.enabled === false ? "Promo Disabled by Admin" : (applyBundleForSelected ? "Active" : "Disabled")}
                     </span>
                   </div>
                   <p className="text-[11px] text-gray-400 dark:text-gray-500 mt-0.5">
-                    {applyBundleForSelected ? "3 pcs = ₱20 applied to this item" : "Regular per-piece pricing (no bundle discount)"}
+                    {promoSettings?.enabled === false
+                      ? "Promotion currently turned off in Admin settings. Regular per-piece pricing applies."
+                      : (applyBundleForSelected
+                        ? `${promoSettings?.bundleQty || 3} pcs = ₱${promoSettings?.bundlePrice || 20} applied to this item`
+                        : "Regular per-piece pricing (no bundle discount)")}
                   </p>
                 </div>
-                <button
-                  type="button"
-                  onClick={() => setApplyBundleForSelected((prev) => !prev)}
-                  className={`shrink-0 text-xs font-semibold px-2.5 py-1 rounded-lg transition-colors cursor-pointer border ${
-                    applyBundleForSelected
-                      ? "bg-orange-500 hover:bg-orange-600 text-white border-orange-500"
-                      : "bg-white hover:bg-gray-50 dark:bg-slate-800 dark:hover:bg-slate-750 text-gray-700 dark:text-gray-300 border-gray-200 dark:border-slate-700"
-                  }`}
-                >
-                  {applyBundleForSelected ? "Disable Promo" : "Enable Promo"}
-                </button>
+                {promoSettings?.enabled !== false && (
+                  <button
+                    type="button"
+                    onClick={() => setApplyBundleForSelected((prev) => !prev)}
+                    className={`shrink-0 text-xs font-semibold px-2.5 py-1 rounded-lg transition-colors cursor-pointer border ${
+                      applyBundleForSelected
+                        ? "bg-orange-500 hover:bg-orange-600 text-white border-orange-500"
+                        : "bg-white hover:bg-gray-50 dark:bg-slate-800 dark:hover:bg-slate-750 text-gray-700 dark:text-gray-300 border-gray-200 dark:border-slate-700"
+                    }`}
+                  >
+                    {applyBundleForSelected ? "Disable Promo" : "Enable Promo"}
+                  </button>
+                )}
               </div>
 
               {/* Price Preview */}
@@ -2032,9 +2057,12 @@ export function Sales() {
                   const product = inventoryProducts[selectedProductIndex];
                   const unitPrice = product?.price ?? 0;
                   const safeQty = Math.min(MAX_QTY_PER_ITEM, Math.max(1, qty));
-                  const bundles = applyBundleForSelected ? Math.floor(safeQty / BUNDLE_QTY) : 0;
-                  const remainder = applyBundleForSelected ? safeQty % BUNDLE_QTY : safeQty;
-                  const baseTotal = bundles * BUNDLE_PRICE + remainder * unitPrice;
+                  const bQty = Math.max(1, Number(promoSettings?.bundleQty) || 3);
+                  const bPrice = Math.max(0, Number(promoSettings?.bundlePrice) || 20);
+                  const isPromoActive = applyBundleForSelected && promoSettings?.enabled !== false;
+                  const bundles = isPromoActive ? Math.floor(safeQty / bQty) : 0;
+                  const remainder = isPromoActive ? safeQty % bQty : safeQty;
+                  const baseTotal = bundles * bPrice + remainder * unitPrice;
                   const addOnOnce = addOnList.filter((a) => selectedAddOns.includes(a.id)).reduce((s, a) => s + a.price, 0);
                   const total = baseTotal + addOnOnce;
                   return (
@@ -2047,7 +2075,7 @@ export function Sales() {
                       </div>
                       <div className="mt-1 text-xs text-gray-400 dark:text-gray-500 space-y-0.5">
                         {bundles > 0 && (
-                          <p>Bundle: {bundles}×{BUNDLE_QTY} for ₱{BUNDLE_PRICE}</p>
+                          <p>Bundle: {bundles}×{bQty} for ₱{bPrice}</p>
                         )}
                         {remainder > 0 && (
                           <p>Per piece: {remainder} × ₱{unitPrice}</p>
@@ -2114,19 +2142,23 @@ export function Sales() {
                         {item.bundleApplied && (
                           <p className="text-xs text-orange-500 mt-0.5">{item.bundleSummary}</p>
                         )}
-                        {item.qty >= 3 && (
+                        {item.qty >= (promoSettings?.bundleQty || 3) && (
                           <div className="mt-1">
                             <button
                               type="button"
                               onClick={() => toggleCartItemBundle(idx)}
                               className={`text-[10px] font-semibold px-2 py-0.5 rounded-md transition-colors cursor-pointer border ${
-                                item.allowBundle !== false
+                                item.allowBundle !== false && promoSettings?.enabled !== false
                                   ? "bg-orange-50 text-orange-700 dark:bg-orange-950/60 dark:text-orange-300 border-orange-200 dark:border-orange-900"
                                   : "bg-gray-100 text-gray-600 dark:bg-slate-800 dark:text-gray-400 border border-gray-200 dark:border-slate-700"
                               }`}
                               title="Click to toggle bundle pricing for this item"
                             >
-                              {item.allowBundle !== false ? "3-for-₱20 Promo Active (Click to disable)" : "Regular Price (Click to apply promo)"}
+                              {promoSettings?.enabled === false
+                                ? "Promo Disabled by Admin"
+                                : (item.allowBundle !== false
+                                  ? `${promoSettings?.bundleQty || 3}-for-₱${promoSettings?.bundlePrice || 20} Promo Active (Click to disable)`
+                                  : "Regular Price (Click to apply promo)")}
                             </button>
                           </div>
                         )}
