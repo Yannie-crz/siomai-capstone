@@ -35,7 +35,7 @@ const getConsumableStatus = (lastReplaced: string, intervalDays: number) => {
   return { daysAgo, daysLeft, level: 'ok' as const, label: `${daysLeft}d remaining` };
 };
 
-const API_BASE = import.meta.env.VITE_API_BASE || "http://localhost:4000";
+const API_BASE = (import.meta as any).env?.VITE_API_BASE || "http://localhost:4000";
 
 type DispatchTemplateItem = {
   key: string;
@@ -819,7 +819,7 @@ export function Dispatch() {
             }
           }
           if (returnsByInvId.size > 0 && typeof setInventory === 'function') {
-            setInventory((prev: any[]) => prev.map(inv => {
+            setInventory((prev) => prev.map((inv) => {
               const returnedQty = returnsByInvId.get(inv.id);
               return returnedQty ? { ...inv, returnedStock: Number(inv.returnedStock || 0) + returnedQty } : inv;
             }));

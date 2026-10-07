@@ -429,7 +429,8 @@ export function Inventory() {
   useEffect(() => { localStorage.setItem("bcd_mobile_view", mobileView); }, [mobileView]);
 
   useEffect(() => {
-    fetch(`${import.meta.env.VITE_API_BASE || "http://localhost:4000"}/api/dispatches`, { credentials: "include" })
+    const apiBase = (import.meta as any).env?.VITE_API_BASE || "http://localhost:4000";
+    fetch(`${apiBase}/api/dispatches`, { credentials: "include" })
       .then((r) => r.ok ? r.json() : [])
       .then((data) => {
         if (Array.isArray(data)) setAllDispatches(data);
@@ -439,7 +440,8 @@ export function Inventory() {
 
   useEffect(() => {
     if (!isVendor) return;
-    fetch(`${import.meta.env.VITE_API_BASE || "http://localhost:4000"}/api/dispatches/today`, { credentials: "include" })
+    const apiBase = (import.meta as any).env?.VITE_API_BASE || "http://localhost:4000";
+    fetch(`${apiBase}/api/dispatches/today`, { credentials: "include" })
       .then((r) => r.ok ? r.json() : null)
       .then((data) => {
         const dispatchItems = Array.isArray(data?.items)
@@ -459,7 +461,7 @@ export function Inventory() {
                   price: Number(item?.unitPrice || 0),
                 };
               })
-              .filter((item) => item.name)
+              .filter((item: any) => Boolean(item.name))
           : [];
         setVendorDispatchItems(dispatchItems);
       })

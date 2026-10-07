@@ -1,4 +1,4 @@
-import { createContext, useContext, useEffect, useState, useRef, useCallback, ReactNode } from "react";
+import { createContext, useContext, useEffect, useState, useRef, useCallback, ReactNode, Dispatch, SetStateAction } from "react";
 // mockData removed — using backend APIs
 import { io } from "socket.io-client";
 import { isLowStockItem } from "../utils/inventory";
@@ -169,7 +169,7 @@ type AppContextType = {
   // Data
   carts: any[];
   inventory: InventoryItem[];
-  setInventory: (items: InventoryItem[]) => void;
+  setInventory: Dispatch<SetStateAction<InventoryItem[]>>;
   sales: SaleTransaction[];
   addSales: (txns: SaleTransaction[]) => Promise<{ success: number; failed: number; errors: string[] }>;
   deleteSales: (id: number) => void;
