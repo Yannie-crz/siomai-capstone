@@ -1059,8 +1059,8 @@ export function AppProvider({ children }: { children: ReactNode }) {
     });
     socket.on('inventory:updated', (row) => {
       if (currentUser?.role !== 'admin') return;
-      setInventory((prev) => prev.map((p) => (p.id === row.id ? normalizeInventoryItem(row) : p)));
-      addNotification({ id: `inv-updated-${row.id}`, type: 'inventory', text: `Item updated: ${row.name}` });
+      setInventory((prev) => prev.map((p) => (p.id === Number(row.id) ? { ...p, ...normalizeInventoryItem({ ...p, ...row }) } : p)));
+      addNotification({ id: `inv-updated-${row.id}`, type: 'inventory', text: `Item updated: ${row.name || 'Stock balance'}` });
     });
     socket.on('inventory:deleted', ({ id }) => {
       if (currentUser?.role !== 'admin') return;

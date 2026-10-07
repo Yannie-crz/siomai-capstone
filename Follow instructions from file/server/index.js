@@ -1007,7 +1007,7 @@ app.post('/api/production-batches', requireAuth, async (req, res) => {
     try {
       const { data: currentInv } = await supabase
         .from('inventory')
-        .select('current_stock, beginning_stock')
+        .select('*')
         .eq('id', productId)
         .single();
 
@@ -1023,9 +1023,13 @@ app.post('/api/production-batches', requireAuth, async (req, res) => {
           .eq('id', productId);
 
         io.emit('inventory:updated', {
+          ...currentInv,
           id: productId,
+          current_stock: nextStock,
           currentStock: nextStock,
+          manufacturing_date: cleanProdDate,
           manufacturingDate: cleanProdDate,
+          expiration_date: cleanExpiry,
           expirationDate: cleanExpiry
         });
       }
@@ -1089,8 +1093,10 @@ app.put('/api/production-batches/:id', requireAuth, async (req, res) => {
   };
 
   // If moved to Spoilage / Quarantine, adjust status automatically
-  if (updated.storageLocation === "Quarantine / Spoilage Bin" && updated.status === "Stored (Good)") {
+  if (updated.storageLocation === "Quarantine / Spoilage Bin") {
     updated.status = "Condemned";
+  } else if (existing.storageLocation === "Quarantine / Spoilage Bin" && updated.storageLocation !== "Quarantine / Spoilage Bin") {
+    updated.status = computeBatchStatus(updated.expiryDate);
   }
 
   productionBatchesCache[idx] = updated;
