@@ -57,7 +57,7 @@ jobs:
       - name: Build & Restart Services on VPS
         run: |
           SHORT_SHA=$(git rev-parse --short HEAD)
-          BUILD_DATE=$(date -u +'%Y.%m.%d')
+          BUILD_DATE=$(TZ='Asia/Manila' date +'%Y.%m.%d')
           BUILD_NUM="Build ${BUILD_DATE}-${SHORT_SHA}"
 
           ssh -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null root@${{ secrets.VPS_HOST }} << EOF
