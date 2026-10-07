@@ -8,6 +8,7 @@ import {
 } from "lucide-react";
 import { useApp, canAccess, ADMIN_ONLY_PAGES } from "../context/AppContext";
 import { LoadingScreen } from "./LoadingScreen";
+import { APP_VERSION, BUILD_NUMBER } from "../version";
 
 const ALL_NAV_ITEMS = [
   { path: "/dashboard", label: "Dashboard", icon: LayoutDashboard, roles: ["admin", "vendor"] as const },
@@ -231,6 +232,17 @@ export function Layout() {
             <p className="text-[11px] font-bold uppercase tracking-wider text-gray-500 dark:text-gray-400 mb-1">Today's Sales</p>
             <p className="text-lg font-bold text-gray-900 dark:text-white">₱{todaySales.toLocaleString()}</p>
             <p className="text-[11px] text-gray-400 dark:text-gray-500">Active session</p>
+          </div>
+        )}
+
+        {/* System Build Badge */}
+        {sidebarOpen && (
+          <div className="mx-2 mb-2 px-2.5 py-1.5 rounded-lg border border-gray-100 dark:border-slate-800/60 bg-gray-50/40 dark:bg-slate-900/40 flex items-center justify-between text-[10px] text-gray-400 dark:text-gray-500 font-mono select-none">
+            <span className="flex items-center gap-1.5">
+              <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
+              <span className="font-semibold text-gray-600 dark:text-gray-400">{APP_VERSION}</span>
+            </span>
+            <span className="text-[9px] text-gray-400 dark:text-gray-500">{BUILD_NUMBER}</span>
           </div>
         )}
       </aside>

@@ -56,12 +56,22 @@ jobs:
 
       - name: Build & Restart Services on VPS
         run: |
-          ssh -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null root@${{ secrets.VPS_HOST }} << 'EOF'
+          SHORT_SHA=$(git rev-parse --short HEAD)
+          BUILD_DATE=$(date -u +'%Y.%m.%d')
+          BUILD_NUM="Build ${BUILD_DATE}-${SHORT_SHA}"
+
+          ssh -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null root@${{ secrets.VPS_HOST }} \
+            "BUILD_NUM='${BUILD_NUM}' SHORT_SHA='${SHORT_SHA}' bash -s" << 'EOF'
             set -e
             echo "🚀 Running post-deploy build on VPS..."
 
-            # Ensure production frontend base URL
-            echo "VITE_API_BASE=https://bcdsiomai.tech" > /var/www/bcdsiomai/.env
+            # Ensure production frontend base URL and dynamic build metadata
+            cat > /var/www/bcdsiomai/.env << ENV_EOF
+VITE_API_BASE=https://bcdsiomai.tech
+VITE_APP_VERSION=v2.5.0
+VITE_BUILD_NUMBER=${BUILD_NUM}
+VITE_GIT_COMMIT=${SHORT_SHA}
+ENV_EOF
 
             # Purge stale leftover routes.ts from previous commits
             rm -f /var/www/bcdsiomai/src/app/routes.ts

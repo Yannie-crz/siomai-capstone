@@ -3,10 +3,40 @@ import path from 'path'
 import tailwindcss from '@tailwindcss/vite'
 import react from '@vitejs/plugin-react'
 import { visualizer } from 'rollup-plugin-visualizer'
+import { execSync } from 'child_process'
 
 const enableVisualizer = process.env.ANALYZE === 'true'
 
+function getBuildInfo() {
+  const now = new Date()
+  const pad = (n: number) => String(n).padStart(2, '0')
+  const dateStr = `${now.getFullYear()}.${pad(now.getMonth() + 1)}.${pad(now.getDate())}`
+
+  let gitHash = process.env.VITE_GIT_COMMIT || process.env.GITHUB_SHA?.slice(0, 7) || ''
+  if (!gitHash) {
+    try {
+      gitHash = execSync('git rev-parse --short HEAD', { stdio: ['ignore', 'pipe', 'ignore'] }).toString().trim()
+    } catch {
+      gitHash = ''
+    }
+  }
+
+  const buildNumber = process.env.VITE_BUILD_NUMBER || `Build ${dateStr}${gitHash ? `-${gitHash}` : ''}`
+  const appVersion = process.env.VITE_APP_VERSION || 'v2.5.0'
+
+  return {
+    buildNumber,
+    appVersion,
+  }
+}
+
+const buildInfo = getBuildInfo()
+
 export default defineConfig({
+  define: {
+    __APP_BUILD_INFO__: JSON.stringify(buildInfo.buildNumber),
+    __APP_VERSION__: JSON.stringify(buildInfo.appVersion),
+  },
   plugins: [
     react(),
     tailwindcss(),

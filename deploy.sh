@@ -6,7 +6,11 @@ mkdir -p /var/www/bcdsiomai
 tar -xzf /root/siomai-deploy.tar.gz -C /var/www/bcdsiomai
 
 echo "=== STEP 2: Setting up environment ==="
+BUILD_DATE=$(date -u +'%Y.%m.%d')
 echo "VITE_API_BASE=https://bcdsiomai.tech" > /var/www/bcdsiomai/.env
+echo "VITE_APP_VERSION=v2.5.0" >> /var/www/bcdsiomai/.env
+echo "VITE_BUILD_NUMBER=Build ${BUILD_DATE}" >> /var/www/bcdsiomai/.env
+rm -f /var/www/bcdsiomai/src/app/routes.ts
 echo "FRONTEND_ORIGIN=https://bcdsiomai.tech" >> /var/www/bcdsiomai/server/.env
 
 echo "=== STEP 3: Installing backend & starting with PM2 ==="
