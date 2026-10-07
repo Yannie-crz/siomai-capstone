@@ -443,8 +443,11 @@ export function AppProvider({ children }: { children: ReactNode }) {
     };
   }, []);
 
+  const isLoggingOutRef = useRef(false);
+  const socketRef = useRef<any>(null);
+
   const handleUnauthorized = useCallback(() => {
-    if (!currentUser) return;
+    if (!currentUser || isLoggingOutRef.current) return;
     console.warn('[AppContext] Session token expired or unauthorized (401). Clearing expired session.');
     setCurrentUser(null);
     localStorage.removeItem('sc_user');
@@ -943,6 +946,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
     // connect socket and fetch initial locations (send cookies + auth token)
     const token = typeof window !== 'undefined' ? localStorage.getItem('sc_token') : null;
     const socket = io(API_BASE, { withCredentials: true, auth: token ? { token } : undefined });
+    socketRef.current = socket;
 
     let refreshCartsTimer: any = null;
     const debouncedRefreshCarts = (delay = 2000) => {
@@ -1249,43 +1253,12 @@ export function AppProvider({ children }: { children: ReactNode }) {
 
     return () => {
       socket.disconnect();
+      socketRef.current = null;
       if (locationUpdateTimeoutRef.current) clearTimeout(locationUpdateTimeoutRef.current);
     };
   }, [currentUser?.id, currentUser?.role]);
 
-  // Refetch locations and carts when the authenticated user changes
-  useEffect(() => {
-    if (!currentUser) return;
-    fetch(`${API_BASE}/api/locations`, { headers: authHeaders(), credentials: 'include' }).then((r) => {
-      if (r.status === 401) {
-        handleUnauthorized();
-        return [];
-      }
-      return r.ok ? r.json() : [];
-    }).then((data) => {
-      console.log('[AppContext] Refetch locations after user change:', {
-        userId: currentUser.id,
-        role: currentUser.role,
-      });
-      logLocationSummary('Auth refetch raw locations', data);
-      const mapped = sanitizeLocationRows(Array.isArray(data) ? data : []);
-      logLocationSummary('Auth refetch mapped locations', mapped);
-      setLocationHistory(mapped);
-    }).catch((err) => {
-      console.error('[AppContext] Auth refetch locations error:', err);
-    });
-
-    fetch(`${API_BASE}/api/carts`, { headers: authHeaders(), credentials: 'include' }).then((r) => {
-      if (r.status === 401) {
-        handleUnauthorized();
-        return [];
-      }
-      return r.ok ? r.json() : [];
-    }).then((data) => {
-      setCarts(data);
-    }).catch(() => {});
-  }, [currentUser, authHeaders, handleUnauthorized]);
-
+  // Primary data fetch on user login / account switch
   useEffect(() => {
     if (!currentUser) return;
     setDataReady(false);
@@ -1318,9 +1291,13 @@ export function AppProvider({ children }: { children: ReactNode }) {
     );
 
     Promise.all(fetchPromises).finally(() => setDataReady(true));
-  }, [currentUser, authHeaders, handleUnauthorized]);
+  }, [currentUser?.id, currentUser?.role, authHeaders, handleUnauthorized]);
 
   const login = async (email: string, password: string): Promise<AppUser | null> => {
+    isLoggingOutRef.current = false;
+    if (typeof window !== "undefined") {
+      sessionStorage.removeItem('session_expired');
+    }
     try {
       const res = await fetch(`${API_BASE}/api/login`, {
         method: "POST",
@@ -1339,11 +1316,19 @@ export function AppProvider({ children }: { children: ReactNode }) {
       }
       const body = await res.json();
       const user = body.user || body;
-      setCurrentUser(user);
-      localStorage.setItem('sc_user', JSON.stringify(user));
+
+      // Persist auth tokens BEFORE updating state so dependent effects have fresh credentials
       if (body.token) {
         localStorage.setItem('sc_token', body.token);
       }
+      localStorage.setItem('sc_user', JSON.stringify(user));
+      if (user.role === 'admin') {
+        localStorage.setItem('sc_last_active', String(Date.now()));
+      } else {
+        localStorage.removeItem('sc_last_active');
+      }
+
+      setCurrentUser(user);
       return user;
     } catch (e) {
       throw e;
@@ -1351,14 +1336,35 @@ export function AppProvider({ children }: { children: ReactNode }) {
   };
 
   const logout = async () => {
+    isLoggingOutRef.current = true;
+    if (idleTimerRef.current) {
+      clearTimeout(idleTimerRef.current);
+      idleTimerRef.current = null;
+    }
+    if (socketRef.current) {
+      try {
+        socketRef.current.disconnect();
+      } catch (_) {}
+      socketRef.current = null;
+    }
+
+    const prevUser = currentUser;
+    setCurrentUser(null);
+    localStorage.removeItem('sc_user');
+    localStorage.removeItem('sc_token');
+    localStorage.removeItem('sc_last_active');
+    if (typeof window !== "undefined") {
+      sessionStorage.removeItem('session_expired');
+    }
+
     try {
-      if (currentUser?.role === 'vendor') {
+      if (prevUser?.role === 'vendor') {
         try {
           await fetch(`${API_BASE}/api/locations`, {
             method: 'POST',
             headers: authHeaders({ 'Content-Type': 'application/json' }),
             body: JSON.stringify({
-              userId: currentUser.id,
+              userId: prevUser.id,
               status: 'inactive',
               location: 'Offline',
             }),
@@ -1369,13 +1375,12 @@ export function AppProvider({ children }: { children: ReactNode }) {
         }
       }
       await fetch(`${API_BASE}/api/logout`, { method: 'POST', headers: authHeaders(), credentials: 'include' });
-    } catch (e) {}
-    setCurrentUser(null);
-    localStorage.removeItem('sc_user');
-    localStorage.removeItem('sc_token');
-    localStorage.removeItem('sc_last_active');
-    if (typeof window !== "undefined") {
-      sessionStorage.removeItem('session_expired');
+    } catch (e) {
+      // Suppress network errors during logout
+    } finally {
+      setTimeout(() => {
+        isLoggingOutRef.current = false;
+      }, 1500);
     }
   };
 
@@ -1408,9 +1413,20 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const isExpiringRef = useRef(false);
 
   const triggerExpiration = useCallback(async () => {
-    if (isExpiringRef.current) return;
+    if (isLoggingOutRef.current || isExpiringRef.current) return;
+    // TC-0008: Idle Session Automatic Expiration applies strictly to Admin accounts
+    const storedUser = localStorage.getItem('sc_user');
+    let role = currentUser?.role;
+    if (!role && storedUser) {
+      try { role = JSON.parse(storedUser)?.role; } catch (_) {}
+    }
+    if (role !== 'admin') return;
+
     isExpiringRef.current = true;
-    if (idleTimerRef.current) clearTimeout(idleTimerRef.current);
+    if (idleTimerRef.current) {
+      clearTimeout(idleTimerRef.current);
+      idleTimerRef.current = null;
+    }
     localStorage.removeItem("sc_last_active");
     await logout();
     if (typeof window !== "undefined") {
@@ -1422,7 +1438,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
       }
       window.location.href = "/?expired=true";
     }
-  }, []);
+  }, [currentUser?.role, logout]);
 
   const checkAndResetTimer = useCallback(() => {
     if (!currentUser || currentUser.role !== "admin") return;

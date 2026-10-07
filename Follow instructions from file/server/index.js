@@ -311,7 +311,10 @@ app.post("/api/login", async (req, res) => {
 });
 
 app.post('/api/logout', (req, res) => {
-  res.clearCookie('sc_token');
+  const isHttps = req.secure || req.headers['x-forwarded-proto'] === 'https';
+  const sameSite = isHttps ? 'none' : 'lax';
+  res.clearCookie('sc_token', { httpOnly: true, sameSite, secure: isHttps, path: '/' });
+  res.clearCookie('sc_token', { path: '/' });
   res.json({ success: true });
 });
 

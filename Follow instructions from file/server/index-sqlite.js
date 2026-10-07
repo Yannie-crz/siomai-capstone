@@ -91,7 +91,8 @@ app.get("/api/demo-credentials", (req, res) => {
 
 // Logout — clear HttpOnly cookie
 app.post('/api/logout', (req, res) => {
-  res.clearCookie('sc_token');
+  res.clearCookie('sc_token', { httpOnly: true, sameSite: 'lax', secure: process.env.NODE_ENV === 'production', path: '/' });
+  res.clearCookie('sc_token', { path: '/' });
   res.json({ success: true });
 });
 

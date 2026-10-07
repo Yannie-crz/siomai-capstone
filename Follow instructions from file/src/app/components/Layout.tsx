@@ -90,8 +90,8 @@ export function Layout() {
     if (window.innerWidth < 768) setSidebarOpen(false);
   };
 
-  const handleLogout = () => {
-    logout();
+  const handleLogout = async () => {
+    await logout();
     navigate("/");
   };
 
