@@ -42,11 +42,12 @@ jobs:
         run: |
           echo "Syncing code directly to VPS..."
           for i in 1 2 3; do
-            rsync -avz --timeout=120 -e "ssh -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -o ConnectTimeout=30 -o ConnectionAttempts=3" \
+            rsync -avz --delete --timeout=120 -e "ssh -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -o ConnectTimeout=30 -o ConnectionAttempts=3" \
               --exclude 'node_modules' \
               --exclude '.env' \
               --exclude 'dist' \
               --exclude '*.db' \
+              --exclude 'server/*.db' \
               "Follow instructions from file/" root@${{ secrets.VPS_HOST }}:/var/www/bcdsiomai/ && break || {
                 echo "Sync attempt $i failed, retrying in 5s..."
                 sleep 5
@@ -61,6 +62,9 @@ jobs:
 
             # Ensure production frontend base URL
             echo "VITE_API_BASE=https://bcdsiomai.tech" > /var/www/bcdsiomai/.env
+
+            # Purge stale leftover routes.ts from previous commits
+            rm -f /var/www/bcdsiomai/src/app/routes.ts
 
             # Build frontend
             cd /var/www/bcdsiomai

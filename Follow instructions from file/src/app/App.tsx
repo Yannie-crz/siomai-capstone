@@ -1,6 +1,6 @@
 import { RouterProvider } from "react-router";
 import { Suspense, useEffect } from "react";
-import { router } from "./routes";
+import { router } from "./routes.tsx";
 import { AppProvider } from "./context/AppContext";
 import ErrorBoundary from "./components/ErrorBoundary";
 import { LoadingScreen } from "./components/LoadingScreen";
