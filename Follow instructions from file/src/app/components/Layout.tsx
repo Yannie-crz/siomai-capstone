@@ -102,7 +102,7 @@ export function Layout() {
   if (!currentUser) return null;
 
   return (
-    <div className="flex h-screen bg-gray-50 dark:bg-slate-950 overflow-hidden relative">
+    <div className="flex h-screen h-[100dvh] bg-gray-50 dark:bg-slate-950 overflow-hidden relative">
       {/* Mobile Drawer Backdrop */}
       {sidebarOpen && (
         <div
