@@ -60,18 +60,15 @@ jobs:
           BUILD_DATE=$(date -u +'%Y.%m.%d')
           BUILD_NUM="Build ${BUILD_DATE}-${SHORT_SHA}"
 
-          ssh -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null root@${{ secrets.VPS_HOST }} \
-            "BUILD_NUM='${BUILD_NUM}' SHORT_SHA='${SHORT_SHA}' bash -s" << 'EOF'
+          ssh -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null root@${{ secrets.VPS_HOST }} << EOF
             set -e
             echo "🚀 Running post-deploy build on VPS..."
 
             # Ensure production frontend base URL and dynamic build metadata
-            cat > /var/www/bcdsiomai/.env << ENV_EOF
-VITE_API_BASE=https://bcdsiomai.tech
-VITE_APP_VERSION=v2.5.0
-VITE_BUILD_NUMBER=${BUILD_NUM}
-VITE_GIT_COMMIT=${SHORT_SHA}
-ENV_EOF
+            echo "VITE_API_BASE=https://bcdsiomai.tech" > /var/www/bcdsiomai/.env
+            echo "VITE_APP_VERSION=v2.5.0" >> /var/www/bcdsiomai/.env
+            echo "VITE_BUILD_NUMBER=${BUILD_NUM}" >> /var/www/bcdsiomai/.env
+            echo "VITE_GIT_COMMIT=${SHORT_SHA}" >> /var/www/bcdsiomai/.env
 
             # Purge stale leftover routes.ts from previous commits
             rm -f /var/www/bcdsiomai/src/app/routes.ts
