@@ -13,7 +13,7 @@ import { Separator } from "../components/ui/separator";
 import {
   Package, Truck, ClipboardCheck, AlertTriangle, Plus, Minus,
   CheckCircle, Clock, ArrowRight, Fuel, Flame, ShoppingCart, Trash2,
-  Archive, RotateCcw, Eye, DollarSign, TrendingUp, MapPin, Info, Tag, X, Wrench, Loader2
+  Archive, RotateCcw, Eye, DollarSign, TrendingUp, MapPin, Info, Tag, X, Wrench, Loader2, Snowflake
 } from "lucide-react";
 
 type ConsumableRecord = {
@@ -1194,7 +1194,7 @@ export function Dispatch() {
                             ? 'bg-purple-50 text-purple-800 border-purple-200 dark:bg-purple-950/40 dark:text-purple-300 dark:border-purple-800'
                             : 'bg-rose-50 text-rose-800 border-rose-200 dark:bg-rose-950/40 dark:text-rose-300 dark:border-rose-800'
                         }`}>
-                          {isFreezer ? '❄️ Freezer FIFO 1st-Out' : isHandover ? '🔄 Split-Shift Handover' : '🗑️ Quarantine Bin'}
+                          {isFreezer ? 'Freezer FIFO 1st-Out' : isHandover ? 'Split-Shift Handover' : 'Quarantine Bin'}
                         </span>
                       </TableCell>
                       <TableCell>
@@ -1464,7 +1464,7 @@ export function Dispatch() {
                 </span>
               ) : (
                 <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-semibold bg-blue-100 text-blue-800 dark:bg-blue-950/60 dark:text-blue-300">
-                  ℹ Over-accounted by {Math.abs(totalUnaccounted)} items
+                  <Info className="w-3.5 h-3.5" /> Over-accounted by {Math.abs(totalUnaccounted)} items
                 </span>
               )}
             </div>
@@ -1795,7 +1795,7 @@ export function Dispatch() {
                   }`}
                 >
                   <span className="font-bold flex items-center gap-1">
-                    ❄️ Freezer FIFO 1st-Out
+                    <Snowflake className="w-3.5 h-3.5 text-blue-500" /> Freezer FIFO 1st-Out
                   </span>
                   <span className="text-[10px] text-muted-foreground mt-0.5 leading-tight">
                     Central Commissary - Priority sale on next dispatch
@@ -1813,7 +1813,7 @@ export function Dispatch() {
                   }`}
                 >
                   <span className="font-bold flex items-center gap-1">
-                    🔄 Split-Shift Handover
+                    <RotateCcw className="w-3.5 h-3.5 text-purple-500" /> Split-Shift Handover
                   </span>
                   <span className="text-[10px] text-muted-foreground mt-0.5 leading-tight">
                     Direct transfer to Afternoon/Evening split cart
@@ -1831,7 +1831,7 @@ export function Dispatch() {
                   }`}
                 >
                   <span className="font-bold flex items-center gap-1">
-                    🗑️ Quarantine Bin
+                    <Trash2 className="w-3.5 h-3.5 text-rose-500" /> Quarantine Bin
                   </span>
                   <span className="text-[10px] text-muted-foreground mt-0.5 leading-tight">
                     Condemned / Excessive ambient thaw time
@@ -2530,13 +2530,13 @@ export function Dispatch() {
                   </SelectTrigger>
                   <SelectContent>
                     <SelectItem value="Morning Shift (6AM - 1PM)">
-                      🌅 Morning Shift (6:00 AM – 1:00 PM)
+                      Morning Shift (6:00 AM – 1:00 PM)
                     </SelectItem>
                     <SelectItem value="Afternoon Shift (2PM - 9PM)">
-                      🌆 Afternoon Shift (2:00 PM – 9:00 PM)
+                      Afternoon Shift (2:00 PM – 9:00 PM)
                     </SelectItem>
                     <SelectItem value="Full Day">
-                      ☀️ Full Day (Standard Dispatch)
+                      Full Day (Standard Dispatch)
                     </SelectItem>
                   </SelectContent>
                 </Select>
@@ -2720,7 +2720,7 @@ export function Dispatch() {
                                 <p className="font-medium whitespace-normal">{item.itemName}</p>
                                 {((item.itemCategory || '').toLowerCase() === 'returned stock' || item.itemName.toLowerCase().includes('fifo 1st out') || item.itemName.toLowerCase().includes('[returned]')) && (
                                   <span className="text-[10px] px-2 py-0.5 rounded font-extrabold bg-amber-500 text-white shadow-xs animate-pulse">
-                                    ⚡ FIFO 1st Out (Load First)
+                                    FIFO 1st Out (Load First)
                                   </span>
                                 )}
                                 <span className="text-[10px] px-1.5 py-0.2 rounded font-semibold bg-gray-100 dark:bg-slate-800 text-gray-600 dark:text-gray-300">
@@ -3031,7 +3031,7 @@ export function Dispatch() {
                                 {dispatch.leftoverData && (
                                   <span className="inline-flex items-center gap-1 text-[10px] font-medium text-purple-700 dark:text-purple-300 bg-purple-50 dark:bg-purple-950/40 px-2 py-0.5 rounded border border-purple-200 dark:border-purple-800/60" title={dispatch.leftoverData.notes || ''}>
                                     <RotateCcw className="w-2.5 h-2.5 text-purple-600 shrink-0" />
-                                    <span className="truncate max-w-[130px]">{dispatch.leftoverData.destination.includes('Freezer') ? '❄️ Freezer FIFO' : dispatch.leftoverData.destination.includes('Rollover') ? '🔄 Split Handover' : '🗑️ Quarantine'}</span>
+                                    <span className="truncate max-w-[130px]">{dispatch.leftoverData.destination.includes('Freezer') ? 'Freezer FIFO' : dispatch.leftoverData.destination.includes('Rollover') ? 'Split Handover' : 'Quarantine'}</span>
                                   </span>
                                 )}
                               </div>
@@ -3261,7 +3261,7 @@ export function Dispatch() {
                           )}
                           {dispatch.leftoverData && (
                             <span className="block text-[10px] text-purple-700 dark:text-purple-300 font-medium truncate max-w-[130px] mt-0.5" title={`${dispatch.leftoverData.destination}: ${dispatch.leftoverData.notes || ''}`}>
-                              ↳ {dispatch.leftoverData.destination.includes('Freezer') ? '❄️ Freezer FIFO' : dispatch.leftoverData.destination.includes('Rollover') ? '🔄 Split Handover' : '🗑️ Quarantine'}
+                              ↳ {dispatch.leftoverData.destination.includes('Freezer') ? 'Freezer FIFO' : dispatch.leftoverData.destination.includes('Rollover') ? 'Split Handover' : 'Quarantine'}
                             </span>
                           )}
                         </div>

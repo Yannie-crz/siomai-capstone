@@ -1166,8 +1166,9 @@ export function Production() {
               </div>
 
               {targetLocation === "Quarantine / Spoilage Bin" && (
-                <div className="p-3 rounded-xl bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-900 text-rose-700 dark:text-rose-300 text-xs leading-relaxed">
-                  ⚠️ Moving this batch to Quarantine will mark its status as <strong>Condemned</strong> and exclude it from active dispatchable stock.
+                <div className="p-3 rounded-xl bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-900 text-rose-700 dark:text-rose-300 text-xs leading-relaxed flex items-start gap-2">
+                  <AlertTriangle className="w-4 h-4 shrink-0 text-rose-600 dark:text-rose-400 mt-0.5" />
+                  <span>Moving this batch to Quarantine will mark its status as <strong>Condemned</strong> and exclude it from active dispatchable stock.</span>
                 </div>
               )}
             </div>
@@ -1226,7 +1227,7 @@ export function Production() {
                 <div className="border-b-2 border-black pb-2.5 flex items-center justify-between">
                   <div>
                     <h4 className="text-xs sm:text-sm font-black tracking-tight uppercase flex items-center gap-1.5">
-                      <span>🥢 BCD SIOMAI COMMISSARY</span>
+                      <span>BCD SIOMAI COMMISSARY</span>
                     </h4>
                     <p className="text-[9px] sm:text-[10px] text-gray-600 uppercase font-semibold">
                       Quality Assurance & Cold Chain Packaging Label

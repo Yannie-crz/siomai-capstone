@@ -1345,7 +1345,7 @@ export function Inventory() {
                                 title="Returned Stock sub-batch with dynamically recalculated shelf life. Priority loading for next outgoing cart!"
                               >
                                 <Sparkles className="w-3 h-3 text-white" />
-                                ⚡ FIFO 1st Out
+                                FIFO 1st Out
                               </span>
                             )}
                             {isInactive && <span className={`px-2 py-0.5 rounded-full text-xs font-medium ${isDark ? 'bg-slate-700 text-gray-400' : 'bg-gray-200 text-gray-500'}`}>Inactive</span>}
@@ -1664,7 +1664,7 @@ export function Inventory() {
                                     title="Returned Stock sub-batch with dynamically recalculated shelf life. Priority loading for next outgoing cart!"
                                   >
                                     <Sparkles className="w-2.5 h-2.5 text-white" />
-                                    ⚡ FIFO 1st Out
+                                    FIFO 1st Out
                                   </span>
                                 )}
                                 {isInactive && <span className={`px-1.5 py-0.5 rounded text-[10px] font-medium ${isDark ? 'bg-slate-700 text-gray-400' : 'bg-gray-200 text-gray-500'}`}>Inactive</span>}
