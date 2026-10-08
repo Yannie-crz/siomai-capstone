@@ -2,6 +2,45 @@
 
 All modifications, document builds, and system updates are tracked chronologically below.
 
+### [2026-10-08 18:48:00] [FIX] Prominent Login Page Version Badges & Deploy Pipeline Version Fix (v2.5.8)
+- **Login Page Version Badges (`Login.tsx`)**:
+  - Embedded the dynamic version badge `v2.5.8` directly into the login card header under "Food Cart Management System".
+  - Added the semantic version number to the centered copyright footer (`© 2026 BCD Siomai · All rights reserved · v2.5.8`).
+  - Retained the fixed bottom-left presentation pill for continuous status visibility.
+- **CI/CD Pipeline VPS Deploy Fix (`.github/workflows/deploy.yml`, `deploy.sh`)**:
+  - Fixed an unquoted heredoc evaluation bug where `PKG_VER` executed on the GitHub Actions runner machine, failed to find `/var/www/bcdsiomai/package.json`, and fell back to hardcoded `v2.5.1`.
+  - Now extracts `APP_VER` directly from `./Follow instructions from file/package.json` on the runner and injects the live version into the remote VPS `.env` file before Vite builds.
+- **Verification**:
+  - Automated White-Box Test Suite passed 24/24 (100%).
+  - Vite production bundle compiled cleanly in 12.96s with 0 errors.
+
+---
+
+### [2026-10-08 18:28:00] [REFACTOR] Remove Inert Daily Sales Target Input & Alerts Toggle (v2.5.7)
+- **Settings UI Cleanup (`Settings.tsx`)**:
+  - Removed the orphaned `Daily Sales Target (₱)` input from the System & Business Configuration tab, creating a balanced 2-column grid of Business Name and Operating Address.
+  - Removed the unused `Daily Sales Target Alerts` toggle from Notification Preferences.
+  - Cleaned up tab subtitle descriptions.
+- **Backend Backward Compatibility (`server/index.js`)**:
+  - Made `dailyTarget` optional with a safe numeric fallback (`0`) in `PUT /api/business-settings`.
+
+---
+
+### [2026-10-08 18:20:00] [FIX] Upgrade Transfer Cold Storage Bin Modal UI (v2.5.6)
+- **Interactive Facility Selection Cards (`Production.tsx`)**:
+  - Replaced cramped vertical dropdown with 4 interactive facility selection cards (Freezer 1, Freezer 2, Chiller 1, Quarantine Bin) complete with temperature ratings and active highlight rings.
+  - Styled select dropdown with `appearance-none` and custom ChevronDown icon to eliminate native option menu overflow past the modal boundary.
+  - Added batch context badge and quarantine segregation notice.
+
+---
+
+### [2026-10-08 18:00:00] [FIX] Duration-Aware Production Batch Expiry Threshold (v2.5.5)
+- **Dynamic Expiry Calculation (`Production.tsx`)**:
+  - Replaced hardcoded 7-day near-expiry window with dynamic formula: `Math.min(7, Math.max(1, Math.round(totalShelfLifeDays * 0.25)))`.
+  - Prevents freshly manufactured short-shelf-life batches (e.g., 3 days) from prematurely triggering false "Near Expiry" warnings within hours of production.
+
+---
+
 ### [2026-10-08 12:05:00] [FIX] Widen Return Audit Modal and Fit Table Columns Without Horizontal Overflow
 Refactored the End-of-Shift Return & Wastage Audit modal dialog and table layout to eliminate horizontal clipping and scrollbars:
 - **Expanded Modal Dialog Width (`Dispatch.tsx`)**:
