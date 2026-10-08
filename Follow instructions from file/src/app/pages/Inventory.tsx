@@ -1091,23 +1091,23 @@ export function Inventory() {
   };
 
   return (
-    <div className="p-4 sm:p-6 space-y-6">
+    <div className="p-3 sm:p-6 space-y-4 sm:space-y-6 min-w-0 max-w-full overflow-x-hidden">
       {saveToast && (
-        <div className="px-4 py-3 rounded-xl bg-slate-900 dark:bg-slate-900 border border-slate-700 text-white text-sm font-medium flex items-center justify-between shadow-lg animate-in fade-in slide-in-from-top-2">
+        <div className="px-3.5 py-2.5 sm:px-4 sm:py-3 rounded-xl bg-slate-900 dark:bg-slate-900 border border-slate-700 text-white text-xs sm:text-sm font-medium flex items-center justify-between shadow-lg animate-in fade-in slide-in-from-top-2">
           <div className="flex items-center gap-2">
-            <Check className="w-4 h-4 text-emerald-400" />
-            <span>{saveToast}</span>
+            <Check className="w-4 h-4 text-emerald-400 shrink-0" />
+            <span className="truncate">{saveToast}</span>
           </div>
           <div className="flex items-center gap-3">
-            <button onClick={() => setSaveToast(null)} className="text-gray-400 hover:text-white text-xs">Dismiss</button>
+            <button onClick={() => setSaveToast(null)} className="text-gray-400 hover:text-white text-xs shrink-0">Dismiss</button>
           </div>
         </div>
       )}
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
         <div>
-          <h2 className="text-xl font-bold text-gray-800 dark:text-white">Inventory</h2>
-          <p className="text-sm text-gray-400 dark:text-gray-500">
+          <h2 className="text-lg sm:text-xl font-bold text-gray-800 dark:text-white">Inventory</h2>
+          <p className="text-xs sm:text-sm text-gray-400 dark:text-gray-500 mt-0.5">
             {isAdmin ? "Manage your stock levels and items" : isVendor ? "Your dispatched cart inventory" : "View current stock levels — contact admin to make changes"}
           </p>
         </div>
@@ -1117,7 +1117,7 @@ export function Inventory() {
               setAddError(null);
               setShowAddModal(true);
             }}
-            className="flex w-full sm:w-auto items-center justify-center gap-2 bg-orange-600 hover:bg-orange-700 text-white px-4 py-2 rounded-lg text-sm font-semibold transition-colors"
+            className="flex w-full sm:w-auto items-center justify-center gap-2 bg-orange-600 hover:bg-orange-700 text-white px-3.5 py-2 sm:px-4 sm:py-2 rounded-lg text-xs sm:text-sm font-semibold transition-colors shadow-xs"
           >
             <Plus className="w-4 h-4" />
             Add New Item
@@ -1126,13 +1126,13 @@ export function Inventory() {
       </div>
 
       {/* Stats Row */}
-      <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-4">
+      <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-2.5 sm:gap-4">
         {[
-          { id: "all" as const, label: "Total Items", value: displayInventory.filter(i => (i as InventoryItem).isActive !== false).length, lightBg: "bg-white", darkBg: "bg-slate-900", color: isDark ? "text-orange-400" : "text-orange-600", activeBorder: "border-orange-500 ring-1 ring-orange-500" },
-          { id: "low_stock" as const, label: "Low Stock", value: isVendor ? 0 : lowStockItems.length, lightBg: "bg-white", darkBg: "bg-slate-900", color: isDark ? "text-rose-400" : "text-rose-600", activeBorder: "border-rose-500 ring-1 ring-rose-500" },
-          { id: "out_of_stock" as const, label: "Out of Stock", value: displayInventory.filter((i) => Number(i.currentStock) === 0 && (i as InventoryItem).isActive !== false).length, lightBg: "bg-white", darkBg: "bg-slate-900", color: isDark ? "text-gray-400" : "text-gray-600", activeBorder: "border-gray-500 ring-1 ring-gray-500" },
-          { id: "expiring" as const, label: "Expiring Soon", value: expiringSoonCount, lightBg: "bg-white", darkBg: "bg-slate-900", color: isDark ? "text-amber-400" : "text-amber-600", activeBorder: "border-amber-500 ring-1 ring-amber-500" },
-          { id: "returned" as const, label: "Returned Stock", value: returnedItemsCount, lightBg: "bg-white", darkBg: "bg-slate-900", color: isDark ? "text-indigo-400" : "text-indigo-600", activeBorder: "border-indigo-500 ring-1 ring-indigo-500" },
+          { id: "all" as const, label: "Total Items", value: displayInventory.filter(i => (i as InventoryItem).isActive !== false).length, lightBg: "bg-white", darkBg: "bg-slate-900", color: isDark ? "text-orange-400" : "text-orange-600", activeBorder: "border-orange-500 ring-1 ring-orange-500", mobileSpan: "col-span-1" },
+          { id: "low_stock" as const, label: "Low Stock", value: isVendor ? 0 : lowStockItems.length, lightBg: "bg-white", darkBg: "bg-slate-900", color: isDark ? "text-rose-400" : "text-rose-600", activeBorder: "border-rose-500 ring-1 ring-rose-500", mobileSpan: "col-span-1" },
+          { id: "out_of_stock" as const, label: "Out of Stock", value: displayInventory.filter((i) => Number(i.currentStock) === 0 && (i as InventoryItem).isActive !== false).length, lightBg: "bg-white", darkBg: "bg-slate-900", color: isDark ? "text-gray-400" : "text-gray-600", activeBorder: "border-gray-500 ring-1 ring-gray-500", mobileSpan: "col-span-1" },
+          { id: "expiring" as const, label: "Expiring Soon", value: expiringSoonCount, lightBg: "bg-white", darkBg: "bg-slate-900", color: isDark ? "text-amber-400" : "text-amber-600", activeBorder: "border-amber-500 ring-1 ring-amber-500", mobileSpan: "col-span-1" },
+          { id: "returned" as const, label: "Returned Stock", value: returnedItemsCount, lightBg: "bg-white", darkBg: "bg-slate-900", color: isDark ? "text-indigo-400" : "text-indigo-600", activeBorder: "border-indigo-500 ring-1 ring-indigo-500", mobileSpan: "col-span-2 sm:col-span-1" },
         ].map((s) => (
           <button
             key={s.label}
@@ -1146,34 +1146,37 @@ export function Inventory() {
                 setFilterStatus(filterStatus === s.id && s.id !== "all" ? "all" : s.id);
               }
             }}
-            className={`text-left ${isDark ? s.darkBg : s.lightBg} rounded-xl p-4 border transition-colors cursor-pointer ${
+            className={`text-left ${isDark ? s.darkBg : s.lightBg} rounded-xl p-3 sm:p-4 border transition-colors cursor-pointer min-w-0 ${s.mobileSpan} ${
               (inventoryViewMode === "quarantine" && ((s.id === "expiring" && quarantineFilter === "commissary") || (s.id === "returned" && quarantineFilter === "returns"))) ||
               (inventoryViewMode === "main" && filterStatus === s.id)
                 ? s.activeBorder
                 : 'border-gray-200 dark:border-slate-800 hover:border-gray-300 dark:hover:border-slate-700'
             }`}
           >
-            <p className={`text-2xl font-bold ${s.color}`}>{s.value}</p>
-            <p className={`text-xs ${isDark ? 'text-gray-400' : 'text-gray-500'} mt-0.5`}>{s.label}</p>
+            <p className={`text-xl sm:text-2xl font-bold ${s.color} truncate`}>{s.value}</p>
+            <p className={`text-xs ${isDark ? 'text-gray-400' : 'text-gray-500'} mt-0.5 truncate`}>{s.label}</p>
           </button>
         ))}
       </div>
 
       {/* Primary Navigation View Switcher (Main Active Stock vs Segregated Quarantine) */}
-      <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 bg-white dark:bg-slate-900 p-2 rounded-2xl border border-gray-200 dark:border-slate-800 shadow-xs">
-        <div className="flex items-center gap-2 flex-1">
+      <div className="w-full bg-white dark:bg-slate-900 p-1.5 sm:p-2 rounded-2xl border border-gray-200 dark:border-slate-800 shadow-xs">
+        <div className="grid grid-cols-2 gap-1.5 sm:gap-2 w-full">
           <button
             type="button"
             onClick={() => setInventoryViewMode("main")}
-            className={`flex-1 sm:flex-none flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl font-semibold text-xs sm:text-sm transition-all cursor-pointer ${
+            className={`min-w-0 flex items-center justify-center gap-1.5 sm:gap-2 px-2.5 sm:px-4 py-2 sm:py-2.5 rounded-xl font-semibold text-xs sm:text-sm transition-all cursor-pointer ${
               inventoryViewMode === "main"
                 ? "bg-orange-600 text-white shadow-sm shadow-orange-500/30"
                 : "text-gray-600 dark:text-gray-400 hover:bg-gray-100 dark:hover:bg-slate-800"
             }`}
           >
-            <Package className="w-4 h-4" />
-            <span>Active Commissary Inventory</span>
-            <span className={`px-2 py-0.5 rounded-full text-xs font-bold ${
+            <Package className="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0" />
+            <span className="truncate">
+              <span className="sm:hidden">Active Stock</span>
+              <span className="hidden sm:inline">Active Commissary Inventory</span>
+            </span>
+            <span className={`px-1.5 sm:px-2 py-0.5 rounded-full text-[11px] sm:text-xs font-bold shrink-0 ${
               inventoryViewMode === "main" ? "bg-white/20 text-white" : "bg-gray-100 dark:bg-slate-800 text-gray-600 dark:text-gray-400"
             }`}>
               {displayInventory.filter(i => (i as InventoryItem).isActive !== false).length}
@@ -1183,15 +1186,18 @@ export function Inventory() {
           <button
             type="button"
             onClick={() => setInventoryViewMode("quarantine")}
-            className={`flex-1 sm:flex-none flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl font-semibold text-xs sm:text-sm transition-all cursor-pointer relative ${
+            className={`min-w-0 flex items-center justify-center gap-1.5 sm:gap-2 px-2.5 sm:px-4 py-2 sm:py-2.5 rounded-xl font-semibold text-xs sm:text-sm transition-all cursor-pointer relative ${
               inventoryViewMode === "quarantine"
                 ? "bg-amber-600 text-white shadow-sm shadow-amber-500/30"
                 : "text-amber-800 dark:text-amber-300 hover:bg-amber-50 dark:hover:bg-amber-950/40"
             }`}
           >
-            <ShieldAlert className="w-4 h-4 text-amber-500" />
-            <span>Quarantine & Spoilage</span>
-            <span className={`px-2 py-0.5 rounded-full text-xs font-bold ${
+            <ShieldAlert className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-amber-500 shrink-0" />
+            <span className="truncate">
+              <span className="sm:hidden">Quarantine</span>
+              <span className="hidden sm:inline">Quarantine &amp; Spoilage</span>
+            </span>
+            <span className={`px-1.5 sm:px-2 py-0.5 rounded-full text-[11px] sm:text-xs font-bold shrink-0 ${
               inventoryViewMode === "quarantine"
                 ? "bg-white/20 text-white"
                 : "bg-amber-100 text-amber-900 dark:bg-amber-900/60 dark:text-amber-200"
@@ -1199,7 +1205,7 @@ export function Inventory() {
               {quarantineItems.length}
             </span>
             {unloggedQuarantineCount > 0 && (
-              <span className="w-2.5 h-2.5 rounded-full bg-rose-500 ring-2 ring-white dark:ring-slate-900 animate-pulse" title={`${unloggedQuarantineCount} items need expense review`} />
+              <span className="w-2 h-2 sm:w-2.5 sm:h-2.5 rounded-full bg-rose-500 ring-2 ring-white dark:ring-slate-900 animate-pulse shrink-0" title={`${unloggedQuarantineCount} items need expense review`} />
             )}
           </button>
         </div>
@@ -1941,17 +1947,17 @@ export function Inventory() {
         /* Quarantine & Spoilage Segregation Table View */
         <div className="space-y-4">
           {/* Header Bar: Minimalist with Eye Function Toggle */}
-          <div className="bg-white dark:bg-slate-900 rounded-xl p-4 border border-gray-200 dark:border-slate-800 shadow-xs">
-            <div className="flex items-center justify-between flex-wrap gap-3">
-              <div className="flex items-center gap-3">
+          <div className="bg-white dark:bg-slate-900 rounded-xl p-3 sm:p-4 border border-gray-200 dark:border-slate-800 shadow-xs min-w-0">
+            <div className="flex items-center justify-between flex-wrap sm:flex-nowrap gap-3">
+              <div className="flex items-center gap-2.5 sm:gap-3 min-w-0 flex-1">
                 <div className="w-8 h-8 rounded-lg bg-amber-100 dark:bg-amber-950/60 text-amber-700 dark:text-amber-300 flex items-center justify-center shrink-0">
                   <ShieldAlert className="w-4 h-4" />
                 </div>
-                <div>
+                <div className="min-w-0 flex-1">
                   <h3 className="font-bold text-sm sm:text-base text-gray-900 dark:text-white leading-tight">
                     Quarantine &amp; Spoilage
                   </h3>
-                  <p className="text-xs text-muted-foreground mt-0.5">
+                  <p className="text-xs text-muted-foreground mt-0.5 break-words">
                     Review expiring batches and cart returns to log expense write-offs.
                   </p>
                 </div>
@@ -1959,7 +1965,7 @@ export function Inventory() {
               <button
                 type="button"
                 onClick={() => setShowQuarantineInfo(!showQuarantineInfo)}
-                className={`px-3 py-1.5 rounded-xl text-xs font-medium transition-colors flex items-center gap-1.5 cursor-pointer border ${
+                className={`px-3 py-1.5 rounded-xl text-xs font-medium transition-colors flex items-center gap-1.5 cursor-pointer border shrink-0 ${
                   showQuarantineInfo
                     ? "bg-amber-50 text-amber-800 border-amber-300 dark:bg-amber-950/60 dark:text-amber-300 dark:border-amber-800"
                     : "bg-gray-50 dark:bg-slate-800 text-gray-600 dark:text-gray-400 border-gray-200 dark:border-slate-700 hover:bg-gray-100 dark:hover:bg-slate-700"
@@ -1993,26 +1999,26 @@ export function Inventory() {
           </div>
 
           {/* Quarantine Summary Stats */}
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 sm:gap-4">
-            <div className="p-4 rounded-xl bg-white dark:bg-slate-900 border border-gray-200 dark:border-slate-800 shadow-xs">
-              <p className="text-xs text-gray-500 dark:text-gray-400 font-medium">Batches in Quarantine</p>
-              <p className="text-2xl font-bold text-gray-900 dark:text-white mt-1">{quarantineItems.length}</p>
-              <p className="text-[11px] text-gray-400 dark:text-gray-500 mt-0.5">{totalQuarantinePieces} total pieces at risk</p>
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 sm:gap-4">
+            <div className="p-3 sm:p-4 rounded-xl bg-white dark:bg-slate-900 border border-gray-200 dark:border-slate-800 shadow-xs min-w-0 overflow-hidden">
+              <p className="text-xs text-gray-500 dark:text-gray-400 font-medium truncate">Batches in Quarantine</p>
+              <p className="text-xl sm:text-2xl font-bold text-gray-900 dark:text-white mt-1 truncate">{quarantineItems.length}</p>
+              <p className="text-[11px] text-gray-400 dark:text-gray-500 mt-0.5 truncate">{totalQuarantinePieces} total pieces at risk</p>
             </div>
-            <div className="p-4 rounded-xl bg-white dark:bg-slate-900 border border-gray-200 dark:border-slate-800 shadow-xs">
-              <p className="text-xs text-gray-500 dark:text-gray-400 font-medium">Total Potential Loss</p>
-              <p className="text-2xl font-bold text-rose-600 dark:text-rose-400 mt-1">₱{totalPotentialLoss.toLocaleString()}</p>
-              <p className="text-[11px] text-gray-400 dark:text-gray-500 mt-0.5">At retail unit valuation</p>
+            <div className="p-3 sm:p-4 rounded-xl bg-white dark:bg-slate-900 border border-gray-200 dark:border-slate-800 shadow-xs min-w-0 overflow-hidden">
+              <p className="text-xs text-gray-500 dark:text-gray-400 font-medium truncate">Total Potential Loss</p>
+              <p className="text-xl sm:text-2xl font-bold text-rose-600 dark:text-rose-400 mt-1 truncate">₱{totalPotentialLoss.toLocaleString()}</p>
+              <p className="text-[11px] text-gray-400 dark:text-gray-500 mt-0.5 truncate">At retail unit valuation</p>
             </div>
-            <div className="p-4 rounded-xl bg-white dark:bg-slate-900 border border-gray-200 dark:border-slate-800 shadow-xs">
-              <p className="text-xs text-gray-500 dark:text-gray-400 font-medium">Pending Owner Action</p>
-              <p className="text-2xl font-bold text-amber-600 dark:text-amber-400 mt-1">{unloggedQuarantineCount}</p>
-              <p className="text-[11px] text-amber-700 dark:text-amber-400 mt-0.5 font-medium">Unlogged batches</p>
+            <div className="p-3 sm:p-4 rounded-xl bg-white dark:bg-slate-900 border border-gray-200 dark:border-slate-800 shadow-xs min-w-0 overflow-hidden">
+              <p className="text-xs text-gray-500 dark:text-gray-400 font-medium truncate">Pending Owner Action</p>
+              <p className="text-xl sm:text-2xl font-bold text-amber-600 dark:text-amber-400 mt-1 truncate">{unloggedQuarantineCount}</p>
+              <p className="text-[11px] text-amber-700 dark:text-amber-400 mt-0.5 font-medium truncate">Unlogged batches</p>
             </div>
-            <div className="p-4 rounded-xl bg-white dark:bg-slate-900 border border-gray-200 dark:border-slate-800 shadow-xs">
-              <p className="text-xs text-gray-500 dark:text-gray-400 font-medium">Logged to Expenses</p>
-              <p className="text-2xl font-bold text-emerald-600 dark:text-emerald-400 mt-1">₱{totalLoggedAmount.toLocaleString()}</p>
-              <p className="text-[11px] text-emerald-700 dark:text-emerald-400 mt-0.5 font-medium">{quarantineItems.filter(q => q.isLogged).length} recorded in ledger</p>
+            <div className="p-3 sm:p-4 rounded-xl bg-white dark:bg-slate-900 border border-gray-200 dark:border-slate-800 shadow-xs min-w-0 overflow-hidden">
+              <p className="text-xs text-gray-500 dark:text-gray-400 font-medium truncate">Logged to Expenses</p>
+              <p className="text-xl sm:text-2xl font-bold text-emerald-600 dark:text-emerald-400 mt-1 truncate">₱{totalLoggedAmount.toLocaleString()}</p>
+              <p className="text-[11px] text-emerald-700 dark:text-emerald-400 mt-0.5 font-medium truncate">{quarantineItems.filter(q => q.isLogged).length} recorded in ledger</p>
             </div>
           </div>
 
@@ -2083,11 +2089,11 @@ export function Inventory() {
             ) : (
               <>
                 {/* Mobile Cards View */}
-                <div className="md:hidden p-4 space-y-3">
+                <div className="md:hidden p-3 sm:p-4 space-y-3">
                   {filteredQuarantineItems.map((q) => (
                     <div
                       key={q.id}
-                      className={`p-4 rounded-xl border ${
+                      className={`p-3.5 sm:p-4 rounded-xl border min-w-0 ${
                         q.isLogged
                           ? "bg-emerald-50/40 dark:bg-emerald-950/20 border-emerald-200/80 dark:border-emerald-800/50"
                           : q.status === "expired"
@@ -2095,17 +2101,17 @@ export function Inventory() {
                           : "bg-amber-50/30 dark:bg-amber-950/10 border-amber-200/70 dark:border-amber-800/40"
                       }`}
                     >
-                      <div className="flex items-start justify-between gap-2">
-                        <div>
+                      <div className="flex items-start justify-between gap-2 min-w-0">
+                        <div className="min-w-0 flex-1">
                           <div className="flex items-center gap-1.5 flex-wrap">
-                            <p className="font-bold text-sm text-gray-900 dark:text-white">{q.name}</p>
-                            <span className="text-[10px] px-2 py-0.5 rounded-md bg-gray-100 dark:bg-slate-800 text-gray-600 dark:text-gray-300 font-medium">
+                            <p className="font-bold text-sm text-gray-900 dark:text-white truncate">{q.name}</p>
+                            <span className="text-[10px] px-2 py-0.5 rounded-md bg-gray-100 dark:bg-slate-800 text-gray-600 dark:text-gray-300 font-medium shrink-0">
                               {q.category}
                             </span>
                           </div>
-                          <p className="text-xs text-gray-500 dark:text-gray-400 mt-1 flex items-center gap-1">
+                          <p className="text-xs text-gray-500 dark:text-gray-400 mt-1 flex items-center gap-1 min-w-0">
                             {q.sourceType === "cart_return" ? <RotateCcw className="w-3 h-3 text-indigo-500 shrink-0" /> : <Calendar className="w-3 h-3 text-amber-500 shrink-0" />}
-                            <span>{q.sourceLabel} — {q.sourceDetails}</span>
+                            <span className="truncate">{q.sourceLabel} — {q.sourceDetails}</span>
                           </p>
                         </div>
                         <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold shrink-0 ${q.badgeStyle}`}>
@@ -2113,18 +2119,18 @@ export function Inventory() {
                         </span>
                       </div>
 
-                      <div className="grid grid-cols-3 gap-2 mt-3 pt-3 border-t border-gray-100 dark:border-slate-800 text-center">
-                        <div className="bg-white dark:bg-slate-800 p-2 rounded-lg border border-gray-100 dark:border-slate-700">
-                          <p className="text-[10px] text-gray-400">At Risk</p>
-                          <p className="text-xs font-bold text-rose-600 dark:text-rose-400 font-mono mt-0.5">{q.quantityAtRisk} {q.unit}</p>
+                      <div className="grid grid-cols-3 gap-1.5 sm:gap-2 mt-3 pt-3 border-t border-gray-100 dark:border-slate-800 text-center">
+                        <div className="bg-white dark:bg-slate-800 p-2 rounded-lg border border-gray-100 dark:border-slate-700 min-w-0 overflow-hidden">
+                          <p className="text-[10px] text-gray-400 truncate">At Risk</p>
+                          <p className="text-xs font-bold text-rose-600 dark:text-rose-400 font-mono mt-0.5 truncate">{q.quantityAtRisk} {q.unit}</p>
                         </div>
-                        <div className="bg-white dark:bg-slate-800 p-2 rounded-lg border border-gray-100 dark:border-slate-700">
-                          <p className="text-[10px] text-gray-400">Unit Price</p>
-                          <p className="text-xs font-bold text-gray-800 dark:text-gray-200 font-mono mt-0.5">₱{q.price}</p>
+                        <div className="bg-white dark:bg-slate-800 p-2 rounded-lg border border-gray-100 dark:border-slate-700 min-w-0 overflow-hidden">
+                          <p className="text-[10px] text-gray-400 truncate">Unit Price</p>
+                          <p className="text-xs font-bold text-gray-800 dark:text-gray-200 font-mono mt-0.5 truncate">₱{q.price}</p>
                         </div>
-                        <div className="bg-white dark:bg-slate-800 p-2 rounded-lg border border-gray-100 dark:border-slate-700">
-                          <p className="text-[10px] text-gray-400">Potential Loss</p>
-                          <p className="text-xs font-bold text-rose-600 dark:text-rose-400 font-mono mt-0.5">₱{q.potentialLoss.toLocaleString()}</p>
+                        <div className="bg-white dark:bg-slate-800 p-2 rounded-lg border border-gray-100 dark:border-slate-700 min-w-0 overflow-hidden">
+                          <p className="text-[10px] text-gray-400 truncate">Loss</p>
+                          <p className="text-xs font-bold text-rose-600 dark:text-rose-400 font-mono mt-0.5 truncate">₱{q.potentialLoss.toLocaleString()}</p>
                         </div>
                       </div>
 
