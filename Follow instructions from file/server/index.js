@@ -889,7 +889,8 @@ function generateSequentialBatchCode(dateStr) {
 
 function calculateBatchExpiry(producedDateStr, shelfLifeDays) {
   const d = new Date(producedDateStr);
-  d.setDate(d.getDate() + Number(shelfLifeDays || 14));
+  const numDays = Number(shelfLifeDays);
+  d.setDate(d.getDate() + (Number.isFinite(numDays) && numDays >= 0 ? numDays : 14));
   return d.toISOString().split('T')[0];
 }
 
@@ -922,7 +923,7 @@ app.get('/api/production-batches', requireAuth, async (req, res) => {
         unit: r.unit || 'pcs',
         producedDate: r.produced_date,
         producedTime: r.produced_time || '05:00',
-        shelfLifeDays: Number(r.shelf_life_days) || 14,
+        shelfLifeDays: (r.shelf_life_days !== null && r.shelf_life_days !== undefined && !isNaN(Number(r.shelf_life_days))) ? Number(r.shelf_life_days) : 14,
         expiryDate: r.expiry_date,
         storageLocation: r.storage_location,
         status: r.status || computeBatchStatus(r.expiry_date),
@@ -978,7 +979,7 @@ app.post('/api/production-batches', requireAuth, async (req, res) => {
 
   const cleanProdDate = producedDate || new Date().toISOString().split('T')[0];
   const cleanProdTime = producedTime || new Date().toTimeString().slice(0, 5);
-  const cleanShelfLife = Number(shelfLifeDays) > 0 ? Number(shelfLifeDays) : 14;
+  const cleanShelfLife = Number.isFinite(Number(shelfLifeDays)) && Number(shelfLifeDays) >= 0 ? Number(shelfLifeDays) : 14;
   const cleanBatchNumber = generateSequentialBatchCode(cleanProdDate);
   const cleanExpiry = calculateBatchExpiry(cleanProdDate, cleanShelfLife);
   const cleanLocation = storageLocation || "Freezer 1 (Main Commissary)";

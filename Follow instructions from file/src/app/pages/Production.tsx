@@ -36,11 +36,12 @@ function getShelfLifeDefault(category?: string): number {
   return DEFAULT_SHELF_LIFE_DAYS.default;
 }
 
-function calculateExpiryDate(producedDate: string, days: number): string {
+function calculateExpiryDate(producedDate: string, days: number | string): string {
   try {
     const d = new Date(producedDate);
     if (isNaN(d.getTime())) return producedDate;
-    d.setDate(d.getDate() + Number(days || 14));
+    const numDays = Number(days);
+    d.setDate(d.getDate() + (Number.isFinite(numDays) && numDays >= 0 ? numDays : 0));
     return d.toISOString().split("T")[0];
   } catch (_) {
     return producedDate;
@@ -97,10 +98,10 @@ export function Production() {
 
   // Form State for New Batch
   const [formProductId, setFormProductId] = useState<string>("");
-  const [formQty, setFormQty] = useState<number>(500);
+  const [formQty, setFormQty] = useState<number | string>(500);
   const [formProdDate, setFormProdDate] = useState<string>(() => new Date().toISOString().split("T")[0]);
   const [formProdTime, setFormProdTime] = useState<string>(() => new Date().toTimeString().slice(0, 5));
-  const [formShelfLife, setFormShelfLife] = useState<number>(14);
+  const [formShelfLife, setFormShelfLife] = useState<number | string>(14);
   const [formLocation, setFormLocation] = useState<StorageLocation>("Freezer 1 (Main Commissary)");
   const [formNotes, setFormNotes] = useState<string>("");
   const [formAutoSync, setFormAutoSync] = useState<boolean>(true);
@@ -270,7 +271,7 @@ export function Production() {
 
   const handleCreateBatch = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!formQty || formQty <= 0) {
+    if (!formQty || Number(formQty) <= 0) {
       setFormError("Please enter a valid quantity greater than zero.");
       return;
     }
@@ -291,14 +292,14 @@ export function Production() {
         unit: prod.unit || "pcs",
         producedDate: formProdDate,
         producedTime: formProdTime,
-        shelfLifeDays: Number(formShelfLife),
+        shelfLifeDays: Number(formShelfLife) >= 0 ? Number(formShelfLife) : 0,
         storageLocation: formLocation,
         notes: formNotes,
         autoSyncInventory: formAutoSync,
       });
       setIsNewBatchOpen(false);
       setFormNotes("");
-      showToast(`Batch ${created.batchNumber} logged successfully (+${formQty} ${prod.unit})!`);
+      showToast(`Batch ${created.batchNumber} logged successfully (+${Number(formQty)} ${prod.unit})!`);
     } catch (err: any) {
       setFormError(err.message || "Failed to create batch");
     } finally {
@@ -992,36 +993,103 @@ export function Production() {
                   {/* Quantity Produced & Shelf-Life (Responsive Stack on Mobile) */}
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <div>
-                      <label className="block font-semibold text-gray-700 dark:text-gray-300 mb-1">
-                        Quantity Produced (Pieces)
-                      </label>
+                      <div className="flex items-center justify-between mb-1">
+                        <label className="block font-semibold text-gray-700 dark:text-gray-300">
+                          Quantity Produced (Pieces)
+                        </label>
+                        <div className="flex items-center gap-1">
+                          {[100, 250, 500, 1000].map((preset) => (
+                            <button
+                              key={preset}
+                              type="button"
+                              onClick={() => setFormQty(preset)}
+                              className={`px-1.5 py-0.5 text-[10px] font-semibold rounded border transition-colors ${
+                                Number(formQty) === preset
+                                  ? "bg-orange-600 text-white border-orange-600"
+                                  : "bg-gray-100 dark:bg-slate-800 hover:bg-orange-50 hover:text-orange-600 dark:hover:bg-slate-700 text-gray-600 dark:text-gray-400 border-gray-200 dark:border-slate-700"
+                              }`}
+                            >
+                              {preset}
+                            </button>
+                          ))}
+                        </div>
+                      </div>
                       <input
                         type="number"
                         min={1}
                         step={1}
+                        placeholder="500"
                         value={formQty}
-                        onChange={(e) => setFormQty(Math.max(1, parseInt(e.target.value, 10) || 1))}
+                        onFocus={(e) => e.target.select()}
+                        onChange={(e) => {
+                          const val = e.target.value;
+                          if (val === "") {
+                            setFormQty("");
+                          } else {
+                            const num = parseInt(val, 10);
+                            setFormQty(isNaN(num) ? "" : Math.max(0, num));
+                          }
+                        }}
+                        onBlur={() => {
+                          if (formQty === "" || isNaN(Number(formQty)) || Number(formQty) < 1) {
+                            setFormQty(1);
+                          }
+                        }}
                         className="w-full px-3.5 py-2.5 rounded-xl border border-gray-200 dark:border-slate-800 bg-white dark:bg-slate-800 text-gray-900 dark:text-white font-bold text-xs sm:text-sm focus:ring-2 focus:ring-orange-500 focus:outline-none"
                       />
                       <span className="text-[10px] text-gray-400 block mt-1">
-                        = {Math.floor(formQty / 50)} packs of 50 pcs
+                        = {Math.floor((Number(formQty) || 0) / 50)} packs of 50 pcs
                       </span>
                     </div>
 
                     <div>
-                      <label className="block font-semibold text-gray-700 dark:text-gray-300 mb-1">
-                        Shelf-Life Window (Days)
-                      </label>
+                      <div className="flex items-center justify-between mb-1">
+                        <label className="block font-semibold text-gray-700 dark:text-gray-300">
+                          Shelf-Life Window (Days)
+                        </label>
+                        <div className="flex items-center gap-1">
+                          {[0, 7, 14, 30].map((preset) => (
+                            <button
+                              key={preset}
+                              type="button"
+                              onClick={() => setFormShelfLife(preset)}
+                              className={`px-1.5 py-0.5 text-[10px] font-semibold rounded border transition-colors ${
+                                Number(formShelfLife) === preset
+                                  ? "bg-orange-600 text-white border-orange-600"
+                                  : "bg-gray-100 dark:bg-slate-800 hover:bg-orange-50 hover:text-orange-600 dark:hover:bg-slate-700 text-gray-600 dark:text-gray-400 border-gray-200 dark:border-slate-700"
+                              }`}
+                            >
+                              {preset === 0 ? "0d (Today)" : `${preset}d`}
+                            </button>
+                          ))}
+                        </div>
+                      </div>
                       <input
                         type="number"
-                        min={1}
+                        min={0}
                         max={365}
+                        step={1}
+                        placeholder="0"
                         value={formShelfLife}
-                        onChange={(e) => setFormShelfLife(Math.max(1, parseInt(e.target.value, 10) || 1))}
+                        onFocus={(e) => e.target.select()}
+                        onChange={(e) => {
+                          const val = e.target.value;
+                          if (val === "") {
+                            setFormShelfLife("");
+                          } else {
+                            const num = parseInt(val, 10);
+                            setFormShelfLife(isNaN(num) ? "" : Math.max(0, Math.min(365, num)));
+                          }
+                        }}
+                        onBlur={() => {
+                          if (formShelfLife === "" || isNaN(Number(formShelfLife))) {
+                            setFormShelfLife(0);
+                          }
+                        }}
                         className="w-full px-3.5 py-2.5 rounded-xl border border-gray-200 dark:border-slate-800 bg-white dark:bg-slate-800 text-gray-900 dark:text-white font-bold text-xs sm:text-sm focus:ring-2 focus:ring-orange-500 focus:outline-none"
                       />
                       <span className="text-[10px] text-gray-400 block mt-1">
-                        Dimsum standard: 14 days (-18°C)
+                        Dimsum standard: 14 days (-18°C) &bull; 0 days for same-day consumption
                       </span>
                     </div>
                   </div>
@@ -1092,7 +1160,7 @@ export function Production() {
                       className="mt-0.5 sm:mt-0 w-4 h-4 rounded text-orange-600 focus:ring-orange-500 border-gray-300 shrink-0"
                     />
                     <label htmlFor="auto-sync-inv" className="text-xs font-semibold text-gray-700 dark:text-gray-300 cursor-pointer leading-relaxed">
-                      Atomically increment Central Warehouse Inventory (+{formQty} pcs)
+                      Atomically increment Central Warehouse Inventory (+{Number(formQty) || 0} pcs)
                     </label>
                   </div>
                 </form>
