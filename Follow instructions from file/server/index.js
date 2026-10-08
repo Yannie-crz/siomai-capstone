@@ -692,9 +692,10 @@ app.get('/api/business-settings', requireAuth, async (req, res) => {
 app.put('/api/business-settings', requireAuth, async (req, res) => {
   if (req.user.role !== 'admin') return res.status(403).json({ error: 'Admin only' });
   const { name, address, dailyTarget } = req.body || {};
-  if (!name || !address || !Number.isFinite(Number(dailyTarget))) {
+  if (!name || !address) {
     return res.status(400).json({ error: 'Missing or invalid fields' });
   }
+  const targetNum = Number.isFinite(Number(dailyTarget)) ? Number(dailyTarget) : 0;
 
   try {
     const { data, error } = await supabase
@@ -703,7 +704,7 @@ app.put('/api/business-settings', requireAuth, async (req, res) => {
         id: 1,
         name,
         address,
-        daily_target: Number(dailyTarget),
+        daily_target: targetNum,
         updated_at: new Date().toISOString(),
       })
       .select()

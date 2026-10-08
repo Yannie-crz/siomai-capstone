@@ -638,7 +638,7 @@ export function Settings() {
           </div>
           <p className={`text-sm ${isDark ? 'text-gray-400' : 'text-gray-400'}`}>
             {activeTab === "profile" && (isAdmin ? "Manage your personal profile, credentials, and theme" : "Your personal profile and preferences")}
-            {activeTab === "business" && "Configure business details, sales targets, and food cart fleet units"}
+            {activeTab === "business" && "Configure business details and food cart fleet units"}
             {activeTab === "team" && "Manage vendor team accounts and password reset requests"}
             {activeTab === "notifications" && "Configure real-time system alerts and notification preferences"}
             {activeTab === "security" && "Security monitoring, session credentials, and access rules"}
@@ -1039,7 +1039,7 @@ export function Settings() {
                   <img src={isDark ? "/siomai-logo-dark.png" : "/siomai-logo.png"} alt="BCD Siomai" className="w-10 h-10 object-contain transition-all duration-200" />
                   <div>
                     <h3 className={`font-semibold ${isDark ? 'text-white' : 'text-gray-800'}`}>System & Business Configuration</h3>
-                    <p className={`text-xs ${isDark ? 'text-gray-500' : 'text-gray-400'}`}>Manage business details, targets, and cart fleet units</p>
+                    <p className={`text-xs ${isDark ? 'text-gray-500' : 'text-gray-400'}`}>Manage business details and cart fleet units</p>
                   </div>
                 </div>
                 <div className="hidden sm:flex items-center gap-1.5 font-mono text-xs px-2.5 py-1 rounded-full border border-gray-200 dark:border-slate-800 bg-gray-50 dark:bg-slate-800/60 shrink-0">
@@ -1063,18 +1063,6 @@ export function Settings() {
                     />
                   </div>
                 ))}
-                <div>
-                  <label className={`text-sm font-medium ${isDark ? 'text-gray-400' : 'text-gray-600'} block mb-1`}>Daily Sales Target (₱)</label>
-                  <input
-                    type="text"
-                    inputMode="numeric"
-                    value={business.dailyTarget === 0 ? "" : business.dailyTarget}
-                    placeholder="0"
-                    onChange={(e) => setBusiness({ ...business, dailyTarget: Number(e.target.value.replace(/[^0-9]/g, '')) || 0 })}
-                    disabled={businessLoading}
-                    className={`w-full px-3 py-2.5 rounded-xl border ${isDark ? 'border-slate-800 bg-slate-800 text-white' : 'border-gray-200 bg-gray-50 text-gray-800'} text-sm font-medium focus:outline-none focus:ring-2 ${isDark ? 'focus:ring-orange-500' : 'focus:ring-orange-400'}`}
-                  />
-                </div>
               </div>
 
               <div className={`pt-4 border-t ${isDark ? 'border-slate-800' : 'border-gray-100'} space-y-3`}>
@@ -1399,7 +1387,6 @@ export function Settings() {
               <div className="divide-y divide-gray-100 dark:divide-slate-800">
                 {[
                   { key: "lowStock" as const, label: "Low Stock Alerts", desc: "Get notified when warehouse or cart stock falls below safe limits", roles: ["admin", "vendor"] },
-                  { key: "salesTarget" as const, label: "Daily Sales Target Alerts", desc: "Receive instant notifications when today's sales reach or exceed your revenue target", roles: ["admin"] },
                   { key: "dailySummary" as const, label: "Daily Summary Digest", desc: "End-of-day sales, expenses, and net profit performance digest", roles: ["admin"] },
                   { key: "expenseReminder" as const, label: "Expense Entry Reminders", desc: "Remind vendors and management to record daily shift operating expenses", roles: ["admin", "vendor"] },
                   { key: "weeklyReport" as const, label: "Weekly Performance Reports", desc: "Periodic summaries of cart fleet sales and inventory turnover", roles: ["admin"] },
