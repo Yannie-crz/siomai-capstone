@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Plus, Trash2, X, TrendingDown, TrendingUp, DollarSign, CalendarDays, AlertTriangle, CheckCircle2, MapPin } from "lucide-react";
+import { Plus, Trash2, X, TrendingDown, TrendingUp, DollarSign, CalendarDays, AlertTriangle, CheckCircle2, MapPin, RotateCcw, Filter } from "lucide-react";
 import { useApp, DEFAULT_EXPENSE_CATEGORIES } from "../context/AppContext";
 
 const DEFAULT_CATEGORIES = DEFAULT_EXPENSE_CATEGORIES;
@@ -48,6 +48,7 @@ const OWNER_ONLY_CATEGORIES = [
 export function Expenses() {
   const {
     expenses,
+    sales,
     addExpense,
     deleteExpense,
     todaySales,
@@ -61,13 +62,26 @@ export function Expenses() {
   const defaultCategory = isVendor ? "Ice & Utilities" : "Ingredients";
   const [form, setForm] = useState({ date: TODAY, category: defaultCategory, description: "", amount: "" });
   const [amountError, setAmountError] = useState<string | null>(null);
+  const [selectedPeriod, setSelectedPeriod] = useState<"this-month" | "today" | "last-month" | "all" | "custom">("this-month");
   const [filterDate, setFilterDate] = useState("");
+  const [pnlView, setPnlView] = useState<"month" | "today">("month");
   const [isDark, setIsDark] = useState(false);
   const [activeCartId, setActiveCartId] = useState<number | null>(null);
   const [activeCartName, setActiveCartName] = useState<string | null>(null);
   const [dispatchArea, setDispatchArea] = useState<string | null>(null);
   const [expenseSuccessToast, setExpenseSuccessToast] = useState<{ description: string; amount: number; category: string } | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
+
+  // Period / Month Date Calculations (Month-to-Date cycles automatically reset on the 1st of every month)
+  const currentMonthStr = TODAY.slice(0, 7);
+  const currentMonthDate = new Date();
+  const currentMonthName = currentMonthDate.toLocaleDateString("en-US", { month: "short", year: "numeric" });
+  const currentMonthFullName = currentMonthDate.toLocaleDateString("en-US", { month: "long", year: "numeric" });
+
+  const lastMonthDate = new Date(currentMonthDate.getFullYear(), currentMonthDate.getMonth() - 1, 1);
+  const lastMonthStr = `${lastMonthDate.getFullYear()}-${String(lastMonthDate.getMonth() + 1).padStart(2, "0")}`;
+  const lastMonthName = lastMonthDate.toLocaleDateString("en-US", { month: "short", year: "numeric" });
+  const lastMonthFullName = lastMonthDate.toLocaleDateString("en-US", { month: "long", year: "numeric" });
 
   const categories = expenseCategories && expenseCategories.length > 0 ? expenseCategories : DEFAULT_CATEGORIES;
   const [isManagingTags, setIsManagingTags] = useState(false);
@@ -126,9 +140,36 @@ export function Expenses() {
   const effectiveTodayExpenses = visibleExpenses
     .filter((e) => dateOnly(e.date) === TODAY)
     .reduce((s, e) => s + e.amount, 0);
+  const thisMonthExpenses = visibleExpenses
+    .filter((e) => dateOnly(e.date).startsWith(currentMonthStr))
+    .reduce((s, e) => s + e.amount, 0);
+  const lastMonthExpenses = visibleExpenses
+    .filter((e) => dateOnly(e.date).startsWith(lastMonthStr))
+    .reduce((s, e) => s + e.amount, 0);
+
+  // Month-to-date sales and net profit
+  const thisMonthSales = (sales || [])
+    .filter((s) => dateOnly(s.date).startsWith(currentMonthStr))
+    .reduce((sum, s) => sum + (Number(s.total) || 0), 0);
+  const thisMonthNetProfit = thisMonthSales - thisMonthExpenses;
   const netProfit = todaySales - effectiveTodayExpenses;
 
-  const filtered = visibleExpenses.filter((e) => !filterDate || dateOnly(e.date) === filterDate);
+  // Filtered by selected period (This Month defaults, resets automatically on 1st of each month)
+  const filtered = visibleExpenses.filter((e) => {
+    if (selectedPeriod === "today") {
+      return dateOnly(e.date) === TODAY;
+    }
+    if (selectedPeriod === "this-month") {
+      return dateOnly(e.date).startsWith(currentMonthStr);
+    }
+    if (selectedPeriod === "last-month") {
+      return dateOnly(e.date).startsWith(lastMonthStr);
+    }
+    if (selectedPeriod === "all") {
+      return true;
+    }
+    return !filterDate || dateOnly(e.date) === filterDate;
+  });
 
   const availableCategories = isVendor
     ? categories.filter((c) => !OWNER_ONLY_CATEGORIES.includes(c))
@@ -248,11 +289,13 @@ export function Expenses() {
     await updateExpenseCategories(DEFAULT_CATEGORIES);
   };
 
-  // Category breakdown uses visible active and recorded categories
+  // Category breakdown uses visible active and recorded categories for the filtered period
+  const categorySource = filtered.length > 0 ? filtered : visibleExpenses;
+  const periodTotal = categorySource.reduce((s, e) => s + e.amount, 0);
   const allKnownCategories = Array.from(new Set([...availableCategories, ...visibleExpenses.map((e) => e.category || "Other")]));
   const byCategory = allKnownCategories.map((cat) => ({
     cat,
-    total: visibleExpenses.filter((e) => e.category === cat).reduce((s, e) => s + e.amount, 0),
+    total: categorySource.filter((e) => e.category === cat).reduce((s, e) => s + e.amount, 0),
   })).filter((c) => c.total > 0);
 
   return (
@@ -339,85 +382,87 @@ export function Expenses() {
       )}
 
       {/* Summary Cards */}
-      <div className={`grid grid-cols-1 sm:grid-cols-2 ${isAdmin ? "md:grid-cols-4" : "md:grid-cols-3"} gap-4`}>
+      <div className={`grid grid-cols-1 sm:grid-cols-2 ${isAdmin ? "lg:grid-cols-4" : "lg:grid-cols-3"} gap-4`}>
+        {/* Card 1: Today's Shift Expenses */}
         <div className="bg-white dark:bg-slate-900 rounded-xl p-4 sm:p-5 border border-gray-200 dark:border-slate-800 flex flex-col justify-between">
           <div className="flex items-center justify-between mb-2.5 min-h-[36px]">
             <div className="w-9 h-9 rounded-lg flex items-center justify-center bg-rose-50 dark:bg-rose-950/60 text-rose-600 dark:text-rose-400 border border-rose-200 dark:border-rose-900/50">
               <TrendingDown className="w-4 h-4" />
             </div>
-            <span className="text-xs text-gray-400 dark:text-gray-500">Today</span>
+            <span className="text-[11px] font-semibold px-2 py-0.5 rounded bg-rose-50 dark:bg-rose-950/60 text-rose-700 dark:text-rose-400 border border-rose-200 dark:border-rose-900/60">
+              Today
+            </span>
           </div>
           <div>
             <p className="text-xl sm:text-2xl font-bold text-gray-900 dark:text-white mt-1 leading-tight tracking-tight">₱{effectiveTodayExpenses.toLocaleString()}</p>
             <p className="text-sm font-semibold text-gray-700 dark:text-gray-300 mt-0.5">{isAdmin ? "Today's Expenses" : "Shift Expenses (Today)"}</p>
-            <p className="text-xs text-gray-400 dark:text-gray-500 mt-0.5">{isAdmin ? "Operational costs today" : "Cart operational costs today"}</p>
+            <p className="text-xs text-gray-400 dark:text-gray-500 mt-0.5">Resets daily at midnight</p>
           </div>
         </div>
+
+        {/* Card 2: This Month's Expenses (Month-to-Date / MTD - Automatic Monthly Reset) */}
+        <div className="bg-white dark:bg-slate-900 rounded-xl p-4 sm:p-5 border border-purple-200/80 dark:border-purple-900/60 flex flex-col justify-between">
+          <div className="flex items-center justify-between mb-2.5 min-h-[36px]">
+            <div className="w-9 h-9 rounded-lg flex items-center justify-center bg-purple-50 dark:bg-purple-950/60 text-purple-600 dark:text-purple-400 border border-purple-200 dark:border-purple-900/50">
+              <CalendarDays className="w-4 h-4" />
+            </div>
+            <span className="inline-flex items-center gap-1 text-[11px] font-semibold px-2 py-0.5 rounded border bg-purple-50 text-purple-700 dark:bg-purple-950/60 dark:text-purple-300 border-purple-200 dark:border-purple-800/60">
+              <RotateCcw className="w-3 h-3" />
+              Monthly (MTD)
+            </span>
+          </div>
+          <div>
+            <p className="text-xl sm:text-2xl font-bold text-gray-900 dark:text-white mt-1 leading-tight tracking-tight">₱{thisMonthExpenses.toLocaleString()}</p>
+            <p className="text-sm font-semibold text-gray-700 dark:text-gray-300 mt-0.5">This Month ({currentMonthName})</p>
+            <p className="text-xs text-purple-600 dark:text-purple-400 mt-0.5 font-medium">Resets on 1st of every month</p>
+          </div>
+        </div>
+
         {isAdmin ? (
           <>
+            {/* Card 3: Month Net Profit (MTD) */}
+            <div className="bg-white dark:bg-slate-900 rounded-xl p-4 sm:p-5 border border-gray-200 dark:border-slate-800 flex flex-col justify-between">
+              <div className="flex items-center justify-between mb-2.5 min-h-[36px]">
+                <div className={`w-9 h-9 rounded-lg flex items-center justify-center ${thisMonthNetProfit >= 0 ? "bg-emerald-50 dark:bg-emerald-950/60 text-emerald-600 dark:text-emerald-400 border border-emerald-200 dark:border-emerald-900/50" : "bg-rose-50 dark:bg-rose-950/60 text-rose-600 dark:text-rose-400 border border-rose-200 dark:border-rose-900/50"}`}>
+                  <TrendingUp className="w-4 h-4" />
+                </div>
+                <span className={`inline-flex items-center text-[11px] font-semibold px-2 py-0.5 rounded border ${
+                  thisMonthNetProfit >= 0 
+                    ? "bg-emerald-50 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-400 border-emerald-200 dark:border-emerald-800/60" 
+                    : "bg-rose-50 text-rose-700 dark:bg-rose-950/60 dark:text-rose-400 border-rose-200 dark:border-rose-800/60"
+                }`}>
+                  {thisMonthNetProfit >= 0 ? "Profitable" : "Deficit"}
+                </span>
+              </div>
+              <div>
+                <p className={`text-xl sm:text-2xl font-bold mt-1 leading-tight tracking-tight ${thisMonthNetProfit >= 0 ? "text-emerald-600 dark:text-emerald-400" : "text-rose-600 dark:text-rose-400"}`}>
+                  {thisMonthNetProfit >= 0 ? "+" : ""}₱{thisMonthNetProfit.toLocaleString()}
+                </p>
+                <p className="text-sm font-semibold text-gray-700 dark:text-gray-300 mt-0.5">Month Net Profit (MTD)</p>
+                <p className="text-xs text-gray-400 dark:text-gray-500 mt-0.5">Sales ₱{thisMonthSales.toLocaleString()} − Exp ₱{thisMonthExpenses.toLocaleString()}</p>
+              </div>
+            </div>
+
+            {/* Card 4: Permanent Historical Audit Ledger */}
             <div className="bg-white dark:bg-slate-900 rounded-xl p-4 sm:p-5 border border-gray-200 dark:border-slate-800 flex flex-col justify-between">
               <div className="flex items-center justify-between mb-2.5 min-h-[36px]">
                 <div className="w-9 h-9 rounded-lg flex items-center justify-center bg-orange-50 dark:bg-orange-950/60 text-orange-600 dark:text-orange-400 border border-orange-200 dark:border-orange-900/50">
                   <DollarSign className="w-4 h-4" />
                 </div>
-                <span className="text-xs text-gray-400 dark:text-gray-500">All-time</span>
-              </div>
-              <div>
-                <p className="text-xl sm:text-2xl font-bold text-gray-900 dark:text-white mt-1 leading-tight tracking-tight">₱{totalExpenses.toLocaleString()}</p>
-                <p className="text-sm font-semibold text-gray-700 dark:text-gray-300 mt-0.5">Total (All Records)</p>
-                <p className="text-xs text-gray-400 dark:text-gray-500 mt-0.5">Across all categories</p>
-              </div>
-            </div>
-            <div className="bg-white dark:bg-slate-900 rounded-xl p-4 sm:p-5 border border-gray-200 dark:border-slate-800 flex flex-col justify-between">
-              <div className="flex items-center justify-between mb-2.5 min-h-[36px]">
-                <div className={`w-9 h-9 rounded-lg flex items-center justify-center ${netProfit >= 0 ? "bg-emerald-50 dark:bg-emerald-950/60 text-emerald-600 dark:text-emerald-400 border border-emerald-200 dark:border-emerald-900/50" : "bg-rose-50 dark:bg-rose-950/60 text-rose-600 dark:text-rose-400 border border-rose-200 dark:border-rose-900/50"}`}>
-                  <TrendingUp className="w-4 h-4" />
-                </div>
-                <span className={`inline-flex items-center text-[11px] font-semibold px-2 py-0.5 rounded border ${
-                  netProfit >= 0 
-                    ? "bg-emerald-50 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-400 border-emerald-200 dark:border-emerald-800/60" 
-                    : "bg-rose-50 text-rose-700 dark:bg-rose-950/60 dark:text-rose-400 border-rose-200 dark:border-rose-800/60"
-                }`}>
-                  {netProfit >= 0 ? "Profit" : "Loss"}
+                <span className="text-[11px] font-semibold px-2 py-0.5 rounded bg-orange-50 dark:bg-orange-950/60 text-orange-700 dark:text-orange-400 border border-orange-200 dark:border-orange-900/60">
+                  Audit Ledger
                 </span>
               </div>
               <div>
-                <p className={`text-xl sm:text-2xl font-bold mt-1 leading-tight tracking-tight ${netProfit >= 0 ? "text-emerald-600 dark:text-emerald-400" : "text-rose-600 dark:text-rose-400"}`}>
-                  {netProfit >= 0 ? "+" : ""}₱{netProfit.toLocaleString()}
-                </p>
-                <p className="text-sm font-semibold text-gray-700 dark:text-gray-300 mt-0.5">Net Profit (Today)</p>
-                <p className="text-xs text-gray-400 dark:text-gray-500 mt-0.5">Sales − Expenses</p>
-              </div>
-            </div>
-            <div className="bg-white dark:bg-slate-900 rounded-xl p-4 sm:p-5 border border-gray-200 dark:border-slate-800 flex flex-col justify-between">
-              <div className="flex items-center justify-between mb-2.5 min-h-[36px]">
-                <div className="w-9 h-9 rounded-lg flex items-center justify-center bg-blue-50 dark:bg-blue-950/60 text-blue-600 dark:text-blue-400 border border-blue-200 dark:border-blue-900/50">
-                  <CalendarDays className="w-4 h-4" />
-                </div>
-                <span className="text-xs text-gray-400 dark:text-gray-500">Today</span>
-              </div>
-              <div>
-                <p className="text-xl sm:text-2xl font-bold text-gray-900 dark:text-white mt-1 leading-tight tracking-tight">₱{todaySales.toLocaleString()}</p>
-                <p className="text-sm font-semibold text-gray-700 dark:text-gray-300 mt-0.5">Today's Sales</p>
-                <p className="text-xs text-gray-400 dark:text-gray-500 mt-0.5">Revenue recorded today</p>
+                <p className="text-xl sm:text-2xl font-bold text-gray-900 dark:text-white mt-1 leading-tight tracking-tight">₱{totalExpenses.toLocaleString()}</p>
+                <p className="text-sm font-semibold text-gray-700 dark:text-gray-300 mt-0.5">All-Time Total</p>
+                <p className="text-xs text-gray-400 dark:text-gray-500 mt-0.5">{visibleExpenses.length} historical records preserved</p>
               </div>
             </div>
           </>
         ) : (
           <>
-            <div className="bg-white dark:bg-slate-900 rounded-xl p-4 sm:p-5 border border-gray-200 dark:border-slate-800 flex flex-col justify-between">
-              <div className="flex items-center justify-between mb-2.5 min-h-[36px]">
-                <div className="w-9 h-9 rounded-lg flex items-center justify-center bg-blue-50 dark:bg-blue-950/60 text-blue-600 dark:text-blue-400 border border-blue-200 dark:border-blue-900/50">
-                  <CalendarDays className="w-4 h-4" />
-                </div>
-                <span className="text-xs text-gray-400 dark:text-gray-500">Today</span>
-              </div>
-              <div>
-                <p className="text-xl sm:text-2xl font-bold text-gray-900 dark:text-white mt-1 leading-tight tracking-tight">₱{todaySales.toLocaleString()}</p>
-                <p className="text-sm font-semibold text-gray-700 dark:text-gray-300 mt-0.5">Today's Cart Sales</p>
-                <p className="text-xs text-gray-400 dark:text-gray-500 mt-0.5">Gross revenue from POS</p>
-              </div>
-            </div>
+            {/* Vendor Card 3: Shift Net Cash */}
             <div className="bg-white dark:bg-slate-900 rounded-xl p-4 sm:p-5 border border-gray-200 dark:border-slate-800 flex flex-col justify-between">
               <div className="flex items-center justify-between mb-2.5 min-h-[36px]">
                 <div className={`w-9 h-9 rounded-lg flex items-center justify-center ${netProfit >= 0 ? "bg-emerald-50 dark:bg-emerald-950/60 text-emerald-600 dark:text-emerald-400 border border-emerald-200 dark:border-emerald-900/50" : "bg-rose-50 dark:bg-rose-950/60 text-rose-600 dark:text-rose-400 border border-rose-200 dark:border-rose-900/50"}`}>
@@ -436,11 +481,106 @@ export function Expenses() {
                   {netProfit >= 0 ? "+" : ""}₱{netProfit.toLocaleString()}
                 </p>
                 <p className="text-sm font-semibold text-gray-700 dark:text-gray-300 mt-0.5">Shift Net Cash</p>
-                <p className="text-xs text-gray-400 dark:text-gray-500 mt-0.5">Cart Sales − Shift Expenses</p>
+                <p className="text-xs text-gray-400 dark:text-gray-500 mt-0.5">Cart Sales ₱{todaySales.toLocaleString()} − Expenses ₱{effectiveTodayExpenses.toLocaleString()}</p>
               </div>
             </div>
           </>
         )}
+      </div>
+
+      {/* Period Filter Bar & Lifecycle Info Notice */}
+      <div className="space-y-3">
+        <div className="bg-white dark:bg-slate-900 rounded-xl p-3 border border-gray-200 dark:border-slate-800 flex flex-wrap items-center justify-between gap-3 shadow-xs">
+          <div className="flex flex-wrap items-center gap-1.5">
+            <span className="text-xs font-semibold text-gray-500 dark:text-gray-400 flex items-center gap-1.5 mr-1">
+              <Filter className="w-3.5 h-3.5 text-gray-400" />
+              Period:
+            </span>
+            <button
+              type="button"
+              onClick={() => { setSelectedPeriod("this-month"); setFilterDate(""); }}
+              className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors flex items-center gap-1.5 ${
+                selectedPeriod === "this-month" && !filterDate
+                  ? "bg-orange-600 text-white shadow-xs"
+                  : "bg-gray-100 dark:bg-slate-800 text-gray-700 dark:text-gray-300 hover:bg-gray-200 dark:hover:bg-slate-700"
+              }`}
+            >
+              <CalendarDays className="w-3.5 h-3.5" />
+              This Month ({currentMonthName})
+            </button>
+            <button
+              type="button"
+              onClick={() => { setSelectedPeriod("today"); setFilterDate(""); }}
+              className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors ${
+                selectedPeriod === "today" && !filterDate
+                  ? "bg-orange-600 text-white shadow-xs"
+                  : "bg-gray-100 dark:bg-slate-800 text-gray-700 dark:text-gray-300 hover:bg-gray-200 dark:hover:bg-slate-700"
+              }`}
+            >
+              Today
+            </button>
+            <button
+              type="button"
+              onClick={() => { setSelectedPeriod("last-month"); setFilterDate(""); }}
+              className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors ${
+                selectedPeriod === "last-month" && !filterDate
+                  ? "bg-orange-600 text-white shadow-xs"
+                  : "bg-gray-100 dark:bg-slate-800 text-gray-700 dark:text-gray-300 hover:bg-gray-200 dark:hover:bg-slate-700"
+              }`}
+            >
+              Last Month ({lastMonthName})
+            </button>
+            <button
+              type="button"
+              onClick={() => { setSelectedPeriod("all"); setFilterDate(""); }}
+              className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors ${
+                selectedPeriod === "all" && !filterDate
+                  ? "bg-orange-600 text-white shadow-xs"
+                  : "bg-gray-100 dark:bg-slate-800 text-gray-700 dark:text-gray-300 hover:bg-gray-200 dark:hover:bg-slate-700"
+              }`}
+            >
+              All-Time Ledger
+            </button>
+          </div>
+
+          {/* Specific Date Filter */}
+          <div className="flex items-center gap-2">
+            <label className="text-xs text-gray-400 dark:text-gray-500 font-medium">Specific date:</label>
+            <input
+              type="date"
+              value={filterDate}
+              onChange={(e) => {
+                setFilterDate(e.target.value);
+                if (e.target.value) {
+                  setSelectedPeriod("custom");
+                } else {
+                  setSelectedPeriod("this-month");
+                }
+              }}
+              className="px-2.5 py-1 rounded-lg border border-gray-200 dark:border-slate-800 bg-gray-50 dark:bg-slate-950 text-xs focus:outline-none focus:ring-2 focus:ring-orange-400"
+            />
+            {filterDate && (
+              <button
+                type="button"
+                onClick={() => { setFilterDate(""); setSelectedPeriod("this-month"); }}
+                className="text-xs text-gray-400 dark:text-gray-500 hover:text-red-500 p-1"
+                title="Clear date filter"
+              >
+                <X className="w-3.5 h-3.5" />
+              </button>
+            )}
+          </div>
+        </div>
+
+        {/* Monthly Reset Accounting Info Notice */}
+        <div className="rounded-xl border border-blue-200 dark:border-blue-900/60 bg-blue-50/70 dark:bg-blue-950/30 p-2.5 sm:p-3 text-xs text-blue-900 dark:text-blue-200 flex items-center justify-between gap-2 shadow-xs">
+          <div className="flex items-center gap-2.5 min-w-0">
+            <RotateCcw className="w-4 h-4 text-blue-600 dark:text-blue-400 shrink-0" />
+            <p className="text-xs text-blue-900 dark:text-blue-200 leading-relaxed">
+              <span className="font-bold">Monthly Reset Cycle:</span> Operating expenses count on a Month-to-Date (MTD) basis and automatically reset on the 1st of every month. All past records remain permanently archived in the All-Time Ledger for financial audits and reporting.
+            </p>
+          </div>
+        </div>
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-5">
@@ -448,23 +588,25 @@ export function Expenses() {
         <div className="lg:col-span-2 bg-white dark:bg-slate-900 rounded-xl border border-gray-200 dark:border-slate-800 overflow-hidden">
           <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 p-4 border-b border-gray-100 dark:border-slate-800">
             <div>
-              <h3 className="font-semibold text-gray-800 dark:text-white">Expense Records</h3>
+              <h3 className="font-semibold text-gray-800 dark:text-white">
+                {selectedPeriod === "this-month" && !filterDate ? `Expense Records — ${currentMonthFullName}` :
+                 selectedPeriod === "today" && !filterDate ? "Today's Expense Records" :
+                 selectedPeriod === "last-month" && !filterDate ? `Expense Records — ${lastMonthFullName}` :
+                 selectedPeriod === "all" && !filterDate ? "All Historical Expense Records" :
+                 filterDate ? `Expense Records — ${filterDate}` :
+                 "Expense Records"}
+              </h3>
+              <p className="text-xs text-gray-400 dark:text-gray-500 mt-0.5">
+                Showing {filtered.length} {filtered.length === 1 ? "record" : "records"} • Total: ₱{filtered.reduce((s, e) => s + e.amount, 0).toLocaleString()}
+              </p>
             </div>
-            {/* Date filter - Admin only */}
-            <div className="flex items-center gap-2">
-              <label className="text-xs text-gray-400 dark:text-gray-500">Filter by date:</label>
-              <input
-                type="date"
-                value={filterDate}
-                onChange={(e) => setFilterDate(e.target.value)}
-                className="px-3 py-1.5 rounded-xl border border-gray-200 dark:border-slate-800 bg-gray-50 dark:bg-slate-950 text-sm focus:outline-none focus:ring-2 focus:ring-orange-400"
-              />
-              {filterDate && (
-                <button onClick={() => setFilterDate("")} className="text-xs text-gray-400 dark:text-gray-500 hover:text-red-500">
-                  <X className="w-3.5 h-3.5" />
-                </button>
-              )}
-            </div>
+            <span className="text-xs font-semibold px-2.5 py-1 rounded-full bg-gray-100 dark:bg-slate-800 text-gray-600 dark:text-gray-400 shrink-0 self-start sm:self-center">
+              {selectedPeriod === "this-month" && !filterDate ? `MTD (${currentMonthName})` :
+               selectedPeriod === "today" && !filterDate ? "Today" :
+               selectedPeriod === "last-month" && !filterDate ? `Closed (${lastMonthName})` :
+               selectedPeriod === "all" && !filterDate ? "Full Ledger" :
+               "Filtered"}
+            </span>
           </div>
           {filtered.length === 0 && mobileView === "cards" && (
             <div className="md:hidden px-4 py-8 text-center text-sm text-gray-400 dark:text-gray-500">
@@ -595,13 +737,15 @@ export function Expenses() {
         <div className="space-y-4">
           {/* Category Breakdown */}
           <div className="bg-white dark:bg-slate-900 rounded-xl p-5 border border-gray-200 dark:border-slate-800">
-            <h3 className="font-semibold text-gray-800 dark:text-white mb-4">By Category</h3>
+            <h3 className="font-semibold text-gray-800 dark:text-white mb-4">
+              By Category ({selectedPeriod === "this-month" && !filterDate ? currentMonthName : selectedPeriod === "today" && !filterDate ? "Today" : selectedPeriod === "last-month" && !filterDate ? lastMonthName : selectedPeriod === "all" && !filterDate ? "All-Time" : "Filtered"})
+            </h3>
             {byCategory.length === 0 ? (
               <p className="text-sm text-gray-400 dark:text-gray-500 text-center py-4">No data yet</p>
             ) : (
               <div className="space-y-3">
                 {byCategory.sort((a, b) => b.total - a.total).map(({ cat, total }) => {
-                  const pct = Math.round((total / totalExpenses) * 100);
+                  const pct = periodTotal > 0 ? Math.round((total / periodTotal) * 100) : 0;
                   return (
                     <div key={cat}>
                       <div className="flex items-center justify-between gap-2 mb-1">
@@ -614,7 +758,7 @@ export function Expenses() {
                           style={{ width: `${pct}%` }}
                         />
                       </div>
-                      <p className="text-xs text-gray-400 dark:text-gray-500 mt-0.5">{pct}% of total</p>
+                      <p className="text-xs text-gray-400 dark:text-gray-500 mt-0.5">{pct}% of period total</p>
                     </div>
                   );
                 })}
@@ -626,35 +770,69 @@ export function Expenses() {
           {isAdmin && (
             <div className="bg-white dark:bg-slate-900 rounded-xl p-5 border border-gray-200 dark:border-slate-800">
               <div className="flex items-center justify-between mb-4 pb-3 border-b border-gray-200 dark:border-slate-800">
-                <h4 className="font-semibold text-gray-800 dark:text-white text-sm sm:text-base">Today's P&L Summary</h4>
+                <div className="flex items-center gap-2">
+                  <h4 className="font-semibold text-gray-800 dark:text-white text-sm sm:text-base">
+                    {pnlView === "month" ? "Month P&L" : "Today P&L"}
+                  </h4>
+                  <div className="flex items-center bg-gray-100 dark:bg-slate-800 rounded-lg p-0.5 text-[11px]">
+                    <button
+                      type="button"
+                      onClick={() => setPnlView("month")}
+                      className={`px-2 py-0.5 rounded font-medium transition-colors ${
+                        pnlView === "month" ? "bg-white dark:bg-slate-900 text-gray-900 dark:text-white shadow-xs" : "text-gray-500 dark:text-gray-400"
+                      }`}
+                    >
+                      Month
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setPnlView("today")}
+                      className={`px-2 py-0.5 rounded font-medium transition-colors ${
+                        pnlView === "today" ? "bg-white dark:bg-slate-900 text-gray-900 dark:text-white shadow-xs" : "text-gray-500 dark:text-gray-400"
+                      }`}
+                    >
+                      Today
+                    </button>
+                  </div>
+                </div>
                 <span className={`px-2 py-0.5 rounded text-[11px] font-semibold border ${
-                  netProfit >= 0 
+                  (pnlView === "month" ? thisMonthNetProfit : netProfit) >= 0 
                     ? "bg-emerald-50 text-emerald-700 dark:bg-emerald-950/50 dark:text-emerald-400 border-emerald-200 dark:border-emerald-800/60" 
                     : "bg-rose-50 text-rose-700 dark:bg-rose-950/50 dark:text-rose-400 border-rose-200 dark:border-rose-800/60"
                 }`}>
-                  {netProfit >= 0 ? "Profitable" : "Deficit"}
+                  {(pnlView === "month" ? thisMonthNetProfit : netProfit) >= 0 ? "Profitable" : "Deficit"}
                 </span>
               </div>
               <div className="space-y-3">
                 <div className="flex justify-between items-center text-sm">
-                  <span className="text-gray-500 dark:text-gray-400">Gross Sales</span>
-                  <span className="font-semibold text-gray-800 dark:text-white">₱{todaySales.toLocaleString()}</span>
+                  <span className="text-gray-500 dark:text-gray-400">
+                    {pnlView === "month" ? `Gross Sales (${currentMonthName})` : "Gross Sales (Today)"}
+                  </span>
+                  <span className="font-semibold text-gray-800 dark:text-white">
+                    ₱{(pnlView === "month" ? thisMonthSales : todaySales).toLocaleString()}
+                  </span>
                 </div>
                 <div className="flex justify-between items-center text-sm">
-                  <span className="text-gray-500 dark:text-gray-400">Total Expenses</span>
-                  <span className="font-semibold text-rose-600 dark:text-rose-400">− ₱{effectiveTodayExpenses.toLocaleString()}</span>
+                  <span className="text-gray-500 dark:text-gray-400">
+                    {pnlView === "month" ? "Total Expenses (MTD)" : "Total Expenses (Today)"}
+                  </span>
+                  <span className="font-semibold text-rose-600 dark:text-rose-400">
+                    − ₱{(pnlView === "month" ? thisMonthExpenses : effectiveTodayExpenses).toLocaleString()}
+                  </span>
                 </div>
                 <div className="h-px bg-gray-100 dark:bg-slate-800 my-2" />
                 <div className="flex justify-between items-center">
-                  <span className="font-semibold text-gray-800 dark:text-white">Net Profit</span>
-                  <span className={`font-bold text-lg ${netProfit >= 0 ? "text-emerald-600 dark:text-emerald-400" : "text-rose-600 dark:text-rose-400"}`}>
-                    {netProfit >= 0 ? "+" : ""}₱{netProfit.toLocaleString()}
+                  <span className="font-semibold text-gray-800 dark:text-white">
+                    {pnlView === "month" ? "Month Net Profit" : "Net Profit"}
+                  </span>
+                  <span className={`font-bold text-lg ${(pnlView === "month" ? thisMonthNetProfit : netProfit) >= 0 ? "text-emerald-600 dark:text-emerald-400" : "text-rose-600 dark:text-rose-400"}`}>
+                    {(pnlView === "month" ? thisMonthNetProfit : netProfit) >= 0 ? "+" : ""}₱{(pnlView === "month" ? thisMonthNetProfit : netProfit).toLocaleString()}
                   </span>
                 </div>
-                {netProfit < 0 && (
+                {(pnlView === "month" ? thisMonthNetProfit : netProfit) < 0 && (
                   <div className="flex items-center gap-1.5 p-2.5 rounded-xl bg-rose-50 dark:bg-rose-950/40 text-rose-600 dark:text-rose-400 text-xs border border-rose-100 dark:border-rose-900/50 mt-1">
                     <AlertTriangle className="w-3.5 h-3.5 shrink-0" />
-                    <span>Operating at a loss today. Review expenses.</span>
+                    <span>Operating at a loss for this period. Review expenses.</span>
                   </div>
                 )}
               </div>

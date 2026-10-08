@@ -519,7 +519,7 @@ export function Dashboard() {
                   isDark={isDark}
                 />
                 <StatCard
-                  title={dateRange === "custom" ? "Custom Range Expenses" : dateRange === "today" ? "Total Expenses" : dateRange === "7days" ? "7-Day Expenses" : "30-Day Expenses"}
+                  title={dateRange === "custom" ? "Custom Range Expenses" : dateRange === "today" ? "Today's Expenses" : dateRange === "7days" ? "7-Day Expenses" : "30-Day Expenses"}
                   value={`₱${periodExpenses.toLocaleString()}`}
                   subtitle={periodDamagedGoodsLoss > 0 ? `Includes ₱${periodDamagedGoodsLoss.toLocaleString()} damage loss` : `${filteredExpensesTxns.length} expense records`}
                   icon={Receipt}
