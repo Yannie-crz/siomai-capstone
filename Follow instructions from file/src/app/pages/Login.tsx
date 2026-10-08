@@ -253,7 +253,12 @@ export function Login() {
             />
           </div>
           <h1 className="text-2xl font-bold text-gray-900 dark:text-white tracking-tight drop-shadow-xs">BCD Siomai</h1>
-          <p className="text-gray-600 dark:text-gray-300 text-sm mt-1 font-medium drop-shadow-xs">Food Cart Management System</p>
+          <div className="flex items-center justify-center gap-2 mt-1">
+            <p className="text-gray-600 dark:text-gray-300 text-sm font-medium drop-shadow-xs">Food Cart Management System</p>
+            <span className="text-[11px] font-mono font-semibold px-2 py-0.5 rounded-full border border-gray-200/90 dark:border-slate-800/90 bg-white/80 dark:bg-slate-800/80 text-gray-700 dark:text-gray-300 shadow-2xs">
+              {APP_VERSION}
+            </span>
+          </div>
         </div>
 
         <div className="bg-white/95 dark:bg-slate-900/90 backdrop-blur-md rounded-2xl p-8 border border-gray-200/90 dark:border-slate-800/90 shadow-2xl transition-colors">
@@ -394,8 +399,10 @@ export function Login() {
           </form>
         </div>
 
-        <p className="text-center text-xs text-gray-400 dark:text-gray-500 mt-5">
-          © 2026 BCD Siomai · All rights reserved
+        <p className="text-center text-xs text-gray-400 dark:text-gray-500 mt-5 flex items-center justify-center gap-2">
+          <span>© 2026 BCD Siomai · All rights reserved</span>
+          <span>·</span>
+          <span className="font-mono font-medium text-gray-500 dark:text-gray-400">{APP_VERSION}</span>
         </p>
       </div>
 

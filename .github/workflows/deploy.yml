@@ -59,16 +59,16 @@ jobs:
           SHORT_SHA=$(git rev-parse --short HEAD)
           BUILD_DATE=$(TZ='Asia/Manila' date +'%Y.%m.%d')
           BUILD_NUM="Build ${BUILD_DATE}-${SHORT_SHA}"
+          APP_VER="v$(node -p "require('./Follow instructions from file/package.json').version.replace(/^v/, '')")"
 
           ssh -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null root@${{ secrets.VPS_HOST }} << EOF
             set -e
-            echo "🚀 Running post-deploy build on VPS..."
+            echo "🚀 Running post-deploy build on VPS for ${APP_VER}..."
 
             # Ensure production frontend base URL and dynamic build metadata
-            PKG_VER=$(node -p "try { 'v' + require('/var/www/bcdsiomai/package.json').version.replace(/^v/, '') } catch (e) { 'v2.5.1' }")
             echo "VITE_API_BASE=https://bcdsiomai.tech" > /var/www/bcdsiomai/.env
-            echo "VITE_APP_VERSION=\${PKG_VER}" >> /var/www/bcdsiomai/.env
-            echo "VITE_BUILD_NUMBER=\${PKG_VER}" >> /var/www/bcdsiomai/.env
+            echo "VITE_APP_VERSION=${APP_VER}" >> /var/www/bcdsiomai/.env
+            echo "VITE_BUILD_NUMBER=${APP_VER}" >> /var/www/bcdsiomai/.env
             echo "VITE_GIT_COMMIT=${SHORT_SHA}" >> /var/www/bcdsiomai/.env
 
             # Purge stale leftover routes.ts from previous commits
