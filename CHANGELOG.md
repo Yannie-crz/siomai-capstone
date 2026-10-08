@@ -2,6 +2,27 @@
 
 All modifications, document builds, and system updates are tracked chronologically below.
 
+### [2026-10-08 10:50:00] [FIX] Allow 0-Day Shelf Life & Eliminate Sticky 1 Behavior in Production Batch Modal
+Resolved input constraints and falsy zero evaluation in `Production.tsx` and `server/index.js`:
+- **0-Day Shelf Life Support**:
+  - Decreased minimum shelf-life bound from `min={1}` to `min={0}`, allowing commissary operators to designate 0-day shelf life for same-day consumption batches.
+  - Corrected `calculateExpiryDate` on the client and `calculateBatchExpiry` / `cleanShelfLife` on the backend so entering `0` accurately sets the expiry date to the production date rather than defaulting to `14` days due to `|| 14` falsy evaluation.
+  - Fixed database record mapping in `GET /api/production-batches` so stored batches with `0` shelf-life days retain `0` without converting to `14`.
+- **Elimination of Sticky 1 on Inputs**:
+  - Updated `Shelf-Life Window` and `Quantity Produced` to accept empty strings during active backspacing, preventing `NaN || 1` or `0 || 1` from snapping back to `1`.
+  - Added `onFocus={(e) => e.target.select()}` for one-tap text replacement without tedious backspacing.
+  - Added quick preset pills for Shelf-Life (`0d (Today)`, `7d`, `14d`, `30d`) and Quantity Produced (`100`, `250`, `500`, `1000`).
+- **Verification**:
+  - Automated White-Box Test Suite passed 24/24 (100%).
+  - Vite production bundle compiled cleanly in 14.74s with 0 errors.
+
+**Files Touched:**
+- `Follow instructions from file/src/app/pages/Production.tsx`
+- `Follow instructions from file/server/index.js`
+- `CHANGELOG.md`
+
+---
+
 ### [2026-09-29 07:28:00] [FIX] Format Geographic Sales Territory Cards and Eliminate QNaNNaN Bug in Reports.tsx
 Reformatted the "Sales Revenue by Geographic Area & Spatial Grid" cards and table in `Reports.tsx` to eliminate redundant area names, badge line-wrapping, and unhandled NaN coordinates:
 - **Card Header & Pill Badge Formatting**:
