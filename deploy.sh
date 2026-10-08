@@ -6,10 +6,10 @@ mkdir -p /var/www/bcdsiomai
 tar -xzf /root/siomai-deploy.tar.gz -C /var/www/bcdsiomai
 
 echo "=== STEP 2: Setting up environment ==="
-BUILD_DATE=$(date -u +'%Y.%m.%d')
+PKG_VER=$(node -p "try { 'v' + require('/var/www/bcdsiomai/package.json').version.replace(/^v/, '') } catch (e) { 'v2.5.1' }")
 echo "VITE_API_BASE=https://bcdsiomai.tech" > /var/www/bcdsiomai/.env
-echo "VITE_APP_VERSION=v2.5.0" >> /var/www/bcdsiomai/.env
-echo "VITE_BUILD_NUMBER=Build ${BUILD_DATE}" >> /var/www/bcdsiomai/.env
+echo "VITE_APP_VERSION=${PKG_VER}" >> /var/www/bcdsiomai/.env
+echo "VITE_BUILD_NUMBER=${PKG_VER}" >> /var/www/bcdsiomai/.env
 rm -f /var/www/bcdsiomai/src/app/routes.ts
 echo "FRONTEND_ORIGIN=https://bcdsiomai.tech" >> /var/www/bcdsiomai/server/.env
 

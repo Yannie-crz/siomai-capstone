@@ -3,26 +3,20 @@ import path from 'path'
 import tailwindcss from '@tailwindcss/vite'
 import react from '@vitejs/plugin-react'
 import { visualizer } from 'rollup-plugin-visualizer'
-import { execSync } from 'child_process'
+import fs from 'fs'
 
 function getBuildInfo(env: Record<string, string>) {
-  const now = new Date()
-  const manilaDate = now.toLocaleDateString('en-CA', { timeZone: 'Asia/Manila' }).replace(/-/g, '.')
+  let pkgVersion = '2.5.1'
+  try {
+    const pkg = JSON.parse(fs.readFileSync(path.resolve(__dirname, 'package.json'), 'utf-8'))
+    if (pkg.version) pkgVersion = pkg.version
+  } catch (_) {}
 
-  let gitHash = env.VITE_GIT_COMMIT || process.env.VITE_GIT_COMMIT || process.env.GITHUB_SHA?.slice(0, 7) || ''
-  if (!gitHash) {
-    try {
-      gitHash = execSync('git rev-parse --short HEAD', { stdio: ['ignore', 'pipe', 'ignore'] }).toString().trim()
-    } catch {
-      gitHash = ''
-    }
-  }
-
-  const buildNumber = env.VITE_BUILD_NUMBER || process.env.VITE_BUILD_NUMBER || `Build ${manilaDate}${gitHash ? `-${gitHash}` : ''}`
-  const appVersion = env.VITE_APP_VERSION || process.env.VITE_APP_VERSION || 'v2.5.0'
+  const rawVersion = env.VITE_APP_VERSION || process.env.VITE_APP_VERSION || pkgVersion
+  const appVersion = rawVersion.startsWith('v') ? rawVersion : `v${rawVersion}`
 
   return {
-    buildNumber,
+    buildNumber: appVersion,
     appVersion,
   }
 }

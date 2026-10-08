@@ -504,11 +504,9 @@ export function Login() {
       )}
 
       {/* Presentation Version Badge */}
-      <div className="fixed bottom-3.5 left-4 flex items-center gap-2 text-xs select-none pointer-events-none z-10 font-mono bg-white/80 dark:bg-slate-900/80 backdrop-blur-xs px-2.5 py-1 rounded-full border border-gray-200/60 dark:border-slate-800/60 shadow-xs">
+      <div className="fixed bottom-3.5 left-4 flex items-center gap-1.5 text-xs select-none pointer-events-none z-10 font-mono bg-white/80 dark:bg-slate-900/80 backdrop-blur-xs px-2.5 py-1 rounded-full border border-gray-200/60 dark:border-slate-800/60 shadow-xs">
         <span className="inline-block w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
         <span className="font-semibold text-gray-700 dark:text-gray-300">{APP_VERSION}</span>
-        <span className="text-gray-300 dark:text-gray-600">·</span>
-        <span className="text-[11px] text-gray-500 dark:text-gray-400">{BUILD_NUMBER}</span>
       </div>
     </div>
   );

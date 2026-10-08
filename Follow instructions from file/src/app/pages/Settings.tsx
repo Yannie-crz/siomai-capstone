@@ -1027,11 +1027,9 @@ export function Settings() {
                     <p className={`text-xs ${isDark ? 'text-gray-500' : 'text-gray-400'}`}>Manage business details, targets, and cart fleet units</p>
                   </div>
                 </div>
-                <div className="hidden sm:flex items-center gap-2 font-mono text-xs px-2.5 py-1 rounded-full border border-gray-200 dark:border-slate-800 bg-gray-50 dark:bg-slate-800/60 shrink-0">
+                <div className="hidden sm:flex items-center gap-1.5 font-mono text-xs px-2.5 py-1 rounded-full border border-gray-200 dark:border-slate-800 bg-gray-50 dark:bg-slate-800/60 shrink-0">
                   <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
                   <span className="font-semibold text-gray-700 dark:text-gray-300">{APP_VERSION}</span>
-                  <span className="text-gray-300 dark:text-gray-600">·</span>
-                  <span className="text-[11px] text-gray-500 dark:text-gray-400">{BUILD_NUMBER}</span>
                 </div>
               </div>
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">

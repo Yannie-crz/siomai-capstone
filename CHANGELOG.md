@@ -2,6 +2,31 @@
 
 All modifications, document builds, and system updates are tracked chronologically below.
 
+### [2026-10-08 11:45:00] [FEAT] Streamline Presentation Badges to Display Strictly Version Number
+Simplified system presentation badges across the UI and automated version tracking on every change:
+- **Clean Version Display**:
+  - Removed the secondary build date and git hash string (`· Build 2026.10.08-c8421f6`) from all application badges in [Login.tsx](file:///c:/Prompt-Proto/Follow%20instructions%20from%20file/src/app/pages/Login.tsx), [Settings.tsx](file:///c:/Prompt-Proto/Follow%20instructions%20from%20file/src/app/pages/Settings.tsx), and [Layout.tsx](file:///c:/Prompt-Proto/Follow%20instructions%20from%20file/src/app/components/Layout.tsx).
+  - Badges now display strictly the clean, high-contrast semantic version number (`• v2.5.1`).
+- **Dynamic Version Derivation**:
+  - Bumped `package.json` to `2.5.1`.
+  - Configured [vite.config.ts](file:///c:/Prompt-Proto/Follow%20instructions%20from%20file/vite.config.ts), `.github/workflows/deploy.yml`, and `deploy.sh` to extract the version dynamically from `package.json` so every subsequent release increments and displays cleanly.
+- **Verification**:
+  - Automated White-Box Test Suite passed 24/24 (100%).
+  - Vite production bundle compiled in 14.37s with 0 errors.
+
+**Files Touched:**
+- `Follow instructions from file/package.json`
+- `Follow instructions from file/vite.config.ts`
+- `Follow instructions from file/src/app/version.ts`
+- `Follow instructions from file/src/app/pages/Login.tsx`
+- `Follow instructions from file/src/app/pages/Settings.tsx`
+- `Follow instructions from file/src/app/components/Layout.tsx`
+- `.github/workflows/deploy.yml`
+- `deploy.sh`
+- `CHANGELOG.md`
+
+---
+
 ### [2026-10-08 11:35:00] [FEAT] Maximize Barcode on Packaging Label & Add Read Notification Tracking
 Implemented thermal sticker barcode maximization and robust notification read/persistence state:
 - **Maximized Barcode & QR Code Removal (`Production.tsx`)**:

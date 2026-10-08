@@ -65,9 +65,10 @@ jobs:
             echo "🚀 Running post-deploy build on VPS..."
 
             # Ensure production frontend base URL and dynamic build metadata
+            PKG_VER=$(node -p "try { 'v' + require('/var/www/bcdsiomai/package.json').version.replace(/^v/, '') } catch (e) { 'v2.5.1' }")
             echo "VITE_API_BASE=https://bcdsiomai.tech" > /var/www/bcdsiomai/.env
-            echo "VITE_APP_VERSION=v2.5.0" >> /var/www/bcdsiomai/.env
-            echo "VITE_BUILD_NUMBER=${BUILD_NUM}" >> /var/www/bcdsiomai/.env
+            echo "VITE_APP_VERSION=\${PKG_VER}" >> /var/www/bcdsiomai/.env
+            echo "VITE_BUILD_NUMBER=\${PKG_VER}" >> /var/www/bcdsiomai/.env
             echo "VITE_GIT_COMMIT=${SHORT_SHA}" >> /var/www/bcdsiomai/.env
 
             # Purge stale leftover routes.ts from previous commits

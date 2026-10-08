@@ -235,14 +235,13 @@ export function Layout() {
           </div>
         )}
 
-        {/* System Build Badge */}
+        {/* System Version Badge */}
         {sidebarOpen && (
-          <div className="mx-2 mb-2 px-2.5 py-1.5 rounded-lg border border-gray-100 dark:border-slate-800/60 bg-gray-50/40 dark:bg-slate-900/40 flex items-center justify-between text-[10px] text-gray-400 dark:text-gray-500 font-mono select-none">
+          <div className="mx-2 mb-2 px-2.5 py-1.5 rounded-lg border border-gray-100 dark:border-slate-800/60 bg-gray-50/40 dark:bg-slate-900/40 flex items-center text-[10px] text-gray-400 dark:text-gray-500 font-mono select-none">
             <span className="flex items-center gap-1.5">
               <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
               <span className="font-semibold text-gray-600 dark:text-gray-400">{APP_VERSION}</span>
             </span>
-            <span className="text-[9px] text-gray-400 dark:text-gray-500">{BUILD_NUMBER}</span>
           </div>
         )}
       </aside>
