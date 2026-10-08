@@ -2,6 +2,16 @@
 
 All modifications, document builds, and system updates are tracked chronologically below.
 
+### [2026-10-08 18:53:00] [FIX] Resolve isUsingFallback ReferenceError in Cart Route Modal (v2.5.9)
+- **Eliminate ReferenceError Crash (`CartRouteModal.tsx`)**:
+  - Replaced the undeclared identifier `isUsingFallback` on line 1600 with safe ternary fallback `(routePoints.length > 0 ? routePoints[routePoints.length - 1].createdAt : null) || (cart?.lastLocation?.updatedAt || null)`.
+  - Fixes the `ReferenceError: isUsingFallback is not defined` crash when viewing route telemetry modals on `/location`.
+- **Verification**:
+  - Automated White-Box Test Suite passed 24/24 (100%).
+  - Vite production bundle compiled cleanly in 13.02s with 0 errors.
+
+---
+
 ### [2026-10-08 18:48:00] [FIX] Prominent Login Page Version Badges & Deploy Pipeline Version Fix (v2.5.8)
 - **Login Page Version Badges (`Login.tsx`)**:
   - Embedded the dynamic version badge `v2.5.8` directly into the login card header under "Food Cart Management System".

@@ -1597,9 +1597,8 @@ export default function CartRouteModal({ open, onClose, cart, sales, locationHis
               <div className="w-full sm:w-auto sm:ml-auto text-xs text-gray-400 dark:text-gray-500">
                 Last GPS:{" "}
                 {(() => {
-                  const raw = isUsingFallback
-                    ? (routePoints.length > 0 ? routePoints[routePoints.length - 1].createdAt : null)
-                    : (cart.lastLocation?.updatedAt || (routePoints.length > 0 ? routePoints[routePoints.length - 1].createdAt : null));
+                  const raw = (routePoints.length > 0 ? routePoints[routePoints.length - 1].createdAt : null)
+                    || (cart?.lastLocation?.updatedAt || null);
                   if (!raw) return "No GPS signal";
                   const d = new Date(raw);
                   if (isNaN(d.getTime())) return "Invalid date";
