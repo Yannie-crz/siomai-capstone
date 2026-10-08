@@ -47,15 +47,56 @@ function calculateExpiryDate(producedDate: string, days: number | string): strin
   }
 }
 
-function getDaysRemaining(expiryDate: string): number {
+export function getDaysRemaining(expiryDate: string): number {
   try {
+    const parts = expiryDate.split("-").map(Number);
+    if (parts.length === 3 && !isNaN(parts[0]) && !isNaN(parts[1]) && !isNaN(parts[2])) {
+      const expMidnight = new Date(parts[0], parts[1] - 1, parts[2]).getTime();
+      const now = new Date();
+      const nowMidnight = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
+      return Math.round((expMidnight - nowMidnight) / (1000 * 60 * 60 * 24));
+    }
     const now = new Date();
     const exp = new Date(expiryDate);
-    const diff = Math.ceil((exp.getTime() - now.getTime()) / (1000 * 60 * 60 * 24));
-    return diff;
+    return Math.ceil((exp.getTime() - now.getTime()) / (1000 * 60 * 60 * 24));
   } catch (_) {
     return 0;
   }
+}
+
+export function getNearExpiryThresholdDays(shelfLifeDays: number): number {
+  const shelf = Number.isFinite(Number(shelfLifeDays)) && Number(shelfLifeDays) >= 0 ? Number(shelfLifeDays) : 14;
+  if (shelf <= 1) return 0; // 0 or 1-day shelf life: only alerts on the expiration day itself (0 days remaining)
+  if (shelf <= 3) return 1; // 2 to 3 days shelf life: alerts on final 1 day or expiration day
+  if (shelf <= 5) return 1; // 4 to 5 days shelf life: alerts on final 1 day or expiration day
+  if (shelf <= 7) return 2; // 6 to 7 days shelf life: alerts on final 2 days
+  if (shelf <= 14) return 3; // 8 to 14 days shelf life: alerts on final 3 days
+  return Math.min(5, Math.max(3, Math.round(shelf * 0.2))); // Longer frozen storage: alerts on final 20% (max 5 days)
+}
+
+export function isBatchNearExpiry(
+  daysRemaining: number,
+  shelfLifeDays: number,
+  producedDate?: string
+): boolean {
+  if (daysRemaining < 0) return false; // Already expired
+
+  const shelf = Number.isFinite(Number(shelfLifeDays)) && Number(shelfLifeDays) >= 0 ? Number(shelfLifeDays) : 14;
+  const now = new Date();
+  const todayStr = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
+
+  // Batches produced today (or future) with at least 1 day shelf life are fresh on production day
+  if (producedDate && producedDate >= todayStr && shelf >= 1) {
+    return false;
+  }
+
+  // Batches that still have 60% or more of their total shelf life remaining are considered fresh
+  if (shelf > 0 && daysRemaining >= shelf * 0.6) {
+    return false;
+  }
+
+  const threshold = getNearExpiryThresholdDays(shelf);
+  return daysRemaining <= threshold;
 }
 
 export function Production() {
@@ -208,7 +249,12 @@ export function Production() {
 
     const nearExpiryBatches = productionBatches.filter((b) => {
       const rem = getDaysRemaining(b.expiryDate);
-      return rem >= 0 && rem <= 3 && b.status !== "Condemned" && b.storageLocation !== "Quarantine / Spoilage Bin";
+      return (
+        rem >= 0 &&
+        isBatchNearExpiry(rem, b.shelfLifeDays, b.producedDate) &&
+        b.status !== "Condemned" &&
+        b.storageLocation !== "Quarantine / Spoilage Bin"
+      );
     });
     const nearExpiryPcs = nearExpiryBatches.reduce((acc, b) => acc + (b.quantity || 0), 0);
 
@@ -245,10 +291,11 @@ export function Production() {
         locationFilter === "all" || b.storageLocation === locationFilter;
 
       const rem = getDaysRemaining(b.expiryDate);
+      const isNear = isBatchNearExpiry(rem, b.shelfLifeDays, b.producedDate);
       let matchStatus = true;
       if (statusFilter === "today") matchStatus = b.producedDate === todayStr;
-      else if (statusFilter === "good") matchStatus = rem > 3 && b.status !== "Condemned" && b.storageLocation !== "Quarantine / Spoilage Bin";
-      else if (statusFilter === "near_expiry") matchStatus = rem >= 0 && rem <= 3 && b.status !== "Condemned" && b.storageLocation !== "Quarantine / Spoilage Bin";
+      else if (statusFilter === "good") matchStatus = rem >= 0 && !isNear && b.status !== "Condemned" && b.storageLocation !== "Quarantine / Spoilage Bin";
+      else if (statusFilter === "near_expiry") matchStatus = rem >= 0 && isNear && b.status !== "Condemned" && b.storageLocation !== "Quarantine / Spoilage Bin";
       else if (statusFilter === "expired") matchStatus = rem < 0 || b.status === "Expired";
       else if (statusFilter === "quarantine") matchStatus = b.storageLocation === "Quarantine / Spoilage Bin" || b.status === "Condemned";
 
@@ -458,7 +505,7 @@ export function Production() {
           },
           {
             id: "near_expiry",
-            label: "Near Expiry (≤ 3d)",
+            label: "Near Expiry Alert",
             value: kpis.nearExpiryCount,
             color: "text-amber-600 dark:text-amber-400",
             activeBorder: "border-amber-500 ring-1 ring-amber-500",
@@ -524,7 +571,7 @@ export function Production() {
               <option value="all">All Statuses</option>
               <option value="today">Produced Today</option>
               <option value="good">Fresh & Stored</option>
-              <option value="near_expiry">Near Expiry (≤ 3 Days)</option>
+              <option value="near_expiry">Near Expiry Alert</option>
               <option value="expired">Expired</option>
               <option value="quarantine">Quarantine / Condemned</option>
             </select>
@@ -587,8 +634,10 @@ export function Production() {
               <tbody className="divide-y divide-gray-100 dark:divide-slate-800">
                 {filteredBatches.map((batch) => {
                   const daysRem = getDaysRemaining(batch.expiryDate);
-                  const isNearExp = daysRem >= 0 && daysRem <= 3 && batch.status !== "Condemned";
-                  const isExp = daysRem < 0;
+                  const isNearExp =
+                    isBatchNearExpiry(daysRem, batch.shelfLifeDays, batch.producedDate) &&
+                    batch.status !== "Condemned";
+                  const isExp = daysRem < 0 || batch.status === "Expired";
                   const isQuarantine =
                     batch.storageLocation === "Quarantine / Spoilage Bin" || batch.status === "Condemned";
 
@@ -614,7 +663,7 @@ export function Production() {
                           </button>
                         </div>
                         {batch.notes && (
-                          <p className="text-[10px] text-gray-400 font-sans font-normal truncate max-w-[160px]" title={batch.notes}>
+                           <p className="text-[10px] text-gray-400 font-sans font-normal truncate max-w-[160px]" title={batch.notes}>
                             {batch.notes}
                           </p>
                         )}
@@ -657,7 +706,7 @@ export function Production() {
                               ? "text-amber-600 dark:text-amber-400"
                               : "text-emerald-600 dark:text-emerald-400"
                           }`}>
-                            {isExp ? "Expired" : `${daysRem} days left`}
+                            {isExp ? "Expired" : daysRem === 0 ? "Expires today" : `${daysRem} day${daysRem === 1 ? "" : "s"} left`}
                           </span>
                           <span className="text-[10px] text-gray-400 font-normal">
                             ({batch.shelfLifeDays}d shelf life)
@@ -769,8 +818,10 @@ export function Production() {
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-4">
           {filteredBatches.map((batch) => {
             const daysRem = getDaysRemaining(batch.expiryDate);
-            const isNearExp = daysRem >= 0 && daysRem <= 3 && batch.status !== "Condemned";
-            const isExp = daysRem < 0;
+            const isNearExp =
+              isBatchNearExpiry(daysRem, batch.shelfLifeDays, batch.producedDate) &&
+              batch.status !== "Condemned";
+            const isExp = daysRem < 0 || batch.status === "Expired";
             const isQuarantine =
               batch.storageLocation === "Quarantine / Spoilage Bin" || batch.status === "Condemned";
 
@@ -838,7 +889,7 @@ export function Production() {
                       <span className={`text-[10px] font-bold ${
                         isExp || isQuarantine ? "text-rose-600" : isNearExp ? "text-amber-600" : "text-emerald-600"
                       }`}>
-                        {isExp ? "Expired" : `${daysRem} days left`}
+                        {isExp ? "Expired" : daysRem === 0 ? "Expires today" : `${daysRem} day${daysRem === 1 ? "" : "s"} left`}
                       </span>
                     </div>
                   </div>
@@ -1047,7 +1098,7 @@ export function Production() {
                           Shelf-Life Window (Days)
                         </label>
                         <div className="flex items-center gap-1">
-                          {[0, 7, 14, 30].map((preset) => (
+                          {[0, 3, 7, 14, 30].map((preset) => (
                             <button
                               key={preset}
                               type="button"
@@ -1088,7 +1139,7 @@ export function Production() {
                         className="w-full px-3.5 py-2.5 rounded-xl border border-gray-200 dark:border-slate-800 bg-white dark:bg-slate-800 text-gray-900 dark:text-white font-bold text-xs sm:text-sm focus:ring-2 focus:ring-orange-500 focus:outline-none"
                       />
                       <span className="text-[10px] text-gray-400 block mt-1">
-                        Dimsum standard: 14 days (-18°C) &bull; 0 days for same-day consumption
+                        Fresh/Chilled: 3 days &bull; Frozen commissary: 14 days (-18°C) &bull; 0 days for same-day
                       </span>
                     </div>
                   </div>

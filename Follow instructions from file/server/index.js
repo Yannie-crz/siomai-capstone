@@ -894,13 +894,44 @@ function calculateBatchExpiry(producedDateStr, shelfLifeDays) {
   return d.toISOString().split('T')[0];
 }
 
-function computeBatchStatus(expiryDateStr) {
+function computeBatchStatus(expiryDateStr, shelfLifeDays, producedDateStr) {
   const now = new Date();
-  const todayStr = now.toISOString().split('T')[0];
+  const todayStr = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
   if (expiryDateStr < todayStr) return "Expired";
-  const expTime = new Date(expiryDateStr).getTime();
-  const diffDays = Math.ceil((expTime - now.getTime()) / (1000 * 60 * 60 * 24));
-  if (diffDays <= 3) return "Near Expiry";
+
+  const shelf = Number.isFinite(Number(shelfLifeDays)) && Number(shelfLifeDays) >= 0 ? Number(shelfLifeDays) : 14;
+
+  // Freshly produced batches on the same day or future date with >= 1 day shelf life are fresh
+  if (producedDateStr && producedDateStr >= todayStr && shelf >= 1) {
+    return "Stored (Good)";
+  }
+
+  const expParts = String(expiryDateStr).split('-').map(Number);
+  let diffDays = 0;
+  if (expParts.length === 3 && !isNaN(expParts[0]) && !isNaN(expParts[1]) && !isNaN(expParts[2])) {
+    const expMidnight = new Date(expParts[0], expParts[1] - 1, expParts[2]).getTime();
+    const nowMidnight = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
+    diffDays = Math.round((expMidnight - nowMidnight) / (1000 * 60 * 60 * 24));
+  } else {
+    diffDays = Math.ceil((new Date(expiryDateStr).getTime() - now.getTime()) / (1000 * 60 * 60 * 24));
+  }
+
+  if (diffDays < 0) return "Expired";
+
+  // Batches that still have 60% or more of total shelf life remaining are considered fresh
+  if (shelf > 0 && diffDays >= shelf * 0.6) {
+    return "Stored (Good)";
+  }
+
+  let threshold = 3;
+  if (shelf <= 1) threshold = 0;
+  else if (shelf <= 3) threshold = 1;
+  else if (shelf <= 5) threshold = 1;
+  else if (shelf <= 7) threshold = 2;
+  else if (shelf <= 14) threshold = 3;
+  else threshold = Math.min(5, Math.max(3, Math.round(shelf * 0.2)));
+
+  if (diffDays <= threshold) return "Near Expiry";
   return "Stored (Good)";
 }
 
@@ -926,7 +957,7 @@ app.get('/api/production-batches', requireAuth, async (req, res) => {
         shelfLifeDays: (r.shelf_life_days !== null && r.shelf_life_days !== undefined && !isNaN(Number(r.shelf_life_days))) ? Number(r.shelf_life_days) : 14,
         expiryDate: r.expiry_date,
         storageLocation: r.storage_location,
-        status: r.status || computeBatchStatus(r.expiry_date),
+        status: r.status || computeBatchStatus(r.expiry_date, r.shelf_life_days, r.produced_date),
         preparedBy: r.prepared_by || 'Alexander',
         notes: r.notes || '',
         createdAt: r.created_at
@@ -983,7 +1014,7 @@ app.post('/api/production-batches', requireAuth, async (req, res) => {
   const cleanBatchNumber = generateSequentialBatchCode(cleanProdDate);
   const cleanExpiry = calculateBatchExpiry(cleanProdDate, cleanShelfLife);
   const cleanLocation = storageLocation || "Freezer 1 (Main Commissary)";
-  const cleanStatus = computeBatchStatus(cleanExpiry);
+  const cleanStatus = computeBatchStatus(cleanExpiry, cleanShelfLife, cleanProdDate);
 
   const newBatch = {
     id: `batch-${Date.now()}-${Math.random().toString(36).substr(2, 6)}`,
