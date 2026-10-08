@@ -1353,7 +1353,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
     localStorage.removeItem('sc_user');
     localStorage.removeItem('sc_token');
     localStorage.removeItem('sc_last_active');
-    if (typeof window !== "undefined") {
+    if (typeof window !== "undefined" && !isExpiringRef.current) {
       sessionStorage.removeItem('session_expired');
     }
 
@@ -1428,6 +1428,9 @@ export function AppProvider({ children }: { children: ReactNode }) {
       idleTimerRef.current = null;
     }
     localStorage.removeItem("sc_last_active");
+    if (typeof window !== "undefined") {
+      sessionStorage.setItem("session_expired", "true");
+    }
     await logout();
     if (typeof window !== "undefined") {
       sessionStorage.setItem("session_expired", "true");
