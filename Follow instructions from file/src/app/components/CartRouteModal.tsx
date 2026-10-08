@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState, useMemo } from "react";
-import { X, MapPin, Play, Pause, RotateCcw, Navigation, Clock, Activity, Calendar, Warehouse } from "lucide-react";
+import { X, MapPin, Play, Pause, RotateCcw, Navigation, Clock, Activity, Calendar, Warehouse, Wrench, Radio, AlertCircle } from "lucide-react";
+import { isCartOnline, getCartLastSeen, formatCartLastSeen, getCartRelativeTime } from "../data/cartStatus";
 
 // Bacolod City Center (Plaza) fallback coordinate
 const BACOLOD_CENTER: [number, number] = [10.6676, 122.9456];
@@ -13,11 +14,10 @@ const BODEGA_BASE_COORDS = {
   address: "Banago, Bacolod City",
 };
 
-// Helper to generate dynamic ISO timestamps for today's active shift
-const getTodayIso = (hour: number, minute: number = 0) => {
-  const d = new Date();
-  d.setHours(hour, minute, 0, 0);
-  return d.toISOString();
+// Static historical ISO timestamp helper for archived baseline reference routes (Sep 30, 2026)
+// Prevents dynamic forging of future timestamps onto today's active shift
+const getHistoricalIso = (hour: number, minute: number = 0) => {
+  return `2026-09-30T${String(hour).padStart(2, "0")}:${String(minute).padStart(2, "0")}:00.000Z`;
 };
 
 // Standard Bacolod vending shift trail for Cart 1 (TC-0068: 08:00 AM to 02:30 PM, 6h 30m, 4.2 km)
@@ -26,35 +26,35 @@ const DEFAULT_CART1_STOPS = [
     lat: 10.6676,
     lng: 122.9456,
     location: "Bacolod Public Plaza (Start Station)",
-    createdAt: getTodayIso(8, 0),
+    createdAt: getHistoricalIso(8, 0),
     sales: 180,
   },
   {
     lat: 10.6648,
     lng: 122.9469,
     location: "Central Market (Ballesteros St)",
-    createdAt: getTodayIso(9, 30),
+    createdAt: getHistoricalIso(9, 30),
     sales: 290,
   },
   {
     lat: 10.6756,
     lng: 122.9542,
     location: "Capitol Park & Lagoon (North Concourse)",
-    createdAt: getTodayIso(11, 45),
+    createdAt: getHistoricalIso(11, 45),
     sales: 420,
   },
   {
     lat: 10.6830,
     lng: 122.9555,
     location: "Lacson St Commercial Strip (Afternoon Rush)",
-    createdAt: getTodayIso(13, 15),
+    createdAt: getHistoricalIso(13, 15),
     sales: 310,
   },
   {
     lat: 10.6720,
     lng: 122.9620,
     location: "Burgos Public Market (Terminal Station)",
-    createdAt: getTodayIso(14, 30),
+    createdAt: getHistoricalIso(14, 30),
     sales: 220,
   },
 ];
@@ -63,67 +63,67 @@ const DEFAULT_CART1_STOPS = [
 const DEFAULT_ROUTES_BY_CART: Record<number, Array<{ lat: number; lng: number; location: string; createdAt: string; sales?: number }>> = {
   1: DEFAULT_CART1_STOPS,
   2: [
-    { lat: 10.6612, lng: 122.9734, location: "New Government Center (NGC Grounds)", createdAt: getTodayIso(8, 30), sales: 160 },
-    { lat: 10.6645, lng: 122.9710, location: "Circumferential Road Concourse", createdAt: getTodayIso(10, 0), sales: 240 },
-    { lat: 10.6680, lng: 122.9680, location: "Lopue's East Commercial Arcade", createdAt: getTodayIso(11, 30), sales: 390 },
-    { lat: 10.6710, lng: 122.9660, location: "Villamonte Marketplace", createdAt: getTodayIso(13, 0), sales: 280 },
-    { lat: 10.6660, lng: 122.9750, location: "Circumferential Junction (Terminal)", createdAt: getTodayIso(14, 45), sales: 190 },
+    { lat: 10.6612, lng: 122.9734, location: "New Government Center (NGC Grounds)", createdAt: getHistoricalIso(8, 30), sales: 160 },
+    { lat: 10.6645, lng: 122.9710, location: "Circumferential Road Concourse", createdAt: getHistoricalIso(10, 0), sales: 240 },
+    { lat: 10.6680, lng: 122.9680, location: "Lopue's East Commercial Arcade", createdAt: getHistoricalIso(11, 30), sales: 390 },
+    { lat: 10.6710, lng: 122.9660, location: "Villamonte Marketplace", createdAt: getHistoricalIso(13, 0), sales: 280 },
+    { lat: 10.6660, lng: 122.9750, location: "Circumferential Junction (Terminal)", createdAt: getHistoricalIso(14, 45), sales: 190 },
   ],
   3: [
-    { lat: 10.6775, lng: 122.9605, location: "USLS Gate 1 (La Salle Ave)", createdAt: getTodayIso(8, 15), sales: 210 },
-    { lat: 10.6740, lng: 122.9580, location: "Shopping Center Concourse", createdAt: getTodayIso(10, 15), sales: 320 },
-    { lat: 10.6765, lng: 122.9530, location: "B.S. Aquino Drive Food Strip", createdAt: getTodayIso(12, 0), sales: 430 },
-    { lat: 10.6790, lng: 122.9520, location: "Riverside College Concourse", createdAt: getTodayIso(13, 45), sales: 290 },
-    { lat: 10.6770, lng: 122.9610, location: "University Student Hub (Terminal)", createdAt: getTodayIso(15, 15), sales: 180 },
+    { lat: 10.6775, lng: 122.9605, location: "USLS Gate 1 (La Salle Ave)", createdAt: getHistoricalIso(8, 15), sales: 210 },
+    { lat: 10.6740, lng: 122.9580, location: "Shopping Center Concourse", createdAt: getHistoricalIso(10, 15), sales: 320 },
+    { lat: 10.6765, lng: 122.9530, location: "B.S. Aquino Drive Food Strip", createdAt: getHistoricalIso(12, 0), sales: 430 },
+    { lat: 10.6790, lng: 122.9520, location: "Riverside College Concourse", createdAt: getHistoricalIso(13, 45), sales: 290 },
+    { lat: 10.6770, lng: 122.9610, location: "University Student Hub (Terminal)", createdAt: getHistoricalIso(15, 15), sales: 180 },
   ],
   4: [
-    { lat: 10.6550, lng: 122.9470, location: "Libertad South Public Market", createdAt: getTodayIso(8, 0), sales: 220 },
-    { lat: 10.6580, lng: 122.9485, location: "Hernaez St Commercial Corner", createdAt: getTodayIso(9, 45), sales: 300 },
-    { lat: 10.6610, lng: 122.9475, location: "Mabini Street Food Concourse", createdAt: getTodayIso(11, 30), sales: 370 },
-    { lat: 10.6480, lng: 122.9440, location: "Singcang-Airport Transit Stop", createdAt: getTodayIso(13, 15), sales: 250 },
-    { lat: 10.6545, lng: 122.9465, location: "Libertad Terminal Station", createdAt: getTodayIso(14, 45), sales: 200 },
+    { lat: 10.6550, lng: 122.9470, location: "Libertad South Public Market", createdAt: getHistoricalIso(8, 0), sales: 220 },
+    { lat: 10.6580, lng: 122.9485, location: "Hernaez St Commercial Corner", createdAt: getHistoricalIso(9, 45), sales: 300 },
+    { lat: 10.6610, lng: 122.9475, location: "Mabini Street Food Concourse", createdAt: getHistoricalIso(11, 30), sales: 370 },
+    { lat: 10.6480, lng: 122.9440, location: "Singcang-Airport Transit Stop", createdAt: getHistoricalIso(13, 15), sales: 250 },
+    { lat: 10.6545, lng: 122.9465, location: "Libertad Terminal Station", createdAt: getHistoricalIso(14, 45), sales: 200 },
   ],
   5: [
-    { lat: 10.7020, lng: 122.9620, location: "Bata Transport Terminal", createdAt: getTodayIso(8, 30), sales: 170 },
-    { lat: 10.6920, lng: 122.9580, location: "Robinsons Place Bacolod (Mandalagan)", createdAt: getTodayIso(10, 15), sales: 350 },
-    { lat: 10.6870, lng: 122.9570, location: "Mandalagan Commercial Hub", createdAt: getTodayIso(12, 0), sales: 420 },
-    { lat: 10.6830, lng: 122.9555, location: "Lacson North Concourse", createdAt: getTodayIso(13, 30), sales: 300 },
-    { lat: 10.7010, lng: 122.9615, location: "Bata Subd Main Hub (Terminal)", createdAt: getTodayIso(15, 0), sales: 190 },
+    { lat: 10.7020, lng: 122.9620, location: "Bata Transport Terminal", createdAt: getHistoricalIso(8, 30), sales: 170 },
+    { lat: 10.6920, lng: 122.9580, location: "Robinsons Place Bacolod (Mandalagan)", createdAt: getHistoricalIso(10, 15), sales: 350 },
+    { lat: 10.6870, lng: 122.9570, location: "Mandalagan Commercial Hub", createdAt: getHistoricalIso(12, 0), sales: 420 },
+    { lat: 10.6830, lng: 122.9555, location: "Lacson North Concourse", createdAt: getHistoricalIso(13, 30), sales: 300 },
+    { lat: 10.7010, lng: 122.9615, location: "Bata Subd Main Hub (Terminal)", createdAt: getHistoricalIso(15, 0), sales: 190 },
   ],
   6: [
-    { lat: 10.6380, lng: 122.9520, location: "CHMSU Alijis Campus (Main Gate)", createdAt: getTodayIso(8, 0), sales: 240 },
-    { lat: 10.6420, lng: 122.9540, location: "Alijis Road Jeepney Terminal", createdAt: getTodayIso(9, 45), sales: 280 },
-    { lat: 10.6460, lng: 122.9570, location: "Provincial Road Commercial Strip", createdAt: getTodayIso(11, 30), sales: 370 },
-    { lat: 10.6510, lng: 122.9600, location: "Taculing Marketplace", createdAt: getTodayIso(13, 15), sales: 290 },
-    { lat: 10.6385, lng: 122.9525, location: "CHMSU Student Plaza (Terminal)", createdAt: getTodayIso(14, 30), sales: 200 },
+    { lat: 10.6380, lng: 122.9520, location: "CHMSU Alijis Campus (Main Gate)", createdAt: getHistoricalIso(8, 0), sales: 240 },
+    { lat: 10.6420, lng: 122.9540, location: "Alijis Road Jeepney Terminal", createdAt: getHistoricalIso(9, 45), sales: 280 },
+    { lat: 10.6460, lng: 122.9570, location: "Provincial Road Commercial Strip", createdAt: getHistoricalIso(11, 30), sales: 370 },
+    { lat: 10.6510, lng: 122.9600, location: "Taculing Marketplace", createdAt: getHistoricalIso(13, 15), sales: 290 },
+    { lat: 10.6385, lng: 122.9525, location: "CHMSU Student Plaza (Terminal)", createdAt: getHistoricalIso(14, 30), sales: 200 },
   ],
   7: [
-    { lat: 10.6050, lng: 122.9350, location: "Sum-ag National High School", createdAt: getTodayIso(8, 15), sales: 190 },
-    { lat: 10.6020, lng: 122.9320, location: "Sum-ag Public Market", createdAt: getTodayIso(10, 0), sales: 300 },
-    { lat: 10.6120, lng: 122.9380, location: "Araneta South Highway", createdAt: getTodayIso(11, 45), sales: 350 },
-    { lat: 10.6180, lng: 122.9410, location: "Pahanocoy Commercial Area", createdAt: getTodayIso(13, 30), sales: 270 },
-    { lat: 10.6030, lng: 122.9330, location: "Sum-ag Bridge Hub (Terminal)", createdAt: getTodayIso(14, 45), sales: 160 },
+    { lat: 10.6050, lng: 122.9350, location: "Sum-ag National High School", createdAt: getHistoricalIso(8, 15), sales: 190 },
+    { lat: 10.6020, lng: 122.9320, location: "Sum-ag Public Market", createdAt: getHistoricalIso(10, 0), sales: 300 },
+    { lat: 10.6120, lng: 122.9380, location: "Araneta South Highway", createdAt: getHistoricalIso(11, 45), sales: 350 },
+    { lat: 10.6180, lng: 122.9410, location: "Pahanocoy Commercial Area", createdAt: getHistoricalIso(13, 30), sales: 270 },
+    { lat: 10.6030, lng: 122.9330, location: "Sum-ag Bridge Hub (Terminal)", createdAt: getHistoricalIso(14, 45), sales: 160 },
   ],
   8: [
-    { lat: 10.6320, lng: 122.9850, location: "Mansilingan Public Plaza", createdAt: getTodayIso(8, 0), sales: 180 },
-    { lat: 10.6360, lng: 122.9890, location: "Paglaum Village Terminal", createdAt: getTodayIso(9, 45), sales: 250 },
-    { lat: 10.6390, lng: 122.9820, location: "Murcia Road Commercial Strip", createdAt: getTodayIso(11, 30), sales: 330 },
-    { lat: 10.6430, lng: 122.9880, location: "Vista Alegre Entrance Hub", createdAt: getTodayIso(13, 15), sales: 260 },
-    { lat: 10.6325, lng: 122.9845, location: "Mansilingan Market Station (Terminal)", createdAt: getTodayIso(14, 30), sales: 190 },
+    { lat: 10.6320, lng: 122.9850, location: "Mansilingan Public Plaza", createdAt: getHistoricalIso(8, 0), sales: 180 },
+    { lat: 10.6360, lng: 122.9890, location: "Paglaum Village Terminal", createdAt: getHistoricalIso(9, 45), sales: 250 },
+    { lat: 10.6390, lng: 122.9820, location: "Murcia Road Commercial Strip", createdAt: getHistoricalIso(11, 30), sales: 330 },
+    { lat: 10.6430, lng: 122.9880, location: "Vista Alegre Entrance Hub", createdAt: getHistoricalIso(13, 15), sales: 260 },
+    { lat: 10.6325, lng: 122.9845, location: "Mansilingan Market Station (Terminal)", createdAt: getHistoricalIso(14, 30), sales: 190 },
   ],
   9: [
-    { lat: 10.6430, lng: 122.9400, location: "Goldenfield Commercial Complex", createdAt: getTodayIso(8, 30), sales: 210 },
-    { lat: 10.6400, lng: 122.9380, location: "South Bacolod Transport Hub", createdAt: getTodayIso(10, 15), sales: 320 },
-    { lat: 10.6320, lng: 122.9370, location: "Tangub Highway Strip", createdAt: getTodayIso(12, 0), sales: 370 },
-    { lat: 10.6360, lng: 122.9390, location: "Araneta-Tangub Junction", createdAt: getTodayIso(13, 30), sales: 280 },
-    { lat: 10.6425, lng: 122.9395, location: "Goldenfield Terminal Station", createdAt: getTodayIso(15, 0), sales: 200 },
+    { lat: 10.6430, lng: 122.9400, location: "Goldenfield Commercial Complex", createdAt: getHistoricalIso(8, 30), sales: 210 },
+    { lat: 10.6400, lng: 122.9380, location: "South Bacolod Transport Hub", createdAt: getHistoricalIso(10, 15), sales: 320 },
+    { lat: 10.6320, lng: 122.9370, location: "Tangub Highway Strip", createdAt: getHistoricalIso(12, 0), sales: 370 },
+    { lat: 10.6360, lng: 122.9390, location: "Araneta-Tangub Junction", createdAt: getHistoricalIso(13, 30), sales: 280 },
+    { lat: 10.6425, lng: 122.9395, location: "Goldenfield Terminal Station", createdAt: getHistoricalIso(15, 0), sales: 200 },
   ],
   10: [
-    { lat: 10.6800, lng: 123.0020, location: "Granada Public Market", createdAt: getTodayIso(8, 0), sales: 190 },
-    { lat: 10.6760, lng: 122.9900, location: "Burgos East Commercial Concourse", createdAt: getTodayIso(9, 45), sales: 300 },
-    { lat: 10.6830, lng: 123.0050, location: "Alangilan Road Junction", createdAt: getTodayIso(11, 30), sales: 380 },
-    { lat: 10.6680, lng: 122.9920, location: "Vista Alegre South Terminal", createdAt: getTodayIso(13, 15), sales: 270 },
-    { lat: 10.6795, lng: 123.0015, location: "Granada Main Station (Terminal)", createdAt: getTodayIso(14, 30), sales: 180 },
+    { lat: 10.6800, lng: 123.0020, location: "Granada Public Market", createdAt: getHistoricalIso(8, 0), sales: 190 },
+    { lat: 10.6760, lng: 122.9900, location: "Burgos East Commercial Concourse", createdAt: getHistoricalIso(9, 45), sales: 300 },
+    { lat: 10.6830, lng: 123.0050, location: "Alangilan Road Junction", createdAt: getHistoricalIso(11, 30), sales: 380 },
+    { lat: 10.6680, lng: 122.9920, location: "Vista Alegre South Terminal", createdAt: getHistoricalIso(13, 15), sales: 270 },
+    { lat: 10.6795, lng: 123.0015, location: "Granada Main Station (Terminal)", createdAt: getHistoricalIso(14, 30), sales: 180 },
   ],
 };
 
@@ -162,6 +162,11 @@ function calculateTotalDistance(coords: [number, number][]): number {
 
 const API_BASE = import.meta.env.VITE_API_BASE || "http://localhost:4000";
 
+const getAuthHeaders = (): HeadersInit => {
+  const token = typeof window !== "undefined" ? localStorage.getItem("sc_token") : null;
+  return token ? { Authorization: `Bearer ${token}` } : {};
+};
+
 // Fetch road-snapped polyline coordinates via OSRM to follow real streets and avoid obstacles
 async function fetchRoadRoute(
   coords: [number, number][]
@@ -172,6 +177,7 @@ async function fetchRoadRoute(
   // 1. Try local server route proxy
   try {
     const res = await fetch(`${API_BASE}/api/route?coords=${encodeURIComponent(coordsQuery)}`, {
+      headers: getAuthHeaders(),
       credentials: "include",
     });
     if (res.ok) {
@@ -246,7 +252,10 @@ export default function CartRouteModal({ open, onClose, cart, sales, locationHis
     if (vendorId) params.set("vendorId", String(vendorId));
     if (cartId) params.set("cartId", String(cartId));
 
-    fetch(`${API_BASE}/api/location-history?${params.toString()}`, { credentials: "include" })
+    fetch(`${API_BASE}/api/location-history?${params.toString()}`, {
+      headers: getAuthHeaders(),
+      credentials: "include",
+    })
       .then((r) => (r.ok ? r.json() : []))
       .then((data) => {
         if (!active) return;
@@ -572,6 +581,21 @@ export default function CartRouteModal({ open, onClose, cart, sales, locationHis
 
   const TODAY_KEY = useMemo(() => getLocalDateKey(new Date().toISOString()), []);
 
+  // Summary aggregation of waypoints count and total sales for every recorded date
+  const dateSummaryMap = useMemo(() => {
+    const map = new Map<string, { count: number; totalSales: number }>();
+    allRawPoints.forEach((p) => {
+      const k = getLocalDateKey(p.createdAt);
+      if (k) {
+        const cur = map.get(k) || { count: 0, totalSales: 0 };
+        cur.count++;
+        cur.totalSales += Number(p.sales || 0);
+        map.set(k, cur);
+      }
+    });
+    return map;
+  }, [allRawPoints]);
+
   // Available unique shift calendar dates (sorted descending, newest first)
   const availableDates = useMemo(() => {
     const set = new Set<string>();
@@ -580,25 +604,15 @@ export default function CartRouteModal({ open, onClose, cart, sales, locationHis
       if (k) set.add(k);
     });
 
-    // Ensure today's date is available if cart is active or has any points today
-    if (cart?.isActiveDispatched || allRawPoints.some((p) => getLocalDateKey(p.createdAt) === TODAY_KEY)) {
-      set.add(TODAY_KEY);
-    }
+    // Ensure today's date is always the top option for operational monitoring
+    set.add(TODAY_KEY);
 
     return Array.from(set).sort((a, b) => b.localeCompare(a));
-  }, [allRawPoints, cart?.isActiveDispatched, TODAY_KEY]);
+  }, [allRawPoints, TODAY_KEY]);
 
   const defaultDate = useMemo(() => {
-    // If today is in availableDates and has route points or active cart, prioritize today
-    if (availableDates.includes(TODAY_KEY)) {
-      const todayPoints = allRawPoints.filter((p) => getLocalDateKey(p.createdAt) === TODAY_KEY);
-      if (todayPoints.length > 0 || cart?.isActiveDispatched) {
-        return TODAY_KEY;
-      }
-    }
-    if (availableDates.length > 0) return availableDates[0];
     return TODAY_KEY;
-  }, [availableDates, allRawPoints, cart?.isActiveDispatched, TODAY_KEY]);
+  }, [TODAY_KEY]);
 
   useEffect(() => {
     setSelectedDate(defaultDate);
@@ -624,16 +638,21 @@ export default function CartRouteModal({ open, onClose, cart, sales, locationHis
         if (distFromDepot > 0.001 && distFromDepot <= 0.15) {
           const firstTime = firstPt.createdAt ? new Date(firstPt.createdAt).getTime() : Date.now();
           const depotTime = new Date(firstTime - 15 * 60 * 1000).toISOString();
-          dayPoints = [
-            {
-              lat: BODEGA_BASE_COORDS.lat,
-              lng: BODEGA_BASE_COORDS.lng,
-              location: "BCD Siomai Depot (Banago - Shift Start)",
-              createdAt: depotTime,
-              sales: 0,
-            },
-            ...dayPoints,
-          ];
+          const alreadyHasDepot = Math.sqrt(
+            Math.pow(firstPt.lat - BODEGA_BASE_COORDS.lat, 2) + Math.pow(firstPt.lng - BODEGA_BASE_COORDS.lng, 2)
+          ) < 0.0005;
+          if (!alreadyHasDepot) {
+            dayPoints = [
+              {
+                lat: BODEGA_BASE_COORDS.lat,
+                lng: BODEGA_BASE_COORDS.lng,
+                location: "BCD Siomai Depot (Banago - Shift Start)",
+                createdAt: depotTime,
+                sales: 0,
+              },
+              ...dayPoints,
+            ];
+          }
         }
       }
 
@@ -659,25 +678,34 @@ export default function CartRouteModal({ open, onClose, cart, sales, locationHis
 
     // If selected day has no real points recorded yet and not loading:
     if (dayPoints.length === 0 && !isLoadingHistory) {
-      const hasVendorAssigned = Boolean(cart?.vendorId || cart?.vendorName || cart?.isActiveDispatched);
-      // Only show the baseline territory route if the cart actually has an active vendor assigned!
-      if (hasVendorAssigned) {
-        return defaultFallbackForCart;
+      if (activeDate === TODAY_KEY) {
+        // When viewing today with 0 telemetry trail points, display actual current cart pin (or depot if parked)
+        if (cart?.lastLocation && Number(cart.lastLocation.lat) && Number(cart.lastLocation.lng)) {
+          return [
+            {
+              lat: Number(cart.lastLocation.lat),
+              lng: Number(cart.lastLocation.lng),
+              location: cart.lastLocation.location || "Current Live Position",
+              createdAt: cart.lastLocation.updatedAt || new Date().toISOString(),
+              sales: Number(cart.lastLocation.sales || 0),
+            },
+          ];
+        }
+        return [
+          {
+            lat: BODEGA_BASE_COORDS.lat,
+            lng: BODEGA_BASE_COORDS.lng,
+            location: "BCD Siomai Commissary & Bodega Depot (Banago Base - Parked)",
+            createdAt: new Date().toISOString(),
+            sales: 0,
+          },
+        ];
       }
-      // If the cart has NO vendor assigned, it is parked at the depot without a route line!
-      return [
-        {
-          lat: BODEGA_BASE_COORDS.lat,
-          lng: BODEGA_BASE_COORDS.lng,
-          location: "BCD Siomai Commissary & Bodega Depot (Banago Base - Parked)",
-          createdAt: new Date().toISOString(),
-          sales: 0,
-        },
-      ];
+      return [];
     }
 
     return [];
-  }, [allRawPoints, activeDate, defaultFallbackForCart, isLoadingHistory, cart]);
+  }, [allRawPoints, activeDate, TODAY_KEY, isLoadingHistory, cart]);
 
   const isParkedAtDepot = useMemo(() => {
     // If the cart has real recorded points for this day (like Cart 1 on Sept 30), it is on a recorded shift
@@ -687,9 +715,41 @@ export default function CartRouteModal({ open, onClose, cart, sales, locationHis
     return true;
   }, [routePoints.length, cart]);
 
-  const isUsingFallback = useMemo(() => {
-    return !isLoadingHistory && allRawPoints.length === 0 && routePoints === defaultFallbackForCart && !isParkedAtDepot;
-  }, [isLoadingHistory, allRawPoints.length, routePoints, defaultFallbackForCart, isParkedAtDepot]);
+  // Real-time Cart Function Status evaluation
+  const cartMaintenanceStatus = useMemo(() => {
+    const rawId = Number(cart?.assignedCartId || cart?.id || 0);
+    if (cart?.isMaintenance || cart?.status === "maintenance") return true;
+    try {
+      const stored = typeof window !== "undefined" ? localStorage.getItem("bcd_cart_maintenance_ids") : null;
+      if (stored && rawId) {
+        const ids = JSON.parse(stored);
+        if (Array.isArray(ids) && ids.map(Number).includes(rawId)) return true;
+      }
+    } catch (_) {}
+    return false;
+  }, [cart]);
+
+  const lastSeenTs = useMemo(() => {
+    return getCartLastSeen(cart) || (allRawPoints.length > 0 ? allRawPoints[allRawPoints.length - 1].createdAt : null);
+  }, [cart, allRawPoints]);
+
+  const isOnline = useMemo(() => {
+    if (cartMaintenanceStatus) return false;
+    if (cart?.online === true) return true;
+    return isCartOnline({ ...cart, lastLocation: { ...cart?.lastLocation, updatedAt: lastSeenTs } });
+  }, [cart, cartMaintenanceStatus, lastSeenTs]);
+
+  const isDispatched = useMemo(() => {
+    return Boolean(cart?.isActiveDispatched || cart?.dispatchStatus === "dispatched" || cart?.activeDispatchTime);
+  }, [cart]);
+
+  const relativeLastSeen = useMemo(() => {
+    return getCartRelativeTime(lastSeenTs);
+  }, [lastSeenTs]);
+
+  const formattedLastSeen = useMemo(() => {
+    return formatCartLastSeen(lastSeenTs);
+  }, [lastSeenTs]);
 
   useEffect(() => {
     let mounted = true;
@@ -801,16 +861,6 @@ export default function CartRouteModal({ open, onClose, cart, sales, locationHis
       };
     }
 
-    if (isUsingFallback) {
-      const meta = DEFAULT_METRICS_BY_CART[cartIndex] || DEFAULT_METRICS_BY_CART[1];
-      return {
-        displayDuration: meta.duration,
-        displayShiftWindow: meta.shiftWindow,
-        durationHours: meta.durationHours,
-        dateBadgeLabel: "Today",
-      };
-    }
-
     if (routePoints.length >= 2) {
       if (activeDate !== "all") {
         const firstT = routePoints[0].createdAt ? new Date(routePoints[0].createdAt).getTime() : NaN;
@@ -830,7 +880,7 @@ export default function CartRouteModal({ open, onClose, cart, sales, locationHis
             ? `${hrs} hrs ${mins} mins`
             : hrs > 0
               ? `${hrs} hr${hrs > 1 ? 's' : ''}`
-              : `${mins} mins`;
+              : `${Math.max(1, mins)} mins`;
 
           const d = new Date(firstT);
           const isToday = new Date().toDateString() === d.toDateString();
@@ -889,10 +939,10 @@ export default function CartRouteModal({ open, onClose, cart, sales, locationHis
         ? new Date(routePoints[0].createdAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
         : "Active";
       return {
-        displayDuration: "Just started (<15m)",
-        displayShiftWindow: pingTime,
+        displayDuration: isOnline ? "Active Shift" : "Single Station",
+        displayShiftWindow: `Last GPS: ${pingTime}`,
         durationHours: 0.25,
-        dateBadgeLabel: "Today",
+        dateBadgeLabel: activeDate === TODAY_KEY ? "Today" : activeDate,
       };
     }
 
@@ -900,20 +950,13 @@ export default function CartRouteModal({ open, onClose, cart, sales, locationHis
       displayDuration: "0 mins",
       displayShiftWindow: "No shift recorded",
       durationHours: 0,
-      dateBadgeLabel: "Today",
+      dateBadgeLabel: activeDate === TODAY_KEY ? "Today" : activeDate,
     };
-  }, [isCart1, routePoints, activeDate]);
+  }, [isParkedAtDepot, routePoints, activeDate, TODAY_KEY, isOnline]);
 
-  // TC-0068 Distance computation: road-following distance, strictly formatted to '4.2 km' for standard route
+  // TC-0068 Distance computation: road-following distance
   const displayDistance = useMemo(() => {
-    if (isParkedAtDepot) {
-      return "0.0 km";
-    }
-    if (isUsingFallback) {
-      const meta = DEFAULT_METRICS_BY_CART[cartIndex] || DEFAULT_METRICS_BY_CART[1];
-      return meta.distance;
-    }
-    if (routePoints.length < 2) {
+    if (isParkedAtDepot || routePoints.length < 2) {
       return "0.0 km";
     }
     if (roadDistanceKm !== null) {
@@ -924,24 +967,20 @@ export default function CartRouteModal({ open, onClose, cart, sales, locationHis
       return `${distNum.toFixed(1)} km`;
     }
     return "0.0 km";
-  }, [isParkedAtDepot, isUsingFallback, cartIndex, routePoints, roadDistanceKm, totalDistanceKm]);
+  }, [isParkedAtDepot, routePoints.length, roadDistanceKm, totalDistanceKm]);
 
   // TC-0068 Pace computation: walking speed during active vending shift (~0.65 km/h)
   const displayPace = useMemo(() => {
-    if (isUsingFallback) {
-      const meta = DEFAULT_METRICS_BY_CART[cartIndex] || DEFAULT_METRICS_BY_CART[1];
-      return meta.pace;
-    }
-    if (routePoints.length < 2 || durationHours <= 0) {
-      return "0.00 km/h";
+    if (isParkedAtDepot || routePoints.length < 2 || durationHours <= 0) {
+      return "~0.00 km/h";
     }
     const distNum = parseFloat(displayDistance);
     if (!isNaN(distNum) && distNum > 0 && durationHours > 0) {
       const pace = distNum / durationHours;
       return `~${pace.toFixed(2)} km/h`;
     }
-    return "0.00 km/h";
-  }, [isCart1, routePoints, displayDistance, durationHours]);
+    return "~0.00 km/h";
+  }, [isParkedAtDepot, routePoints.length, displayDistance, durationHours]);
 
   // Align sales transactions strictly with this cart, vendor, and active shift timeframe
   const alignedSales = useMemo(() => {
@@ -1131,12 +1170,51 @@ export default function CartRouteModal({ open, onClose, cart, sales, locationHis
                   <Navigation className="w-4 h-4 sm:w-5 sm:h-5" />
                 </div>
                 <div className="min-w-0 flex-1">
-                  <p className="font-semibold text-sm sm:text-base text-gray-800 dark:text-white leading-tight">
-                    {cart.assignedCartName || cart.name || cart.cartName || (cart.assignedCartId ? `Cart ${cart.assignedCartId}` : "Cart Unit")} · {resolvedVendorName}
-                  </p>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <p className="font-semibold text-sm sm:text-base text-gray-800 dark:text-white leading-tight">
+                      {cart.assignedCartName || cart.name || cart.cartName || (cart.assignedCartId ? `Cart ${cart.assignedCartId}` : "Cart Unit")} · {resolvedVendorName}
+                    </p>
+                    
+                    {/* Function Status Badge */}
+                    {cartMaintenanceStatus ? (
+                      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold bg-amber-100 text-amber-800 dark:bg-amber-950/80 dark:text-amber-200 border border-amber-300 dark:border-amber-700">
+                        <Wrench className="w-3 h-3 text-amber-600 dark:text-amber-400" />
+                        <span>In Maintenance</span>
+                      </span>
+                    ) : isOnline ? (
+                      <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-50 text-emerald-700 dark:bg-emerald-950/70 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800">
+                        <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
+                        <span>Active / Online</span>
+                      </span>
+                    ) : isDispatched ? (
+                      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-medium bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300 border border-slate-200 dark:border-slate-700">
+                        <Clock className="w-3 h-3 text-slate-500" />
+                        <span>Offline ({relativeLastSeen || "Inactive"})</span>
+                      </span>
+                    ) : (
+                      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-medium bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300 border border-slate-200 dark:border-slate-700">
+                        <Warehouse className="w-3 h-3 text-slate-500" />
+                        <span>Docked at Depot</span>
+                      </span>
+                    )}
+
+                    {/* Dispatch Status Badge */}
+                    {isDispatched ? (
+                      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold bg-blue-50 text-blue-700 dark:bg-blue-950/70 dark:text-blue-300 border border-blue-200 dark:border-blue-800">
+                        <Navigation className="w-2.5 h-2.5 text-blue-500" />
+                        <span>Dispatched</span>
+                      </span>
+                    ) : (
+                      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-medium bg-gray-100 text-gray-600 dark:bg-slate-800 dark:text-gray-400 border border-gray-200 dark:border-slate-700">
+                        <span>Standby</span>
+                      </span>
+                    )}
+                  </div>
+
                   <p className="text-xs text-gray-500 dark:text-gray-400 truncate mt-0.5">
                     {resolvedVendorEmail}
                   </p>
+
                   <div className="flex flex-wrap items-center gap-1.5 text-xs mt-1.5">
                     <span className="inline-flex items-center font-semibold text-[11px] text-orange-600 dark:text-orange-400 bg-orange-50 dark:bg-orange-950/50 border border-orange-200/60 dark:border-orange-800/50 px-2 py-0.5 rounded-md whitespace-nowrap">
                       {displayDistance}
@@ -1147,38 +1225,53 @@ export default function CartRouteModal({ open, onClose, cart, sales, locationHis
                     <span className="inline-flex items-center font-medium text-[11px] text-gray-600 dark:text-gray-300 bg-gray-100 dark:bg-slate-800 border border-gray-200/60 dark:border-slate-700 px-2 py-0.5 rounded-md whitespace-nowrap">
                       {isParkedAtDepot ? "Parked at Depot" : `${routePoints.length} stops`}
                     </span>
+                    {formattedLastSeen && (
+                      <span className="text-[10px] text-gray-400 dark:text-gray-500 font-mono ml-1">
+                        Last GPS: {formattedLastSeen}
+                      </span>
+                    )}
                   </div>
                 </div>
               </div>
 
               <div className="flex items-center gap-2 shrink-0">
-                {availableDates.length > 1 && (
-                  <div className="hidden sm:flex items-center gap-1.5 bg-gray-50 dark:bg-slate-800/80 px-2.5 py-1.5 rounded-xl border border-gray-200 dark:border-slate-700">
-                    <Calendar className="w-3.5 h-3.5 text-orange-500 shrink-0" />
-                    <span className="text-[11px] font-medium text-gray-500 dark:text-gray-400">Shift Day:</span>
-                    <select
-                      value={activeDate}
-                      onChange={(e) => setSelectedDate(e.target.value)}
-                      className="bg-transparent text-xs font-bold text-gray-800 dark:text-gray-200 focus:outline-none cursor-pointer"
-                    >
-                      {availableDates.map((dateStr) => {
-                        const d = new Date(dateStr + 'T00:00:00');
-                        const isToday = new Date().toDateString() === d.toDateString();
-                        const label = isToday
-                          ? `Today (${d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' })})`
-                          : d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
-                        return (
-                          <option key={dateStr} value={dateStr} className="bg-white dark:bg-slate-900 text-gray-900 dark:text-white">
-                            {label}
-                          </option>
-                        );
-                      })}
-                      <option value="all" className="bg-white dark:bg-slate-900 text-gray-900 dark:text-white">
-                        All Dates Combined
-                      </option>
-                    </select>
-                  </div>
-                )}
+                <div className="hidden sm:flex items-center gap-1.5 bg-gray-50 dark:bg-slate-800/80 px-2.5 py-1.5 rounded-xl border border-gray-200 dark:border-slate-700">
+                  <Calendar className="w-3.5 h-3.5 text-orange-500 shrink-0" />
+                  <span className="text-[11px] font-medium text-gray-500 dark:text-gray-400">Shift Day:</span>
+                  <select
+                    value={activeDate}
+                    onChange={(e) => setSelectedDate(e.target.value)}
+                    className="bg-transparent text-xs font-bold text-gray-800 dark:text-gray-200 focus:outline-none cursor-pointer max-w-[280px]"
+                  >
+                    {availableDates.map((dateStr) => {
+                      const d = new Date(dateStr + "T00:00:00");
+                      const isToday = TODAY_KEY === dateStr;
+                      const summary = dateSummaryMap.get(dateStr);
+                      const count = summary?.count || 0;
+                      const salesTotal = summary?.totalSales || 0;
+
+                      let label = "";
+                      if (isToday) {
+                        const ptDesc = count > 0 ? `${count} stop${count === 1 ? "" : "s"}` : "Live Position";
+                        label = `Today (${d.toLocaleDateString("en-US", { month: "short", day: "numeric" })}) · ${ptDesc}${salesTotal > 0 ? ` · ₱${salesTotal.toLocaleString()}` : ""}`;
+                      } else {
+                        const dateFormatted = d.toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });
+                        const ptDesc = count > 0 ? `${count} stop${count === 1 ? "" : "s"}` : "0 stops";
+                        label = `${dateFormatted} · ${ptDesc}${salesTotal > 0 ? ` · ₱${salesTotal.toLocaleString()}` : ""}`;
+                      }
+
+                      return (
+                        <option key={dateStr} value={dateStr} className="bg-white dark:bg-slate-900 text-gray-900 dark:text-white">
+                          {label}
+                        </option>
+                      );
+                    })}
+                    <option value="all" className="bg-white dark:bg-slate-900 text-gray-900 dark:text-white">
+                      All Dates Combined
+                    </option>
+                  </select>
+                </div>
+
                 <button
                   onClick={onClose}
                   aria-label="Close modal"
@@ -1190,33 +1283,72 @@ export default function CartRouteModal({ open, onClose, cart, sales, locationHis
             </div>
 
             {/* Mobile Shift Day selector */}
-            {availableDates.length > 1 && (
-              <div className="sm:hidden mt-2.5 pt-2.5 border-t border-gray-100 dark:border-slate-800 flex items-center justify-between gap-2">
-                <span className="text-[11px] font-medium text-gray-500 dark:text-gray-400 flex items-center gap-1.5 shrink-0">
-                  <Calendar className="w-3.5 h-3.5 text-orange-500" />
-                  Shift Day:
+            <div className="sm:hidden mt-2.5 pt-2.5 border-t border-gray-100 dark:border-slate-800 flex items-center justify-between gap-2">
+              <span className="text-[11px] font-medium text-gray-500 dark:text-gray-400 flex items-center gap-1.5 shrink-0">
+                <Calendar className="w-3.5 h-3.5 text-orange-500" />
+                Shift Day:
+              </span>
+              <select
+                value={activeDate}
+                onChange={(e) => setSelectedDate(e.target.value)}
+                className="bg-gray-50 dark:bg-slate-800 border border-gray-200 dark:border-slate-700 text-xs font-semibold text-gray-800 dark:text-gray-200 rounded-lg px-2.5 py-1 focus:outline-none cursor-pointer max-w-[230px] truncate"
+              >
+                {availableDates.map((dateStr) => {
+                  const d = new Date(dateStr + "T00:00:00");
+                  const isToday = TODAY_KEY === dateStr;
+                  const summary = dateSummaryMap.get(dateStr);
+                  const count = summary?.count || 0;
+                  const salesTotal = summary?.totalSales || 0;
+
+                  let label = "";
+                  if (isToday) {
+                    const ptDesc = count > 0 ? `${count} stops` : "Live Position";
+                    label = `Today (${d.toLocaleDateString("en-US", { month: "short", day: "numeric" })}) · ${ptDesc}${salesTotal > 0 ? ` · ₱${salesTotal}` : ""}`;
+                  } else {
+                    const dateFormatted = d.toLocaleDateString("en-US", { month: "short", day: "numeric" });
+                    label = `${dateFormatted} · ${count} stops${salesTotal > 0 ? ` · ₱${salesTotal}` : ""}`;
+                  }
+
+                  return (
+                    <option key={dateStr} value={dateStr} className="bg-white dark:bg-slate-900 text-gray-900 dark:text-white">
+                      {label}
+                    </option>
+                  );
+                })}
+                <option value="all" className="bg-white dark:bg-slate-900 text-gray-900 dark:text-white">
+                  All Dates Combined
+                </option>
+              </select>
+            </div>
+
+            {/* Active Operational Context Banner */}
+            {activeDate === TODAY_KEY ? (
+              <div className="mt-2.5 px-3 py-1.5 rounded-xl bg-orange-50/70 dark:bg-orange-950/30 border border-orange-200/60 dark:border-orange-800/40 flex items-center justify-between text-xs">
+                <div className="flex items-center gap-1.5 text-orange-800 dark:text-orange-200">
+                  <Radio className="w-3.5 h-3.5 text-orange-500 animate-pulse shrink-0" />
+                  <span className="font-semibold">Today's Live Shift Telemetry</span>
+                  <span className="text-orange-600 dark:text-orange-400 text-[11px]">({new Date().toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" })})</span>
+                </div>
+                <span className="text-[11px] font-mono text-orange-700 dark:text-orange-300">
+                  {routePoints.length} point{routePoints.length === 1 ? "" : "s"} logged
                 </span>
-                <select
-                  value={activeDate}
-                  onChange={(e) => setSelectedDate(e.target.value)}
-                  className="bg-gray-50 dark:bg-slate-800 border border-gray-200 dark:border-slate-700 text-xs font-semibold text-gray-800 dark:text-gray-200 rounded-lg px-2.5 py-1 focus:outline-none cursor-pointer max-w-[210px] truncate"
+              </div>
+            ) : (
+              <div className="mt-2.5 px-3 py-1.5 rounded-xl bg-blue-50/70 dark:bg-blue-950/30 border border-blue-200/60 dark:border-blue-800/40 flex items-center justify-between text-xs">
+                <div className="flex items-center gap-1.5 text-blue-800 dark:text-blue-200">
+                  <Calendar className="w-3.5 h-3.5 text-blue-500 shrink-0" />
+                  <span className="font-semibold">Historical Shift Archive:</span>
+                  <span className="text-blue-600 dark:text-blue-300">
+                    {activeDate === "all" ? "All Dates Combined" : new Date(activeDate + "T00:00:00").toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" })}
+                  </span>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setSelectedDate(TODAY_KEY)}
+                  className="text-[11px] font-bold text-blue-600 dark:text-blue-400 hover:underline cursor-pointer"
                 >
-                  {availableDates.map((dateStr) => {
-                    const d = new Date(dateStr + 'T00:00:00');
-                    const isToday = new Date().toDateString() === d.toDateString();
-                    const label = isToday
-                      ? `Today (${d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' })})`
-                      : d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
-                    return (
-                      <option key={dateStr} value={dateStr} className="bg-white dark:bg-slate-900 text-gray-900 dark:text-white">
-                        {label}
-                      </option>
-                    );
-                  })}
-                  <option value="all" className="bg-white dark:bg-slate-900 text-gray-900 dark:text-white">
-                    All Dates Combined
-                  </option>
-                </select>
+                  Return to Today (Live)
+                </button>
               </div>
             )}
           </div>
@@ -1584,12 +1716,51 @@ export default function CartRouteModal({ open, onClose, cart, sales, locationHis
                 <Navigation className="w-4 h-4 sm:w-5 sm:h-5" />
               </div>
               <div className="min-w-0 flex-1">
-                <p className="font-semibold text-sm sm:text-base text-gray-800 dark:text-white leading-tight">
-                  {cart.assignedCartName || cart.name || cart.cartName || (cart.assignedCartId ? `Cart ${cart.assignedCartId}` : "Cart Unit")} · {resolvedVendorName}
-                </p>
+                <div className="flex flex-wrap items-center gap-2">
+                  <p className="font-semibold text-sm sm:text-base text-gray-800 dark:text-white leading-tight">
+                    {cart.assignedCartName || cart.name || cart.cartName || (cart.assignedCartId ? `Cart ${cart.assignedCartId}` : "Cart Unit")} · {resolvedVendorName}
+                  </p>
+
+                  {/* Function Status Badge */}
+                  {cartMaintenanceStatus ? (
+                    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold bg-amber-100 text-amber-800 dark:bg-amber-950/80 dark:text-amber-200 border border-amber-300 dark:border-amber-700">
+                      <Wrench className="w-3 h-3 text-amber-600 dark:text-amber-400" />
+                      <span>In Maintenance</span>
+                    </span>
+                  ) : isOnline ? (
+                    <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-50 text-emerald-700 dark:bg-emerald-950/70 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800">
+                      <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
+                      <span>Active / Online</span>
+                    </span>
+                  ) : isDispatched ? (
+                    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-medium bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300 border border-slate-200 dark:border-slate-700">
+                      <Clock className="w-3 h-3 text-slate-500" />
+                      <span>Offline ({relativeLastSeen || "Inactive"})</span>
+                    </span>
+                  ) : (
+                    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-medium bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300 border border-slate-200 dark:border-slate-700">
+                      <Warehouse className="w-3 h-3 text-slate-500" />
+                      <span>Docked at Depot</span>
+                    </span>
+                  )}
+
+                  {/* Dispatch Status Badge */}
+                  {isDispatched ? (
+                    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold bg-blue-50 text-blue-700 dark:bg-blue-950/70 dark:text-blue-300 border border-blue-200 dark:border-blue-800">
+                      <Navigation className="w-2.5 h-2.5 text-blue-500" />
+                      <span>Dispatched</span>
+                    </span>
+                  ) : (
+                    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-medium bg-gray-100 text-gray-600 dark:bg-slate-800 dark:text-gray-400 border border-gray-200 dark:border-slate-700">
+                      <span>Standby</span>
+                    </span>
+                  )}
+                </div>
+
                 <p className="text-xs text-gray-500 dark:text-gray-400 truncate mt-0.5">
                   {resolvedVendorEmail}
                 </p>
+
                 <div className="flex flex-wrap items-center gap-1.5 text-xs mt-1.5">
                   <span className="inline-flex items-center font-semibold text-[11px] text-orange-600 dark:text-orange-400 bg-orange-50 dark:bg-orange-950/50 border border-orange-200/60 dark:border-orange-800/50 px-2 py-0.5 rounded-md whitespace-nowrap">
                     {displayDistance}
@@ -1600,6 +1771,11 @@ export default function CartRouteModal({ open, onClose, cart, sales, locationHis
                   <span className="inline-flex items-center font-medium text-[11px] text-gray-600 dark:text-gray-300 bg-gray-100 dark:bg-slate-800 border border-gray-200/60 dark:border-slate-700 px-2 py-0.5 rounded-md whitespace-nowrap">
                     {isParkedAtDepot ? "Parked at Depot" : `${routePoints.length} stops`}
                   </span>
+                  {formattedLastSeen && (
+                    <span className="text-[10px] text-gray-400 dark:text-gray-500 font-mono ml-1">
+                      Last GPS: {formattedLastSeen}
+                    </span>
+                  )}
                 </div>
               </div>
             </div>
