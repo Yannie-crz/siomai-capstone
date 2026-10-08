@@ -2,6 +2,30 @@
 
 All modifications, document builds, and system updates are tracked chronologically below.
 
+### [2026-10-08 12:05:00] [FIX] Widen Return Audit Modal and Fit Table Columns Without Horizontal Overflow
+Refactored the End-of-Shift Return & Wastage Audit modal dialog and table layout to eliminate horizontal clipping and scrollbars:
+- **Expanded Modal Dialog Width (`Dispatch.tsx`)**:
+  - Upgraded DialogContent container constraint from `sm:max-w-4xl w-[95vw]` (capped at 896px) to `max-w-5xl lg:max-w-6xl w-[96vw]` with responsive padding (`p-3.5 sm:p-5 lg:p-6`).
+  - Utilizes available screen real estate so the multi-column audit table comfortably breathes across desktop and laptop viewports.
+- **Table-Fixed Proportional Column Layout**:
+  - Applied `w-full table-fixed` on the table to lock column proportions across all 7 columns (`Item Name: 26%`, `Loaded: 9%`, `Sold (POS): 9%`, `Good Return: 14%`, `Opened (FIFO): 14%`, `Damaged / Floor: 14%`, `Accounted / Bal: 14%`).
+  - Overrode default non-wrapping headers with concise responsive labels (`Item Name`, `Loaded`, `Sold (POS)`, `Good Return (Sealed)`, `Opened (FIFO)`, `Damaged / Floor`, `Accounted / Bal`).
+  - Streamlined number inputs from `w-20` (80px) down to `w-16 sm:w-20 h-8` centered inputs with `px-1` and `text-xs font-bold`.
+  - Formatted the final `Accounted / Bal` column to cleanly fit reconciliation states and deltas without stretching or clipping.
+- **Version Bump**:
+  - Bumped application version from `2.5.1` to `2.5.2` in `package.json` and fallback `version.ts`.
+- **Verification**:
+  - Automated White-Box Test Suite passed 24/24 (100%).
+  - Vite production bundle compiled cleanly in 22.12s with 0 errors.
+
+**Files Touched:**
+- `Follow instructions from file/src/app/pages/Dispatch.tsx`
+- `Follow instructions from file/package.json`
+- `Follow instructions from file/src/app/version.ts`
+- `CHANGELOG.md`
+
+---
+
 ### [2026-10-08 11:45:00] [FEAT] Streamline Presentation Badges to Display Strictly Version Number
 Simplified system presentation badges across the UI and automated version tracking on every change:
 - **Clean Version Display**:

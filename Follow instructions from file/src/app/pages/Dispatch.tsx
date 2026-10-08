@@ -1389,7 +1389,7 @@ export function Dispatch() {
 
     return (
       <Dialog open={showReturnDialog} onOpenChange={setShowReturnDialog}>
-        <DialogContent className="sm:max-w-4xl w-[95vw] max-h-[92vh] overflow-y-auto p-4 sm:p-6">
+        <DialogContent className="max-w-5xl lg:max-w-6xl w-[96vw] max-h-[92vh] overflow-y-auto p-3.5 sm:p-5 lg:p-6">
           <DialogHeader className="space-y-1">
             <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
               <div>
@@ -1662,16 +1662,16 @@ export function Dispatch() {
 
             {/* Desktop & Tablet Table (>= md) */}
             <div className="hidden md:block rounded-xl border border-gray-150 dark:border-slate-800 overflow-hidden">
-              <Table>
+              <Table className="w-full table-fixed">
                 <TableHeader>
                   <tr className="bg-gray-50/90 dark:bg-slate-950 border-b border-gray-200 dark:border-slate-800">
-                    <TableHead className="font-semibold text-gray-700 dark:text-gray-300">Item Name</TableHead>
-                    <TableHead className="text-center font-semibold text-gray-700 dark:text-gray-300 whitespace-nowrap">Loaded</TableHead>
-                    <TableHead className="text-center font-semibold text-gray-700 dark:text-gray-300 whitespace-nowrap">Sold (POS)</TableHead>
-                    <TableHead className="text-center font-semibold text-emerald-700 dark:text-emerald-400 whitespace-nowrap">Good Return (Sealed)</TableHead>
-                    <TableHead className="text-center font-semibold text-amber-700 dark:text-amber-400 whitespace-nowrap">Opened (FIFO Re-freeze)</TableHead>
-                    <TableHead className="text-center font-semibold text-rose-700 dark:text-rose-400 whitespace-nowrap">Damaged / Floor</TableHead>
-                    <TableHead className="text-center font-semibold text-gray-700 dark:text-gray-300 whitespace-nowrap">Accounted / Balance</TableHead>
+                    <TableHead className="w-[26%] font-semibold text-gray-700 dark:text-gray-300 py-2.5 px-3">Item Name</TableHead>
+                    <TableHead className="w-[9%] text-center font-semibold text-gray-700 dark:text-gray-300 py-2.5 px-1 whitespace-normal">Loaded</TableHead>
+                    <TableHead className="w-[9%] text-center font-semibold text-gray-700 dark:text-gray-300 py-2.5 px-1 whitespace-normal">Sold (POS)</TableHead>
+                    <TableHead className="w-[14%] text-center font-semibold text-emerald-700 dark:text-emerald-400 py-2.5 px-1 whitespace-normal">Good Return (Sealed)</TableHead>
+                    <TableHead className="w-[14%] text-center font-semibold text-amber-700 dark:text-amber-400 py-2.5 px-1 whitespace-normal">Opened (FIFO)</TableHead>
+                    <TableHead className="w-[14%] text-center font-semibold text-rose-700 dark:text-rose-400 py-2.5 px-1 whitespace-normal">Damaged / Floor</TableHead>
+                    <TableHead className="w-[14%] text-center font-semibold text-gray-700 dark:text-gray-300 py-2.5 px-1 whitespace-normal">Accounted / Bal</TableHead>
                   </tr>
                 </TableHeader>
                 <TableBody>
@@ -1686,19 +1686,21 @@ export function Dispatch() {
 
                     return (
                       <TableRow key={item.id} className="hover:bg-gray-50/50 dark:hover:bg-slate-800/50">
-                        <TableCell className="font-semibold text-gray-900 dark:text-white py-3">
-                          {item.itemName}
+                        <TableCell className="font-semibold text-gray-900 dark:text-white py-2.5 px-3">
+                          <div className="truncate font-semibold text-xs sm:text-sm" title={item.itemName}>
+                            {item.itemName}
+                          </div>
                           <span className="block text-[11px] text-muted-foreground font-normal">
                             ₱{item.unitPrice} per {item.unit}
                           </span>
                         </TableCell>
-                        <TableCell className="text-center font-medium text-gray-700 dark:text-gray-300">
+                        <TableCell className="text-center font-medium text-gray-700 dark:text-gray-300 py-2.5 px-1 text-xs sm:text-sm">
                           {item.quantityOut} {item.unit}
                         </TableCell>
-                        <TableCell className="text-center font-medium text-orange-600 dark:text-orange-400">
+                        <TableCell className="text-center font-medium text-orange-600 dark:text-orange-400 py-2.5 px-1 text-xs sm:text-sm">
                           {recordedSold} {item.unit}
                         </TableCell>
-                        <TableCell className="text-center">
+                        <TableCell className="text-center py-2.5 px-1">
                           <Input
                             type="text"
                             inputMode="numeric"
@@ -1714,10 +1716,10 @@ export function Dispatch() {
                                 prev.map((r) => (r.itemId === item.id ? { ...r, quantityReturned: val } : r))
                               );
                             }}
-                            className="w-20 mx-auto text-center font-bold border-emerald-300 dark:border-emerald-800 text-emerald-800 dark:text-emerald-300 focus-visible:ring-emerald-500"
+                            className="w-16 sm:w-20 h-8 mx-auto text-center font-bold text-xs rounded-lg px-1 border-emerald-300 dark:border-emerald-800 text-emerald-800 dark:text-emerald-300 focus-visible:ring-emerald-500"
                           />
                         </TableCell>
-                        <TableCell className="text-center">
+                        <TableCell className="text-center py-2.5 px-1">
                           <Input
                             type="text"
                             inputMode="numeric"
@@ -1733,10 +1735,10 @@ export function Dispatch() {
                                 prev.map((r) => (r.itemId === item.id ? { ...r, quantityOpened: val } : r))
                               );
                             }}
-                            className="w-20 mx-auto text-center font-bold border-amber-300 dark:border-amber-800 text-amber-800 dark:text-amber-300 focus-visible:ring-amber-500"
+                            className="w-16 sm:w-20 h-8 mx-auto text-center font-bold text-xs rounded-lg px-1 border-amber-300 dark:border-amber-800 text-amber-800 dark:text-amber-300 focus-visible:ring-amber-500"
                           />
                         </TableCell>
-                        <TableCell className="text-center">
+                        <TableCell className="text-center py-2.5 px-1">
                           <Input
                             type="text"
                             inputMode="numeric"
@@ -1752,17 +1754,21 @@ export function Dispatch() {
                                 prev.map((r) => (r.itemId === item.id ? { ...r, quantityDamaged: val } : r))
                               );
                             }}
-                            className="w-20 mx-auto text-center font-bold border-rose-300 dark:border-rose-800 text-rose-800 dark:text-rose-300 focus-visible:ring-rose-500"
+                            className="w-16 sm:w-20 h-8 mx-auto text-center font-bold text-xs rounded-lg px-1 border-rose-300 dark:border-rose-800 text-rose-800 dark:text-rose-300 focus-visible:ring-rose-500"
                           />
                         </TableCell>
-                        <TableCell className="text-center font-semibold">
+                        <TableCell className="text-center font-semibold py-2.5 px-1">
                           {diff === 0 ? (
-                            <span className="text-xs text-emerald-600 dark:text-emerald-400">
-                              ✓ {totalAccounted} / {item.quantityOut}
+                            <span className="text-xs text-emerald-600 dark:text-emerald-400 font-bold inline-flex items-center justify-center gap-1">
+                              <span>✓</span>
+                              <span>{totalAccounted} / {item.quantityOut}</span>
                             </span>
                           ) : (
-                            <span className="text-xs text-amber-600 dark:text-amber-400">
-                              {totalAccounted} / {item.quantityOut} ({diff > 0 ? `-${diff}` : `+${Math.abs(diff)}`})
+                            <span className="text-xs text-amber-600 dark:text-amber-400 font-bold">
+                              <div>{totalAccounted} / {item.quantityOut}</div>
+                              <div className="text-[10px] text-muted-foreground font-normal">
+                                {diff > 0 ? `-${diff} unacct` : `+${Math.abs(diff)} extra`}
+                              </div>
                             </span>
                           )}
                         </TableCell>
