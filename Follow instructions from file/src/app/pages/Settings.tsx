@@ -792,19 +792,34 @@ export function Settings() {
               </div>
               <div className={`pt-4 border-t ${isDark ? 'border-slate-800' : 'border-gray-100'}`}>
                 <h4 className={`text-sm font-semibold ${isDark ? 'text-gray-300' : 'text-gray-700'} mb-3`}>Preferences</h4>
-                <div className={`flex items-center justify-between py-3 border-b ${isDark ? 'border-slate-800' : 'border-gray-50'}`}>
-                  <div className="flex items-center gap-3">
-                    {getDarkMode() ? <Moon className="w-5 h-5 text-orange-400" /> : <Sun className="w-5 h-5 text-amber-500" />}
+                <div className={`flex items-center justify-between gap-4 py-3.5 border-b ${isDark ? 'border-slate-800' : 'border-gray-50'}`}>
+                  <div className="flex items-center gap-3 min-w-0 flex-1">
+                    <div className={`w-9 h-9 rounded-xl flex items-center justify-center shrink-0 ${
+                      getDarkMode() ? 'bg-orange-500/15 text-orange-400 border border-orange-500/30' : 'bg-amber-50 text-amber-500 border border-amber-200/60'
+                    }`}>
+                      {getDarkMode() ? <Moon className="w-4 h-4" /> : <Sun className="w-4 h-4" />}
+                    </div>
                     <div>
-                      <p className={`text-sm font-medium ${isDark ? 'text-gray-300' : 'text-gray-700'}`}>Dark Mode</p>
-                      <p className={`text-xs ${isDark ? 'text-gray-500' : 'text-gray-400'}`}>Easy on the eyes for night usage</p>
+                      <p className={`text-sm font-semibold ${isDark ? 'text-gray-200' : 'text-gray-800'}`}>Dark Mode</p>
+                      <p className={`text-xs ${isDark ? 'text-gray-400' : 'text-gray-500'}`}>Easy on the eyes for night usage</p>
                     </div>
                   </div>
                   <button
+                    type="button"
+                    role="switch"
+                    aria-checked={Boolean(getDarkMode())}
                     onClick={toggleDarkMode}
-                    className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors duration-200 ${getDarkMode() ? "bg-orange-600" : "bg-gray-300"}`}
+                    aria-label="Toggle dark mode"
+                    className={`relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none focus:ring-2 focus:ring-orange-500 focus:ring-offset-2 ${
+                      getDarkMode() ? "bg-orange-600" : (isDark ? "bg-slate-700" : "bg-gray-200")
+                    }`}
                   >
-                    <span className={`inline-block h-4 w-4 transform rounded-full bg-white shadow transition-transform duration-200 ${getDarkMode() ? "translate-x-6" : "translate-x-1"}`} />
+                    <span
+                      aria-hidden="true"
+                      className={`pointer-events-none inline-block h-5 w-5 transform rounded-full bg-white shadow-md ring-0 transition duration-200 ease-in-out ${
+                        getDarkMode() ? "translate-x-5" : "translate-x-0"
+                      }`}
+                    />
                   </button>
                 </div>
               </div>
@@ -1226,13 +1241,17 @@ export function Settings() {
                     </div>
                     <button
                       type="button"
+                      role="switch"
+                      aria-checked={Boolean(promoForm.enabled)}
+                      aria-label="Enable Automatic Bundle Discount"
                       onClick={() => setPromoForm((prev) => ({ ...prev, enabled: !prev.enabled }))}
-                      className={`relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none ${
+                      className={`relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none focus:ring-2 focus:ring-orange-500 focus:ring-offset-2 ${
                         promoForm.enabled ? 'bg-orange-600' : 'bg-gray-300 dark:bg-slate-700'
                       }`}
                     >
                       <span
-                        className={`pointer-events-none inline-block h-5 w-5 transform rounded-full bg-white shadow ring-0 transition duration-200 ease-in-out ${
+                        aria-hidden="true"
+                        className={`pointer-events-none inline-block h-5 w-5 transform rounded-full bg-white shadow-md ring-0 transition duration-200 ease-in-out ${
                           promoForm.enabled ? 'translate-x-5' : 'translate-x-0'
                         }`}
                       />
@@ -1366,55 +1385,91 @@ export function Settings() {
           {/* Notifications Tab */}
           {activeTab === "notifications" && (
             <div className={`${isDark ? 'bg-slate-900 border-slate-800' : 'bg-white border-gray-100'} rounded-2xl p-4 sm:p-6 shadow-sm border space-y-5`}>
-              <div className="flex items-start sm:items-center justify-between gap-3 pb-3 border-b border-gray-100 dark:border-slate-800">
-                <div className="min-w-0 flex-1">
-                  <h3 className={`font-semibold ${isDark ? 'text-white' : 'text-gray-800'}`}>Notification Preferences</h3>
-                  <p className={`text-xs ${isDark ? 'text-gray-400' : 'text-gray-500'} mt-0.5`}>Configure real-time system alerts, automated audit reminders, and auditory feedback</p>
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 pb-4 border-b border-gray-100 dark:border-slate-800">
+                <div>
+                  <h3 className={`text-base font-bold ${isDark ? 'text-white' : 'text-gray-900'}`}>Alert Channels & Chimes</h3>
+                  <p className={`text-xs ${isDark ? 'text-gray-400' : 'text-gray-500'} mt-0.5`}>Configure real-time audio chimes, low-stock triggers, and automated shift audit alerts</p>
                 </div>
-                <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-emerald-50 dark:bg-emerald-950/60 border border-emerald-200 dark:border-emerald-800/60 shrink-0 whitespace-nowrap self-start sm:self-center shadow-xs">
+                <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-emerald-50 dark:bg-emerald-950/60 border border-emerald-200 dark:border-emerald-800/60 shrink-0 self-start sm:self-center shadow-xs">
                   <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
-                  <span className="text-xs text-emerald-600 dark:text-emerald-400 font-semibold">Live Active</span>
+                  <span className="text-xs text-emerald-700 dark:text-emerald-400 font-semibold">Live Operational</span>
                 </div>
               </div>
 
-              {[
-                { key: "lowStock" as const, label: "Low Stock Alerts", desc: "Get notified when warehouse or cart stock falls below safe limits", roles: ["admin", "vendor"] },
-                { key: "salesTarget" as const, label: "Daily Sales Target Alerts", desc: "Receive instant notifications when today's sales reach or exceed your revenue target", roles: ["admin"] },
-                { key: "dailySummary" as const, label: "Daily Summary Digest", desc: "End-of-day sales, expenses, and net profit performance digest", roles: ["admin"] },
-                { key: "expenseReminder" as const, label: "Expense Entry Reminders", desc: "Remind vendors and management to record daily shift operating expenses", roles: ["admin", "vendor"] },
-                { key: "weeklyReport" as const, label: "Weekly Performance Reports", desc: "Periodic summaries of cart fleet sales and inventory turnover", roles: ["admin"] },
-                { key: "soundEnabled" as const, label: "Real-Time Audio Chime", desc: "Play subtle auditory alert chimes when new notifications arrive", roles: ["admin", "vendor"] },
-              ].filter((n) => n.roles.includes(currentUser?.role ?? "vendor")).map((n) => (
-                <div key={n.key} className={`flex items-center justify-between py-3 border-b ${isDark ? 'border-slate-800' : 'border-gray-50'} last:border-0`}>
-                  <div className="flex items-start gap-3">
-                    {n.key === "soundEnabled" ? (
-                      notifications[n.key] ? <Volume2 className="w-4 h-4 text-orange-500 mt-0.5" /> : <VolumeX className="w-4 h-4 text-gray-400 mt-0.5" />
-                    ) : (
-                      <Bell className={`w-4 h-4 mt-0.5 ${notifications[n.key] ? 'text-orange-500' : 'text-gray-400'}`} />
-                    )}
-                    <div>
-                      <p className={`text-sm font-medium ${isDark ? 'text-gray-300' : 'text-gray-700'}`}>{n.label}</p>
-                      <p className={`text-xs ${isDark ? 'text-gray-500' : 'text-gray-400'}`}>{n.desc}</p>
+              <div className="divide-y divide-gray-100 dark:divide-slate-800">
+                {[
+                  { key: "lowStock" as const, label: "Low Stock Alerts", desc: "Get notified when warehouse or cart stock falls below safe limits", roles: ["admin", "vendor"] },
+                  { key: "salesTarget" as const, label: "Daily Sales Target Alerts", desc: "Receive instant notifications when today's sales reach or exceed your revenue target", roles: ["admin"] },
+                  { key: "dailySummary" as const, label: "Daily Summary Digest", desc: "End-of-day sales, expenses, and net profit performance digest", roles: ["admin"] },
+                  { key: "expenseReminder" as const, label: "Expense Entry Reminders", desc: "Remind vendors and management to record daily shift operating expenses", roles: ["admin", "vendor"] },
+                  { key: "weeklyReport" as const, label: "Weekly Performance Reports", desc: "Periodic summaries of cart fleet sales and inventory turnover", roles: ["admin"] },
+                  { key: "soundEnabled" as const, label: "Real-Time Audio Chime", desc: "Play subtle auditory alert chimes when new notifications arrive", roles: ["admin", "vendor"] },
+                ].filter((n) => n.roles.includes(currentUser?.role ?? "vendor")).map((n) => {
+                  const isEnabled = Boolean(notifications[n.key]);
+                  return (
+                    <div
+                      key={n.key}
+                      className={`flex items-center justify-between gap-4 py-3.5 px-2 -mx-2 rounded-xl transition-colors ${
+                        isDark ? 'hover:bg-slate-800/40' : 'hover:bg-gray-50/70'
+                      }`}
+                    >
+                      <div className="flex items-start sm:items-center gap-3.5 min-w-0 flex-1">
+                        <div
+                          className={`w-9 h-9 rounded-xl flex items-center justify-center shrink-0 transition-colors ${
+                            isEnabled
+                              ? (isDark ? 'bg-orange-500/15 text-orange-400 border border-orange-500/30' : 'bg-orange-50 text-orange-600 border border-orange-200/60')
+                              : (isDark ? 'bg-slate-800 text-slate-400 border border-slate-700' : 'bg-gray-100 text-gray-400 border border-gray-200/50')
+                          }`}
+                        >
+                          {n.key === "soundEnabled" ? (
+                            isEnabled ? <Volume2 className="w-4 h-4" /> : <VolumeX className="w-4 h-4" />
+                          ) : (
+                            <Bell className="w-4 h-4" />
+                          )}
+                        </div>
+                        <div className="min-w-0 flex-1">
+                          <p className={`text-sm font-semibold truncate ${isDark ? 'text-gray-200' : 'text-gray-800'}`}>
+                            {n.label}
+                          </p>
+                          <p className={`text-xs ${isDark ? 'text-gray-400' : 'text-gray-500'} leading-relaxed`}>
+                            {n.desc}
+                          </p>
+                        </div>
+                      </div>
+                      <button
+                        type="button"
+                        role="switch"
+                        aria-checked={isEnabled}
+                        aria-label={`Toggle ${n.label}`}
+                        onClick={() => setNotifications({ ...notifications, [n.key]: !notifications[n.key] })}
+                        disabled={savingNotifs}
+                        className={`relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none focus:ring-2 focus:ring-orange-500 focus:ring-offset-2 ${
+                          isEnabled
+                            ? (isDark ? "bg-orange-600" : "bg-orange-500")
+                            : (isDark ? "bg-slate-700" : "bg-gray-200")
+                        } disabled:opacity-50`}
+                      >
+                        <span
+                          aria-hidden="true"
+                          className={`pointer-events-none inline-block h-5 w-5 transform rounded-full bg-white shadow-md ring-0 transition duration-200 ease-in-out ${
+                            isEnabled ? "translate-x-5" : "translate-x-0"
+                          }`}
+                        />
+                      </button>
                     </div>
-                  </div>
-                  <button
-                    type="button"
-                    onClick={() => setNotifications({ ...notifications, [n.key]: !notifications[n.key] })}
-                    disabled={savingNotifs}
-                    className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors duration-200 ${notifications[n.key] ? (isDark ? "bg-orange-600" : "bg-orange-500") : (isDark ? "bg-slate-800" : "bg-gray-200")}`}
-                  >
-                    <span className={`inline-block h-4 w-4 transform rounded-full bg-white shadow transition-transform duration-200 ${notifications[n.key] ? "translate-x-6" : "translate-x-1"}`} />
-                  </button>
-                </div>
-              ))}
+                  );
+                })}
+              </div>
 
-              <div className="flex flex-col sm:flex-row sm:items-center justify-between pt-2 gap-3">
-                <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5 w-full sm:w-auto">
+              <div className="pt-4 border-t border-gray-100 dark:border-slate-800 flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
+                <div className="grid grid-cols-1 sm:flex sm:items-center gap-2.5 w-full sm:w-auto">
                   <button
                     type="button"
                     onClick={handleSaveNotifications}
                     disabled={savingNotifs}
-                    className={`flex items-center justify-center gap-2 px-5 py-2.5 ${isDark ? 'bg-orange-600 hover:bg-orange-700' : 'bg-orange-500 hover:bg-orange-600'} text-white rounded-xl text-sm font-semibold transition-colors disabled:opacity-50 w-full sm:w-auto shadow-sm`}
+                    className={`inline-flex items-center justify-center gap-2 px-5 py-2.5 ${
+                      isDark ? 'bg-orange-600 hover:bg-orange-700' : 'bg-orange-500 hover:bg-orange-600'
+                    } text-white rounded-xl text-sm font-semibold transition-colors disabled:opacity-50 shadow-sm cursor-pointer`}
                   >
                     {savingNotifs ? <Loader2 className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />}
                     <span className="whitespace-nowrap">{savingNotifs ? "Saving..." : "Save Preferences"}</span>
@@ -1430,8 +1485,10 @@ export function Settings() {
                       });
                       toast.success("Test notification sent! Check the bell icon at the top header.");
                     }}
-                    className={`flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl border text-sm font-semibold transition-colors w-full sm:w-auto ${
-                      isDark ? "border-slate-700 bg-slate-800 hover:bg-slate-700 text-slate-200" : "border-gray-200 bg-gray-50 hover:bg-gray-100 text-gray-700"
+                    className={`inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl border text-sm font-semibold transition-colors cursor-pointer ${
+                      isDark
+                        ? "border-slate-700 bg-slate-800/80 hover:bg-slate-700 text-slate-200"
+                        : "border-gray-200 bg-white hover:bg-gray-50 text-gray-700 shadow-xs"
                     }`}
                   >
                     <Sparkles className="w-4 h-4 text-orange-500" />
@@ -1440,8 +1497,8 @@ export function Settings() {
                 </div>
 
                 {notifSavedSuccess && (
-                  <div className="flex items-center justify-center sm:justify-start gap-1.5 text-xs font-semibold text-emerald-600 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-950/40 px-3 py-2 rounded-xl border border-emerald-200 dark:border-emerald-800 shrink-0 self-start sm:self-center">
-                    <CheckCircle className="w-4 h-4" />
+                  <div className="inline-flex items-center justify-center gap-1.5 text-xs font-semibold text-emerald-700 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-950/40 px-3 py-2 rounded-xl border border-emerald-200 dark:border-emerald-800/80 shrink-0 self-center sm:self-auto animate-in fade-in">
+                    <CheckCircle className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
                     <span>Preferences Saved</span>
                   </div>
                 )}
