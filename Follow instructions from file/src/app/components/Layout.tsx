@@ -4,7 +4,7 @@ import {
   LayoutDashboard, Package, ShoppingCart, Receipt, TrendingUp,
   MapPin, Truck, FileBarChart, Settings, Bell, ChevronDown,
   LogOut, User, Menu, AlertTriangle, Shield, ShoppingBag,
-  Lock, ClipboardList, X, Factory,
+  Lock, ClipboardList, X, Factory, Check,
 } from "lucide-react";
 import { useApp, canAccess, ADMIN_ONLY_PAGES } from "../context/AppContext";
 import { LoadingScreen } from "./LoadingScreen";
@@ -38,7 +38,7 @@ export function Layout() {
   const notifRef = useRef<HTMLDivElement>(null);
   const profileRef = useRef<HTMLDivElement>(null);
   const mainRef = useRef<HTMLElement>(null);
-  const { lowStockItems, todaySales, todayExpenses, currentUser, logout, isAdmin, isVendor, markAllNotificationsRead, clearAllNotifications, dismissNotification } = useApp();
+  const { lowStockItems, todaySales, todayExpenses, currentUser, logout, isAdmin, isVendor, markAllNotificationsRead, markNotificationRead, clearAllNotifications, dismissNotification } = useApp();
 
   // Apply dark mode globally
   useEffect(() => {
@@ -286,12 +286,11 @@ export function Layout() {
           <div className="relative flex-shrink-0" ref={notifRef}>
             <button
               onClick={() => {
-                const nextOpen = !notifOpen;
-                setNotifOpen(nextOpen);
+                setNotifOpen(!notifOpen);
                 setProfileOpen(false);
-                if (nextOpen) markAllNotificationsRead();
               }}
               className="p-2 rounded-lg border border-transparent hover:border-gray-200 dark:hover:border-slate-800 hover:bg-gray-100 dark:hover:bg-slate-800 text-gray-500 dark:text-gray-400 transition-colors relative"
+              title="Notifications"
             >
               <Bell className="w-4 h-4" />
               {unreadCount > 0 && (
@@ -306,20 +305,36 @@ export function Layout() {
                   <div className="flex items-center gap-2">
                     <p className="font-semibold text-gray-900 dark:text-white text-sm">Notifications</p>
                     {unreadCount > 0 && (
-                      <span className="text-[11px] bg-orange-100 text-orange-700 dark:bg-orange-950 dark:text-orange-400 font-semibold px-2 py-0.5 rounded-full">{unreadCount} new</span>
+                      <span className="text-[11px] bg-orange-100 text-orange-700 dark:bg-orange-950 dark:text-orange-400 font-semibold px-2 py-0.5 rounded-full">
+                        {unreadCount} new
+                      </span>
                     )}
                   </div>
-                  {notifications.length > 0 && (
-                    <button
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        clearAllNotifications();
-                      }}
-                      className="text-xs text-gray-500 hover:text-rose-600 dark:text-gray-400 dark:hover:text-rose-400 font-medium transition-colors"
-                    >
-                      Clear all
-                    </button>
-                  )}
+                  <div className="flex items-center gap-2.5">
+                    {unreadCount > 0 && (
+                      <button
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          markAllNotificationsRead();
+                        }}
+                        className="text-xs text-orange-600 hover:text-orange-700 dark:text-orange-400 font-semibold transition-colors"
+                        title="Mark all notifications as read"
+                      >
+                        Mark all read
+                      </button>
+                    )}
+                    {notifications.length > 0 && (
+                      <button
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          clearAllNotifications();
+                        }}
+                        className="text-xs text-gray-500 hover:text-rose-600 dark:text-gray-400 dark:hover:text-rose-400 font-medium transition-colors"
+                      >
+                        Clear all
+                      </button>
+                    )}
+                  </div>
                 </div>
                 <div className="max-h-72 overflow-y-auto divide-y divide-gray-100 dark:divide-slate-800">
                   {notifications.length === 0 ? (
@@ -331,43 +346,89 @@ export function Layout() {
                       <p className="text-[11px] text-gray-400 dark:text-gray-500 mt-0.5">No active notifications</p>
                     </div>
                   ) : (
-                    notifications.map((n) => (
-                      <div
-                        key={n.id}
-                        onClick={() => {
-                          setNotifOpen(false);
-                          if (n.text && n.text.includes("requested to update forgotten password")) {
-                            navigate("/settings?tab=team");
-                          } else if (n.type === "danger" && n.text.includes("is low")) {
-                            navigate("/inventory");
-                          }
-                        }}
-                        className="px-4 py-3 hover:bg-gray-50 dark:hover:bg-slate-800/60 cursor-pointer transition-colors group relative"
-                      >
-                        <div className="flex gap-2.5 items-start">
-                          <div className={`mt-1.5 w-2 h-2 rounded-full flex-shrink-0 ${
-                            n.type === "danger" ? "bg-rose-500" :
-                            n.type === "warning" ? "bg-amber-500" :
-                            n.type === "success" ? "bg-emerald-500" : "bg-blue-500"
-                          }`} />
-                          <div className="flex-1 min-w-0 pr-4">
-                            <p className="text-xs text-gray-700 dark:text-gray-300 break-words leading-relaxed">{n.text}</p>
-                            <p className="text-[11px] text-gray-400 dark:text-gray-500 mt-0.5">{n.time ? new Date(n.time).toLocaleString() : "Just now"}</p>
+                    notifications.map((n) => {
+                      const isUnread = !n.readAt;
+                      return (
+                        <div
+                          key={n.id}
+                          onClick={() => {
+                            if (isUnread) markNotificationRead(n.id);
+                            setNotifOpen(false);
+                            if (n.text && n.text.includes("requested to update forgotten password")) {
+                              navigate("/settings?tab=team");
+                            } else if (n.type === "danger" && n.text.includes("is low")) {
+                              navigate("/inventory");
+                            }
+                          }}
+                          className={`px-4 py-3 cursor-pointer transition-colors group relative ${
+                            isUnread
+                              ? "bg-orange-50/40 dark:bg-slate-800/40 hover:bg-orange-50/70 dark:hover:bg-slate-800/70"
+                              : "hover:bg-gray-50 dark:hover:bg-slate-800/60 opacity-80 hover:opacity-100"
+                          }`}
+                        >
+                          <div className="flex gap-2.5 items-start">
+                            <div
+                              className={`mt-1.5 w-2 h-2 rounded-full flex-shrink-0 ${
+                                isUnread
+                                  ? (n.type === "danger"
+                                      ? "bg-rose-500 ring-2 ring-rose-200 dark:ring-rose-950"
+                                      : n.type === "warning"
+                                      ? "bg-amber-500 ring-2 ring-amber-200 dark:ring-amber-950"
+                                      : "bg-blue-500 ring-2 ring-blue-200 dark:ring-blue-950")
+                                  : "bg-gray-300 dark:bg-slate-600"
+                              }`}
+                            />
+                            <div className="flex-1 min-w-0 pr-2">
+                              <p
+                                className={`text-xs break-words leading-relaxed ${
+                                  isUnread
+                                    ? "font-semibold text-gray-900 dark:text-white"
+                                    : "font-normal text-gray-600 dark:text-gray-400"
+                                }`}
+                              >
+                                {n.text}
+                              </p>
+                              <div className="flex items-center gap-1.5 mt-0.5">
+                                <span className="text-[11px] text-gray-400 dark:text-gray-500">
+                                  {n.time ? new Date(n.time).toLocaleString() : "Just now"}
+                                </span>
+                                {!isUnread && (
+                                  <span className="text-[10px] text-gray-400 font-medium">
+                                    &bull; Read
+                                  </span>
+                                )}
+                              </div>
+                            </div>
+                            <div className="flex items-center gap-1 shrink-0 opacity-0 group-hover:opacity-100 transition-opacity">
+                              {isUnread && (
+                                <button
+                                  type="button"
+                                  onClick={(e) => {
+                                    e.stopPropagation();
+                                    markNotificationRead(n.id);
+                                  }}
+                                  className="p-1 text-gray-400 hover:text-orange-600 dark:hover:text-orange-400 transition-colors rounded"
+                                  title="Mark as read"
+                                >
+                                  <Check className="w-3.5 h-3.5" />
+                                </button>
+                              )}
+                              <button
+                                type="button"
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  dismissNotification(n.id);
+                                }}
+                                className="p-1 text-gray-400 hover:text-gray-600 dark:hover:text-gray-200 transition-colors rounded"
+                                title="Dismiss notification"
+                              >
+                                <X className="w-3.5 h-3.5" />
+                              </button>
+                            </div>
                           </div>
-                          <button
-                            type="button"
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              dismissNotification(n.id);
-                            }}
-                            className="opacity-0 group-hover:opacity-100 p-1 text-gray-400 hover:text-gray-600 dark:hover:text-gray-200 transition-opacity rounded"
-                            title="Dismiss notification"
-                          >
-                            <X className="w-3.5 h-3.5" />
-                          </button>
                         </div>
-                      </div>
-                    ))
+                      );
+                    })
                   )}
                 </div>
                 <div className="px-4 py-2 border-t border-gray-200 dark:border-slate-800 bg-gray-50/50 dark:bg-slate-900/50 flex items-center justify-between">

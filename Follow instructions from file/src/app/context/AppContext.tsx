@@ -193,6 +193,7 @@ type AppContextType = {
   notifications: Array<{ id: string; type: string; text: string; time?: string; readAt?: string }>;
   addNotification: (n: { id: string; type: string; text: string }) => void;
   markAllNotificationsRead: () => void;
+  markNotificationRead: (id: string) => void;
   clearAllNotifications: () => void;
   dismissNotification: (id: string) => void;
   notificationPreferences: NotificationPreferences;
@@ -419,7 +420,16 @@ export function AppProvider({ children }: { children: ReactNode }) {
     return DEFAULT_PRODUCTION_BATCHES;
   });
   const [loadingProductionBatches, setLoadingProductionBatches] = useState(false);
-  const [notifications, setNotifications] = useState<Array<{ id: string; type: string; text: string; time?: string; readAt?: string }>>([]);
+  const [notifications, setNotifications] = useState<Array<{ id: string; type: string; text: string; time?: string; readAt?: string }>>(() => {
+    try {
+      const saved = localStorage.getItem("sc_notifications_v2");
+      if (saved) {
+        const parsed = JSON.parse(saved);
+        if (Array.isArray(parsed)) return parsed.slice(0, 50);
+      }
+    } catch (_) {}
+    return [];
+  });
   const [passwordResetRequests, setPasswordResetRequests] = useState<any[]>([]);
 
   const refreshPasswordResetRequests = () => {
@@ -706,8 +716,17 @@ export function AppProvider({ children }: { children: ReactNode }) {
     } catch (_) { /* audio not available */ }
   };
 
-  // Track which low-stock items we've already notified about to avoid repeat alerts
-  const lowStockNotifiedRef = useRef<Set<number>>(new Set());
+  // Track which low-stock items we've already notified about to avoid repeat alerts across logins
+  const lowStockNotifiedRef = useRef<Set<number>>((() => {
+    try {
+      const stored = localStorage.getItem("sc_low_stock_notified_v2");
+      if (stored) {
+        const parsed = JSON.parse(stored);
+        if (Array.isArray(parsed)) return new Set(parsed.map(Number));
+      }
+    } catch (_) {}
+    return new Set<number>();
+  })());
 
   const addNotification = useCallback((n: { id: string; type: string; text: string; time?: string }) => {
     setNotifications((prev) => {
@@ -730,21 +749,51 @@ export function AppProvider({ children }: { children: ReactNode }) {
         return prev;
       }
       playDing();
-      return [{ ...n, time: n.time || new Date().toISOString() }, ...prev].slice(0, 50);
+      const updated = [{ ...n, time: n.time || new Date().toISOString() }, ...prev].slice(0, 50);
+      try {
+        localStorage.setItem("sc_notifications_v2", JSON.stringify(updated));
+      } catch (_) {}
+      return updated;
     });
   }, [notificationPreferences.soundEnabled]);
 
-  const markAllNotificationsRead = () => {
+  const markAllNotificationsRead = useCallback(() => {
     const now = new Date().toISOString();
-    setNotifications((prev) => prev.map((n) => (n.readAt ? n : { ...n, readAt: now })));
-  };
+    setNotifications((prev) => {
+      const updated = prev.map((n) => (n.readAt ? n : { ...n, readAt: now }));
+      try {
+        localStorage.setItem("sc_notifications_v2", JSON.stringify(updated));
+      } catch (_) {}
+      return updated;
+    });
+  }, []);
+
+  const markNotificationRead = useCallback((id: string) => {
+    const now = new Date().toISOString();
+    setNotifications((prev) => {
+      const updated = prev.map((n) => (n.id === id ? { ...n, readAt: n.readAt || now } : n));
+      try {
+        localStorage.setItem("sc_notifications_v2", JSON.stringify(updated));
+      } catch (_) {}
+      return updated;
+    });
+  }, []);
 
   const clearAllNotifications = useCallback(() => {
     setNotifications([]);
+    try {
+      localStorage.removeItem("sc_notifications_v2");
+    } catch (_) {}
   }, []);
 
   const dismissNotification = useCallback((id: string) => {
-    setNotifications((prev) => prev.filter((n) => n.id !== id));
+    setNotifications((prev) => {
+      const updated = prev.filter((n) => n.id !== id);
+      try {
+        localStorage.setItem("sc_notifications_v2", JSON.stringify(updated));
+      } catch (_) {}
+      return updated;
+    });
   }, []);
 
   const isCartInMaintenance = useCallback((cartId: number | null | undefined) => {
@@ -796,17 +845,28 @@ export function AppProvider({ children }: { children: ReactNode }) {
       const lowIds = new Set(lowItems.map((i) => Number(i.id)));
 
       // Notify for new low-stock items
+      let changedNotified = false;
       lowItems.forEach((item) => {
         if (!lowStockNotifiedRef.current.has(Number(item.id))) {
           addNotification({ id: `lowstock-${item.id}`, type: 'danger', text: `${item.name} is low: ${item.currentStock} ${item.unit}` });
           lowStockNotifiedRef.current.add(Number(item.id));
+          changedNotified = true;
         }
       });
 
       // Clear notifications tracking for items that are no longer low
       Array.from(lowStockNotifiedRef.current).forEach((id) => {
-        if (!lowIds.has(id)) lowStockNotifiedRef.current.delete(id);
+        if (!lowIds.has(id)) {
+          lowStockNotifiedRef.current.delete(id);
+          changedNotified = true;
+        }
       });
+
+      if (changedNotified) {
+        try {
+          localStorage.setItem("sc_low_stock_notified_v2", JSON.stringify(Array.from(lowStockNotifiedRef.current)));
+        } catch (_) {}
+      }
     } catch (e) {
       // noop
     }
@@ -1764,7 +1824,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
         locationHistory, addLocation,
         carts,
         todaySales, todayExpenses, todayTransactions, lowStockItems, activeLocation,
-        notifications, addNotification, markAllNotificationsRead, clearAllNotifications, dismissNotification,
+        notifications, addNotification, markAllNotificationsRead, markNotificationRead, clearAllNotifications, dismissNotification,
         notificationPreferences, updateNotificationPreferences,
         passwordResetRequests, refreshPasswordResetRequests,
         maintenanceCartIds, toggleCartMaintenance, isCartInMaintenance,

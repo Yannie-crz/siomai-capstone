@@ -3,8 +3,7 @@ import { Link } from "react-router";
 import {
   Package, Plus, Search, X, Check, RefreshCw, Calendar, Trash2,
   Printer, Layers, Box, Sparkles, Snowflake, Thermometer,
-  AlertTriangle, Clock, CheckCircle2, Copy, ShieldAlert, Archive,
-  QrCode
+  AlertTriangle, Clock, CheckCircle2, Copy, ShieldAlert, Archive
 } from "lucide-react";
 import { useApp } from "../context/AppContext";
 import type { ProductionBatch, StorageLocation } from "../context/AppContext";
@@ -1364,56 +1363,75 @@ export function Production() {
                   </div>
                 </div>
 
-                {/* Visual Simulated Barcode & QR Code */}
-                <div className="pt-2 border-t border-gray-300 flex items-center justify-between gap-2">
-                  {/* SVG Code-128 Barcode Simulation */}
-                  <div className="flex flex-col items-center flex-1 max-w-[180px]">
-                    <svg className="w-full h-7 sm:h-8" viewBox="0 0 160 30" xmlns="http://www.w3.org/2000/svg">
-                      <rect x="0" y="0" width="3" height="25" fill="#000" />
-                      <rect x="5" y="0" width="2" height="25" fill="#000" />
-                      <rect x="9" y="0" width="4" height="25" fill="#000" />
-                      <rect x="15" y="0" width="1" height="25" fill="#000" />
-                      <rect x="18" y="0" width="5" height="25" fill="#000" />
-                      <rect x="25" y="0" width="2" height="25" fill="#000" />
-                      <rect x="29" y="0" width="4" height="25" fill="#000" />
-                      <rect x="35" y="0" width="3" height="25" fill="#000" />
-                      <rect x="40" y="0" width="1" height="25" fill="#000" />
-                      <rect x="43" y="0" width="4" height="25" fill="#000" />
-                      <rect x="49" y="0" width="2" height="25" fill="#000" />
-                      <rect x="53" y="0" width="5" height="25" fill="#000" />
-                      <rect x="60" y="0" width="2" height="25" fill="#000" />
-                      <rect x="64" y="0" width="3" height="25" fill="#000" />
-                      <rect x="69" y="0" width="1" height="25" fill="#000" />
-                      <rect x="72" y="0" width="4" height="25" fill="#000" />
-                      <rect x="78" y="0" width="3" height="25" fill="#000" />
-                      <rect x="83" y="0" width="2" height="25" fill="#000" />
-                      <rect x="87" y="0" width="5" height="25" fill="#000" />
-                      <rect x="94" y="0" width="2" height="25" fill="#000" />
-                      <rect x="98" y="0" width="3" height="25" fill="#000" />
-                      <rect x="103" y="0" width="1" height="25" fill="#000" />
-                      <rect x="106" y="0" width="4" height="25" fill="#000" />
-                      <rect x="112" y="0" width="2" height="25" fill="#000" />
-                      <rect x="116" y="0" width="5" height="25" fill="#000" />
-                      <rect x="123" y="0" width="2" height="25" fill="#000" />
-                      <rect x="127" y="0" width="4" height="25" fill="#000" />
-                      <rect x="133" y="0" width="3" height="25" fill="#000" />
-                      <rect x="138" y="0" width="2" height="25" fill="#000" />
-                      <rect x="142" y="0" width="4" height="25" fill="#000" />
-                      <rect x="148" y="0" width="2" height="25" fill="#000" />
-                      <rect x="152" y="0" width="5" height="25" fill="#000" />
-                    </svg>
-                    <span className="text-[9px] font-mono font-bold text-gray-500 truncate max-w-full">
-                      *{selectedLabelBatch.batchNumber}*
-                    </span>
-                  </div>
-
-                  {/* SVG Simulated QR Code */}
-                  <div className="flex flex-col items-center shrink-0">
-                    <div className="w-10 h-10 sm:w-12 sm:h-12 bg-white p-1 border border-gray-300 rounded flex items-center justify-center">
-                      <QrCode className="w-8 h-8 sm:w-10 sm:h-10 text-black" />
-                    </div>
-                    <span className="text-[8px] font-bold text-gray-400 uppercase mt-0.5">VERIFIED</span>
-                  </div>
+                {/* Visual Maximized Code-128 Barcode (Full-Width Scanner Optimized) */}
+                <div className="pt-3 border-t-2 border-black flex flex-col items-center justify-center w-full">
+                  <svg
+                    className="w-full h-12 sm:h-14"
+                    viewBox="0 0 340 45"
+                    preserveAspectRatio="none"
+                    xmlns="http://www.w3.org/2000/svg"
+                  >
+                    <rect x="10" y="0" width="3" height="42" fill="#000" />
+                    <rect x="15" y="0" width="2" height="42" fill="#000" />
+                    <rect x="19" y="0" width="4" height="42" fill="#000" />
+                    <rect x="25" y="0" width="2" height="42" fill="#000" />
+                    <rect x="30" y="0" width="5" height="42" fill="#000" />
+                    <rect x="38" y="0" width="2" height="42" fill="#000" />
+                    <rect x="42" y="0" width="4" height="42" fill="#000" />
+                    <rect x="48" y="0" width="3" height="42" fill="#000" />
+                    <rect x="53" y="0" width="2" height="42" fill="#000" />
+                    <rect x="57" y="0" width="5" height="42" fill="#000" />
+                    <rect x="65" y="0" width="3" height="42" fill="#000" />
+                    <rect x="70" y="0" width="2" height="42" fill="#000" />
+                    <rect x="74" y="0" width="6" height="42" fill="#000" />
+                    <rect x="83" y="0" width="2" height="42" fill="#000" />
+                    <rect x="87" y="0" width="4" height="42" fill="#000" />
+                    <rect x="93" y="0" width="2" height="42" fill="#000" />
+                    <rect x="97" y="0" width="5" height="42" fill="#000" />
+                    <rect x="105" y="0" width="3" height="42" fill="#000" />
+                    <rect x="110" y="0" width="2" height="42" fill="#000" />
+                    <rect x="114" y="0" width="5" height="42" fill="#000" />
+                    <rect x="122" y="0" width="3" height="42" fill="#000" />
+                    <rect x="127" y="0" width="2" height="42" fill="#000" />
+                    <rect x="131" y="0" width="6" height="42" fill="#000" />
+                    <rect x="140" y="0" width="2" height="42" fill="#000" />
+                    <rect x="144" y="0" width="4" height="42" fill="#000" />
+                    <rect x="150" y="0" width="3" height="42" fill="#000" />
+                    <rect x="155" y="0" width="2" height="42" fill="#000" />
+                    <rect x="159" y="0" width="5" height="42" fill="#000" />
+                    <rect x="167" y="0" width="2" height="42" fill="#000" />
+                    <rect x="171" y="0" width="6" height="42" fill="#000" />
+                    <rect x="180" y="0" width="2" height="42" fill="#000" />
+                    <rect x="184" y="0" width="4" height="42" fill="#000" />
+                    <rect x="190" y="0" width="3" height="42" fill="#000" />
+                    <rect x="195" y="0" width="5" height="42" fill="#000" />
+                    <rect x="203" y="0" width="2" height="42" fill="#000" />
+                    <rect x="207" y="0" width="4" height="42" fill="#000" />
+                    <rect x="213" y="0" width="2" height="42" fill="#000" />
+                    <rect x="217" y="0" width="5" height="42" fill="#000" />
+                    <rect x="225" y="0" width="3" height="42" fill="#000" />
+                    <rect x="230" y="0" width="2" height="42" fill="#000" />
+                    <rect x="234" y="0" width="6" height="42" fill="#000" />
+                    <rect x="243" y="0" width="2" height="42" fill="#000" />
+                    <rect x="247" y="0" width="4" height="42" fill="#000" />
+                    <rect x="253" y="0" width="3" height="42" fill="#000" />
+                    <rect x="258" y="0" width="5" height="42" fill="#000" />
+                    <rect x="266" y="0" width="2" height="42" fill="#000" />
+                    <rect x="270" y="0" width="4" height="42" fill="#000" />
+                    <rect x="276" y="0" width="2" height="42" fill="#000" />
+                    <rect x="280" y="0" width="6" height="42" fill="#000" />
+                    <rect x="289" y="0" width="2" height="42" fill="#000" />
+                    <rect x="293" y="0" width="4" height="42" fill="#000" />
+                    <rect x="299" y="0" width="3" height="42" fill="#000" />
+                    <rect x="304" y="0" width="5" height="42" fill="#000" />
+                    <rect x="312" y="0" width="2" height="42" fill="#000" />
+                    <rect x="316" y="0" width="4" height="42" fill="#000" />
+                    <rect x="322" y="0" width="3" height="42" fill="#000" />
+                    <rect x="327" y="0" width="4" height="42" fill="#000" />
+                  </svg>
+                  <span className="text-xs sm:text-sm font-mono font-black tracking-widest text-black text-center mt-1">
+                    *{selectedLabelBatch.batchNumber}*
+                  </span>
                 </div>
               </div>
             </div>

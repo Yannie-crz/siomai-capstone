@@ -2,6 +2,31 @@
 
 All modifications, document builds, and system updates are tracked chronologically below.
 
+### [2026-10-08 11:35:00] [FEAT] Maximize Barcode on Packaging Label & Add Read Notification Tracking
+Implemented thermal sticker barcode maximization and robust notification read/persistence state:
+- **Maximized Barcode & QR Code Removal (`Production.tsx`)**:
+  - Removed the QR code preview container and unused `QrCode` lucide-react import from the thermal batch packaging label modal.
+  - Maximized the simulated Code-128 barcode across the 100% full width of the label with high-density alternating bar stripes (`viewBox="0 0 340 45"`, height `h-12 sm:h-14`) and bold centered human-readable tracking text `*{selectedLabelBatch.batchNumber}*` underneath for laser/CCD thermal scanner readability.
+- **Notification Read Support & Persistent Snooze (`AppContext.tsx`, `Layout.tsx`)**:
+  - Added `markNotificationRead` method and exported it through `AppContextType`.
+  - Added "Mark all read" button in the notification panel header next to "Clear all" when unread notifications are present.
+  - Added visual distinction between unread and read notifications:
+    - Unread items display vibrant pulsating alert indicator rings, bold titles, subtle background highlighting, and a hover "Mark as read" checkmark action.
+    - Read items display muted gray indicators, softer body text, and a "Read" status label.
+  - Persisted notifications and their read timestamps (`sc_notifications_v2`) in `localStorage`.
+  - Persisted low-stock notified item IDs (`sc_low_stock_notified_v2`) in `localStorage` so dismissed or read stockout alerts do not repeatedly trigger sounds or spam on subsequent admin logins while stock remains unchanged.
+- **Verification**:
+  - Automated White-Box Test Suite passed 24/24 (100%).
+  - Vite production bundle compiled in 18.32s with 0 errors.
+
+**Files Touched:**
+- `Follow instructions from file/src/app/pages/Production.tsx`
+- `Follow instructions from file/src/app/context/AppContext.tsx`
+- `Follow instructions from file/src/app/components/Layout.tsx`
+- `CHANGELOG.md`
+
+---
+
 ### [2026-10-08 10:50:00] [FIX] Allow 0-Day Shelf Life & Eliminate Sticky 1 Behavior in Production Batch Modal
 Resolved input constraints and falsy zero evaluation in `Production.tsx` and `server/index.js`:
 - **0-Day Shelf Life Support**:
