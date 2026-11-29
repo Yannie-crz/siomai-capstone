@@ -426,6 +426,9 @@ const MultiCartMap = ({
 
     const map = L.map(mapRef.current, {
       zoomControl: false,
+      zoomAnimation: false,
+      fadeAnimation: false,
+      markerZoomAnimation: false,
     }).setView(initialCenter, 13);
     mapInstanceRef.current = map;
 
@@ -507,7 +510,11 @@ const MultiCartMap = ({
         bodegaLayerRef.current.clearLayers();
         bodegaLayerRef.current = null;
       }
-      map.remove();
+      try {
+        map.stop();
+        map.off();
+        map.remove();
+      } catch (_) {}
       mapInstanceRef.current = null;
       hasFittedBoundsRef.current = false;
       hasCenteredVendorRef.current = false;
