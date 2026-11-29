@@ -30,9 +30,7 @@ function getBuildInfo(env: Record<string, string>) {
   } catch (_) {}
 
   const rawVersion = env.VITE_APP_VERSION || process.env.VITE_APP_VERSION || pkgVersion
-  const baseVersion = rawVersion.startsWith('v') ? rawVersion : `v${rawVersion}`
-  const shortSha = getGitShortSha()
-  const appVersion = shortSha ? `${baseVersion} (${shortSha})` : baseVersion
+  const appVersion = rawVersion.startsWith('v') ? rawVersion : `v${rawVersion}`
 
   return {
     buildNumber: appVersion,
