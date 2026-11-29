@@ -1206,8 +1206,9 @@ export function Inventory() {
                 setInventoryViewMode("quarantine");
                 setQuarantineFilter(s.id === "expiring" ? "commissary" : "returns");
               } else {
+                const wasAlreadySelected = inventoryViewMode === "main" && filterStatus === s.id && s.id !== "all";
                 setInventoryViewMode("main");
-                setFilterStatus(filterStatus === s.id && s.id !== "all" ? "all" : s.id);
+                setFilterStatus(wasAlreadySelected ? "all" : s.id);
               }
             }}
             className={`text-left ${isDark ? s.darkBg : s.lightBg} rounded-xl p-3 sm:p-4 border transition-colors cursor-pointer min-w-0 ${s.mobileSpan} ${
