@@ -2,6 +2,32 @@
 
 All modifications, document builds, and system updates are tracked chronologically below.
 
+### [2026-11-10 01:00:00] [DOCS] Generate Updated DFD Level 1, 10-Table ERD, and Use Case Scenarios (v2.5.9)
+- **Updated DFD Level 1 (`BCD_Siomai_DFD_Level1_UPDATED.png/.svg/.drawio`)**:
+  - Updated the Gane & Sarson vertical DFD Level 1 diagram (`Processes 1.0 to 7.0`, `Data Stores D1 to D7`) to integrate Commissary Production Batches (`D7 Production Batches & Cold Storage`), manageable promo bundle rules, split-shift dispatches, end-of-shift leftover redistribution, and the Daily Inventory Movement audit equation.
+- **Updated 10-Table Crow's Foot ERD (`BCD_Siomai_ERD_UPDATED.png/.svg/.drawio`)**:
+  - Expanded ERD to 10 tables by adding `PRODUCTION BATCHES` and updating `USERS`, `INVENTORY`, `DISPATCHES`, `DISPATCH ITEMS`, and `SALES` attributes.
+- **Updated Use Case Scenarios (`Siomai_Files/BCD_Siomai_Use_Case_Scenarios.docx`)**:
+  - Generated updated Chapter 3 Use Case Scenario tables (`Table 3` to `Table 15`, covering `Use Case 1` to `Use Case 13`) formatted to institutional thesis standards.
+
+---
+
+### [2026-11-19 15:07:36] [DOCS] Generated Final Defense Compliance Sheet & Monochrome Mobile Sitemap/Low-Fidelity Wireframes
+Generated FINAL-DEFENSE-COMPLIANCE-SHEET.docx on Short Bond Paper (8.5x11 in) with all 14 defense items. Generated monochrome minimalist mobile sitemap (BCD_Siomai_Mobile_Sitemap_Academic_Clean.png), 8 monochrome low-fidelity mobile wireframes + master grid, and populated the native PROFE7 activity template (PROFE7_ACTIVITY_BCD_Siomai_Mobile_Sitemap_and_Wireframes.docx and BCD_Siomai_Mobile_Dev_Activity_Sitemap_and_Wireframes.docx) grounded strictly in the working React TypeScript codebase with all callout border lines removed.
+
+**Files Touched:**
+- `HANGELOG.md` (Staged: M)
+- `Follow instructions from file/cypress/e2e/06_bundle_and_promo.cy.js` (Staged: M)
+- `ypress/e2e/06_bundle_and_promo.cy.js` (Staged: M)
+
+**Deliverables Rebuilt:**
+- `BCD_Siomai_Mobile_Dev_Activity_Sitemap_and_Wireframes.docx` (2595 KB, 2026-11-19 14:45:48)
+- `PROFE7_ACTIVITY_BCD_Siomai_Mobile_Sitemap_and_Wireframes.docx` (2595 KB, 2026-11-19 14:45:48)
+- `FINAL-DEFENSE-COMPLIANCE-SHEET.docx` (19 KB, 2026-11-15 23:48:51)
+- `PRE-ORAL-COMPLIANCE-SHEET (1).docx` (17 KB, 2026-11-15 23:33:48)
+
+---
+
 ### [2026-10-08 18:53:00] [FIX] Resolve isUsingFallback ReferenceError in Cart Route Modal (v2.5.9)
 - **Eliminate ReferenceError Crash (`CartRouteModal.tsx`)**:
   - Replaced the undeclared identifier `isUsingFallback` on line 1600 with safe ternary fallback `(routePoints.length > 0 ? routePoints[routePoints.length - 1].createdAt : null) || (cart?.lastLocation?.updatedAt || null)`.

@@ -253,12 +253,7 @@ export function Login() {
             />
           </div>
           <h1 className="text-2xl font-bold text-gray-900 dark:text-white tracking-tight drop-shadow-xs">BCD Siomai</h1>
-          <div className="flex items-center justify-center gap-2 mt-1">
-            <p className="text-gray-600 dark:text-gray-300 text-sm font-medium drop-shadow-xs">Food Cart Management System</p>
-            <span className="text-[11px] font-mono font-semibold px-2 py-0.5 rounded-full border border-gray-200/90 dark:border-slate-800/90 bg-white/80 dark:bg-slate-800/80 text-gray-700 dark:text-gray-300 shadow-2xs">
-              {APP_VERSION}
-            </span>
-          </div>
+          <p className="text-gray-600 dark:text-gray-300 text-sm font-medium drop-shadow-xs mt-1">Food Cart Management System</p>
         </div>
 
         <div className="bg-white/95 dark:bg-slate-900/90 backdrop-blur-md rounded-2xl p-8 border border-gray-200/90 dark:border-slate-800/90 shadow-2xl transition-colors">
@@ -509,12 +504,6 @@ export function Login() {
           </div>
         </div>
       )}
-
-      {/* Presentation Version Badge */}
-      <div className="fixed bottom-3.5 left-4 flex items-center gap-1.5 text-xs select-none pointer-events-none z-10 font-mono bg-white/80 dark:bg-slate-900/80 backdrop-blur-xs px-2.5 py-1 rounded-full border border-gray-200/60 dark:border-slate-800/60 shadow-xs">
-        <span className="inline-block w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
-        <span className="font-semibold text-gray-700 dark:text-gray-300">{APP_VERSION}</span>
-      </div>
     </div>
   );
 }

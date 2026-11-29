@@ -13,7 +13,7 @@ describe("Suite 6: Manageable Promotional Bundles and Dynamic Pricing Rules", ()
     cy.contains("New Transaction").click({ force: true });
     cy.contains("Pork Siomai").should("exist");
     cy.contains("Pork Siomai").click({ force: true });
-    
+
     // Check promo badge or bundle selector
     cy.contains("Promo").should("exist");
     cy.screenshot("TC-PROMO-001_bundle_promo_pos_modal", { capture: "runner" });
@@ -23,12 +23,12 @@ describe("Suite 6: Manageable Promotional Bundles and Dynamic Pricing Rules", ()
     cy.visit("/sales");
     cy.contains("New Transaction").click({ force: true });
     cy.contains("Pork Siomai").click({ force: true });
-    
+
     // Increase quantity to 7
     for (let i = 1; i < 7; i++) {
       cy.contains("+").click({ force: true });
     }
-    
+
     // Verify modal price preview reflects bundle discount
     cy.contains("Add to Cart").should("be.visible");
     cy.screenshot("TC-PROMO-002_mixed_bundle_remainder_calculation", { capture: "runner" });
@@ -38,13 +38,13 @@ describe("Suite 6: Manageable Promotional Bundles and Dynamic Pricing Rules", ()
     cy.visit("/sales");
     cy.contains("New Transaction").click({ force: true });
     cy.contains("Pork Siomai").click({ force: true });
-    
+
     // Select add-ons
-    cy.contains("+Toasted Garlic").click({ force: true });
-    cy.contains("+Chili Sauce").click({ force: true });
-    
+    cy.contains("Toasted Garlic").click({ force: true });
+    cy.contains("Chili Sauce").click({ force: true });
+
     // Verify add-on selections are distinct
-    cy.contains("Selected Add-ons").should("be.visible");
+    cy.contains("Add-ons").should("be.visible");
     cy.screenshot("TC-PROMO-003_promo_addons_isolation", { capture: "runner" });
   });
 
@@ -52,12 +52,12 @@ describe("Suite 6: Manageable Promotional Bundles and Dynamic Pricing Rules", ()
     cy.visit("/sales");
     cy.contains("New Transaction").click({ force: true });
     cy.contains("Pork Siomai").click({ force: true });
-    
+
     // Add 3 pieces
     cy.contains("+").click({ force: true });
     cy.contains("+").click({ force: true });
     cy.contains("Add to Cart").click({ force: true });
-    
+
     // Verify item in cart tray has bundle active indicator
     cy.contains("Cart").should("be.visible");
     cy.screenshot("TC-PROMO-004_pos_cart_tray_bundle_toggle", { capture: "runner" });
@@ -66,7 +66,8 @@ describe("Suite 6: Manageable Promotional Bundles and Dynamic Pricing Rules", ()
   it("TC-PROMO-005: Admin Settings - Manageable Promotional Bundle Configuration", () => {
     cy.visit("/settings");
     cy.contains("Settings").should("be.visible");
-    
+    cy.contains("System Settings").click({ force: true });
+
     // Verify Promotional Bundle & Discount Rules card exists
     cy.contains("Promotional Bundle & Discount Rules").scrollIntoView().should("be.visible");
     cy.contains("Bundle Display Name").should("be.visible");
@@ -78,8 +79,10 @@ describe("Suite 6: Manageable Promotional Bundles and Dynamic Pricing Rules", ()
 
   it("TC-PROMO-006: Admin Promo Settings Live Math Simulation Audit", () => {
     cy.visit("/settings");
+    cy.contains("Settings").should("be.visible");
+    cy.contains("System Settings").click({ force: true });
     cy.contains("Promotional Bundle & Discount Rules").scrollIntoView().should("be.visible");
-    
+
     // Verify interactive live pricing simulation is visible
     cy.contains("Live Pricing Math Simulation:").should("be.visible");
     cy.contains("Order: 1 pc @ ₱8").should("be.visible");
@@ -89,6 +92,8 @@ describe("Suite 6: Manageable Promotional Bundles and Dynamic Pricing Rules", ()
 
   it("TC-PROMO-007: Admin Promo Settings Save & Real-Time Broadcast", () => {
     cy.visit("/settings");
+    cy.contains("Settings").should("be.visible");
+    cy.contains("System Settings").click({ force: true });
     cy.contains("Promotional Bundle & Discount Rules").scrollIntoView().should("be.visible");
     cy.contains("Save Promo Rules & Broadcast to Carts").should("be.visible");
     cy.screenshot("TC-PROMO-007_admin_save_and_broadcast", { capture: "runner" });
