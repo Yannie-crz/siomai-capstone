@@ -289,17 +289,24 @@ export function Production() {
         b.preparedBy.toLowerCase().includes(q) ||
         (b.notes && b.notes.toLowerCase().includes(q));
 
-      const matchLocation =
-        locationFilter === "all" || b.storageLocation === locationFilter;
-
       const rem = getDaysRemaining(b.expiryDate);
+      const isExpOrQuar =
+        b.storageLocation === "Quarantine / Spoilage Bin" ||
+        b.status === "Condemned" ||
+        b.status === "Expired" ||
+        rem < 0;
+      const effectiveLocation = isExpOrQuar ? "Quarantine / Spoilage Bin" : b.storageLocation;
+
+      const matchLocation =
+        locationFilter === "all" || effectiveLocation === locationFilter;
+
       const isNear = isBatchNearExpiry(rem, b.shelfLifeDays, b.producedDate);
       let matchStatus = true;
       if (statusFilter === "today") matchStatus = b.producedDate === todayStr;
-      else if (statusFilter === "good") matchStatus = rem >= 0 && !isNear && b.status !== "Condemned" && b.storageLocation !== "Quarantine / Spoilage Bin";
-      else if (statusFilter === "near_expiry") matchStatus = rem >= 0 && isNear && b.status !== "Condemned" && b.storageLocation !== "Quarantine / Spoilage Bin";
+      else if (statusFilter === "good") matchStatus = rem >= 0 && !isNear && !isExpOrQuar;
+      else if (statusFilter === "near_expiry") matchStatus = rem >= 0 && isNear && !isExpOrQuar;
       else if (statusFilter === "expired") matchStatus = rem < 0 || b.status === "Expired";
-      else if (statusFilter === "quarantine") matchStatus = b.storageLocation === "Quarantine / Spoilage Bin" || b.status === "Condemned";
+      else if (statusFilter === "quarantine") matchStatus = isExpOrQuar;
 
       return matchQuery && matchLocation && matchStatus;
     });
