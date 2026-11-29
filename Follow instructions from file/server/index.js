@@ -1045,7 +1045,10 @@ app.post('/api/production-batches', requireAuth, async (req, res) => {
   const cleanBatchNumber = generateSequentialBatchCode(cleanProdDate);
   const cleanExpiry = calculateBatchExpiry(cleanProdDate, cleanShelfLife);
   const cleanLocation = storageLocation || "Freezer 1 (Main Commissary)";
-  const cleanStatus = computeBatchStatus(cleanExpiry, cleanShelfLife, cleanProdDate);
+  const cleanStatus =
+    cleanLocation === "Quarantine / Spoilage Bin"
+      ? "Condemned"
+      : computeBatchStatus(cleanExpiry, cleanShelfLife, cleanProdDate);
 
   const newBatch = {
     id: `batch-${Date.now()}-${Math.random().toString(36).substr(2, 6)}`,

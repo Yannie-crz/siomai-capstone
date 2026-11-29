@@ -352,7 +352,7 @@ const StatusBadge = ({ item, isDark }: { item: InventoryItem, isDark: boolean })
 
 export function Inventory() {
   const navigate = useNavigate();
-  const { inventory, setInventory, lowStockItems, isAdmin, isVendor, addInventory, updateInventory, deleteInventory, toggleInventoryActive, sales, addExpense, productionBatches } = useApp();
+  const { inventory, setInventory, lowStockItems, isAdmin, isVendor, addInventory, updateInventory, deleteInventory, toggleInventoryActive, sales, addExpense, productionBatches, createProductionBatch, updateProductionBatch } = useApp();
   const [search, setSearch] = useState("");
   const [filterCategory, setFilterCategory] = useState("all");
   const [showInactive, setShowInactive] = useState(false);
@@ -404,6 +404,7 @@ export function Inventory() {
     category: "Damaged / Expired Goods",
     description: "",
     deductFromStock: true,
+    approveQuarantineBin: true,
     notes: "",
   });
   const [isSubmittingExpense, setIsSubmittingExpense] = useState(false);
@@ -679,6 +680,7 @@ export function Inventory() {
     if (isAdmin && Array.isArray(productionBatches)) {
       productionBatches.forEach((batch) => {
         if (!batch || Number(batch.quantity || 0) <= 0) return;
+        if (String(batch.notes || "").startsWith("[Approved Quarantine Bin Transfer]")) return;
         const expTime = batch.expiryDate ? new Date(batch.expiryDate + "T00:00:00").getTime() : NaN;
         const diffMs = Number.isFinite(expTime) ? expTime - new Date(today + "T00:00:00").getTime() : 0;
         const days = Number.isFinite(expTime) ? Math.floor(diffMs / 86400000) : 0;
@@ -787,6 +789,7 @@ export function Inventory() {
       category: "Damaged / Expired Goods",
       description: defaultDesc,
       deductFromStock: true,
+      approveQuarantineBin: true,
       notes: qItem.sourceDetails,
     });
   };
@@ -870,6 +873,37 @@ export function Inventory() {
         }
       }
 
+      // 2b. If Admin approved moving the written-off stock into Production's Quarantine / Spoilage Bin
+      let movedToQuarantineBin = false;
+      if (expenseForm.approveQuarantineBin && numQty > 0) {
+        try {
+          if (selectedQuarantineItem.id.startsWith("prod-")) {
+            const batchId = selectedQuarantineItem.id.replace(/^prod-/, "");
+            await updateProductionBatch(batchId, {
+              storageLocation: "Quarantine / Spoilage Bin",
+              status: "Condemned",
+            });
+          } else {
+            await createProductionBatch({
+              productId: item.id,
+              productName: item.name,
+              category: item.category || "siomai",
+              quantity: numQty,
+              unit: selectedQuarantineItem.unit || "pcs",
+              producedDate: expenseForm.date || today,
+              producedTime: new Date().toTimeString().slice(0, 5),
+              shelfLifeDays: 0,
+              storageLocation: "Quarantine / Spoilage Bin",
+              notes: `[Approved Quarantine Bin Transfer] ${expenseForm.description || selectedQuarantineItem.sourceDetails}`,
+              autoSyncInventory: false,
+            });
+          }
+          movedToQuarantineBin = true;
+        } catch (quarErr) {
+          console.warn("Quarantine Bin transfer non-fatal:", quarErr);
+        }
+      }
+
       // 3. Persist quarantine log status so the table displays audit confirmation
       const updatedLogs = {
         ...loggedQuarantineExpenses,
@@ -886,7 +920,11 @@ export function Inventory() {
         localStorage.setItem("bcd_logged_quarantine_expenses", JSON.stringify(updatedLogs));
       } catch (_) {}
 
-      setSaveToast(`Recorded ₱${numAmount.toLocaleString()} to Expenses Ledger under "Damaged / Expired Goods". Master item "${item.name}" preserved.`);
+      setSaveToast(
+        movedToQuarantineBin
+          ? `Recorded ₱${numAmount.toLocaleString()} to Expenses Ledger and transferred ${numQty} ${selectedQuarantineItem.unit} to Production Quarantine / Spoilage Bin.`
+          : `Recorded ₱${numAmount.toLocaleString()} to Expenses Ledger under "Damaged / Expired Goods". Master item "${item.name}" preserved.`
+      );
       setTimeout(() => setSaveToast(null), 5000);
       setSelectedQuarantineItem(null);
     } catch (err: any) {
@@ -3212,6 +3250,26 @@ export function Inventory() {
                     </span>
                     <span className="text-[11px] text-amber-700 dark:text-amber-300 block mt-0.5">
                       Updates physical inventory balance. Master catalog item record is <strong>NEVER deleted</strong>, maintaining 100% audit integrity.
+                    </span>
+                  </div>
+                </label>
+              </div>
+
+              {/* Quarantine / Spoilage Bin Transfer Approval */}
+              <div className="p-3 rounded-xl bg-rose-50/70 dark:bg-rose-950/30 border border-rose-200 dark:border-rose-900/40 space-y-1.5">
+                <label className="flex items-start gap-2.5 cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={expenseForm.approveQuarantineBin}
+                    onChange={(e) => setExpenseForm({ ...expenseForm, approveQuarantineBin: e.target.checked })}
+                    className="w-4 h-4 mt-0.5 text-rose-600 rounded border-gray-300 focus:ring-rose-500 cursor-pointer"
+                  />
+                  <div className="text-xs">
+                    <span className="font-semibold text-rose-900 dark:text-rose-200 block">
+                      Approve transfer to Production Quarantine / Spoilage Bin
+                    </span>
+                    <span className="text-[11px] text-rose-700 dark:text-rose-300 block mt-0.5">
+                      After recording the expense, officially segregate these {expenseForm.quantity} {selectedQuarantineItem.unit} into Production's <strong>Quarantine / Spoilage Bin</strong> (Condemned) for disposal tracking.
                     </span>
                   </div>
                 </label>
