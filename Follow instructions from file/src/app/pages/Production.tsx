@@ -364,8 +364,13 @@ export function Production() {
 
   const handleRelocateSubmit = async () => {
     if (!relocatingBatch) return;
+    const isQuar = targetLocation === "Quarantine / Spoilage Bin";
+    const isExpired = getDaysRemaining(relocatingBatch.expiryDate) < 0 || relocatingBatch.status === "Expired";
+    if (isExpired && !isQuar) {
+      showToast("Food safety rule: Expired batches must remain in Quarantine / Spoilage Bin.");
+      return;
+    }
     try {
-      const isQuar = targetLocation === "Quarantine / Spoilage Bin";
       await updateProductionBatch(relocatingBatch.id, {
         storageLocation: targetLocation,
         status: isQuar ? "Condemned" : "Stored (Good)",

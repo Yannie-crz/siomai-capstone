@@ -788,7 +788,7 @@ export function Inventory() {
       amount: defaultAmount,
       category: "Damaged / Expired Goods",
       description: defaultDesc,
-      deductFromStock: true,
+      deductFromStock: !qItem.id.startsWith("prod-"),
       approveQuarantineBin: true,
       notes: qItem.sourceDetails,
     });
@@ -854,7 +854,7 @@ export function Inventory() {
       });
 
       // 2. If user chose to adjust physical stock count (without deleting the product item)
-      if (expenseForm.deductFromStock && numQty > 0) {
+      if (expenseForm.deductFromStock && numQty > 0 && item.id > 0) {
         const currentStockNum = Number(item.currentStock || 0);
         const newStock = Math.max(0, currentStockNum - numQty);
         await updateInventory(item.id, { currentStock: newStock });
