@@ -1184,7 +1184,7 @@ export function Settings() {
                         Promotional Bundle & Discount Rules
                       </h4>
                       <p className={`text-xs ${isDark ? 'text-gray-400' : 'text-gray-500'}`}>
-                        Manageable POS bundle pricing for food carts (Defense Revision)
+                        Manageable POS bundle pricing for food carts
                       </p>
                     </div>
                   </div>

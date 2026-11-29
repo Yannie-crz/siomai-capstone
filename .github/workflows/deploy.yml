@@ -1,9 +1,7 @@
 name: Deploy BCD Siomai to Hostinger VPS
 
 on:
-  push:
-    branches:
-      - main
+  workflow_dispatch:
 
 concurrency:
   group: production-deploy

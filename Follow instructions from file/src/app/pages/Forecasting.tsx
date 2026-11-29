@@ -569,42 +569,79 @@ export function Forecasting() {
           </div>
         </div>
 
+        {forecastMeta.last7 === 0 && forecastMeta.prev7 === 0 && (
+          <div className={`rounded-xl p-3.5 border flex items-start gap-3 ${
+            isDark
+              ? 'bg-rose-950/40 border-rose-800/70 text-rose-200'
+              : 'bg-rose-50 border-rose-200 text-rose-800'
+          }`}>
+            <AlertTriangle className={`w-4 h-4 shrink-0 mt-0.5 ${isDark ? 'text-rose-400' : 'text-rose-600'}`} />
+            <div className="text-xs leading-relaxed">
+              <p className="font-semibold">
+                No Sales Recorded (₱0 in the Last 14 Days)
+              </p>
+              <p className={isDark ? 'text-rose-300/90 mt-0.5' : 'text-rose-700 mt-0.5'}>
+                The Maintain signal is triggered only because both 7-day periods have ₱0 sales (+0.0% variance). Verify active cart dispatches or record POS transactions before keeping normal kitchen production.
+              </p>
+            </div>
+          </div>
+        )}
+
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-          {[
-            {
-              label: 'Maintain',
-              active: forecastMeta.outcome === 'maintain',
-              desc: 'Sales trend is stable. Keep current kitchen production rate and standard cart inventory dispatches.',
-              color: forecastMeta.outcome === 'maintain'
-                ? isDark ? 'border-blue-500 bg-blue-950/30' : 'border-blue-400 bg-blue-50'
-                : isDark ? 'border-slate-700 bg-slate-800' : 'border-gray-200 bg-gray-50',
-              textColor: forecastMeta.outcome === 'maintain' ? (isDark ? 'text-blue-400' : 'text-blue-600') : (isDark ? 'text-gray-500' : 'text-gray-400'),
-            },
-            {
-              label: 'Increase by 10%',
-              active: forecastMeta.outcome === 'increase',
-              desc: `Sales grew ${forecastMeta.growthPct.toFixed(1)}% vs prior week. Increase daily prep batch allocations by +10%.`,
-              color: forecastMeta.outcome === 'increase'
-                ? isDark ? 'border-green-500 bg-green-950/30' : 'border-green-400 bg-green-50'
-                : isDark ? 'border-slate-700 bg-slate-800' : 'border-gray-200 bg-gray-50',
-              textColor: forecastMeta.outcome === 'increase' ? (isDark ? 'text-green-400' : 'text-green-600') : (isDark ? 'text-gray-500' : 'text-gray-400'),
-            },
-            {
-              label: 'Decrease',
-              active: forecastMeta.outcome === 'decrease',
-              desc: `Sales dropped ${Math.abs(forecastMeta.growthPct).toFixed(1)}% vs prior week. Trim dispatch loads to avoid spoilage.`,
-              color: forecastMeta.outcome === 'decrease'
-                ? isDark ? 'border-red-500 bg-red-950/30' : 'border-red-400 bg-red-50'
-                : isDark ? 'border-slate-700 bg-slate-800' : 'border-gray-200 bg-gray-50',
-              textColor: forecastMeta.outcome === 'decrease' ? (isDark ? 'text-red-400' : 'text-red-600') : (isDark ? 'text-gray-500' : 'text-gray-400'),
-            },
-          ].map((o) => (
+          {(() => {
+            const hasNoRecentSales = forecastMeta.last7 === 0 && forecastMeta.prev7 === 0;
+            return [
+              {
+                label: hasNoRecentSales ? 'Maintain (No Sales Activity)' : 'Maintain',
+                active: forecastMeta.outcome === 'maintain',
+                badge: hasNoRecentSales ? 'No Sales Data' : 'Active Signal',
+                desc: hasNoRecentSales
+                  ? 'No sales recorded in the past 14 days (₱0 revenue). Hold off on scaling production until active cart sales resume.'
+                  : 'Sales trend is stable. Keep current kitchen production rate and standard cart inventory dispatches.',
+                color: forecastMeta.outcome === 'maintain'
+                  ? hasNoRecentSales
+                    ? isDark ? 'border-rose-500/80 bg-rose-950/30' : 'border-rose-400 bg-rose-50/80'
+                    : isDark ? 'border-blue-500 bg-blue-950/30' : 'border-blue-400 bg-blue-50'
+                  : isDark ? 'border-slate-700 bg-slate-800' : 'border-gray-200 bg-gray-50',
+                textColor: forecastMeta.outcome === 'maintain'
+                  ? hasNoRecentSales
+                    ? (isDark ? 'text-rose-400' : 'text-rose-700')
+                    : (isDark ? 'text-blue-400' : 'text-blue-600')
+                  : (isDark ? 'text-gray-500' : 'text-gray-400'),
+                badgeColor: hasNoRecentSales
+                  ? (isDark ? 'bg-rose-900/80 text-rose-200' : 'bg-rose-100 text-rose-700 border border-rose-200')
+                  : (isDark ? 'bg-slate-700 text-white' : 'bg-white text-gray-700 shadow-sm'),
+              },
+              {
+                label: 'Increase by 10%',
+                active: forecastMeta.outcome === 'increase',
+                badge: 'Active Signal',
+                desc: `Sales grew ${forecastMeta.growthPct.toFixed(1)}% vs prior week. Increase daily prep batch allocations by +10%.`,
+                color: forecastMeta.outcome === 'increase'
+                  ? isDark ? 'border-green-500 bg-green-950/30' : 'border-green-400 bg-green-50'
+                  : isDark ? 'border-slate-700 bg-slate-800' : 'border-gray-200 bg-gray-50',
+                textColor: forecastMeta.outcome === 'increase' ? (isDark ? 'text-green-400' : 'text-green-600') : (isDark ? 'text-gray-500' : 'text-gray-400'),
+                badgeColor: isDark ? 'bg-slate-700 text-white' : 'bg-white text-gray-700 shadow-sm',
+              },
+              {
+                label: 'Decrease',
+                active: forecastMeta.outcome === 'decrease',
+                badge: 'Active Signal',
+                desc: `Sales dropped ${Math.abs(forecastMeta.growthPct).toFixed(1)}% vs prior week. Trim dispatch loads to avoid spoilage.`,
+                color: forecastMeta.outcome === 'decrease'
+                  ? isDark ? 'border-red-500 bg-red-950/30' : 'border-red-400 bg-red-50'
+                  : isDark ? 'border-slate-700 bg-slate-800' : 'border-gray-200 bg-gray-50',
+                textColor: forecastMeta.outcome === 'decrease' ? (isDark ? 'text-red-400' : 'text-red-600') : (isDark ? 'text-gray-500' : 'text-gray-400'),
+                badgeColor: isDark ? 'bg-slate-700 text-white' : 'bg-white text-gray-700 shadow-sm',
+              },
+            ];
+          })().map((o) => (
             <div key={o.label} className={`rounded-xl border-2 p-4 transition-all ${o.color} ${o.active ? 'shadow-md scale-[1.01]' : 'opacity-40'}`}>
               <div className="flex items-center gap-2 mb-2">
                 <span className={`text-sm font-semibold ${o.textColor}`}>{o.label}</span>
                 {o.active && (
-                  <span className={`ml-auto text-[10px] px-1.5 py-0.5 rounded font-bold uppercase ${isDark ? 'bg-slate-700 text-white' : 'bg-white text-gray-700 shadow-sm'}`}>
-                    Active Signal
+                  <span className={`ml-auto text-[10px] px-1.5 py-0.5 rounded font-bold uppercase ${o.badgeColor}`}>
+                    {o.badge}
                   </span>
                 )}
               </div>

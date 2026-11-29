@@ -927,7 +927,7 @@ export function Inventory() {
     
     let matchStatus = true;
     if (filterStatus === "low_stock") {
-      matchStatus = isLowStockItem(i) && Number(i.currentStock) > 0;
+      matchStatus = isLowStockItem(i);
     } else if (filterStatus === "out_of_stock") {
       matchStatus = Number(i.currentStock) === 0;
     } else if (filterStatus === "expiring") {
