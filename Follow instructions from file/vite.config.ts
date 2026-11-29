@@ -4,16 +4,35 @@ import tailwindcss from '@tailwindcss/vite'
 import react from '@vitejs/plugin-react'
 import { visualizer } from 'rollup-plugin-visualizer'
 import fs from 'fs'
+import { execSync } from 'child_process'
+
+function getGitShortSha(): string {
+  const envSha =
+    process.env.RENDER_GIT_COMMIT ||
+    process.env.VERCEL_GIT_COMMIT_SHA ||
+    process.env.GITHUB_SHA ||
+    process.env.VITE_GIT_COMMIT
+  if (envSha) return envSha.trim().slice(0, 7)
+  try {
+    return execSync('git rev-parse --short HEAD', { stdio: ['ignore', 'pipe', 'ignore'] })
+      .toString()
+      .trim()
+  } catch (_) {
+    return ''
+  }
+}
 
 function getBuildInfo(env: Record<string, string>) {
-  let pkgVersion = '2.5.1'
+  let pkgVersion = '2.6.0'
   try {
     const pkg = JSON.parse(fs.readFileSync(path.resolve(__dirname, 'package.json'), 'utf-8'))
     if (pkg.version) pkgVersion = pkg.version
   } catch (_) {}
 
   const rawVersion = env.VITE_APP_VERSION || process.env.VITE_APP_VERSION || pkgVersion
-  const appVersion = rawVersion.startsWith('v') ? rawVersion : `v${rawVersion}`
+  const baseVersion = rawVersion.startsWith('v') ? rawVersion : `v${rawVersion}`
+  const shortSha = getGitShortSha()
+  const appVersion = shortSha ? `${baseVersion} (${shortSha})` : baseVersion
 
   return {
     buildNumber: appVersion,
