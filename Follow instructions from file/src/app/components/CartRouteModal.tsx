@@ -1141,16 +1141,18 @@ export default function CartRouteModal({ open, onClose, cart, sales, locationHis
       const map = useMap();
       useEffect(() => {
         const timer = window.setTimeout(() => {
-          map.invalidateSize();
-          if (!coords || coords.length === 0) {
-            map.setView(BACOLOD_CENTER, 15);
-          } else if (coords.length === 1) {
-            // Single location point: center tightly at street zoom (zoom 16)
-            map.setView(coords[0], 16);
-          } else {
-            // Multiple transition points: tightly fit bounding box with maxZoom constraint
-            map.fitBounds(coords, { padding: [45, 45], maxZoom: 16 });
-          }
+          try {
+            map.invalidateSize();
+            if (!coords || coords.length === 0) {
+              map.setView(BACOLOD_CENTER, 15, { animate: false });
+            } else if (coords.length === 1) {
+              // Single location point: center tightly at street zoom (zoom 16)
+              map.setView(coords[0], 16, { animate: false });
+            } else {
+              // Multiple transition points: tightly fit bounding box with maxZoom constraint
+              map.fitBounds(coords, { padding: [45, 45], maxZoom: 16, animate: false });
+            }
+          } catch (_) {}
         }, 120);
 
         return () => window.clearTimeout(timer);
@@ -1440,6 +1442,9 @@ export default function CartRouteModal({ open, onClose, cart, sales, locationHis
                 center={center}
                 zoom={latlngs.length === 1 ? 16 : 15}
                 scrollWheelZoom={true}
+                zoomAnimation={false}
+                fadeAnimation={false}
+                markerZoomAnimation={false}
               >
                 <TileLayer
                   attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
