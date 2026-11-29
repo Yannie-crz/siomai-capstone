@@ -514,23 +514,21 @@ export function Forecasting() {
         </div>
       </div>
 
-      <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+      <div className="grid grid-cols-2 md:grid-cols-4 gap-3 sm:gap-4">
         {[
           {
             label: "Avg Daily Revenue",
             value: `₱${avgDailyRevenue.toLocaleString()}`,
             sub: `Based on last ${analysisWindowDays} day${analysisWindowDays === 1 ? "" : "s"}`,
-            lightBg: "bg-orange-50",
-            darkBg: "dark:bg-slate-800",
             color: "text-orange-600 dark:text-orange-400"
           },
-          { label: "Weekly Projection", value: `₱${weeklyProjection.toLocaleString()}`, sub: "Next 7 days", lightBg: "bg-blue-50", darkBg: "dark:bg-slate-800", color: "text-blue-600 dark:text-blue-400" },
-          { label: "Monthly Projection", value: `₱${monthlyProjection.toLocaleString()}`, sub: "Estimated 30 days", lightBg: "bg-green-50", darkBg: "dark:bg-slate-800", color: "text-green-600 dark:text-green-400" },
-          { label: "Best Selling Day", value: bestDay.day, sub: `Avg ₱${bestDay.avg.toLocaleString()} revenue`, lightBg: "bg-orange-50", darkBg: "dark:bg-slate-800", color: "text-orange-600 dark:text-orange-400" },
+          { label: "Weekly Projection", value: `₱${weeklyProjection.toLocaleString()}`, sub: "Next 7 days", color: "text-blue-600 dark:text-blue-400" },
+          { label: "Monthly Projection", value: `₱${monthlyProjection.toLocaleString()}`, sub: "Estimated 30 days", color: "text-emerald-600 dark:text-emerald-400" },
+          { label: "Best Selling Day", value: bestDay.day, sub: `Avg ₱${bestDay.avg.toLocaleString()} revenue`, color: "text-orange-600 dark:text-orange-400" },
         ].map((c) => (
-          <div key={c.label} className={`${c.lightBg} ${c.darkBg} rounded-2xl p-4 border border-gray-100 dark:border-slate-700`}>
-            <p className={`text-xl font-bold ${c.color}`}>{c.value}</p>
-            <p className="text-sm text-gray-600 dark:text-gray-400 mt-0.5">{c.label}</p>
+          <div key={c.label} className="bg-white dark:bg-slate-900 rounded-xl p-4 border border-gray-200 dark:border-slate-800 shadow-xs">
+            <p className={`text-xl sm:text-2xl font-bold ${c.color}`}>{c.value}</p>
+            <p className="text-xs sm:text-sm font-medium text-gray-600 dark:text-gray-300 mt-1">{c.label}</p>
             <p className="text-xs text-gray-400 dark:text-gray-500 mt-0.5">{c.sub}</p>
           </div>
         ))}

@@ -1200,15 +1200,15 @@ export function Sales() {
       })()}
 
       {/* Stats */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4">
+      <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3 sm:gap-4">
         {[
-          { label: "Today's Revenue", value: `₱${todaySales.toLocaleString()}`, lightBg: "bg-orange-50", darkBg: isDark ? "bg-slate-800" : "", color: isDark ? "text-orange-400" : "text-orange-600" },
-          { label: "Transactions Today", value: todayTxnCount, lightBg: "bg-blue-50", darkBg: isDark ? "bg-slate-800" : "", color: isDark ? "text-blue-400" : "text-blue-600" },
-          { label: "Cash Sales", value: `₱${todayCashSales.toLocaleString()}`, lightBg: "bg-green-50", darkBg: isDark ? "bg-slate-800" : "", color: isDark ? "text-green-400" : "text-green-600" },
+          { label: "Today's Revenue", value: `₱${todaySales.toLocaleString()}`, color: "text-orange-600 dark:text-orange-400" },
+          { label: "Transactions Today", value: todayTxnCount, color: "text-blue-600 dark:text-blue-400" },
+          { label: "Cash Sales", value: `₱${todayCashSales.toLocaleString()}`, color: "text-emerald-600 dark:text-emerald-400" },
         ].map((s) => (
-          <div key={s.label} className={`${isDark ? s.darkBg : s.lightBg} rounded-2xl p-4 border ${isDark ? 'border-slate-700' : 'border-gray-100'}`}>
-            <p className={`text-xl font-bold ${s.color}`}>{s.value}</p>
-            <p className={`text-sm ${isDark ? 'text-gray-400' : 'text-gray-500'} mt-0.5`}>{s.label}</p>
+          <div key={s.label} className="bg-white dark:bg-slate-900 rounded-xl p-4 border border-gray-200 dark:border-slate-800 shadow-xs">
+            <p className={`text-xl sm:text-2xl font-bold ${s.color}`}>{s.value}</p>
+            <p className="text-xs sm:text-sm font-medium text-gray-600 dark:text-gray-300 mt-1">{s.label}</p>
           </div>
         ))}
       </div>
