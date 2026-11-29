@@ -352,7 +352,7 @@ const StatusBadge = ({ item, isDark }: { item: InventoryItem, isDark: boolean })
 
 export function Inventory() {
   const navigate = useNavigate();
-  const { inventory, setInventory, lowStockItems, isAdmin, isVendor, addInventory, updateInventory, deleteInventory, toggleInventoryActive, sales, addExpense } = useApp();
+  const { inventory, setInventory, lowStockItems, isAdmin, isVendor, addInventory, updateInventory, deleteInventory, toggleInventoryActive, sales, addExpense, productionBatches } = useApp();
   const [search, setSearch] = useState("");
   const [filterCategory, setFilterCategory] = useState("all");
   const [showInactive, setShowInactive] = useState(false);
@@ -675,8 +675,72 @@ export function Inventory() {
       }
     });
 
+    // 3. Expired or Quarantined Commissary Production Batches (synced from Production page)
+    if (isAdmin && Array.isArray(productionBatches)) {
+      productionBatches.forEach((batch) => {
+        if (!batch || Number(batch.quantity || 0) <= 0) return;
+        const expTime = batch.expiryDate ? new Date(batch.expiryDate + "T00:00:00").getTime() : NaN;
+        const diffMs = Number.isFinite(expTime) ? expTime - new Date(today + "T00:00:00").getTime() : 0;
+        const days = Number.isFinite(expTime) ? Math.floor(diffMs / 86400000) : 0;
+        const isExpired = days < 0 || batch.status === "Expired";
+        const isQuarBin =
+          batch.storageLocation === "Quarantine / Spoilage Bin" ||
+          batch.status === "Condemned";
+
+        if (!isExpired && !isQuarBin) return;
+
+        const matchedInv =
+          inventory.find((i) => Number(i.id) === Number(batch.productId)) ||
+          inventory.find((i) => i.name.toLowerCase() === String(batch.productName || "").toLowerCase());
+
+        const unitPrice = Number(matchedInv?.price || 0);
+        const qId = `prod-${batch.id}`;
+        const loggedData = loggedQuarantineExpenses[qId];
+
+        const statusLabel = isExpired
+          ? `Expired (${Math.abs(days)}d ago)`
+          : "Condemned / Quarantine";
+
+        const badgeStyle =
+          "bg-rose-100 text-rose-700 border-rose-300 dark:bg-rose-950/70 dark:text-rose-300 dark:border-rose-800";
+
+        const fallbackItem: InventoryItem = matchedInv || {
+          id: Number(batch.productId) || 0,
+          name: batch.productName,
+          category: batch.category || "siomai",
+          beginningStock: Number(batch.quantity || 0),
+          currentStock: Number(batch.quantity || 0),
+          reorderLevel: 0,
+          unit: batch.unit || "pcs",
+          price: unitPrice,
+        };
+
+        list.push({
+          id: qId,
+          itemId: fallbackItem.id,
+          item: fallbackItem,
+          name: batch.productName,
+          category: batch.category || "siomai",
+          unit: batch.unit || "pcs",
+          price: unitPrice,
+          sourceType: "commissary_expiry",
+          sourceLabel: "Production Batch (Quarantine Bin)",
+          sourceDetails: `${batch.batchNumber} • ${batch.storageLocation}`,
+          quantityAtRisk: Number(batch.quantity || 0),
+          expiryDate: batch.expiryDate || today,
+          expiryDays: days,
+          status: "expired",
+          statusLabel,
+          badgeStyle,
+          potentialLoss: Number(batch.quantity || 0) * unitPrice,
+          isLogged: !!loggedData,
+          loggedData,
+        });
+      });
+    }
+
     return list;
-  }, [displayInventory, returnedStockMap, disposedReturns, today, loggedQuarantineExpenses]);
+  }, [displayInventory, returnedStockMap, disposedReturns, today, loggedQuarantineExpenses, isAdmin, productionBatches, inventory]);
 
   const totalQuarantinePieces = useMemo(() => {
     return quarantineItems.reduce((acc, q) => acc + q.quantityAtRisk, 0);

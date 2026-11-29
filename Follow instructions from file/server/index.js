@@ -973,17 +973,47 @@ app.get('/api/production-batches', requireAuth, async (req, res) => {
     // Graceful fallback to cache
   }
 
-  // Update dynamic freshness status
+  // Update dynamic freshness status & auto-segregate expired batches into Quarantine / Spoilage Bin
+  const autoQuarantined = [];
   const refreshed = productionBatchesCache.map(b => {
-    if (b.storageLocation === "Quarantine / Spoilage Bin" || b.status === "Condemned" || b.status === "Dispatched") {
+    if (b.status === "Dispatched") {
       return b;
+    }
+    if (b.storageLocation === "Quarantine / Spoilage Bin" || b.status === "Condemned") {
+      return b;
+    }
+    const nextStatus = computeBatchStatus(b.expiryDate, b.shelfLifeDays, b.producedDate);
+    if (nextStatus === "Expired") {
+      const moved = {
+        ...b,
+        storageLocation: "Quarantine / Spoilage Bin",
+        status: "Expired",
+      };
+      autoQuarantined.push(moved);
+      return moved;
     }
     return {
       ...b,
-      status: computeBatchStatus(b.expiryDate)
+      status: nextStatus,
     };
   });
   productionBatchesCache = refreshed;
+
+  // Persist any newly auto-quarantined batches to Supabase in the background
+  if (autoQuarantined.length > 0) {
+    Promise.allSettled(
+      autoQuarantined.map((b) =>
+        supabase
+          .from('production_batches')
+          .update({
+            storage_location: "Quarantine / Spoilage Bin",
+            status: "Expired",
+          })
+          .eq('batch_number', b.batchNumber)
+      )
+    ).catch(() => {});
+  }
+
   res.json(refreshed);
 });
 
@@ -1128,14 +1158,42 @@ app.put('/api/production-batches/:id', requireAuth, async (req, res) => {
     updatedAt: new Date().toISOString()
   };
 
-  // If moved to Spoilage / Quarantine, adjust status automatically
+  // If moved to Spoilage / Quarantine, adjust status automatically & deduct from master inventory
+  const movingIntoQuarantine =
+    existing.storageLocation !== "Quarantine / Spoilage Bin" &&
+    updated.storageLocation === "Quarantine / Spoilage Bin";
+
   if (updated.storageLocation === "Quarantine / Spoilage Bin") {
     updated.status = "Condemned";
   } else if (existing.storageLocation === "Quarantine / Spoilage Bin" && updated.storageLocation !== "Quarantine / Spoilage Bin") {
-    updated.status = computeBatchStatus(updated.expiryDate);
+    updated.status = computeBatchStatus(updated.expiryDate, updated.shelfLifeDays, updated.producedDate);
   }
 
   productionBatchesCache[idx] = updated;
+
+  // Reconcile master inventory when a batch is newly moved into Quarantine / Spoilage Bin
+  if (movingIntoQuarantine && updated.quantity > 0) {
+    try {
+      const invQuery = updated.productId
+        ? supabase.from('inventory').select('*').eq('id', Number(updated.productId)).maybeSingle()
+        : supabase.from('inventory').select('*').ilike('name', updated.productName).maybeSingle();
+      const { data: invItem } = await invQuery;
+      if (invItem) {
+        const nextStock = Math.max(0, Number(invItem.current_stock || 0) - Number(updated.quantity || 0));
+        const { data: updatedInv } = await supabase
+          .from('inventory')
+          .update({ current_stock: nextStock })
+          .eq('id', invItem.id)
+          .select()
+          .single();
+        if (updatedInv) {
+          io.emit('inventory:updated', updatedInv);
+        }
+      }
+    } catch (invErr) {
+      console.warn('[production-batches] Quarantine inventory deduction non-fatal:', invErr.message);
+    }
+  }
 
   try {
     await supabase

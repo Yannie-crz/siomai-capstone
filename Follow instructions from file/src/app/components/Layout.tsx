@@ -74,7 +74,13 @@ export function Layout() {
 
   const role = currentUser?.role ?? "vendor";
   const navItems = ALL_NAV_ITEMS.filter((item) => item.roles.includes(role as "admin" | "vendor"));
-  const currentPage = ALL_NAV_ITEMS.find((n) => n.path === location.pathname)?.label ?? "Dashboard";
+  const normalizedPath =
+    location.pathname === "/locations"
+      ? "/location"
+      : location.pathname === "/dispatches"
+      ? "/dispatch"
+      : location.pathname;
+  const currentPage = ALL_NAV_ITEMS.find((n) => n.path === normalizedPath)?.label ?? "Dashboard";
   const isCurrentPageRestricted = ADMIN_ONLY_PAGES.includes(location.pathname) && isVendor;
 
   useEffect(() => {
@@ -355,8 +361,16 @@ export function Layout() {
                             setNotifOpen(false);
                             if (n.text && n.text.includes("requested to update forgotten password")) {
                               navigate("/settings?tab=team");
-                            } else if (n.type === "danger" && n.text.includes("is low")) {
+                            } else if (n.type === "inventory" || (n.type === "danger" && n.text.includes("is low"))) {
                               navigate("/inventory");
+                            } else if (n.type === "expenses") {
+                              navigate("/expenses");
+                            } else if (n.type === "location" || (n.text && /offline|maintenance|repair|cart/i.test(n.text))) {
+                              navigate("/location");
+                            } else if (n.type === "sales") {
+                              navigate("/sales");
+                            } else if (isAdmin && n.text && /batch|production/i.test(n.text)) {
+                              navigate("/production");
                             }
                           }}
                           className={`px-4 py-3 cursor-pointer transition-colors group relative ${

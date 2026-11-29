@@ -242,8 +242,6 @@ export function Reports() {
     };
   }, [isAdmin]);
 
-  if (!isAdmin) return <AccessDenied pageName="Reports" />;
-
   const cleanSales = useMemo(() => {
     return sales.filter((s) => {
       const product = String(s.product || "").trim();
@@ -710,6 +708,8 @@ export function Reports() {
     }
     return { outcome, recommendation, growthPct, last7, prev7, avgLast7, nextForecast };
   }, [dayMapSales]);
+
+  if (!isAdmin) return <AccessDenied pageName="Reports" />;
 
   // Print function — Opens a dedicated, modern executive printable audit view with brand logo
   const handlePrint = () => {

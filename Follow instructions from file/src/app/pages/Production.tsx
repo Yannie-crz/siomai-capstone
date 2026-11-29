@@ -113,10 +113,6 @@ export function Production() {
     isAdmin,
   } = useApp();
 
-  if (!isAdmin) {
-    return <AccessDenied pageName="Production" />;
-  }
-
   // Default to cards view on mobile screens (<768px), table view on desktop
   const [mobileView, setMobileView] = useState<"cards" | "table">(() => {
     if (typeof window === "undefined") return "cards";
@@ -243,9 +239,17 @@ export function Production() {
     const todayBatches = productionBatches.filter((b) => b.producedDate === todayStr);
     const todayPcs = todayBatches.reduce((acc, b) => acc + (b.quantity || 0), 0);
 
-    const activeColdBatches = productionBatches.filter(
-      (b) => b.storageLocation !== "Quarantine / Spoilage Bin" && b.status !== "Condemned"
-    );
+    const isExpiredOrQuarantined = (b: ProductionBatch) => {
+      const rem = getDaysRemaining(b.expiryDate);
+      return (
+        b.storageLocation === "Quarantine / Spoilage Bin" ||
+        b.status === "Condemned" ||
+        b.status === "Expired" ||
+        rem < 0
+      );
+    };
+
+    const activeColdBatches = productionBatches.filter((b) => !isExpiredOrQuarantined(b));
     const totalColdPcs = activeColdBatches.reduce((acc, b) => acc + (b.quantity || 0), 0);
 
     const nearExpiryBatches = productionBatches.filter((b) => {
@@ -253,15 +257,12 @@ export function Production() {
       return (
         rem >= 0 &&
         isBatchNearExpiry(rem, b.shelfLifeDays, b.producedDate) &&
-        b.status !== "Condemned" &&
-        b.storageLocation !== "Quarantine / Spoilage Bin"
+        !isExpiredOrQuarantined(b)
       );
     });
     const nearExpiryPcs = nearExpiryBatches.reduce((acc, b) => acc + (b.quantity || 0), 0);
 
-    const quarBatches = productionBatches.filter(
-      (b) => b.storageLocation === "Quarantine / Spoilage Bin" || b.status === "Condemned"
-    );
+    const quarBatches = productionBatches.filter((b) => isExpiredOrQuarantined(b));
     const quarPcs = quarBatches.reduce((acc, b) => acc + (b.quantity || 0), 0);
 
     return {
@@ -398,6 +399,10 @@ export function Production() {
   const handlePrintLabel = () => {
     window.print();
   };
+
+  if (!isAdmin) {
+    return <AccessDenied pageName="Production" />;
+  }
 
   return (
     <div className="p-3 sm:p-6 space-y-4 sm:space-y-6">
