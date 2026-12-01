@@ -232,12 +232,76 @@ app.post("/api/login", async (req, res) => {
     });
   }
 
+// ============================================================================
+// Separated Account Tables (`admins` & `vendors`) + Dedicated `returns` Helpers
+// Uses `admins`, `vendors`, and `returns` tables with safe fallback to `users`
+// and `cart_dispatches` until the Supabase SQL migration has been executed.
+// ============================================================================
+async function findAccountByEmail(normalizedEmail) {
   try {
-    const { data: user, error } = await supabase
-      .from('users')
-      .select('id, name, email, role, initials, title, phone, password')
+    const { data: adminRow, error: aErr } = await supabase
+      .from('admins')
+      .select('id, name, email, initials, title, phone, password')
       .eq('email', normalizedEmail)
-      .single();
+      .maybeSingle();
+    if (!aErr && adminRow) return { ...adminRow, role: 'admin', _sourceTable: 'admins' };
+
+    const { data: vendorRow, error: vErr } = await supabase
+      .from('vendors')
+      .select('id, name, email, initials, title, phone, password')
+      .eq('email', normalizedEmail)
+      .maybeSingle();
+    if (!vErr && vendorRow) return { ...vendorRow, role: 'vendor', _sourceTable: 'vendors' };
+  } catch (_) {}
+
+  const { data: legacyUser } = await supabase
+    .from('users')
+    .select('id, name, email, role, initials, title, phone, password')
+    .eq('email', normalizedEmail)
+    .maybeSingle();
+  return legacyUser ? { ...legacyUser, _sourceTable: 'users' } : null;
+}
+
+async function listAdminsAndVendors() {
+  try {
+    const [aRes, vRes] = await Promise.all([
+      supabase.from('admins').select('id, name, email, initials, title, phone').order('name', { ascending: true }),
+      supabase.from('vendors').select('id, name, email, initials, title, phone').order('name', { ascending: true }),
+    ]);
+    if (!aRes.error && !vRes.error && ((aRes.data && aRes.data.length > 0) || (vRes.data && vRes.data.length > 0))) {
+      const admins = (aRes.data || []).map((a) => ({ ...a, role: 'admin' }));
+      const vendors = (vRes.data || []).map((v) => ({ ...v, role: 'vendor' }));
+      return [...admins, ...vendors];
+    }
+  } catch (_) {}
+
+  const { data, error } = await supabase
+    .from('users')
+    .select('id, name, email, role, initials, title, phone')
+    .order('role', { ascending: true })
+    .order('name', { ascending: true });
+  if (error) throw error;
+  return data || [];
+}
+
+async function syncSeparatedAccountTable(role, op, payload, id) {
+  const table = role === 'admin' ? 'admins' : 'vendors';
+  try {
+    if (op === 'insert') {
+      await supabase.from(table).upsert(payload, { onConflict: 'email' });
+    } else if (op === 'update' && id) {
+      await supabase.from(table).update(payload).eq('id', id);
+    } else if (op === 'delete' && id) {
+      await supabase.from(table).delete().eq('id', id);
+    }
+  } catch (_) {
+    // Non-fatal if separated tables are not yet migrated in Supabase
+  }
+}
+
+  try {
+    const user = await findAccountByEmail(normalizedEmail);
+    const error = user ? null : { message: 'Not found' };
     
     let ok = false;
     if (user && !error) {
@@ -251,6 +315,7 @@ app.post("/api/login", async (req, res) => {
         if (ok) {
           const hashed = await bcrypt.hash(password, 10);
           await supabase.from('users').update({ password: hashed }).eq('id', user.id);
+          await syncSeparatedAccountTable(user.role, 'update', { password: hashed }, user.id);
           console.log(`[login] auto-upgraded password to bcrypt for user=${user.email}`);
         }
       }
@@ -296,7 +361,7 @@ app.post("/api/login", async (req, res) => {
     // Success — reset failed attempts
     loginAttempts.delete(attemptKey);
     
-    const { password: _pw, ...safeUser } = user;
+    const { password: _pw, _sourceTable: _src, ...safeUser } = user;
     const token = jwt.sign({ id: safeUser.id, role: safeUser.role, name: safeUser.name }, JWT_SECRET, { expiresIn: '8h' });
     const isHttps = req.secure || req.headers['x-forwarded-proto'] === 'https';
     const isProd = process.env.NODE_ENV === 'production' || isHttps;
@@ -329,16 +394,79 @@ app.get("/api/demo-credentials", requireAuth, async (req, res) => {
   }
 });
 
+app.get("/api/admins", requireAuth, async (req, res) => {
+  if (req.user.role !== 'admin') return res.status(403).json({ error: 'Admin only' });
+  try {
+    const all = await listAdminsAndVendors();
+    res.json(all.filter((u) => u.role === 'admin'));
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
+app.get("/api/vendors", requireAuth, async (req, res) => {
+  if (req.user.role !== 'admin') return res.status(403).json({ error: 'Admin only' });
+  try {
+    const all = await listAdminsAndVendors();
+    res.json(all.filter((u) => u.role === 'vendor'));
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
+app.get("/api/returns", requireAuth, async (req, res) => {
+  try {
+    const { data, error } = await supabase
+      .from('returns')
+      .select('*')
+      .order('created_at', { ascending: false });
+    if (!error && Array.isArray(data)) {
+      return res.json(data);
+    }
+  } catch (_) {}
+
+  // Graceful fallback synthesized from cart_dispatches + dispatch_items if `returns` table isn't migrated yet
+  try {
+    const { data: dispatches } = await supabase
+      .from('cart_dispatches')
+      .select('*, dispatch_items(*)')
+      .in('status', ['returned', 'reconciled'])
+      .order('created_at', { ascending: false });
+    const rows = [];
+    for (const d of dispatches || []) {
+      for (const it of d.dispatch_items || []) {
+        const qtyRet = Number(it.quantity_returned || 0);
+        if (qtyRet > 0) {
+          rows.push({
+            id: `${d.id}-${it.id}`,
+            dispatch_id: d.id,
+            cart_id: d.cart_id,
+            cart_name: d.cart_name || `Cart #${d.cart_id}`,
+            vendor_id: d.vendor_id,
+            vendor_name: d.vendor_name || 'Vendor',
+            inventory_id: it.inventory_id,
+            item_name: it.item_name,
+            quantity_returned: qtyRet,
+            quantity_wastage: Number(it.quantity_wastage || 0),
+            destination: d.leftover_destination || 'Commissary FIFO Storage',
+            return_date: d.dispatch_date,
+            notes: d.notes || '',
+            created_at: d.return_time || d.created_at,
+          });
+        }
+      }
+    }
+    res.json(rows);
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
 app.get("/api/users", requireAuth, async (req, res) => {
   if (req.user.role !== 'admin') return res.status(403).json({ error: 'Admin only' });
   try {
-    const { data, error } = await supabase
-      .from('users')
-      .select('id, name, email, role, initials, title, phone')
-      .order('role', { ascending: true })
-      .order('name', { ascending: true });
-    if (error) throw error;
-    res.json(data || []);
+    const data = await listAdminsAndVendors();
+    res.json(data);
   } catch (err) {
     res.status(500).json({ error: err.message });
   }
@@ -376,6 +504,15 @@ app.post("/api/users", requireAuth, async (req, res) => {
       .single();
     
     if (error) throw error;
+    await syncSeparatedAccountTable(normalizedRole, 'insert', {
+      id: data.id,
+      name: data.name,
+      email: data.email,
+      password: hashedPassword,
+      initials: data.initials,
+      title: data.title,
+      phone: data.phone,
+    });
     io.to('admin').emit('user:created', data);
     res.json(data);
   } catch (err) {
@@ -438,6 +575,7 @@ app.put('/api/users/:id/profile', requireAuth, async (req, res) => {
       .select('id, name, email, role, initials, title, phone')
       .single();
     if (error) throw error;
+    await syncSeparatedAccountTable(data.role, 'update', updateFields, id);
     if (req.user.id === id) {
       const token = jwt.sign({ id: data.id, role: data.role, name: data.name }, JWT_SECRET, { expiresIn: '8h' });
       const isProd = process.env.NODE_ENV === 'production';
@@ -3709,6 +3847,38 @@ app.put('/api/dispatches/:id/return', requireAuth, async (req, res) => {
         .eq('dispatch_id', dispatchId)
         .eq('id', itemId);
       if (itemUpdateErr) throw itemUpdateErr;
+
+      // Record returned item in dedicated `returns` database table with vendor_name & cart_id
+      if (quantityReturned + quantityOpened > 0 || quantityDamaged > 0) {
+        try {
+          let resolvedVendorName = dispatch.vendor_name || '';
+          if (!resolvedVendorName && dispatch.vendor_id) {
+            const { data: vRow } = await supabase.from('vendors').select('name').eq('id', dispatch.vendor_id).maybeSingle();
+            if (vRow?.name) {
+              resolvedVendorName = vRow.name;
+            } else {
+              const { data: uRow } = await supabase.from('users').select('name').eq('id', dispatch.vendor_id).maybeSingle();
+              if (uRow?.name) resolvedVendorName = uRow.name;
+            }
+          }
+          await supabase.from('returns').insert({
+            dispatch_id: dispatchId,
+            cart_id: dispatch.cart_id || null,
+            cart_name: dispatch.cart_name || (dispatch.cart_id ? `Cart #${dispatch.cart_id}` : null),
+            vendor_id: dispatch.vendor_id || null,
+            vendor_name: resolvedVendorName || 'Unassigned Vendor',
+            inventory_id: dispatchItem.inventory_id || null,
+            item_name: dispatchItem.item_name,
+            quantity_returned: quantityReturned + quantityOpened,
+            quantity_wastage: quantityDamaged,
+            destination: leftoverDestination || 'Commissary FIFO Storage',
+            return_date: new Date().toISOString().split('T')[0],
+            notes: leftoverNotes || damageNotes || item.damageReason || '',
+          });
+        } catch (retErr) {
+          console.warn('[returns] Dedicated returns insert non-fatal:', retErr.message);
+        }
+      }
       
       // 1. Return sealed unopened items to master inventory
       let targetInvId = dispatchItem.inventory_id;

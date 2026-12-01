@@ -478,20 +478,32 @@ export function Inventory() {
     return days <= 7;
   }).length;
 
-  // Track returned inventory from completed/reconciled cart shifts
+  // Track returned inventory from completed/reconciled cart shifts (including Vendor Name & Cart ID)
   const returnedStockMap = useMemo(() => {
-    const map = new Map<string, { totalReturned: number; lastDate: string; lastCart: string }>();
+    const map = new Map<string, { totalReturned: number; lastDate: string; lastCart: string; lastCartId: string; lastVendorName: string }>();
     (allDispatches || []).forEach((d: any) => {
       if (d.status === 'returned' || d.status === 'reconciled') {
+        const dCartId = d.cartId != null ? String(d.cartId) : (d.cart_id != null ? String(d.cart_id) : '');
+        const dCartName = d.cartName || d.cart_name || (dCartId ? `Cart #${dCartId}` : '');
+        const dVendorName = d.vendorName || d.vendor_name || '';
         (d.items || []).forEach((item: any) => {
           const qty = Number(item.quantityReturned || 0);
           if (qty > 0 && item.itemName) {
             const key = String(item.itemName).trim().toLowerCase();
-            const existing = map.get(key) || { totalReturned: 0, lastDate: d.dispatchDate || '', lastCart: d.cartName || '' };
+            const existing = map.get(key) || {
+              totalReturned: 0,
+              lastDate: d.dispatchDate || '',
+              lastCart: dCartName,
+              lastCartId: dCartId,
+              lastVendorName: dVendorName,
+            };
+            const isNewer = Boolean(d.dispatchDate && d.dispatchDate >= existing.lastDate);
             map.set(key, {
               totalReturned: existing.totalReturned + qty,
-              lastDate: d.dispatchDate && d.dispatchDate > existing.lastDate ? d.dispatchDate : existing.lastDate,
-              lastCart: d.cartName || existing.lastCart,
+              lastDate: isNewer ? (d.dispatchDate || existing.lastDate) : existing.lastDate,
+              lastCart: (isNewer && dCartName) ? dCartName : (existing.lastCart || dCartName),
+              lastCartId: (isNewer && dCartId) ? dCartId : (existing.lastCartId || dCartId),
+              lastVendorName: (isNewer && dVendorName) ? dVendorName : (existing.lastVendorName || dVendorName),
             });
           }
         });
@@ -515,6 +527,8 @@ export function Inventory() {
         freshQty: stock,
         lastDate: ret?.lastDate || '',
         lastCart: ret?.lastCart || '',
+        lastCartId: ret?.lastCartId || '',
+        lastVendorName: ret?.lastVendorName || '',
         returnedExpiryDate: '',
         returnedExpiryDays: null as number | null,
         returnedExpiryLabel: '',
@@ -566,6 +580,8 @@ export function Inventory() {
       freshQty,
       lastDate: ret.lastDate,
       lastCart: ret.lastCart,
+      lastCartId: ret.lastCartId,
+      lastVendorName: ret.lastVendorName,
       returnedExpiryDate,
       returnedExpiryDays,
       returnedExpiryLabel,
@@ -606,9 +622,11 @@ export function Inventory() {
           price: Number(item.price || 0),
           sourceType: "cart_return",
           sourceLabel: "Cart Shift Return (48h Safe Holding)",
-          sourceDetails: comp.lastDate
-            ? `Returned ${comp.lastDate} from ${comp.lastCart || 'Cart Shift'}`
-            : 'Returned from mobile cart shift',
+          sourceDetails: [
+            comp.lastDate ? `Returned ${comp.lastDate}` : 'Returned from mobile cart shift',
+            comp.lastCartId ? `Cart ID #${comp.lastCartId}${comp.lastCart ? ` (${comp.lastCart})` : ''}` : (comp.lastCart || 'Cart Shift'),
+            comp.lastVendorName ? `Vendor: ${comp.lastVendorName}` : null,
+          ].filter(Boolean).join(' • '),
           quantityAtRisk: comp.returnedQty,
           expiryDate: comp.returnedExpiryDate || "48h Post-Shift",
           expiryDays: comp.returnedExpiryDays,
@@ -1551,7 +1569,9 @@ export function Inventory() {
                               className="inline-flex items-center gap-1 text-[10px] font-semibold text-indigo-600 dark:text-indigo-400 bg-indigo-50 dark:bg-indigo-950/50 px-2 py-0.5 rounded-full border border-indigo-200 dark:border-indigo-800/50"
                             >
                               <RotateCcw className="w-2.5 h-2.5" />
-                              <span>Ret: {comp.lastDate || 'Recent'} ({comp.lastCart || 'Cart'})</span>
+                              <span>
+                                Ret: {comp.lastDate || 'Recent'} • {comp.lastCartId ? `Cart #${comp.lastCartId}` : (comp.lastCart || 'Cart')}{comp.lastVendorName ? ` • ${comp.lastVendorName}` : ''}
+                              </span>
                             </button>
                             <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold ${comp.returnedBadgeStyle}`}>
                               <AlertTriangle className="w-2.5 h-2.5 shrink-0" />
@@ -2740,11 +2760,26 @@ export function Inventory() {
                       {inspectReturnItem.comp.returnedQty} <span className="text-sm font-normal text-indigo-600 dark:text-indigo-400 font-sans">{inspectReturnItem.item.unit}</span>
                     </div>
                     <p className="text-xs text-indigo-700 dark:text-indigo-300 mt-0.5">
-                      Shift Return from <span className="font-semibold">{inspectReturnItem.comp.lastCart || 'Cart'}</span>
+                      Shift Return from <span className="font-semibold">{inspectReturnItem.comp.lastCartId ? `Cart ID #${inspectReturnItem.comp.lastCartId}` : ''}{inspectReturnItem.comp.lastCart ? ` (${inspectReturnItem.comp.lastCart})` : 'Cart'}</span>
+                      {inspectReturnItem.comp.lastVendorName ? (
+                        <> • Vendor: <span className="font-semibold">{inspectReturnItem.comp.lastVendorName}</span></>
+                      ) : null}
                     </p>
                   </div>
 
                   <div className="mt-3 pt-3 border-t border-indigo-200/60 dark:border-indigo-800/40 space-y-1.5 text-xs">
+                    {inspectReturnItem.comp.lastVendorName && (
+                      <div className="flex justify-between">
+                        <span className="text-gray-600 dark:text-gray-400">Vendor Name:</span>
+                        <span className="font-semibold text-gray-800 dark:text-gray-200">{inspectReturnItem.comp.lastVendorName}</span>
+                      </div>
+                    )}
+                    {inspectReturnItem.comp.lastCartId && (
+                      <div className="flex justify-between">
+                        <span className="text-gray-600 dark:text-gray-400">Cart ID:</span>
+                        <span className="font-mono font-semibold text-gray-800 dark:text-gray-200">#{inspectReturnItem.comp.lastCartId} ({inspectReturnItem.comp.lastCart || 'Cart'})</span>
+                      </div>
+                    )}
                     <div className="flex justify-between">
                       <span className="text-gray-600 dark:text-gray-400">Return Date:</span>
                       <span className="font-mono font-medium text-gray-800 dark:text-gray-200">{inspectReturnItem.comp.lastDate || 'Recent'}</span>
