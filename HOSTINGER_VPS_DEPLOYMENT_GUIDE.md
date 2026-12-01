@@ -1,7 +1,7 @@
 # Hostinger VPS & Production Deployment Guide
 **Project:** BCD Siomai - Real-Time Fleet Dispatch, Inventory, and Sales Analytics  
 **Live Production URL:** [https://bcdsiomai.tech](https://bcdsiomai.tech)  
-**Server IP:** `187.53.141.179`  
+**Server IP:** `<YOUR_VPS_IP>`  
 **Hosting Provider:** Hostinger Cloud VPS (KVM 1)  
 **Operating System:** Ubuntu 22.04 LTS (x86_64)
 
@@ -19,7 +19,7 @@ The system runs on a high-availability dedicated Linux environment designed to e
                                │ HTTPS / WSS (Port 443)
                                ▼
 ┌─────────────────────────────────────────────────────────────┐
-│               HOSTINGER CLOUD VPS (187.53.141.179)          │
+│               HOSTINGER CLOUD VPS (<YOUR_VPS_IP>)          │
 │                                                             │
 │   ┌─────────────────────────────────────────────────────┐   │
 │   │               NGINX REVERSE PROXY                   │   │
@@ -52,7 +52,7 @@ The system runs on a high-availability dedicated Linux environment designed to e
 ## 2. Server Specifications & Access Details
 
 * **VPS Hostname:** `srv1985188.hstgr.cloud`
-* **Public IPv4:** `187.53.141.179`
+* **Public IPv4:** `<YOUR_VPS_IP>`
 * **SSH Port:** `22`
 * **SSH User:** `root`
 * **Web Root:** `/var/www/bcdsiomai`
@@ -65,7 +65,7 @@ The system runs on a high-availability dedicated Linux environment designed to e
 
 | Record Type | Host / Name | Points To / Value | TTL |
 | :--- | :--- | :--- | :--- |
-| **A** | `@` | `187.53.141.179` | 14400 |
+| **A** | `@` | `<YOUR_VPS_IP>` | 14400 |
 | **CNAME** | `www` | `bcdsiomai.tech` | 300 |
 
 * **SSL Security:** Managed by Certbot (`certbot --nginx`). Automated renewal runs twice daily via systemd timer (`certbot.timer`).
@@ -83,7 +83,7 @@ In Windows PowerShell:
 python -c "import tarfile, os; out='c:/Prompt-Proto/siomai-deploy.tar.gz'; s='c:/Prompt-Proto/Follow instructions from file'; [tarfile.open(out, 'w:gz').add(os.path.join(r, f), os.path.relpath(os.path.join(r, f), s)) for r, d, files in os.walk(s) if not d.extend([x for x in ['node_modules', 'dist', '.git'] if x in d]) for f in files]"
 
 # 2. Upload to server
-scp "c:\Prompt-Proto\siomai-deploy.tar.gz" root@187.53.141.179:/root/
+scp "c:\Prompt-Proto\siomai-deploy.tar.gz" root@<YOUR_VPS_IP>:/root/
 ```
 
 ### Step 2: Re-run deploy on server
